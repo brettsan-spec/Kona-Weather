@@ -5,11 +5,11 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (14): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, loadAeris, wmo, loadHourly, aClosedH, renderForecastText, renderAeris
+   DECLARES (15): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, loadAeris, wmo, loadHourly, aClosedH, renderForecastText, wxShow, renderAeris
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      core.js: $, R, T, U, UTCd, W, esc, f, rainU, locToday, atHome, placeKey, placeQs
+      core.js: $, R, T, U, UTCd, W, esc, f, rainU, locToday, atHome, placeKey, placeQs, tl, lc, I18N, LANG
       config.js: CFG
       app.js: clock12
       shared/weather-icon.js: icon
@@ -38,7 +38,7 @@ async function loadAeris() {
     console.info('[Forecast] raw daily values from ' + u, aerisData.map(p => ({ date:p.dateTimeISO, pop:p.pop, weather:p.weatherPrimary, precipIN:p.precipIN, snowIN:p.snowIN })));
     if (aerisData.length > 1 && aerisData.every(p => +p.pop === 100)) console.warn('[Forecast] every day reports pop = 100 in the data returned by ' + u + '. Open that URL directly: if the JSON shows 100 there, the request made by aeris.php is the cause, not this page.');
     renderAeris();
-  } catch (e) { if (key !== placeKey()) return; el.className = 'm text-xs'; el.textContent = 'Forecast unavailable right now.'; }
+  } catch (e) { if (key !== placeKey()) return; el.className = 'm text-xs'; el.textContent = tl('Forecast unavailable right now.'); }
   loadHourly();
 }
 const wmo = c => c === 0 ? 'Clear' : c <= 2 ? 'Partly cloudy' : c === 3 ? 'Overcast' : c <= 48 ? 'Fog' : c === 56 || c === 57 ? 'Freezing drizzle' : c <= 55 ? 'Drizzle' : c === 66 || c === 67 ? 'Freezing rain' : c <= 65 ? 'Rain' : c <= 77 ? 'Snow' : c <= 82 ? 'Rain showers' : c <= 86 ? 'Snow showers' : c === 96 || c === 99 ? 'Thunderstorm with hail' : 'Thunderstorm';
@@ -49,7 +49,7 @@ async function loadHourly() {
       const u = CFG.aeris + (CFG.aeris.includes('?') ? '&' : '?') + 'filter=1hr&limit=96' + placeQs();
       const j = await (await fetch(u)).json(), ps = j.success && j.response && j.response[0] && j.response[0].periods;
       if (ps && ps.length > 24 && Date.parse(ps[1].dateTimeISO) - Date.parse(ps[0].dateTimeISO) <= 36e5 * 1.5) {
-        rows = ps.map(p => ({ ts:Date.parse(p.dateTimeISO), date:p.dateTimeISO.slice(0, 10), h:+p.dateTimeISO.slice(11, 13), tF:p.tempF, pop:p.pop, txt:p.weatherPrimary || '', mph:p.windSpeedMPH, gust:p.windGustMPH, rainIn:p.precipIN, snowIN:p.snowIN }));
+        rows = ps.map(p => ({ ts:Date.parse(p.dateTimeISO), date:p.dateTimeISO.slice(0, 10), h:+p.dateTimeISO.slice(11, 13), tF:p.tempF, pop:p.pop, txt:p.weatherPrimary || '', code:p.weatherPrimaryCoded || '', mph:p.windSpeedMPH, gust:p.windGustMPH, rainIn:p.precipIN, snowIN:p.snowIN }));
         src = 'AerisWeather';
       }
     } catch (e) { /* fall through to Open-Meteo */ }
@@ -69,7 +69,22 @@ async function loadHourly() {
 }
 let aClosedH = 0;
 // The Forecast card's text line (the station's own forecast sentence). Called by render(); it used to be written inside renderHero.
-function renderForecastText(d) { set('forecast', str(d, 'forecast')); }
+// The station's CumulusMX forecast: translated sentence by sentence (the pack lists the Davis forecast sentences; others stay English)
+function renderForecastText(d) { set('forecast', LANG === 'en' ? str(d, 'forecast') : str(d, 'forecast').split(/(?<=\.)\s+/).map(s => tl(s)).join(LANG === 'ja' || LANG === 'zh' ? '' : ' ')); }
+/* Xweather's weather wording, translated from its CODE (periods[].weatherPrimaryCoded, "coverage:intensity:weather", e.g. "C:L:RW" =
+   chance of light rain showers, "::BK" = mostly cloudy) with the pack's wxw| (weather), wxi| (intensity), wxv| (coverage, a pattern
+   with {w}) and wxc| (cloud) entries. English keeps Xweather's own text; anything the pack can't build stays as Xweather wrote it. */
+function wxShow(txt, code) {
+  if (LANG === 'en') return txt || '';
+  const m = typeof code === 'string' ? code.match(/^([A-Z]*):([A-Z]*):([A-Z]+)$/) : null;
+  if (m) {
+    const [, cov, int, wx] = m, cloud = !cov && !int && I18N['wxc|' + wx];
+    if (cloud) return cloud;
+    const w = I18N['wxw|' + wx];
+    if (w) { const ww = (int && I18N['wxi|' + int] || '') + w; return cov && I18N['wxv|' + cov] ? tl('wxv|' + cov, { w:ww }) : ww; }
+  }
+  return tl(txt || '');
+}
 function renderAeris() {
   if (!aerisData) return;
   const key = [U.t, U.w, aStamp, hStamp, aSel, clock12].join('|');
@@ -80,7 +95,7 @@ function renderAeris() {
     const pop = p.pop == null ? '--' : p.pop + '%', open = aSel === i, can = i < AH;
     const snowTxt = p.snowIN > 0.04 ? (U.t === 'C' ? (p.snowIN * 2.54).toFixed(1) + ' cm' : p.snowIN.toFixed(1) + ' in') : '';   // snowfall shows only on days with snow
     const rainTxt = !snowTxt && p.precipIN >= 0.01 ? `${f(R(p.precipIN), U.t === 'C' ? 1 : 2)} ${rainU()}` : '';   // rain amount shows on rain days; on snow days the model's figure is the snow's water content, so only snowfall is shown
-    const tip = esc(`${p.weatherPrimary || 'Forecast'}\nChance of precipitation: ${pop}` + (snowTxt ? `\nSnowfall: ${snowTxt}` : '') + (p.precipIN ? `\nPrecipitation: ${f(R(p.precipIN), U.t === 'C' ? 1 : 2)} ${rainU()}` : '') + (can ? '\nClick for the hourly breakdown' : ''));
+    const tip = esc((wxShow(p.weatherPrimary, p.weatherPrimaryCoded) || tl('Forecast')) + '\n' + tl('Chance of precipitation: {v}', { v:pop }) + (snowTxt ? '\n' + tl('Snowfall: {v}', { v:snowTxt }) : '') + (p.precipIN ? '\n' + tl('Precipitation: {v}', { v:`${f(R(p.precipIN), U.t === 'C' ? 1 : 2)} ${rainU()}` }) : '') + (can ? '\n' + tl('Click for the hourly breakdown') : ''));
     const sm = aSel >= 0, py = sm ? 'py-1' : 'py-2';        // while an hourly sheet is open the cards shrink to day, icon and high/low, and the sheet gets the room
     const body = `<div class="m text-xs">${day}</div><i data-lucide="${icon(p.weatherPrimary || '', false)}" class="w-6 h-6 mx-auto my-1.5"></i><div><b>${Math.round(T(p.maxTempF))}°</b> <span class="m">${Math.round(T(p.minTempF))}°</span></div>` + (sm ? '' : `<div class="text-xs text-sky-400">${pop}</div>`) + (!sm && snowTxt ? `<div class="text-xs text-sky-400"><i data-lucide="snowflake" class="w-3.5 h-3.5 inline-block align-middle"></i> ${snowTxt}</div>` : '') + (!sm && rainTxt ? `<div class="text-xs text-sky-400"><i data-lucide="droplet" class="w-3.5 h-3.5 inline-block align-middle"></i> ${rainTxt}</div>` : '') + (can && !sm ? `<i data-lucide="chevron-down" class="w-3.5 h-3.5 mx-auto m"></i>` : '');
     return can ? `<button type="button" data-i="${i}" aria-expanded="${open}" title="${tip}" class="rounded-2xl border ${py} transition cursor-pointer ${open ? 'border-sky-400/60 bg-sky-500/20' : 'border-white/10 bg-white/5 hover:bg-white/10'}">${body}</button>`
@@ -97,16 +112,17 @@ function renderAeris() {
     const p = aerisData[aSel], date = p.dateTimeISO.slice(0, 10), rows = hourly ? hourly.rows.filter(r => r.date === date) : [];
     const a = astro(Math.round((UTCd(date) - UTCd(locToday())) / 864e5)), wd = U.w === 'm/s' ? 1 : 0, rd = U.t === 'C' ? 1 : 2;
     const title = UTCd(date).toLocaleDateString(lc('en-US'), { weekday:'long', month:'short', day:'numeric', timeZone:'UTC' });
-    const lab = h => clock12 ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : String(h).padStart(2, '0') + ':00';
+    const lab = h => clock12 ? tl(h < 12 ? '{h} AM' : '{h} PM', { h:h % 12 || 12 }) : String(h).padStart(2, '0') + ':00';
     const COL = 58, n = rows.length, vs = rows.map(r => T(r.tF)), lo = Math.min(...vs), hi = Math.max(...vs), sp = (hi - lo) || 1;
     const cx = i => (i + .5) * COL, cy = v => 14 + (1 - (v - lo) / sp) * 20;
     const ws = rows.map(r => r.mph == null ? null : W(r.mph)), gs = rows.map(r => r.gust == null ? null : W(r.gust));
     const wmax = Math.max(1e-9, ...ws.filter(v => v != null), ...gs.filter(v => v != null)), wy = v => 60 + (1 - v / wmax) * 13;   // wind band: one shared scale for wind and gust, 0 at the bottom, strongest gust at the top
     const path = (a, close) => { let d = '', pen = false; a.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + cx(i).toFixed(1) + ' ' + wy(v).toFixed(1); pen = true; }); return d; };
-    const lineFor = r => `${lab(r.h)} · ${r.txt} · ${Math.round(T(r.tF))}°${U.t} · ${r.pop == null ? '--' : r.pop + '%'}` + (r.rainIn > 0 ? ` · ${f(R(r.rainIn), rd)} ${rainU()}` : '') + (r.snowIN > 0.04 ? ` · snow ${U.t === 'C' ? (r.snowIN * 2.54).toFixed(1) + ' cm' : r.snowIN.toFixed(1) + ' in'}` : '') + (r.mph == null ? '' : ` · wind ${f(W(r.mph), wd)} ${U.w}`) + (r.gust == null ? '' : `, gust ${f(W(r.gust), wd)}`);
-    const tipFor = r => esc(`${lab(r.h)} · ${r.txt}\nTemperature: ${Math.round(T(r.tF))}°${U.t}\nChance of precipitation: ${r.pop == null ? '--' : r.pop + '%'}` + (r.rainIn > 0 ? `\nPrecipitation: ${f(R(r.rainIn), rd)} ${rainU()}` : '') + (r.snowIN > 0.04 ? `\nSnowfall: ${U.t === 'C' ? (r.snowIN * 2.54).toFixed(1) + ' cm' : r.snowIN.toFixed(1) + ' in'}` : '') + (r.mph == null ? '' : `\nWind: ${f(W(r.mph), wd)} ${U.w}`) + (r.gust == null ? '' : `, gust ${f(W(r.gust), wd)}`));
+    const snowV = r => U.t === 'C' ? (r.snowIN * 2.54).toFixed(1) + ' cm' : r.snowIN.toFixed(1) + ' in';
+    const lineFor = r => `${lab(r.h)} · ${wxShow(r.txt, r.code)} · ${Math.round(T(r.tF))}°${U.t} · ${r.pop == null ? '--' : r.pop + '%'}` + (r.rainIn > 0 ? ` · ${f(R(r.rainIn), rd)} ${rainU()}` : '') + (r.snowIN > 0.04 ? tl(' · snow {v}', { v:snowV(r) }) : '') + (r.mph == null ? '' : tl(' · wind {v}', { v:`${f(W(r.mph), wd)} ${U.w}` })) + (r.gust == null ? '' : tl(', gust {v}', { v:f(W(r.gust), wd) }));
+    const tipFor = r => esc(`${lab(r.h)} · ${wxShow(r.txt, r.code)}\n` + tl('Temperature: {v}', { v:`${Math.round(T(r.tF))}°${U.t}` }) + '\n' + tl('Chance of precipitation: {v}', { v:r.pop == null ? '--' : r.pop + '%' }) + (r.rainIn > 0 ? '\n' + tl('Precipitation: {v}', { v:`${f(R(r.rainIn), rd)} ${rainU()}` }) : '') + (r.snowIN > 0.04 ? '\n' + tl('Snowfall: {v}', { v:snowV(r) }) : '') + (r.mph == null ? '' : '\n' + tl('Wind: {v}', { v:`${f(W(r.mph), wd)} ${U.w}` })) + (r.gust == null ? '' : tl(', gust {v}', { v:f(W(r.gust), wd) })));
     let body;
-    if (!n) body = `<div class="m text-sm flex-1 flex items-center justify-center text-center">${!hourly ? 'Loading hourly forecast…' : hourly.src === 'unavailable' ? 'Hourly forecast unavailable right now.' : 'No hourly data left for this day.'}</div>`;
+    if (!n) body = `<div class="m text-sm flex-1 flex items-center justify-center text-center">${tl(!hourly ? 'Loading hourly forecast…' : hourly.src === 'unavailable' ? 'Hourly forecast unavailable right now.' : 'No hourly data left for this day.')}</div>`;
     else {
       const bars = rows.map((r, i) => r.pop ? `<rect x="${(cx(i) - 9).toFixed(1)}" y="${(56 - r.pop / 100 * 18).toFixed(1)}" width="18" height="${(r.pop / 100 * 18).toFixed(1)}" rx="3" fill="#38bdf8" opacity=".4"/>` : '').join('');
       const line = `<path d="M${rows.map((r, i) => cx(i).toFixed(1) + ' ' + cy(vs[i]).toFixed(1)).join('L')}" fill="none" stroke="#fb923c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -118,11 +134,11 @@ function renderAeris() {
       const sel = rows.map((r, i) => `<rect data-hc="${i}" x="${i * COL + 2}" y="0" width="${COL - 4}" height="86" rx="6" fill="currentColor" opacity="0"/>`).join('');
       const head = rows.map(r => { const mid = (r.h + .5) * 60, night = mid < a.rise || mid > a.set; return `<div style="width:${COL}px" class="text-center cursor-pointer" data-hr="${rows.indexOf(r)}" data-line="${esc(lineFor(r))}" title="${tipFor(r)}"><div class="m text-xs">${lab(r.h)}</div><i data-lucide="${icon(r.txt, night)}" class="w-5 h-5 mx-auto mt-1"></i></div>`; }).join('');
       const foot = rows.map(r => `<div style="width:${COL}px" class="text-center cursor-pointer" data-hr="${rows.indexOf(r)}" data-line="${esc(lineFor(r))}" title="${tipFor(r)}"><div class="text-xs text-sky-400">${r.pop == null ? '–' : r.pop + '%'}</div>${r.rainIn >= 0.004 && !(r.snowIN > 0.04) ? `<div class="text-xs text-sky-400">${f(R(r.rainIn), rd)}</div>` : ''}</div>`).join('');
-      body = `<div class="overflow-x-auto min-w-0" style="scrollbar-width:thin"><div style="width:${n * COL}px"><div class="flex">${head}</div><svg width="${n * COL}" height="86" viewBox="0 0 ${n * COL} 86" role="img" aria-label="Hourly temperature, chance of precipitation and wind">${sel}${bars}${line}${dots}${wline}${hover}</svg><div class="flex">${foot}</div></div></div>`
-           + `<div class="m text-xs"><span data-leg>Orange line: temperature (°${U.t}) · blue bars and % : chance of precipitation · small number under it: expected rain (${rainU()}) · grey line and numbers (every 3 h): wind (${U.w}, own scale) · dashed: gusts · tap or hover an hour for all values</span><span data-rd class="text-sm" style="color:var(--fg)" hidden></span></div>`;
+      body = `<div class="overflow-x-auto min-w-0" style="scrollbar-width:thin"><div style="width:${n * COL}px"><div class="flex">${head}</div><svg width="${n * COL}" height="86" viewBox="0 0 ${n * COL} 86" role="img" aria-label="${tl('Hourly temperature, chance of precipitation and wind')}">${sel}${bars}${line}${dots}${wline}${hover}</svg><div class="flex">${foot}</div></div></div>`
+           + `<div class="m text-xs"><span data-leg>${tl('Orange line: temperature (°{t}) · blue bars and % : chance of precipitation · small number under it: expected rain ({r}) · grey line and numbers (every 3 h): wind ({w}, own scale) · dashed: gusts · tap or hover an hour for all values', { t:U.t, r:rainU(), w:U.w })}</span><span data-rd class="text-sm" style="color:var(--fg)" hidden></span></div>`;
     }
     hp.hidden = false;
-    hp.innerHTML = `<div class="sheet${aShown !== aSel ? ' sheet-in' : ''} h-full rounded-2xl border border-white/10 p-3 flex flex-col gap-2 min-w-0"><div class="flex justify-between items-center gap-2"><span class="text-sm font-semibold">${title} · hourly</span><span class="flex items-center gap-2"><span class="m text-xs">${hourly && hourly.src !== 'unavailable' ? hourly.src : ''}</span><button type="button" class="btn !px-2" data-close aria-label="Close hourly forecast">✕</button></span></div>${body}</div>`;
+    hp.innerHTML = `<div class="sheet${aShown !== aSel ? ' sheet-in' : ''} h-full rounded-2xl border border-white/10 p-3 flex flex-col gap-2 min-w-0"><div class="flex justify-between items-center gap-2"><span class="text-sm font-semibold">${tl('{d} · hourly', { d:title })}</span><span class="flex items-center gap-2"><span class="m text-xs">${hourly && hourly.src !== 'unavailable' ? hourly.src : ''}</span><button type="button" class="btn !px-2" data-close aria-label="${tl('Close hourly forecast')}">✕</button></span></div>${body}</div>`;
     aShown = aSel;
   }
   lucide.createIcons();

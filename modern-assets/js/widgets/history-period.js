@@ -10,7 +10,7 @@
       core.js: R, T, W, rainU
       shared/range-picker.js: rangePicker
    USES AT RUN TIME (from other files):
-      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, UTCd, W, addD, addY, fetchJ, mkTabs, monthsBack, rainU, set, span, locToday, val, yAxis, atHome, placeKey, statsUrl
+      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, UTCd, W, addD, addY, fetchJ, mkTabs, monthsBack, rainU, set, span, locToday, val, yAxis, atHome, placeKey, statsUrl, tl
       config.js: CFG
       widgets/wind-rose.js: loadRose
    DOM IDs TOUCHED: cH, hc, hleg, hnote, hp, hsum
@@ -52,17 +52,17 @@ async function loadHist() {
   try {
     const [x, y] = await Promise.all([get(f, t), c ? get(...c) : null]); if (key !== placeKey()) return;
     [H.cur, H.prev] = [x, y];
-    set('hnote', atHome() ? '' : 'Model estimates for the area' + (x.partial || (y && y.partial) ? ' · some older years are still being added' : ''));
+    set('hnote', atHome() ? '' : tl('Model estimates for the area') + (x.partial || (y && y.partial) ? tl(' · some older years are still being added') : ''));
   } catch (e) {
     if (key !== placeKey()) return;
     if (atHome()) { H.cur = mockPeriod(f, t, 0); H.prev = c ? mockPeriod(c[0], c[1], -1) : null; set('hnote', 'Demo history: stats.php not reachable'); }
-    else { H.cur = { gran:'day', rows:[] }; H.prev = null; set('hnote', 'History unavailable right now'); }
+    else { H.cur = { gran:'day', rows:[] }; H.prev = null; set('hnote', tl('History unavailable right now')); }
   }
   drawPeriod();
 }
 function histChart() {
   const d = HM[H.metric], el = $('cH'), dp = val(d.dp), A = H.cur.rows, B = H.prev ? H.prev.rows : [];
-  if (!A.length) { el.innerHTML = '<p class="m text-sm py-8 text-center">No data for this period</p>'; return; }
+  if (!A.length) { el.innerHTML = `<p class="m text-sm py-8 text-center">${tl('No data for this period')}</p>`; return; }
   const cv = (r, k) => r && r[k] != null ? d.cv(+r[k]) : null, month = H.cur.gran === 'month';
   const bars = A.map(r => ({ hi:cv(r, d.hi), lo:d.lo ? cv(r, d.lo) : null, date:r.LogDate }));
   const cmp = [d.hi, d.lo].filter(Boolean).map(k => B.map(r => cv(r, k)));
@@ -73,14 +73,14 @@ function histChart() {
   const stp = Math.max(1, Math.ceil(N / 8));
   bars.forEach((b, i) => {
     if (b.hi == null) return;
-    const y1 = Y(b.hi), y2 = d.lo && b.lo != null ? Y(b.lo) : Y(0), cmpV = cmp[0] && cmp[0][i] != null ? ` (comparison ${cmp[0][i].toFixed(dp)})` : '';
-    svg += `<rect x="${(X(i) - bw * .36).toFixed(1)}" y="${y1.toFixed(1)}" width="${Math.max(bw * .72, .8).toFixed(1)}" height="${Math.max(y2 - y1, 1.5).toFixed(1)}" rx="${bw > 6 ? 3 : 0}" fill="${d.c}" opacity=".85"><title>${b.date}: ${b.lo != null ? b.lo.toFixed(dp) + ' to ' : ''}${b.hi.toFixed(dp)} ${val(d.u)}${cmpV}</title></rect>`;
+    const y1 = Y(b.hi), y2 = d.lo && b.lo != null ? Y(b.lo) : Y(0), cmpV = cmp[0] && cmp[0][i] != null ? tl(' (comparison {v})', { v:cmp[0][i].toFixed(dp) }) : '';
+    svg += `<rect x="${(X(i) - bw * .36).toFixed(1)}" y="${y1.toFixed(1)}" width="${Math.max(bw * .72, .8).toFixed(1)}" height="${Math.max(y2 - y1, 1.5).toFixed(1)}" rx="${bw > 6 ? 3 : 0}" fill="${d.c}" opacity=".85"><title>${b.date}: ${b.lo != null ? tl('{a} to {b}', { a:b.lo.toFixed(dp), b:b.hi.toFixed(dp) }) : b.hi.toFixed(dp)} ${val(d.u)}${cmpV}</title></rect>`;
     if (i % stp === 0) svg += `<text x="${X(i)}" y="${CH - 6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".5">${month ? b.date.slice(2, 7) : b.date.slice(5)}</text>`;
   });
   cmp.forEach(s => { let p = ''; s.forEach((v, i) => { if (v != null) p += (p && s[i - 1] != null ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }); svg += `<path d="${p}" fill="none" stroke="currentColor" stroke-opacity=".75" stroke-width="1.8" stroke-dasharray="5 4" stroke-linejoin="round"/>`; });
-  el.innerHTML = `<svg viewBox="0 0 ${CW} ${CH}" class="w-full" role="img" aria-label="${d.n} history">${svg}</svg>`;
+  el.innerHTML = `<svg viewBox="0 0 ${CW} ${CH}" class="w-full" role="img" aria-label="${esc(tl('{n} history', { n:tl(d.n) }))}">${svg}</svg>`;
   const rg = H.ranges;
-  $('hleg').innerHTML = `<span><i class="inline-block w-3 h-3 rounded-sm align-middle" style="background:${d.c}"></i> ${rg.f} → ${rg.t} (${month ? 'monthly' : 'daily'}, ${val(d.u)})</span>` + (H.prev ? `<span><svg class="inline w-5 h-2" viewBox="0 0 20 4"><line x1="0" y1="2" x2="20" y2="2" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg> ${rg.c[0]} → ${rg.c[1]}</span>` : '');
+  $('hleg').innerHTML = `<span><i class="inline-block w-3 h-3 rounded-sm align-middle" style="background:${d.c}"></i> ${rg.f} → ${rg.t} (${tl(month ? 'monthly' : 'daily')}, ${val(d.u)})</span>` + (H.prev ? `<span><svg class="inline w-5 h-2" viewBox="0 0 20 4"><line x1="0" y1="2" x2="20" y2="2" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/></svg> ${rg.c[0]} → ${rg.c[1]}</span>` : '');
 }
 function hstats(rows) {
   const g = k => rows.map(r => r[k]).filter(v => v != null).map(Number), sum = a => a.reduce((x, y) => x + y, 0), mxm = a => a.length ? Math.max(...a) : null, mnm = a => a.length ? Math.min(...a) : null;
@@ -88,9 +88,9 @@ function hstats(rows) {
 }
 function histSummary() {
   const a = hstats(H.cur.rows), b = H.prev ? hstats(H.prev.rows) : null, k = U.t === 'C' ? 5 / 9 : 1, c = (fn, x) => x == null ? null : fn(x);
-  const dT = (x, y) => b && x != null && y != null ? `${x >= y ? '+' : ''}${((x - y) * k).toFixed(1)}° vs comparison` : '';
-  const dP = (x, y) => b && y > 0 ? `${x >= y ? '+' : ''}${((x - y) / y * 100).toFixed(0)}% vs comparison` : '';
-  const tile = (l, v, u, dp, sub) => `<div class="rounded-2xl border border-white/10 bg-white/5 p-3"><div class="m text-xs">${l}</div><div class="text-2xl font-light">${v == null ? '--' : v.toFixed(dp)}<span class="text-sm m"> ${u}</span></div><div class="m text-xs">${sub || '&nbsp;'}</div></div>`;
+  const dT = (x, y) => b && x != null && y != null ? `${x >= y ? '+' : ''}${((x - y) * k).toFixed(1)}°` : '';
+  const dP = (x, y) => b && y > 0 ? `${x >= y ? '+' : ''}${((x - y) / y * 100).toFixed(0)}%` : '';
+  const tile = (l, v, u, dp, sub) => `<div class="rounded-2xl border border-white/10 bg-white/5 p-3"><div class="m text-xs">${tl(l)}</div><div class="text-2xl font-light">${v == null ? '--' : v.toFixed(dp)}<span class="text-sm m"> ${u}</span></div><div class="m text-xs">${sub ? tl('{v} vs comparison', { v:sub }) : '&nbsp;'}</div></div>`;
   $('hsum').innerHTML = [
     tile('Average temp', c(T, a.avg), '°' + U.t, 1, dT(a.avg, b && b.avg)), tile('Highest', c(T, a.max), '°' + U.t, 1, dT(a.max, b && b.max)), tile('Lowest', c(T, a.min), '°' + U.t, 1, dT(a.min, b && b.min)),
     tile('Rain total', R(a.rain), rainU(), U.t === 'C' ? 0 : 1, dP(a.rain, b && b.rain)), ...(H.cur.rows.some(r => r.HoursSun != null) ? [tile('Sunshine', a.sun, 'h', 0, dP(a.sun, b && b.sun))] : []), tile('Peak gust', c(W, a.gust), U.w, 0, dP(a.gust, b && b.gust))

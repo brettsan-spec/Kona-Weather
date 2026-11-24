@@ -8,7 +8,7 @@
    DECLARES (1): renderHero
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      core.js: $, T, U, f, num, set, str, tl
+      core.js: $, T, U, f, num, set, str, tl, I18N
       shared/weather-icon.js: icon
    DOM IDs TOUCHED: cond, dew, feels, hi, hum, lo, summary, temp, ttrend, ttrendi, tunit
    ============================================================================= */
@@ -24,6 +24,6 @@ function renderHero(d, c) {
   set('ttrend', (ttd>0?'+':'')+ttd.toFixed(1)+'°');
   $('ttrendi').setAttribute('data-lucide', tt>0.2?'trending-up':tt<-0.2?'trending-down':'minus');
   const fc = str(d,'forecast');
-  set('summary', tl(fc.split('.')[0]) || '—');   // first sentence; translated when the pack knows it
+  { const s1 = fc.split('.')[0]; set('summary', (I18N[s1 + '.'] ? tl(s1 + '.').replace(/[。.]$/, '') : tl(s1)) || '—'); }   // first sentence; translated when the pack knows it
   $('cond').innerHTML = `<i data-lucide="${icon(fc)}" class="w-20 h-20" stroke-width="1.2"></i>`;
 }

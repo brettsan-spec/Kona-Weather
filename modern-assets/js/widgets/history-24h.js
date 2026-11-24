@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: P, R, T, W, rainU
    USES AT RUN TIME (from other files):
-      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, placeKey, statsUrl
+      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, placeKey, statsUrl, tl
       config.js: CFG
       widgets/barometer.js: seedPress
       render.js: last, render
@@ -64,7 +64,7 @@ function line24() {
 }
 function recs() {
   const t = S.totals, r = S.records || {}, tile = (label, v, unit, dp, sub = '') =>
-    `<div class="rounded-2xl border border-white/10 bg-white/5 p-3"><div class="m text-xs">${label}</div><div class="text-2xl font-light">${v == null || !isFinite(v) ? '--' : v.toFixed(dp)}<span class="text-sm m"> ${unit}</span></div><div class="m text-xs">${sub || '&nbsp;'}</div></div>`;
+    `<div class="rounded-2xl border border-white/10 bg-white/5 p-3"><div class="m text-xs">${tl(label)}</div><div class="text-2xl font-light">${v == null || !isFinite(v) ? '--' : v.toFixed(dp)}<span class="text-sm m"> ${unit === 'days' ? tl('days') : unit}</span></div><div class="m text-xs">${sub || '&nbsp;'}</div></div>`;
   const g = (k, cv) => r[k] ? [cv(r[k].v), r[k].d] : [null, ''];
   const hot = g('maxTemp', T), cold = g('minTemp', T), gust = g('gust', W), wet = g('rain', R);
   $('recs').innerHTML = [
@@ -78,9 +78,9 @@ function recs() {
 /* "Average year" row: mean of the complete past calendar years in the MySQL history (stats.php avgYear; hidden until one exists) */
 function avgTiles(a, tile) {
   if (!a) return [];
-  const span = a.years > 1 ? `${a.from}–${a.to}, ${a.years} years` : `${a.from} only`;
+  const span = a.years > 1 ? tl('{a}–{b}, {n} years', { a:a.from, b:a.to, n:a.years }) : tl('{a} only', { a:a.from });
   return [tile('Average year: temperature', T(a.temp), '°'+U.t, 1, span), tile('Average year: rain', R(a.rain), rainU(), U.t==='C'?0:1, span),
-          ...(a.sun == null ? [] : [tile('Average year: sunshine', a.sun, 'h', 0, span)]), tile('Average year: wet days', a.wetDays, 'days', 0, `${a.dryDays} dry days · ${span}`)];
+          ...(a.sun == null ? [] : [tile('Average year: sunshine', a.sun, 'h', 0, span)]), tile('Average year: wet days', a.wetDays, 'days', 0, tl('{n} dry days · {s}', { n:a.dryDays, s:span }))];
 }
 function drawHist() {
   if (!S) return;
@@ -100,14 +100,14 @@ async function loadStats() {
   } catch (e) {
     if (key !== placeKey()) return;
     if (atHome()) { if (!S) S = mockStats(); set('histnote', 'Demo history: stats.php not reachable'); }
-    else set('histnote', 'History unavailable right now');
+    else set('histnote', tl('History unavailable right now'));
   }
   seedPress(); render(last);
 }
 // Visitor places: say the numbers are model estimates, and how far back the records reach so far (wx.php fills in older years over time)
 function histNote(j) {
   const m = j.model; if (!m) return '';
-  return 'Model estimates for the area' + (m.since ? ` · records since ${m.since}${m.complete ? '' : ' (more years are added over time)'}` : '');
+  return tl('Model estimates for the area') + (m.since ? tl(' · records since {y}', { y:m.since }) + (m.complete ? '' : tl(' (more years are added over time)')) : '');
 }
 function mockStats() {
   const n = Date.now(), day24 = [], days30 = [];

@@ -8,7 +8,7 @@
    DECLARES (3): p2, fmtD, rangePicker
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      core.js: $, UTCd, addD, monthsBack, span, locToday
+      core.js: $, UTCd, addD, monthsBack, span, locToday, tl, lc
    ============================================================================= */
 /* ---- Airline-style date range picker (shared by the wind rose and History "Custom range") ----
    Click a start date, then an end date; hovering previews the range. rangePicker(hostId, { get, apply, keep }):
@@ -25,17 +25,17 @@ function rangePicker(host, o) {
     const title = new Date(Date.UTC(y, m, 1)).toLocaleDateString(lc('en-US'), { month:'long', year:'numeric', timeZone:'UTC' });
     let c = ''; for (let i = 0; i < lead; i++) c += '<span></span>';
     for (let d = 1; d <= dim; d++) { const iso = `${y}-${p2(m + 1)}-${p2(d)}`; c += `<button type="button" class="cd" data-d="${iso}"${iso > mx || iso < '2000-01-01' ? ' disabled' : ''}>${d}</button>`; }
-    return `<div class="min-w-0"><div class="text-center text-sm font-semibold mb-2">${title}</div><div class="cal">${['S','M','T','W','T','F','S'].map(x => `<span class="cw">${x}</span>`).join('')}${c}</div></div>`;
+    return `<div class="min-w-0"><div class="text-center text-sm font-semibold mb-2">${title}</div><div class="cal">${[0, 1, 2, 3, 4, 5, 6].map(i => `<span class="cw">${new Date(Date.UTC(2023, 0, 1 + i)).toLocaleDateString(lc('en-US'), { weekday:'narrow', timeZone:'UTC' })}</span>`).join('')}${c}</div></div>`;
   }
   function draw() {
     const box = q('[data-pop]'); if (!box) return;
     const base = P.vy * 12 + P.vm; let months = '';
     for (let k = 0; k < P.n; k++) { const ix = base + k; months += month(Math.floor(ix / 12), ix % 12); }
-    const pre = [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['ytd', 'Year to date'], ['12m', 'Last 12 months']].map(([k, l]) => `<button type="button" class="btn" data-pre="${k}">${l}</button>`).join('');
-    box.innerHTML = `<div class="pop" role="dialog" aria-label="Choose a start and end date">
-      <div class="flex items-center justify-between gap-2 mb-3"><button type="button" class="btn" data-nav="-1" aria-label="Earlier months"${base <= 2000 * 12 ? ' disabled' : ''}>‹</button><div data-sum class="text-xs text-center"></div><button type="button" class="btn" data-nav="1" aria-label="Later months"${base >= maxIdx() ? ' disabled' : ''}>›</button></div>
+    const pre = [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['ytd', 'Year to date'], ['12m', 'Last 12 months']].map(([k, l]) => `<button type="button" class="btn" data-pre="${k}">${tl(l)}</button>`).join('');
+    box.innerHTML = `<div class="pop" role="dialog" aria-label="${tl('Choose a start and end date')}">
+      <div class="flex items-center justify-between gap-2 mb-3"><button type="button" class="btn" data-nav="-1" aria-label="${tl('Earlier months')}"${base <= 2000 * 12 ? ' disabled' : ''}>‹</button><div data-sum class="text-xs text-center"></div><button type="button" class="btn" data-nav="1" aria-label="${tl('Later months')}"${base >= maxIdx() ? ' disabled' : ''}>›</button></div>
       <div class="grid gap-6" style="grid-template-columns:repeat(${P.n},minmax(0,1fr))">${months}</div>
-      <div class="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-white/10"><div class="flex flex-wrap gap-1.5">${pre}</div><div class="flex gap-2"><button type="button" class="btn" data-pk="cancel">Cancel</button><button type="button" class="btn !bg-sky-500/40" data-apply data-pk="apply">Apply</button></div></div></div>`;
+      <div class="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-white/10"><div class="flex flex-wrap gap-1.5">${pre}</div><div class="flex gap-2"><button type="button" class="btn" data-pk="cancel">${tl('Cancel')}</button><button type="button" class="btn !bg-sky-500/40" data-apply data-pk="apply">${tl('Apply')}</button></div></div></div>`;
     paint();
   }
   function paint() {
@@ -45,7 +45,7 @@ function rangePicker(host, o) {
       const d = x.dataset.d, sel = d === a || d === b;
       x.classList.toggle('sel', sel); x.classList.toggle('in', !!(a && e && !sel && d > a && d <= e)); x.classList.toggle('tdy', d === td);
     });
-    sum.innerHTML = `Start <b>${a ? fmtD(a) : '—'}</b> → End <b>${b ? fmtD(b) : 'pick an end date'}</b>`;
+    sum.innerHTML = `${tl('Start')} <b>${a ? fmtD(a) : '—'}</b> → ${tl('End')} <b>${b ? fmtD(b) : tl('pick an end date')}</b>`;
     q('[data-apply]').disabled = !(a && b);
   }
   function open() {
@@ -58,7 +58,7 @@ function rangePicker(host, o) {
   }
   function bar(openIt) {
     el.hidden = false; const [f, t] = o.get(), n = span(f, t);
-    el.innerHTML = `<button type="button" class="btn" data-bar aria-haspopup="dialog" aria-expanded="false"><i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>${fmtD(f)} → ${fmtD(t)}<span class="m">· ${n} day${n > 1 ? 's' : ''}</span><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button><div data-pop></div>`;
+    el.innerHTML = `<button type="button" class="btn" data-bar aria-haspopup="dialog" aria-expanded="false"><i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>${fmtD(f)} → ${fmtD(t)}<span class="m">· ${tl(n > 1 ? '{n} days' : '{n} day', { n })}</span><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button><div data-pop></div>`;
     lucide.createIcons(); if (openIt || P.open) open();
   }
   function hide() { close(); el.hidden = true; el.innerHTML = ''; }

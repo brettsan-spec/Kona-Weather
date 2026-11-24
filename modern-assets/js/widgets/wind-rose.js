@@ -10,7 +10,7 @@
       shared/range-picker.js: rangePicker
    USES AT RUN TIME (from other files):
       config.js: CFG, K
-      core.js: $, U, W, addD, fetchJ, mkTabs, locToday, atHome, statsUrl
+      core.js: $, U, W, addD, fetchJ, mkTabs, locToday, atHome, statsUrl, tl
    DOM IDs TOUCHED: rleg, rose
    ============================================================================= */
 /* ================= WIND ROSE ================= */
@@ -52,10 +52,10 @@ function drawRose() {
     });
   });
   s += `<circle cx="150" cy="150" r="${r0}" fill="none" stroke="currentColor" stroke-opacity=".25"/>`;
-  if (D.calm != null) s += `<text x="150" y="148" text-anchor="middle" font-size="7" fill="currentColor" opacity=".6">CALM</text><text x="150" y="158" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">${(D.calm / tot * 100).toFixed(0)}%</text>`;
-  el.innerHTML = `<svg viewBox="0 0 300 300" class="w-full max-w-sm${anim ? '' : ' noanim'}" role="img" aria-label="Wind rose">${s}</svg>`;
+  if (D.calm != null) s += `<text x="150" y="148" text-anchor="middle" font-size="7" fill="currentColor" opacity=".6">${tl('CALM')}</text><text x="150" y="158" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">${(D.calm / tot * 100).toFixed(0)}%</text>`;
+  el.innerHTML = `<svg viewBox="0 0 300 300" class="w-full max-w-sm${anim ? '' : ' noanim'}" role="img" aria-label="${tl('Wind rose')}">${s}</svg>`;
   const fx = U.w === 'm/s' ? 1 : 0;
-  $('rleg').innerHTML = (nb > 1 && D.bins ? D.bins.map((b, i) => `<span><i class="inline-block w-3 h-3 rounded-sm align-middle" style="background:${BINC[i]}"></i> ${i < nb - 1 ? W(b).toFixed(fx) + '–' + W(D.bins[i + 1]).toFixed(fx) : W(b).toFixed(fx) + '+'} ${U.w}</span>`).join('') : '<span>Share of readings today, all speeds</span>') + (ROSE.note ? `<span class="text-amber-400">${ROSE.note}</span>` : '');
+  $('rleg').innerHTML = (nb > 1 && D.bins ? D.bins.map((b, i) => `<span><i class="inline-block w-3 h-3 rounded-sm align-middle" style="background:${BINC[i]}"></i> ${i < nb - 1 ? W(b).toFixed(fx) + '–' + W(D.bins[i + 1]).toFixed(fx) : W(b).toFixed(fx) + '+'} ${U.w}</span>`).join('') : `<span>${tl('Share of readings today, all speeds')}</span>`) + (ROSE.note ? `<span class="text-amber-400">${ROSE.note}</span>` : '');
 }
 function mockRose(f, t) {
   let hs = 0; for (const ch of (f || '') + (t || '')) hs = (hs * 31 + ch.charCodeAt(0)) % 997;   // demo data shifts with the dates so you can see the picker working
@@ -69,8 +69,8 @@ async function loadRose() {
   if (ROSE.mode === 'today') { ROSE.data = ROSE.today; ROSE.note = ''; ROSE.stamp++; drawRose(); return; }
   const t = locToday(), [f, e] = { '7d':[addD(t, -6), t], '30d':[addD(t, -29), t], '12m':[addD(t, -364), t], period:roseRange() }[ROSE.mode], my = ++roseReq;
   let data, note = '';
-  try { const j = await fetchJ(statsUrl(`a=rose&from=${f}&to=${e}`)); if (!j.dirs) throw 0; data = j; if (j.daily) note = "Model estimate: each day's prevailing wind"; }
-  catch (x) { if (atHome()) { data = mockRose(f, e); note = 'Demo data: stats.php not reachable'; } else { data = null; note = 'Wind history unavailable right now'; } }
+  try { const j = await fetchJ(statsUrl(`a=rose&from=${f}&to=${e}`)); if (!j.dirs) throw 0; data = j; if (j.daily) note = tl("Model estimate: each day's prevailing wind"); }
+  catch (x) { if (atHome()) { data = mockRose(f, e); note = 'Demo data: stats.php not reachable'; } else { data = null; note = tl('Wind history unavailable right now'); } }
   if (my !== roseReq) return;                                   // a newer request replaced this one
   ROSE.data = data; ROSE.note = note; ROSE.stamp++; drawRose();
 }

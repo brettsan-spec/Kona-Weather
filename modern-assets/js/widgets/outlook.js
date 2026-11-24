@@ -6,7 +6,7 @@
             come from xweather.php (see that file for costs).
    DECLARES: XW, XW_AQ, hl, thunderGate, ncGate, roadGate, roadChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
-   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, wall, atHome, placeKey, placeQs), config.js (CFG), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last)
+   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, wall, atHome, placeKey, placeQs, tl, tlc), i18n-early.js (LANG), config.js (CFG), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last)
    DOM IDs TOUCHED: outlook
    ============================================================================= */
 const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, html:'' };
@@ -50,13 +50,13 @@ function roadChip() {
   if (!rows.length) return null;
   const bad = rows.find(p => p[1] === 'SLUSH' || p[1] === 'SNOW' || p[1] === 'ICE'), disp = c => Math.round(T(c * 9 / 5 + 32));
   const lo = rows.reduce((m, p) => p[2] != null && (m == null || p[2] < m[2]) ? p : m, null);
-  const tip = 'Road surface forecast for your chosen road, next 24 h (Xweather). ' + (lo ? `Lowest surface temperature ${disp(lo[2])}°${U.t} around ${jh(lo[0])}. ` : '') + 'Dry, moist, wet, slush, snow or ice are modelled states, not observations.';
+  const tip = tl('Road surface forecast for your chosen road, next 24 h (Xweather).') + ' ' + (lo ? tl('Lowest surface temperature {v} around {h}.', { v:`${disp(lo[2])}°${U.t}`, h:jh(lo[0]) }) + ' ' : '') + tl('Dry, moist, wet, slush, snow or ice are modelled states, not observations.');
   if (bad) {
-    const word = { ICE:'Icy roads', SNOW:'Snow on roads', SLUSH:'Slush on roads' }[bad[1]], ic = bad[1] === 'ICE' ? 'thermometer-snowflake' : bad[1] === 'SNOW' ? 'snowflake' : 'cloud-snow';
-    return { icon:ic, warn:true, title:tip, text:`${word} ${bad[0] <= nowS + 1800 ? 'now' : 'from ' + jh(bad[0])}` };
+    const word = tl({ ICE:'Icy roads', SNOW:'Snow on roads', SLUSH:'Slush on roads' }[bad[1]]), ic = bad[1] === 'ICE' ? 'thermometer-snowflake' : bad[1] === 'SNOW' ? 'snowflake' : 'cloud-snow';
+    return { icon:ic, warn:true, title:tip, text:bad[0] <= nowS + 1800 ? tl('{w} now', { w:word }) : tl('{w} from {h}', { w:word, h:jh(bad[0]) }) };
   }
   const cond = (rows[0][1] || '').toLowerCase();
-  return { icon:'car', warn:false, title:tip, text:`Roads ${cond}` + (lo ? ` · low ${disp(lo[2])}°${U.t}` : '') };
+  return { icon:'car', warn:false, title:tip, text:tl('Roads {c}', { c:tlc('road', cond) }) + (lo ? tl(' · low {v}', { v:`${disp(lo[2])}°${U.t}` }) : '') };
 }
 
 /* Rain line. "Now" comes from the station's rain sensor, "in the next hour" from the Xweather minute-by-minute nowcast when we have a
@@ -67,23 +67,24 @@ function rainLine(d) {
   const nc = XW.nc && XW.nc.ok && Date.now() - XW.ncAt < 15 * 60e3 ? XW.nc : null, t = Date.now() / 1000, mins = ts => Math.max(1, Math.round((ts - t) / 60));
   const ncWet = !!(nc && nc.start != null && nc.start <= t + 30 && (nc.end == null || nc.end > t));
   const snow = (nc && nc.snow) || (i0 >= 0 && /snow|flurr|sleet|wintry/i.test(rows[i0].txt || '')), word = snow ? 'Snow' : (nc && nc.peakMmh < 0.5 && nc.start != null ? 'Drizzle' : 'Rain'), icon = snow ? 'snowflake' : 'cloud-rain';
-  const amt = nc && nc.totalMm >= 0.3 ? ` Expected in the next hour: ${f(R(nc.totalMm / 25.4), U.t === 'C' ? 1 : 2)} ${rainU()}, peak ${f(R(nc.peakMmh / 25.4), U.t === 'C' ? 1 : 2)} ${rainU()}/h.` : '';
-  const title = (atHome() ? 'Station rain sensor' : 'Model estimate') + ' for "now"; Xweather minute-by-minute nowcast for the next hour' + (nc ? '' : ' (not requested while no rain is near)') + '; the hourly forecast (chance of precipitation 50% or more) for later.' + amt;
+  const amt = nc && nc.totalMm >= 0.3 ? ' ' + tl('Expected in the next hour: {a}, peak {b}/h.', { a:`${f(R(nc.totalMm / 25.4), U.t === 'C' ? 1 : 2)} ${rainU()}`, b:`${f(R(nc.peakMmh / 25.4), U.t === 'C' ? 1 : 2)} ${rainU()}` }) : '';
+  const title = tl(atHome() ? 'Station rain sensor for "now"' : 'Model estimate for "now"') + tl('; Xweather minute-by-minute nowcast for the next hour') + (nc ? '' : tl(' (not requested while no rain is near)')) + tl('; the hourly forecast (chance of precipitation 50% or more) for later.') + amt;
+  const W1 = tl(word), wl = LANG === 'en' ? word.toLowerCase() : W1;   // the word on its own / inside a sentence
   if (stationWet || ncWet) {
     const i1 = i0 === 0 && !nc ? rows.findIndex((r, i) => i > 0 && !wet(r)) : -1;
-    const tail = ncWet ? (nc.end ? ` · eases in ~${mins(nc.end)} min` : ' · lasting past the hour') : (i1 > 0 ? ` · easing about ${hl(rows[i1].h)}` : '');
-    return { icon, text:(snow ? 'Snowing now' : word === 'Drizzle' ? 'Drizzling now' : 'Raining now') + tail, title };
+    const tail = ncWet ? (nc.end ? tl(' · eases in ~{n} min', { n:mins(nc.end) }) : tl(' · lasting past the hour')) : (i1 > 0 ? tl(' · easing about {h}', { h:hl(rows[i1].h) }) : '');
+    return { icon, text:tl(snow ? 'Snowing now' : word === 'Drizzle' ? 'Drizzling now' : 'Raining now') + tail, title };
   }
   if (nc && nc.start != null && nc.start > t) {
     const m = mins(nc.start), len = nc.end ? mins(nc.end) - m : 0;
-    return { icon, text:`${word} in ~${m} min` + (nc.end ? (len > 0 ? ` · about ${len} min` : '') : ' · lasting past the hour'), title };
+    return { icon, text:tl('{w} in ~{n} min', { w:W1, n:m }) + (nc.end ? (len > 0 ? tl(' · about {n} min', { n:len }) : '') : tl(' · lasting past the hour')), title };
   }
   const iL = nc ? rows.findIndex((r, i) => i > 0 && wet(r)) : i0;       // with a nowcast the current hour is already covered, so look further ahead
-  const later = iL > 0 ? ` · ${word.toLowerCase()} likely from ${hl(rows[iL].h)} (${rows[iL].pop}%)` : '';
-  if (nc) return { icon:iL > 0 ? icon : 'umbrella', text:'No rain in the next hour' + later, title };       // the nowcast overrules an hourly "likely this hour"
-  if (i0 === 0) return { icon, text:`${word} likely this hour (${rows[0].pop}%)`, title };
-  if (i0 > 0) return { icon, text:`${word} likely from ${hl(rows[i0].h)} (${rows[i0].pop}%)`, title };
-  if (rows.length >= 6) return { icon:'umbrella', text:`No rain expected for ${rows.length} h`, title };
+  const later = iL > 0 ? tl(' · {w} likely from {h} ({p}%)', { w:wl, h:hl(rows[iL].h), p:rows[iL].pop }) : '';
+  if (nc) return { icon:iL > 0 ? icon : 'umbrella', text:tl('No rain in the next hour') + later, title };       // the nowcast overrules an hourly "likely this hour"
+  if (i0 === 0) return { icon, text:tl('{w} likely this hour ({p}%)', { w:W1, p:rows[0].pop }), title };
+  if (i0 > 0) return { icon, text:tl('{w} likely from {h} ({p}%)', { w:W1, h:hl(rows[i0].h), p:rows[i0].pop }), title };
+  if (rows.length >= 6) return { icon:'umbrella', text:tl('No rain expected for {n} h', { n:rows.length }), title };
   return null;
 }
 
@@ -95,17 +96,17 @@ function renderOutlook(d) {
   if (rc) chips.push(`<span class="chip"${rc.warn ? ' style="color:#facc15"' : ''} title="${esc(rc.title)}"><i data-lucide="${rc.icon}" class="w-3.5 h-3.5"></i>${esc(rc.text)}</span>`);
   const a = XW.aq;
   if (a && a.aqi != null && Date.now() - XW.aqAt < 4 * 3600e3) {
-    const cat = XW_AQ[String(a.category).toLowerCase()] || a.category;
-    const tip = `Air quality (modelled, ${a.src || 'Xweather'}): AQI ${a.aqi}` + (a.pm25 != null ? `, PM2.5 ${Math.round(a.pm25)} µg/m³` : '') + (a.pm10 != null ? `, PM10 ${Math.round(a.pm10)} µg/m³` : '') + (a.o3 != null ? `, ozone ${Math.round(a.o3)} ppb` : '');
-    chips.push(`<span class="chip" title="${esc(tip)}"><span class="w-2 h-2 rounded-full" style="background:#${esc(a.color || '9ca3af')}"></span>Air quality ${esc(a.aqi)} · ${esc(cat)}</span>`);
+    const cat = tlc('aq', XW_AQ[String(a.category).toLowerCase()] || a.category);
+    const tip = tl('Air quality (modelled, {s}): AQI {n}', { s:a.src || 'Xweather', n:a.aqi }) + (a.pm25 != null ? `, PM2.5 ${Math.round(a.pm25)} µg/m³` : '') + (a.pm10 != null ? `, PM10 ${Math.round(a.pm10)} µg/m³` : '') + (a.o3 != null ? tl(', ozone {n} ppb', { n:Math.round(a.o3) }) : '');
+    chips.push(`<span class="chip" title="${esc(tip)}"><span class="w-2 h-2 rounded-full" style="background:#${esc(a.color || '9ca3af')}"></span>${esc(tl('Air quality {n} · {c}', { n:a.aqi, c:cat }))}</span>`);
   }
   const L = XW.lt;
   if (!XW.ltOff && L && L.ok && Date.now() - XW.ltAt < 15 * 60e3) {
     const km = U.w === 'mph' ? 'mi' : 'km';
     if (L.count > 0 && L.nearest) {
       const dist = U.w === 'mph' ? L.nearest.mi : L.nearest.km;
-      chips.push(`<span class="chip" style="color:#facc15" title="Closest lightning strike in the last 5 minutes within 50 km (Xweather)"><i data-lucide="zap" class="w-3.5 h-3.5"></i>Lightning ${dist == null ? '' : Math.round(dist) + ' ' + km} ${esc(L.nearest.dir || '')}</span>`);
-    } else if (thunderGate()) chips.push(`<span class="chip" title="Thunder is possible, so lightning is being watched (checked every 5 minutes)"><i data-lucide="zap" class="w-3.5 h-3.5"></i>No lightning within ${U.w === 'mph' ? '31 mi' : '50 km'}</span>`);
+      chips.push(`<span class="chip" style="color:#facc15" title="${esc(tl('Closest lightning strike in the last 5 minutes within 50 km (Xweather)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(tl('Lightning {d} {dir}', { d:dist == null ? '' : Math.round(dist) + ' ' + km, dir:L.nearest.dir || '' }))}</span>`);
+    } else if (thunderGate()) chips.push(`<span class="chip" title="${esc(tl('Thunder is possible, so lightning is being watched (checked every 5 minutes)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(tl('No lightning within {d}', { d:U.w === 'mph' ? '31 mi' : '50 km' }))}</span>`);
   }
   const html = chips.join('');
   if (html === XW.html) return;
