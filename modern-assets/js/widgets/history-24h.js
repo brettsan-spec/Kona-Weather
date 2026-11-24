@@ -1,11 +1,11 @@
 /* =============================================================================
    modern-assets/js/widgets/history-24h.js
    LOAD ORDER: 12 of 21   (after widgets/forecast.js)
-   PURPOSE: Last 24 hours chart, totals and records (stats.php), and the shared history data object S.
+   PURPOSE: Last 24 hours chart, totals, records and "average year" (stats.php), and the shared history data object S.
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (9): S, tab24, tab30, D24, line24, recs, drawHist, loadStats, mockStats
+   DECLARES (10): S, tab24, tab30, D24, line24, recs, avgTiles, drawHist, loadStats, mockStats
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: P, R, T, W, rainU
    USES AT RUN TIME (from other files):
@@ -71,8 +71,16 @@ function recs() {
     tile('Rain this month', R(t.rainMonth), rainU(), 1), tile('Rain this year', R(t.rainYear), rainU(), 0),
     tile('Sunshine this month', t.sunMonth, 'h', 1), tile('Sunshine this year', t.sunYear, 'h', 0),
     tile('Hottest day', hot[0], '°'+U.t, 1, hot[1]), tile('Coldest day', cold[0], '°'+U.t, 1, cold[1]),
-    tile('Highest gust', gust[0], U.w, 0, gust[1]), tile('Wettest day', wet[0], rainU(), U.t==='C'?1:2, wet[1])
+    tile('Highest gust', gust[0], U.w, 0, gust[1]), tile('Wettest day', wet[0], rainU(), U.t==='C'?1:2, wet[1]),
+    ...avgTiles(S.avgYear, tile)
   ].join('');
+}
+/* "Average year" row: mean of the complete past calendar years in the MySQL history (stats.php avgYear; hidden until one exists) */
+function avgTiles(a, tile) {
+  if (!a) return [];
+  const span = a.years > 1 ? `${a.from}–${a.to}, ${a.years} years` : `${a.from} only`;
+  return [tile('Average year: temperature', T(a.temp), '°'+U.t, 1, span), tile('Average year: rain', R(a.rain), rainU(), U.t==='C'?0:1, span),
+          tile('Average year: sunshine', a.sun, 'h', 0, span), tile('Average year: wet days', a.wetDays, 'days', 0, `${a.dryDays} dry days · ${span}`)];
 }
 function drawHist() {
   if (!S) return;
@@ -102,6 +110,7 @@ function mockStats() {
     days30.push({ LogDate:dt, MaxTemp:52-i*.45+6*Math.sin(x), MinTemp:38-i*.4+4*Math.sin(x+1), TotRainFall:Math.max(0,.4*Math.sin(x*1.3)), HighWindGust:15+14*Math.abs(Math.sin(x)), HoursSun:Math.max(0,6*Math.sin(x+2)+2) });
   }
   return { day24, days30, totals:{ rainToday:.26, sunToday:3.2, rainMonth:3.1, rainYear:54.5, sunMonth:61.2, sunYear:1432 },
-    records:{ maxTemp:{v:97.2,d:'2026-08-06'}, minTemp:{v:-2.1,d:'2026-02-09'}, gust:{v:58,d:'2026-04-03'}, rain:{v:3.8,d:'2026-07-28'} } };
+    records:{ maxTemp:{v:97.2,d:'2026-08-06'}, minTemp:{v:-2.1,d:'2026-02-09'}, gust:{v:58,d:'2026-04-03'}, rain:{v:3.8,d:'2026-07-28'} },
+    avgYear:{ years:3, from:2023, to:2025, temp:51.8, rain:68.4, sun:1580, wetDays:182, dryDays:183 } };
 }
 

@@ -7,7 +7,7 @@ if (!is_file($cfgFile)) { http_response_code(500); header('Content-Type: applica
 $cfg = require $cfgFile;
 define('DB_DSN', $cfg['dsn']); define('DB_USER', $cfg['user']); define('DB_PASS', $cfg['pass']); define('DEBUG', !empty($cfg['debug']));
 // Values are returned in station units (°F, mph, in, inHg). The page converts for display.
-//   ?a=live                      today, last 24 h, totals, records   (default)
+//   ?a=live                      today, last 24 h, totals, records, average year   (default)
 //   ?a=period&from=&to=          Dayfile rows; monthly roll-up when the range is > 200 days
 //   ?a=rose&from=&to=            wind-direction x speed-bin counts from the Monthly table
 
@@ -28,7 +28,7 @@ if ($a !== 'live') {
   if ($from > $to) $fail(400, 'bad range');
 }
 $dir = __DIR__ . '/stats_cache'; if (!is_dir($dir)) @mkdir($dir, 0755);
-$cache = "$dir/" . md5("v2|$a|$from|$to") . '.json';
+$cache = "$dir/" . md5("v3|$a|$from|$to") . '.json';   // v3: 'live' gained avgYear (new key, so old cached answers are ignored)
 $ttl = ($a === 'live' || $to >= $today) ? 300 : 86400;
 if (is_file($cache) && time() - filemtime($cache) < $ttl) { readfile($cache); exit; }
 
@@ -77,7 +77,14 @@ try {
                'sunMonth' => round($m['s'] + $sunToday, 1), 'sunYear' => round($y['s'] + $sunToday, 1)];
     $rec = function ($col, $dir) use ($q) { $r = $q("SELECT LogDate, $col AS v FROM Dayfile WHERE $col IS NOT NULL ORDER BY $col $dir LIMIT 1")[0] ?? null; return $r ? ['v' => (float)$r['v'], 'd' => $r['LogDate']] : null; };
     $records = ['maxTemp' => $rec('MaxTemp', 'DESC'), 'minTemp' => $rec('MinTemp', 'ASC'), 'gust' => $rec('HighWindGust', 'DESC'), 'rain' => $rec('TotRainFall', 'DESC')];
-    $out = json_encode(['generated' => date('c'), 'day24' => $day24, 'days30' => $days30, 'totals' => $totals, 'records' => $records]);
+    // Average year: mean of every COMPLETE past calendar year (>= 360 days in Dayfile, the same rule as CumulusMX 5.2's
+    // <#AllYears...Avg> tags). A wet day has >= 0.01 in of rain (one tip of a Davis gauge). null until a full year exists.
+    $yrs = $q("SELECT YEAR(LogDate) AS y, COUNT(*) AS n, AVG(AvgTemp) AS t, SUM(TotRainFall) AS r, SUM(HoursSun) AS s, SUM(TotRainFall >= 0.01) AS wet
+               FROM Dayfile WHERE LogDate < ? GROUP BY YEAR(LogDate) HAVING COUNT(*) >= 360 ORDER BY y", [$yearStart]);
+    $avg = fn($k) => round(array_sum(array_map(fn($r) => (float)$r[$k], $yrs)) / count($yrs), 2);
+    $avgYear = $yrs ? ['years' => count($yrs), 'from' => (int)$yrs[0]['y'], 'to' => (int)end($yrs)['y'], 'temp' => $avg('t'), 'rain' => $avg('r'),
+                       'sun' => $avg('s'), 'wetDays' => round($avg('wet')), 'dryDays' => round(array_sum(array_map(fn($r) => $r['n'] - $r['wet'], $yrs)) / count($yrs))] : null;
+    $out = json_encode(['generated' => date('c'), 'day24' => $day24, 'days30' => $days30, 'totals' => $totals, 'records' => $records, 'avgYear' => $avgYear]);
   }
   file_put_contents($cache, $out, LOCK_EX);
   foreach (glob("$dir/*.json") ?: [] as $f) if (time() - filemtime($f) > 172800) @unlink($f);   // prune old cache files

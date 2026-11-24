@@ -52,7 +52,7 @@ function render(d) {
   renderAirport();                    // airport card: keeps report ages fresh and follows the unit switches
 
   // Footer / status
-  set('upd', str(d,'time')); set('ver', str(d,'version'));
+  set('upd', str(d,'time')); set('ver', str(d,'build') ? `${str(d,'version')} (b${str(d,'build')})` : str(d,'version'));   // e.g. 5.2.1 (b5027)
   renderAeris(); drawHist(); drawPeriod(); drawRose(); drawPress(); lucide.createIcons();
 }
 
