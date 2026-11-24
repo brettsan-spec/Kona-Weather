@@ -36,6 +36,9 @@
   .tip:hover::after,.tip:focus-visible::after{opacity:1;transform:none}
   .tip-r::after{left:auto;right:0}
   .tip:not([data-tip])::after{display:none}
+  /* Each card (.g) has a backdrop blur, which makes it its own layer: a tooltip can never rise above a neighbouring card,
+     whatever its z-index. So while one of a card's tooltips is showing, lift the whole card above the others. */
+  .g:has(.tip:hover),.g:has(.tip:focus-visible){position:relative;z-index:30}
   .noanim .petal{animation:none}
   .petal{transform-origin:150px 150px;animation:grow .7s cubic-bezier(.2,.9,.3,1) both}
   @media (prefers-reduced-motion:reduce){.petal{animation:none}}
