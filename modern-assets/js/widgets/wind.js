@@ -9,7 +9,7 @@
    DECLARES (13): BFT, WCOL, beaufort, windTint, WN, paintWindNow, pollWindNow, TR, trailStart, trailFrame, cardinal, windHot, renderWind
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      core.js: $, U, W, num, reduced, set, str, toMph, tween, atHome
+      core.js: $, U, W, num, reduced, set, str, toMph, tween, atHome, tl
       config.js: CFG, K
       render.js: render
    DOM IDs TOUCHED: bft, needle, wavg, wdeg, wdir, wdot, wgust, wdeg2, wnow, wpk, wpkt, wread, wrun, wrunu, wtrail
@@ -26,7 +26,7 @@ function beaufort(mph) {
 function windTint(id, mph) {
   const el = $(id); if (!el || mph == null) return null;
   const b = beaufort(mph), c = WCOL[document.documentElement.classList.contains('light') ? 'light' : 'dark'][b.lvl];
-  el.parentElement.style.color = c; el.parentElement.title = `Beaufort ${b.n}: ${b.name}`;
+  el.parentElement.style.color = c; el.parentElement.title = tl('Beaufort {n}: {name}', { n:b.n, name:tl(b.name) });
   return c;
 }
 const WN = { mph:null, t:0, busy:false };     // latest instantaneous wind (mph) and when it was read
@@ -90,6 +90,6 @@ function renderWind(d, c) {
   }
   tween('wdeg2', cardinal, v => (((Math.round(v) % 360) + 360) % 360) + '°', 80);   // Modern compass number: same glide logic as the Now speed
   tween('wdeg', cardinal, v => String(((Math.round(v) % 360) + 360) % 360), 1e4);   // large factor = always the full 2 s glide
-  set('wdir', str(d,'domDir') || '—'); { const av = w('wavg'); if (av == null) set('bft', '--'); else { const bf = beaufort(av); set('bft', `${bf.n} · ${bf.name}`); } }
+  set('wdir', str(d,'domDir') || '—'); { const av = w('wavg'); if (av == null) set('bft', '--'); else { const bf = beaufort(av); set('bft', `${bf.n} · ${tl(bf.name)}`); } }
   return b;
 }

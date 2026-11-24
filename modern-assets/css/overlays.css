@@ -121,6 +121,7 @@
   html.placemode .homeonly{display:none!important}
   html.placemode #wgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   html:not(.placemode) .placeonly{display:none}
+  #langmenu{right:0}   /* language chip menu: open leftwards, it is the last chip on the right */
   /* Footer credits (index.html): links readable but quiet */
   .foot a{text-decoration:underline;text-underline-offset:2px;text-decoration-color:rgba(148,163,184,.45)}
   .foot a:hover{color:#38bdf8}

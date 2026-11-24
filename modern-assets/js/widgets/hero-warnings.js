@@ -36,7 +36,7 @@ function xwItem(a) {
   const [lv0, sevN] = XW_SEV[a.sev] || [2, 'Alert'], lv = a.emergency ? 5 : lv0, txt = (a.cat + ' ' + a.name).toLowerCase();
   const c = a.color ? '#' + a.color : '#facc15', n = parseInt(c.slice(1), 16), lum = ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) / 255;
   const name = a.name === a.name.toUpperCase() ? a.name.charAt(0) + a.name.slice(1).toLowerCase() : a.name;   // "MODERATE WIND" → "Moderate wind"
-  const until = a.expires ? 'Until ' + new Date(a.expires).toLocaleString('en-GB', { timeZone:LOC.tz, weekday:'short', hour:'2-digit', minute:'2-digit' }) + ' ' + tzAb() : '';
+  const until = a.expires ? 'Until ' + new Date(a.expires).toLocaleString(lc('en-GB'), { timeZone:LOC.tz, weekday:'short', hour:'2-digit', minute:'2-digit' }) + ' ' + tzAb() : '';
   return { code:a.type, lv, ic:(XW_IC.find(([re]) => re.test(txt)) || [0, 'triangle-alert'])[1], en:name, jp:a.local ? a.local.name : '', note:a.body || '',
            status:until, look:{ n:a.emergency ? 'Emergency' : sevN, c, fg:lum > .6 ? '#1f2937' : '#ffffff', ring:a.emergency ? '#f0abfc' : '' } };
 }
@@ -134,7 +134,7 @@ function renderWarn() {
 }
 function drawWsheet() {
   const s = $('wsheet'); if (!s) return; s.hidden = false;
-  const fmt = iso => new Date(iso).toLocaleString('en-GB', { timeZone:LOC.tz, month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) + ' ' + tzAb();
+  const fmt = iso => new Date(iso).toLocaleString(lc('en-GB'), { timeZone:LOC.tz, month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) + ' ' + tzAb();
   const stx = { '発表':'Newly issued', '継続':'Continuing' };
   let body;
   const jma = WARN.src === 'jma', place = esc(LOC.name);
@@ -146,8 +146,8 @@ function drawWsheet() {
     const L = wLook(w);
     return `<div class="flex gap-3 rounded-2xl border border-white/10 bg-white/5 p-3"><span class="wb big ${w.lv >= 3 ? 'p' : ''}" style="background:${L.c};color:${L.fg};--wc:${L.c};${L.ring ? `box-shadow:0 0 0 2px ${L.ring}` : ''}"><i data-lucide="${w.ic}" class="w-5 h-5"></i></span><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><b class="text-sm">${esc(w.en)}</b><span class="chip !py-0" style="color:${w.look ? L.c : w.lv === 2 ? '#facc15' : w.lv === 3 ? '#f87171' : '#c084fc'}">${w.look ? esc(L.n) : `Level ${w.lv} · ${L.n}`}</span></div><div class="m text-xs">${w.jp ? esc(w.jp) + ' · ' : ''}${esc(stx[w.status] || w.status || '')}</div><p class="text-xs mt-1">${esc(w.note)}</p></div></div>`;
   }).join('') + '</div>';
-  const foot = !jma ? `<div class="m text-xs">Source: national weather services via Xweather${WARN.at ? ' · checked ' + new Date(WARN.at).toLocaleTimeString('en-GB', { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' }) : ''}</div>`
-    : `<div class="m text-xs flex flex-wrap justify-between gap-x-4 gap-y-1"><span>Source: Japan Meteorological Agency${WARN.rep ? ' · issued ' + fmt(WARN.rep) : ''}${WARN.at ? ' · checked ' + new Date(WARN.at).toLocaleTimeString('en-GB', { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' }) : ''}</span><a class="underline" href="https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=${esc(CFG.warnArea)}&lang=en" target="_blank" rel="noopener">Open JMA page</a></div>`;
+  const foot = !jma ? `<div class="m text-xs">Source: national weather services via Xweather${WARN.at ? ' · checked ' + new Date(WARN.at).toLocaleTimeString(lc('en-GB'), { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' }) : ''}</div>`
+    : `<div class="m text-xs flex flex-wrap justify-between gap-x-4 gap-y-1"><span>Source: Japan Meteorological Agency${WARN.rep ? ' · issued ' + fmt(WARN.rep) : ''}${WARN.at ? ' · checked ' + new Date(WARN.at).toLocaleTimeString(lc('en-GB'), { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' }) : ''}</span><a class="underline" href="https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=${esc(CFG.warnArea)}&lang=en" target="_blank" rel="noopener">Open JMA page</a></div>`;
   s.innerHTML = `<div class="sheet${WO.shown ? '' : ' sheet-in'} h-full p-4 flex flex-col gap-3 min-w-0 border border-white/10"><div class="flex justify-between items-center gap-2"><span class="text-sm font-semibold flex items-center gap-2"><i data-lucide="siren" class="w-4 h-4"></i>Weather warnings · ${place}</span><button type="button" class="btn !px-2" data-wclose aria-label="Close warnings">✕</button></div>${body}${foot}</div>`;
   WO.shown = true; lucide.createIcons();
 }

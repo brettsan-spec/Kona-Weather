@@ -23,8 +23,9 @@
       widgets/wind-rose.js: ROSE_REFRESH
       widgets/place-picker.js: initPlace
       season-icon.js: setSeasonIcon
+      i18n-early.js: LANG, LANGS, LANG_READY
    USES AT RUN TIME (from other files):
-      core.js: $, FL, OPTS, U, set, store, str, toMph, tzAb, atHome, placeKey, statsUrl, esc
+      core.js: $, FL, OPTS, U, set, store, str, toMph, tzAb, tl, lc, applyI18n, atHome, placeKey, statsUrl, esc
       config.js: CFG, K, MOCK, LOC
       widgets/wind-rose.js: ROSE, loadRose
       widgets/wind.js: WN
@@ -38,7 +39,7 @@
       widgets/quake-chip.js: QK, loadQuakes
       widgets/airport.js: apForPlace
       render.js: last, render
-   DOM IDs TOUCHED: c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, live, nowplace, station, livetxt, radar, up, ut, uw
+   DOM IDs TOUCHED: langtxt, langopts, nowtitle, c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, live, nowplace, station, livetxt, radar, up, ut, uw
    ============================================================================= */
 /* ================= DATA LOOP ================= */
 // Station: CumulusMX's realtimegauges.txt every CFG.interval. Visitor place: wx.php?a=now (model data that changes every
@@ -56,11 +57,11 @@ async function poll(force) {
     if (!poll.live) { poll.live = true; ROSE.todayAt = 0; }           // first real reading replaces the demo rose
     const lw = parseFloat(live[K.wlatest]); if (home && isFinite(lw) && tPoll >= WN.t) { WN.t = tPoll; WN.mph = toMph(lw, str(live, 'wUnit') || 'mph'); }
     render(live); FL.on = true;
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; set('livetxt', home ? 'Live' : 'Estimated');
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; set('livetxt', tl(home ? 'Live' : 'Estimated'));
   } catch (e) {
     if (key !== placeKey()) return;
     if (home && last === MOCK && !poll.rendered) render(MOCK);
-    dot.className = 'w-2 h-2 rounded-full bg-amber-400'; set('livetxt', home ? 'Demo data' : 'Unavailable');
+    dot.className = 'w-2 h-2 rounded-full bg-amber-400'; set('livetxt', tl(home ? 'Demo data' : 'Unavailable'));
   }
   poll.rendered = true;
 }
@@ -92,13 +93,22 @@ document.querySelectorAll('[data-th]').forEach(b => b.addEventListener('click', 
   document.documentElement.classList.toggle('light', b.dataset.th === 'light'); store.set('theme', b.dataset.th); markTheme(); FL.quiet = 1; render(last); FL.quiet = 0;
 }));
 markTheme();
+/* Language chip: lists the languages that have a pack (i18n-early.js LANG_READY). Choosing one saves it and reloads the page,
+   so every text (fixed and built by the widgets) is drawn in the new language. A ?lang= in the address is dropped. */
+$('langtxt').textContent = LANGS[LANG].n;
+$('langopts').innerHTML = LANG_READY.map(l => `<button type="button" data-lang="${l}" class="px-3 py-1 rounded-full whitespace-nowrap${l === LANG ? ' bg-sky-500/40' : ''}" lang="${l}">${LANGS[l].n}</button>`).join('');
+$('langopts').addEventListener('click', e => {
+  const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === LANG) return;
+  store.set('lang', b.dataset.lang);
+  const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u);
+});
 
 /* Wind compass style: Modern (default) or Simple; chosen from the chip in the Wind widget's corner */
 function applyCompass(m) {
   document.documentElement.dataset.compass = m; const s = $('wsvg');
   if (m === 'simple') { s.setAttribute('viewBox', '0 0 200 200'); s.style.cssText = ''; }
   else { s.setAttribute('viewBox', '-16 -16 232 232'); s.style.cssText = 'width:12.76rem;height:12.76rem;margin:-.88rem 0'; }   // wider view for the outside letters; same circle size as Simple
-  set('cmode', m === 'simple' ? 'Simple' : 'Modern');
+  set('cmode', tl(m === 'simple' ? 'Simple' : 'Modern'));
   document.querySelectorAll('[data-cp]').forEach(b => { const on = b.dataset.cp === m; b.classList.toggle('bg-sky-500/40', on); b.setAttribute('aria-pressed', on); });
 }
 document.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => { store.set('compass', b.dataset.cp); applyCompass(b.dataset.cp); }));
@@ -131,21 +141,22 @@ document.addEventListener('pointerover', fitTip); document.addEventListener('foc
 /* Place name in the title, header, clock and "Now in …" (from LOC in config.js). The HTML already holds the station's text for
    the first paint; this rewrites it whenever the place changes (go-global plan, step 3). */
 function showPlace() {
-  document.title = `${LOC.name} Weather`;
-  $('station').textContent = [LOC.name, LOC.region, LOC.country].filter(Boolean).join(', ');
-  $('nowplace').textContent = LOC.name;
+  const nm = tl(LOC.name);                                  // the station's names are translated; visitor places come named in the page language
+  document.title = tl('{p} Weather', { p:nm });
+  $('station').textContent = [LOC.name, LOC.region, LOC.country].filter(Boolean).map(x => tl(x)).join(tl(', '));
+  $('nowtitle').textContent = tl('Now in {p}', { p:nm });
   $('clocktz').textContent = tzAb();
-  $('clockchip').setAttribute('aria-label', `Current time in ${LOC.name}. Hover or focus to switch between 12 and 24 hour display.`);
+  $('clockchip').setAttribute('aria-label', tl('Current time in {p}. Hover or focus to switch between 12 and 24 hour display.', { p:nm }));
   clockF = null;   // the clock formatter is tied to the old time zone
   // Station-only parts (Davis chip, 2-second wind, CumulusMX forecast sentence, sunshine, version) hide for visitor places (.homeonly)
   document.documentElement.classList.toggle('placemode', !atHome());
   if (typeof setSeasonIcon === 'function') setSeasonIcon(LOC.lat, LOC.tz);   // season-icon.js: the place's season (southern places reversed)
-  $('live').title = atHome() ? '' : 'Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.';
+  $('live').title = atHome() ? '' : tl('Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.');
 }
 /* Clock: fixed-width digits so the zone label never shifts; hover (or focus) the clock to pick 12 h / 24 h */
 let clock12 = store.get('clock12') === '1', clockF = null;
 function tickClock() {
-  if (!clockF || clockF.h12 !== clock12) clockF = { h12:clock12, f:new Intl.DateTimeFormat('en-US', { timeZone:LOC.tz, hourCycle:clock12 ? 'h12' : 'h23', hour:'2-digit', minute:'2-digit', second:'2-digit' }) };
+  if (!clockF || clockF.h12 !== clock12) clockF = { h12:clock12, f:new Intl.DateTimeFormat(lc('en-US'), { timeZone:LOC.tz, hourCycle:clock12 ? 'h12' : 'h23', hour:'2-digit', minute:'2-digit', second:'2-digit' }) };
   const p = Object.fromEntries(clockF.f.formatToParts(new Date()).map(x => [x.type, x.value]));
   set('clock', `${p.hour}:${p.minute}:${p.second}`); set('clockap', clock12 ? p.dayPeriod : '');
   $('clockap').style.display = clock12 ? '' : 'none';
@@ -153,7 +164,7 @@ function tickClock() {
 }
 $('c12').addEventListener('click', () => { clock12 = true; store.set('clock12', '1'); tickClock(); });
 $('c24').addEventListener('click', () => { clock12 = false; store.set('clock12', '0'); tickClock(); });
-initPlace(); showPlace(); tickClock(); setInterval(tickClock, 1000);   // initPlace (place-picker.js) may switch LOC to the visitor's place first
+applyI18n(); initPlace(); showPlace(); tickClock(); setInterval(tickClock, 1000);   // initPlace (place-picker.js) may switch LOC to the visitor's place first
 
 /* Radar: the Windy embed from CFG.radar, centred on the place shown (its lat= / lon= parameters swapped). Rebuilt only when that changes. */
 function setRadar() {

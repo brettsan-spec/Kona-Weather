@@ -6,6 +6,8 @@
 <title>Fujisato Weather</title>
 <!-- Apply the saved light/dark theme before anything is drawn (prevents a dark flash for light-mode visitors). Keep it first. -->
 <script src="modern-assets/js/theme-early.js"></script>
+<!-- Page language: picks it and loads only that language's pack (modern-assets/js/lang/), before the dashboard scripts. -->
+<script src="modern-assets/js/i18n-early.js"></script>
 <!-- Site icon: season-icon.js swaps in the spring/summer/autumn/winter SVG from modern-assets/icons/ (summer is the default).
      favicon.ico (summer, 16/32/48/256 px) is the fallback for old browsers and bookmarks. Relative paths so it works under /pws/. -->
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 256x256">
@@ -57,10 +59,13 @@
     <span class="btn relative group" id="themechip" tabindex="0" aria-label="Theme. Hover or focus to choose light or dark."><i data-lucide="sun-moon" class="w-4 h-4"></i><span>Theme</span>
       <span class="absolute left-0 top-full pt-2 z-30 hidden group-hover:block group-focus-within:block"><span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg"><button type="button" data-th="dark" class="px-3 py-1 rounded-full">Dark</button><button type="button" data-th="light" class="px-3 py-1 rounded-full">Light</button></span></span>
     </span>
+    <span class="btn relative group" id="langchip" tabindex="0" aria-label="Language. Hover or focus to choose."><i data-lucide="languages" class="w-4 h-4"></i><span id="langtxt">English</span>
+      <span class="absolute top-full pt-2 z-30 hidden group-hover:block group-focus-within:block" id="langmenu"><span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg" id="langopts"></span></span>
+    </span>
   </div>
 </header>
 <!-- Shown while another place is picked (place-picker.js), until the weather cards follow the place too (go-global plan steps 4-5) -->
-<div id="plnote" class="plnote" role="note" hidden><i data-lucide="info" class="w-4 h-4"></i><span>Weather for <b id="plnotename"></b> is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.</span></div>
+<div id="plnote" class="plnote" role="note" hidden><i data-lucide="info" class="w-4 h-4"></i><span id="plnotetxt"></span></div>
 
 <main class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
 <!-- Row 1: current conditions and forecast / radar -->
@@ -72,7 +77,7 @@
        gets z-index:1 from hero.css, so without this the later #outlook row draws on top of the popover. -->
   <div class="flex justify-between items-start" style="z-index:5">
     <div>
-      <div class="t flex-wrap"><i data-lucide="map-pin" class="w-4 h-4"></i><span>Now in <span id="nowplace">Fujisato</span></span><span id="pnow" class="chip !py-0.5" style="display:none"></span><button id="pv" class="btn !py-0.5" title="Preview weather animations (click to choose)"><i data-lucide="cloud-drizzle" class="w-3.5 h-3.5"></i><span id="pvl">Live</span></button></div>
+      <div class="t flex-wrap"><i data-lucide="map-pin" class="w-4 h-4"></i><span id="nowtitle">Now in Fujisato</span><span id="pnow" class="chip !py-0.5" style="display:none"></span><button id="pv" class="btn !py-0.5" title="Preview weather animations (click to choose)"><i data-lucide="cloud-drizzle" class="w-3.5 h-3.5"></i><span id="pvl">Live</span></button></div>
       <div class="flex items-start mt-4"><span id="tempbox" class="inline-flex items-start"><span id="temp" class="big text-8xl sm:text-9xl">--</span><span id="tunit" class="text-3xl font-light mt-2 opacity-60"></span></span></div>
       <div id="wstrip" class="mt-3 min-h-[2rem] relative w-fit"></div>
     </div>

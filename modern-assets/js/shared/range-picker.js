@@ -14,7 +14,7 @@
    Click a start date, then an end date; hovering previews the range. rangePicker(hostId, { get, apply, keep }):
    get() returns [from, to]; apply(from, to) is called on Apply; keep = ids whose clicks must not close the calendar. */
 const p2 = n => String(n).padStart(2, '0');
-const fmtD = s => UTCd(s).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric', timeZone:'UTC' });
+const fmtD = s => UTCd(s).toLocaleDateString(lc('en-US'), { month:'short', day:'numeric', year:'numeric', timeZone:'UTC' });
 function rangePicker(host, o) {
   const el = $(host), sec = el.closest('section'), P = { a:null, b:null, hv:null, vy:0, vm:0, n:2, open:false };
   const q = s => el.querySelector(s);
@@ -22,7 +22,7 @@ function rangePicker(host, o) {
   const view = t => { const d = UTCd(t); let m = d.getUTCMonth() - (P.n - 1), y = d.getUTCFullYear(); while (m < 0) { m += 12; y--; } P.vy = y; P.vm = m; };
   function month(y, m) {
     const lead = new Date(Date.UTC(y, m, 1)).getUTCDay(), dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), mx = locToday();
-    const title = new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-US', { month:'long', year:'numeric', timeZone:'UTC' });
+    const title = new Date(Date.UTC(y, m, 1)).toLocaleDateString(lc('en-US'), { month:'long', year:'numeric', timeZone:'UTC' });
     let c = ''; for (let i = 0; i < lead; i++) c += '<span></span>';
     for (let d = 1; d <= dim; d++) { const iso = `${y}-${p2(m + 1)}-${p2(d)}`; c += `<button type="button" class="cd" data-d="${iso}"${iso > mx || iso < '2000-01-01' ? ' disabled' : ''}>${d}</button>`; }
     return `<div class="min-w-0"><div class="text-center text-sm font-semibold mb-2">${title}</div><div class="cal">${['S','M','T','W','T','F','S'].map(x => `<span class="cw">${x}</span>`).join('')}${c}</div></div>`;

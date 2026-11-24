@@ -76,7 +76,7 @@ function renderAeris() {
   if (key === aKey) return; aKey = key;                          // render() runs every poll; only rebuild when something changed
   const el = $('aeris'); el.className = 'grid grid-cols-5 gap-2 text-center text-sm';
   el.innerHTML = aerisData.map((p, i) => {
-    const day = UTCd(p.dateTimeISO.slice(0, 10)).toLocaleDateString('en-US', { weekday:'short', timeZone:'UTC' });   // the forecast's own local date, so no time-zone shift
+    const day = UTCd(p.dateTimeISO.slice(0, 10)).toLocaleDateString(lc('en-US'), { weekday:'short', timeZone:'UTC' });   // the forecast's own local date, so no time-zone shift
     const pop = p.pop == null ? '--' : p.pop + '%', open = aSel === i, can = i < AH;
     const snowTxt = p.snowIN > 0.04 ? (U.t === 'C' ? (p.snowIN * 2.54).toFixed(1) + ' cm' : p.snowIN.toFixed(1) + ' in') : '';   // snowfall shows only on days with snow
     const rainTxt = !snowTxt && p.precipIN >= 0.01 ? `${f(R(p.precipIN), U.t === 'C' ? 1 : 2)} ${rainU()}` : '';   // rain amount shows on rain days; on snow days the model's figure is the snow's water content, so only snowfall is shown
@@ -96,7 +96,7 @@ function renderAeris() {
   else {
     const p = aerisData[aSel], date = p.dateTimeISO.slice(0, 10), rows = hourly ? hourly.rows.filter(r => r.date === date) : [];
     const a = astro(Math.round((UTCd(date) - UTCd(locToday())) / 864e5)), wd = U.w === 'm/s' ? 1 : 0, rd = U.t === 'C' ? 1 : 2;
-    const title = UTCd(date).toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric', timeZone:'UTC' });
+    const title = UTCd(date).toLocaleDateString(lc('en-US'), { weekday:'long', month:'short', day:'numeric', timeZone:'UTC' });
     const lab = h => clock12 ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : String(h).padStart(2, '0') + ':00';
     const COL = 58, n = rows.length, vs = rows.map(r => T(r.tF)), lo = Math.min(...vs), hi = Math.max(...vs), sp = (hi - lo) || 1;
     const cx = i => (i + .5) * COL, cy = v => 14 + (1 - (v - lo) / sp) * 20;

@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       widgets/history-24h.js: S
-      core.js: $, P, U, f, locHM, num, set, tzOff
+      core.js: $, P, U, f, locHM, num, set, tzOff, tl
    DOM IDs TOUCHED: pgraph, ph, pl, press, ptrend, ptxt, punit
    ============================================================================= */
 /* ================= BAROMETER: 12-hour graph =================
@@ -53,6 +53,6 @@ function renderBarometer(d, c) {
   if (pbuf.length < 2) { set('pl', f(P(p('pressLo')), U.p==='hPa'?0:2)); set('ph', f(P(p('pressHi')), U.p==='hPa'?0:2)); }
   const pt = num(d,'pressTrend') ?? 0;
   $('ptrend').setAttribute('data-lucide', pt>0.005?'arrow-up-right':pt<-0.005?'arrow-down-right':'arrow-right');
-  set('ptxt', pt>0.005?'Rising':pt<-0.005?'Falling':'Steady');
+  set('ptxt', tl(pt>0.005?'Rising':pt<-0.005?'Falling':'Steady'));
   pressPush(pr);
 }

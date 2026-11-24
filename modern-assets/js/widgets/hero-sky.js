@@ -13,7 +13,7 @@
       widgets/hero-warnings.js: WARN, wClose
       config.js: CFG
       widgets/astronomy.js: astro
-      core.js: $, FL, R, U, num, rainU, set, str, atHome, placeKey, placeQs
+      core.js: $, FL, R, U, num, rainU, set, str, atHome, placeKey, placeQs, tl
       render.js: last, render
    DOM IDs TOUCHED: cond, hero, pnow, pv, pvl, pvsheet
    ============================================================================= */
@@ -120,9 +120,9 @@ function precipUpdate(o) {
   let label = level ? pn + (m ? '' : ' · ' + o.rateShown.toFixed(U.t === 'C' ? 1 : 2) + ' ' + rainU() + '/h') : skyN;
   if (wind && !blz && !(type === 'snow' && level)) label += wind === 2 ? ' · Very windy' : ' · Windy';
   if (m) label += ' (preview)';
-  const chip = $('pnow'); chip.style.display = ''; chip.textContent = label;
+  const chip = $('pnow'); chip.style.display = ''; chip.textContent = label.replace(/ \(preview\)$/, '').split(' · ').map(x => tl(x)).join(' · ') + (m ? ' ' + tl('(preview)') : '');
   const hero = $('hero'); hero.dataset.sky = kind + (night ? '-night' : ''); hero.dataset.fog = fog; hero.dataset.ptype = type; hero.dataset.storm = storm; hero.dataset.haze = haze; hero.dataset.hot = hot; hero.dataset.cold = cold;
-  hero.classList.toggle('wet', level > 0); set('pvl', PV_LABEL[pvI]);
+  hero.classList.toggle('wet', level > 0); set('pvl', tl(PV_LABEL[pvI]));
   const ic = level ? (storm ? 'cloud-lightning' : type === 'snow' || type === 'sleet' ? 'cloud-snow' : type === 'frz' || type === 'hail' ? 'cloud-hail' : fine ? 'cloud-drizzle' : 'cloud-rain')
     : fog ? 'cloud-fog' : haze ? 'haze' : hot ? 'thermometer-sun' : cold ? 'snowflake' : kind === 'overcast' ? 'cloud' : kind === 'partly' ? (night ? 'cloud-moon' : 'cloud-sun') : (night ? 'moon' : 'sun');
   $('cond').innerHTML = `<i data-lucide="${ic}" class="w-20 h-20" stroke-width="1.2"></i>`;
@@ -131,8 +131,8 @@ function precipUpdate(o) {
 function pvClose() { const s = $('pvsheet'); s.hidden = true; s.innerHTML = ''; }
 function pvDraw() {
   wClose(true); const s = $('pvsheet'); s.hidden = false;
-  s.innerHTML = `<div class="sheet sheet-in h-full p-4 flex flex-col gap-3 border border-white/10"><div class="flex justify-between items-center gap-2"><span class="text-sm font-semibold">Preview weather animations</span><button type="button" class="btn !px-2" data-pvclose aria-label="Close preview menu">✕</button></div><div class="flex flex-col gap-3 overflow-y-auto min-h-0">`
-    + PV_GROUPS.map(([g, items]) => `<div><div class="m text-xs mb-1.5">${g}</div><div class="flex flex-wrap gap-1.5">${items.map(([k, l]) => { const i = PV_MODES.indexOf(k); return `<button type="button" class="btn ${i === pvI ? '!bg-sky-500/30' : ''}" data-pv="${i}">${l}</button>`; }).join('')}</div></div>`).join('')
+  s.innerHTML = `<div class="sheet sheet-in h-full p-4 flex flex-col gap-3 border border-white/10"><div class="flex justify-between items-center gap-2"><span class="text-sm font-semibold">${tl('Preview weather animations')}</span><button type="button" class="btn !px-2" data-pvclose aria-label="${tl('Close preview menu')}">✕</button></div><div class="flex flex-col gap-3 overflow-y-auto min-h-0">`
+    + PV_GROUPS.map(([g, items]) => `<div><div class="m text-xs mb-1.5">${tl(g)}</div><div class="flex flex-wrap gap-1.5">${items.map(([k, l]) => { const i = PV_MODES.indexOf(k); return `<button type="button" class="btn ${i === pvI ? '!bg-sky-500/30' : ''}" data-pv="${i}">${tl(l)}</button>`; }).join('')}</div></div>`).join('')
     + '</div></div>';
 }
 $('pv').addEventListener('click', () => { if ($('pvsheet').hidden) pvDraw(); else pvClose(); });

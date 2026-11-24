@@ -6,10 +6,11 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (56): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, atHome, placeKey, statsUrl, placeQs, locToday, UTCd, addD, addY, monthsBack, span
+   DECLARES (62): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, UREG, tl, tlc, lc, applyI18n, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, atHome, placeKey, statsUrl, placeQs, locToday, UTCd, addD, addY, monthsBack, span
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       config.js: CFG, K, LOC
+      i18n-early.js: I18N, LANG, LANGS
    ============================================================================= */
 /* ================= HELPERS ================= */
 const $ = id => document.getElementById(id);
@@ -24,7 +25,9 @@ const set = (id, v) => {
 const num = (d, k) => { const v = parseFloat(d[K[k]]); return isNaN(v) ? null : v; };
 const str = (d, k) => d[K[k]] ?? '';
 const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch(e){} } };
-const U = { t: store.get('ut') || 'F', w: store.get('uw') || 'mph', p: store.get('up') || 'inHg' };
+// First-time visitors: US browsers start in °F / mph / inHg, UK in °C / mph / hPa, everyone else °C / km/h / hPa. A saved choice always wins.
+const UREG = (String(navigator.language || '').match(/-([A-Za-z]{2})$/) || [])[1]?.toUpperCase() || '';
+const U = { t: store.get('ut') || (UREG === 'US' ? 'F' : 'C'), w: store.get('uw') || (UREG === 'US' || UREG === 'GB' ? 'mph' : 'km/h'), p: store.get('up') || (UREG === 'US' ? 'inHg' : 'hPa') };
 const OPTS = { t:['F','C'], w:['mph','km/h','m/s'], p:['inHg','hPa'] };
 
 /* Normalise anything the file reports into F / mph / inHg / in, then convert for display */
@@ -53,7 +56,7 @@ function placePop(p, a, maxW) {
   return true;
 }
 /* "just now" / "12 min ago" / "3 h ago" / "2 d ago" for a past time in ms */
-const ago = ms => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m/60)} h ago` : `${Math.round(m/1440)} d ago`; };
+const ago = ms => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? tl('just now') : m < 60 ? tl('{n} min ago', { n:m }) : m < 2880 ? tl('{n} h ago', { n:Math.round(m/60) }) : tl('{n} d ago', { n:Math.round(m/1440) }); };
 
 /* ================= SMOOTH VALUE ANIMATION =================
    Numbers (and the compass needle) glide to new values. Duration grows with the size of the change
@@ -78,6 +81,21 @@ function tween(id, to, fmt, perUnit, k = 1) {
   st.raf = requestAnimationFrame(step);
 }
 
+/* ================= TRANSLATION =================
+   i18n-early.js loads the chosen language's pack into I18N. The English text is the key; anything untranslated stays English.
+   tl('Peaks in {n} days', {n:3}) fills {name} slots (named tl, not t: several cards use a local t for temperature). tlc('uv', 'Low') looks up 'uv|Low' first, for words whose translation
+   depends on where they appear. lc('en-GB') = the locale for dates/numbers: English keeps each call's own choice, other
+   languages use their own (ja-JP …). applyI18n() translates the page's fixed text once at start-up. */
+const tl = (s, v) => { let r = I18N[s] ?? s; if (v) r = r.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m); return r; };
+const tlc = (ctx, s, v) => I18N[ctx + '|' + s] != null ? tl(ctx + '|' + s, v) : tl(s, v);
+const lc = en => LANG === 'en' ? en : LANGS[LANG].tag;
+function applyI18n(root = document.body) {
+  if (LANG === 'en') return;
+  const key = s => s.replace(/\s+/g, ' ').trim(), w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { const k = key(n.nodeValue); if (k && I18N[k] != null) n.nodeValue = n.nodeValue.replace(/\S[\s\S]*\S|\S/, I18N[k]); }
+  root.querySelectorAll('[aria-label],[title],[placeholder],[data-tip]').forEach(el => ['aria-label', 'title', 'placeholder', 'data-tip'].forEach(a => {
+    const v = el.getAttribute(a); if (v && I18N[key(v)] != null) el.setAttribute(a, I18N[key(v)]); }));
+}
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const val = x => typeof x === 'function' ? x() : x;
 const rainU = () => U.t === 'C' ? 'mm' : 'in';
@@ -106,7 +124,7 @@ const tzAb = () => {
   let s = ''; try { s = (new Intl.DateTimeFormat(/^[A-Z]{2}$/.test(LOC.cc || '') ? 'en-' + LOC.cc : 'en-US', { timeZone:LOC.tz, timeZoneName:'short' }).formatToParts(new Date()).find(x => x.type === 'timeZoneName') || {}).value || ''; } catch (e) {}
   return s.replace(/^GMT\+0$/, 'GMT');
 };
-const locHM = ms => new Date(ms).toLocaleTimeString('en-GB', { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' });
+const locHM = ms => new Date(ms).toLocaleTimeString(lc('en-GB'), { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' });
 function mkTabs(id, defs, cur, cb) {
   $(id).innerHTML = Object.entries(defs).map(([k,d]) => `<button class="btn ${k===cur?'!bg-sky-500/30':''}" data-k="${k}">${d.n}</button>`).join('');
   $(id).querySelectorAll('button').forEach(b => b.onclick = () => cb(b.dataset.k));

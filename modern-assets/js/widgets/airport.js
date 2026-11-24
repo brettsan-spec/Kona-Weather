@@ -31,8 +31,8 @@ const AP = { home: CFG.airport, id: store.get('apt') || CFG.airport, data: null,
 const apCap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const apKm = km => `${Math.round(D(km))} ${distU()}`;
 const apKt = k => `${k} kt (${Math.round(W(toMph(k, 'kts')))} ${U.w})`;
-const apFt = ft => `${ft.toLocaleString('en-US')} ft` + (distU() === 'km' ? ` (${Math.round(ft * 0.3048 / 10) * 10} m)` : '');
-const apT = s => new Date(s * 1000).toLocaleString('en-GB', { timeZone:LOC.tz, weekday:'short', hour:'2-digit', minute:'2-digit' }) + ' ' + tzAb();
+const apFt = ft => `${ft.toLocaleString(lc('en-US'))} ft` + (distU() === 'km' ? ` (${Math.round(ft * 0.3048 / 10) * 10} m)` : '');
+const apT = s => new Date(s * 1000).toLocaleString(lc('en-GB'), { timeZone:LOC.tz, weekday:'short', hour:'2-digit', minute:'2-digit' }) + ' ' + tzAb();
 /* Visibility arrives in statute miles ("6+" / "10+" = that much or more; 9999 m reports become "6+") */
 function apVis(v) {
   if (v == null || v === '') return '';

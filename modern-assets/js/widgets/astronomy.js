@@ -51,7 +51,7 @@ function drawAstro() {
     'A thin sliver low in the western sky after sunset, growing a little each night.', 'Half lit. Sets around midnight. Craters show up best along the shadow line.',
     'More than half lit and still growing. High in the evening, sets after midnight.', 'Fully lit. Rises at sunset and sets at sunrise. Bright enough to wash out faint stars and meteors.',
     'Past full and shrinking. Rises after sunset and stays up into the morning.', 'Half lit again. Rises around midnight and is up in the morning sky.', 'A thin crescent in the eastern sky before sunrise.'];
-  const dFmt = days => new Date(Date.now() + days*864e5).toLocaleDateString('en-US', { timeZone:LOC.tz, weekday:'short', month:'short', day:'numeric' });
+  const dFmt = days => new Date(Date.now() + days*864e5).toLocaleDateString(lc('en-US'), { timeZone:LOC.tz, weekday:'short', month:'short', day:'numeric' });
   const toFull = ((.5 - ph + 1) % 1) * SYN, toNew = ((1 - ph) % 1) * SYN;
   set('moonname', names[pi]); set('moonill', Math.round(ill*100));
   $('moontip').dataset.tip = `${names[pi]}, ${Math.round(ill*100)}% lit\n${about[pi]}\nAge: ${(ph*SYN).toFixed(1)} days since new moon.\nNext full moon: ${dFmt(toFull)} (in ${Math.round(toFull)} d)\nNext new moon: ${dFmt(toNew)} (in ${Math.round(toNew)} d)\nDates are approximate (about ±1 day).`;
