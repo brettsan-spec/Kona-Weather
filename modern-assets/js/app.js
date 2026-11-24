@@ -53,7 +53,7 @@ document.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', (
   const k = b.dataset.u; U[k] = b.dataset.v; store.set('u'+k, U[k]); labels(); markUnits(); FL.quiet = 1; render(last); FL.quiet = 0;
 }));
 markUnits();
-if (store.get('theme') === 'light') document.documentElement.classList.add('light');
+/* The saved theme is applied earlier, in <head>, by theme-early.js (so the page never flashes dark first). */
 /* Theme selector: same hover/focus chip as the units; the current theme is highlighted */
 function markTheme() { const l = document.documentElement.classList.contains('light'); document.querySelectorAll('[data-th]').forEach(b => { const on = (b.dataset.th === 'light') === l; b.classList.toggle('bg-sky-500/40', on); b.setAttribute('aria-pressed', on); }); }
 document.querySelectorAll('[data-th]').forEach(b => b.addEventListener('click', () => {
