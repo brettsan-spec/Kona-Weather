@@ -81,7 +81,10 @@ function wxShow(txt, code) {
     const [, cov, int, wx] = m, cloud = !cov && !int && I18N['wxc|' + wx];
     if (cloud) return cloud;
     const w = I18N['wxw|' + wx];
-    if (w) { const ww = (int && I18N['wxi|' + int] || '') + w; return cov && I18N['wxv|' + cov] ? tl('wxv|' + cov, { w:ww }) : ww; }
+    if (w) {   // intensity: a plain prefix (Japanese 弱い雨) or a pattern with {w} for languages that put it after ('{w} ligera')
+      const iv = int && I18N['wxi|' + int], ww = !iv ? w : iv.includes('{w}') ? tl('wxi|' + int, { w }) : iv + w;
+      return cov && I18N['wxv|' + cov] ? tl('wxv|' + cov, { w:ww }) : ww;
+    }
   }
   return tl(txt || '');
 }
