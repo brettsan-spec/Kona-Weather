@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- SUMMER favicon (June-August; chosen by modern-assets/js/season-icon.js): the Shirakami mountains (sky-blue ridge, beech-forest green ridge) under a sun and cloud.
+       Colours come from the page: navy background (base.css), sky-400 accent, amber sun, emerald "Live" dot. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#16213a"/>
+      <stop offset="1" stop-color="#090d16"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="url(#bg)"/>
+    <!-- sun -->
+    <circle cx="43" cy="19" r="10" fill="#fbbf24"/>
+    <!-- cloud, partly in front of the sun -->
+    <path d="M17 34 a7 7 0 0 1 1.5-13.8 a10 10 0 0 1 19-1.2 a7.5 7.5 0 0 1 2.5 15 Z" fill="#f1f5f9"/>
+    <!-- back ridge: the rolling Shirakami mountains -->
+    <path d="M0 45 L9 38 L16 41 L29 29 L39 37 L48 32 L64 42 V64 H0 Z" fill="#38bdf8"/>
+    <!-- front ridge: the beech forest, with a rounded canopy edge -->
+    <path d="M0 51 Q5 45 10 48 Q15 43 21 47 Q26 42 32 46 Q38 41 44 46 Q50 42 55 47 Q60 44 64 48 V64 H0 Z" fill="#10b981"/>
+    <path d="M0 57 Q8 53 16 56 Q26 52 36 56 Q46 52 54 55 Q60 53 64 55 V64 H0 Z" fill="#047857"/>
+  </g>
+</svg>
