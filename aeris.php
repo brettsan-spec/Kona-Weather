@@ -20,17 +20,14 @@ $limit  = $filter === '1hr' ? max(1, min(96, (int)($_GET['limit'] ?? 96))) : 5;
 
 header('Content-Type: application/json');
 header('Cache-Control: public, max-age=300');
-$cache = __DIR__ . "/aeris_cache_{$filter}_{$limit}.json";   // one cache file per request type
-
-if (is_file($cache) && time() - filemtime($cache) < $CACHE_SECONDS) { readfile($cache); exit; }
-
+// Saved copy per request type in the pws_cache database (lib/cache.php; small files in xw_cache/ if the database is unreachable).
+require __DIR__ . '/lib/cache.php';
 $url = "https://data.api.xweather.com/forecasts/$PLACE?filter=$filter&limit=$limit"
      . "&client_id=" . urlencode($CLIENT_ID) . "&client_secret=" . urlencode($CLIENT_SECRET);
-$res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8]]));
-
-if ($res === false || strpos($res, '"success":true') === false) {
-  if (is_file($cache)) { readfile($cache); exit; }   // serve stale data if Aeris is down
-  http_response_code(502); echo '{"success":false}'; exit;
-}
-file_put_contents($cache, $res, LOCK_EX);
-echo $res;
+$got = cache_remember("xw:forecast:$filter:$limit:$PLACE", 'xweather', function () use ($url, $CACHE_SECONDS) {
+  $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8]]));
+  $cost = cache_note_xweather($http_response_header ?? []);
+  return is_string($res) && strpos($res, '"success":true') !== false ? [$res, $CACHE_SECONDS, $cost] : null;
+}, ['home' => true]);
+if (!$got) { http_response_code(502); echo '{"success":false}'; exit; }   // nothing saved yet and Xweather is down
+echo $got['body'];                                                          // a stale copy is served as-is when Xweather is down

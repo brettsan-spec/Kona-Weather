@@ -52,7 +52,7 @@ async function loadHourly() {
   }
   if (!rows) {
     try {
-      const u = `https://api.open-meteo.com/v1/forecast?latitude=${CFG.lat}&longitude=${CFG.lon}&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=Asia%2FTokyo&forecast_days=4`;
+      const u = CFG.ext + '?a=hourly';   // Open-Meteo via extdata.php (fixed request: station spot, °F/mph/in, JST, 4 days)
       const h = (await (await fetch(u)).json()).hourly;
       rows = h.time.map((t, i) => ({ ts:Date.parse(t + ':00+09:00'), date:t.slice(0, 10), h:+t.slice(11, 13), tF:h.temperature_2m[i], pop:h.precipitation_probability ? h.precipitation_probability[i] : null, txt:wmo(h.weather_code[i]), mph:h.wind_speed_10m[i], gust:h.wind_gusts_10m ? h.wind_gusts_10m[i] : null, rainIn:h.precipitation[i] }));
       src = 'Open-Meteo';

@@ -1,0 +1,44 @@
+-- One-time setup for the shared data cache (used by the PHP proxies from step 1 of the "go global" plan).
+-- Run in phpMyAdmin while logged in as the MariaDB admin (root): open the "SQL" tab, paste everything, press "Go".
+-- BEFORE pressing Go, replace CHANGE-ME below with a new strong password IN THE PHPMYADMIN BOX ONLY (never save it in this
+-- file; it goes only in the gitignored cache_config.php). Safe to run twice: everything uses IF NOT EXISTS.
+-- Kept separate from CumulusMX's `cumuluspws` database so the website can never change the weather history.
+
+CREATE DATABASE IF NOT EXISTS pws_cache CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- Website account: read/write rows in pws_cache only. No rights on cumuluspws, and it can't create or delete tables.
+CREATE USER IF NOT EXISTS 'pws_cache_rw'@'localhost' IDENTIFIED BY 'CHANGE-ME';
+GRANT SELECT, INSERT, UPDATE, DELETE ON pws_cache.* TO 'pws_cache_rw'@'localhost';
+FLUSH PRIVILEGES;
+
+USE pws_cache;
+
+-- Saved copies of outside data. k = which request + rounded place + language, e.g. "xw:forecast:day:40.3,140.3".
+-- Times are Unix seconds (no time-zone confusion). Rows past expires_at are still served when the outside service is down.
+CREATE TABLE IF NOT EXISTS api_cache (
+  k          VARCHAR(190)  NOT NULL PRIMARY KEY,
+  src        VARCHAR(20)   NOT NULL,              -- xweather, openmeteo, usgs, jma, noaa, avwx ...
+  body       MEDIUMTEXT    NOT NULL,              -- the JSON exactly as the proxy returns it
+  fetched_at INT UNSIGNED  NOT NULL,
+  expires_at INT UNSIGNED  NOT NULL,
+  KEY by_expiry (expires_at)                      -- fast clean-up of old rows
+) ENGINE=InnoDB;
+
+-- Request counters per outside service, so we stay inside Xweather's 5,000/day and 100/min.
+-- period = 'd20261124' (one row per day) or 'm202611241530' (one row per minute).
+CREATE TABLE IF NOT EXISTS api_budget (
+  src    VARCHAR(20)  NOT NULL,
+  period VARCHAR(14)  NOT NULL,
+  calls  INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (src, period)
+) ENGINE=InnoDB;
+
+-- Per-visitor limit so one visitor (or a robot) can't use up the daily allowance. Stores a scrambled (hashed) form of
+-- the internet address, never the address itself; rows older than a day are deleted automatically.
+CREATE TABLE IF NOT EXISTS rate_ip (
+  ip_hash CHAR(40)          NOT NULL,
+  minute  INT UNSIGNED      NOT NULL,             -- Unix time / 60
+  calls   SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (ip_hash, minute),
+  KEY by_minute (minute)
+) ENGINE=InnoDB;

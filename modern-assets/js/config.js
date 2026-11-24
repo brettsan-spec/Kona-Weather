@@ -24,6 +24,7 @@ const CFG = {
   stats: 'stats.php',              // read-only MySQL history proxy (see stats.php)
   airport: 'RJSR',                 // home airport for the Local Airport Information card (Odate-Noshiro); visitors can look up others
   airportUrl: 'airport.php',       // aviationweather.gov proxy: METAR 5 min / TAF 20 min cache, nearest-airport fallback (see airport.php)
+  ext: 'extdata.php',              // proxy for free outside data (Open-Meteo air quality + hourly fallback, NOAA Kp; see extdata.php)
   quakes: 'quakes.php',            // USGS earthquake proxy for the header chip (fixed search, cached 10 min; see quakes.php)
   webcam: '',                      // e.g. 'webcam.jpg'  (refreshed each time the viewer opens)
   radar: 'https://embed.windy.com/embed2.html?lat=40.3&lon=140.3&zoom=7&level=surface&overlay=radar&menu=&message=&marker=true&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default',

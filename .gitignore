@@ -29,6 +29,7 @@ $RECYCLE.BIN/
 
 # ---- Private settings (contain passwords / API keys) ----
 stats_config.php
+cache_config.php
 airport_config.php
 xweather_config.php
 

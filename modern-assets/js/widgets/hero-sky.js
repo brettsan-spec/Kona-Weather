@@ -63,11 +63,11 @@ function fogLevel(o, night) {
   if (said && hum >= 90 && spread <= 3.6 && o.mph <= 11) return 1;
   return 0;
 }
-/* Air quality (Open-Meteo, no key): fine particles and Asian dust drive the Haze / Dust looks */
+/* Air quality (Open-Meteo via extdata.php, no key): fine particles and Asian dust drive the Haze / Dust looks */
 const AQ = { pm:null, dust:null, at:0 };
 async function loadAQ() {
   try {
-    const c = (await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${CFG.lat}&longitude=${CFG.lon}&current=pm2_5,dust`)).json()).current;
+    const c = (await (await fetch(CFG.ext + '?a=aq')).json()).current;
     AQ.pm = Number.isFinite(+c.pm2_5) ? +c.pm2_5 : null; AQ.dust = Number.isFinite(+c.dust) ? +c.dust : null; AQ.at = Date.now();
   } catch (e) { /* keep the last values */ }
 }

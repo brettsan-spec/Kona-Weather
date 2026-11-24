@@ -19,42 +19,50 @@ $a = $_GET['a'] ?? '';
 $roadPlace = $cfg['roadPlace'] ?? '40.20118,140.14220';   // the road to follow (the station itself is not near a mapped road); xweather_config.php can override it with a 'roadPlace' => 'lat,lon' line
 if (!in_array($a, ['aq', 'lightning', 'nowcast', 'roads'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
 
-// Cache folder must exist and be writable by the web user; without it we refuse to call the API (every visit would cost accesses).
-$dir = __DIR__ . '/xw_cache';
-if (!is_dir($dir) || !is_writable($dir)) $out(['ok' => false, 'reason' => 'xw_cache folder missing or not writable'], 500);
-$cache = "$dir/$a" . ($a === 'roads' ? '_' . substr(md5($roadPlace), 0, 8) : '') . ".json";   // roads: one cache file per location, so changing the road never serves the old answer
-if (is_file($cache)) { $c = json_decode((string)@file_get_contents($cache), true); if (is_array($c) && ($c['_exp'] ?? 0) > time()) { unset($c['_exp']); echo json_encode($c); exit; } }
-
-$store = function ($arr, $ttl) use ($cache) { $arr['_exp'] = time() + $ttl; @file_put_contents($cache, json_encode($arr), LOCK_EX); unset($arr['_exp']); echo json_encode($arr); exit; };
+// Saved copies live in the pws_cache database (lib/cache.php); without it we need the xw_cache/ folder, and with neither we refuse
+// to call the API (every visit would cost accesses).
+require __DIR__ . '/lib/cache.php';
+if (!cache_db() && !cache_file('probe')) $out(['ok' => false, 'reason' => 'no cache: database and xw_cache folder both unavailable'], 500);
+$key = "xw:$a:" . ($a === 'roads' ? $roadPlace : $place);   // one saved copy per action and place (changing the road never serves the old answer)
 $q = '&client_id=' . rawurlencode($id) . '&client_secret=' . rawurlencode($secret);
 $url = $a === 'aq' ? "$base/airquality/$place?format=json$q"
      : ($a === 'nowcast' ? "$base/conditions/$place?filter=minutelyprecip$q"
      : ($a === 'roads' ? "$base/roadweather/conditions/$roadPlace?$q" : "$base/lightning/closest?p=" . rawurlencode($place) . "&radius=50km&limit=1$q"));
-$res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true]]));
-$j = is_string($res) ? json_decode($res, true) : null;
-if (!is_array($j)) $store(['ok' => false, 'reason' => 'unavailable'], 120);
+$got = cache_remember($key, 'xweather', function () use ($url, $a) {
+  $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true]]));
+  $cost = cache_note_xweather($http_response_header ?? []);
+  $j = is_string($res) ? json_decode($res, true) : null;
+  if (!is_array($j)) return null;                                  // unreachable: serve the last copy (marked stale) if there is one
+  [$arr, $ttl] = xw_reduce($a, $j);
+  return [json_encode($arr), $ttl, $cost];
+}, ['home' => true, 'failBody' => '{"ok":false,"reason":"unavailable"}']);
+if (!$got) $out(['ok' => false, 'reason' => 'unavailable']);
+if ($got['stale']) { $j = json_decode($got['body'], true); $j['stale'] = true; echo json_encode($j); exit; }
+echo $got['body']; exit;
 
+// Turns Xweather's answer into the small JSON the page reads, plus how long to keep it (errors are kept briefly).
+function xw_reduce(string $a, array $j): array {
 $err = $j['error'] ?? null; $code = is_array($err) ? (string)($err['code'] ?? '') : '';
 $r = $j['response'] ?? [];
 if (empty($j['success']) && $code !== 'warn_no_data') {
   $denied = (bool)preg_match('/access|auth|premium|subscri|forbid|invalid_(client|access)|not_allowed|unauthor/i', $code . ' ' . (is_array($err) ? (string)($err['description'] ?? '') : ''));
   // 'detail' is Xweather's own error code and text (never contains the keys); it makes a wrong request easy to diagnose.
   $detail = trim($code . ': ' . (is_array($err) ? (string)($err['description'] ?? '') : ''), ': ');
-  $store(['ok' => false, 'reason' => $denied ? 'denied' : 'error', 'detail' => substr($detail, 0, 200)], $denied ? 3600 : 120);
+  return [['ok' => false, 'reason' => $denied ? 'denied' : 'error', 'detail' => substr($detail, 0, 200)], $denied ? 3600 : 120];
 }
 if (isset($r['periods']) || isset($r['loc'])) $r = [$r];   // a single object instead of a list
 
 if ($a === 'aq') {
   $p = $r[0]['periods'][0] ?? null;
-  if (!$p) $store(['ok' => false, 'reason' => 'no data'], 300);
+  if (!$p) return [['ok' => false, 'reason' => 'no data'], 300];
   $pol = []; foreach (($p['pollutants'] ?? []) as $x) $pol[$x['type'] ?? ''] = $x;
-  $store(['ok' => true, 'at' => $p['dateTimeISO'] ?? null, 'aqi' => $p['aqi'] ?? null, 'category' => $p['category'] ?? '', 'color' => $p['color'] ?? '',
-          'dominant' => $p['dominant'] ?? '', 'pm25' => $pol['pm2.5']['valueUGM3'] ?? null, 'pm10' => $pol['pm10']['valueUGM3'] ?? null, 'o3' => $pol['o3']['valuePPB'] ?? null], 3600);
+  return [['ok' => true, 'at' => $p['dateTimeISO'] ?? null, 'aqi' => $p['aqi'] ?? null, 'category' => $p['category'] ?? '', 'color' => $p['color'] ?? '',
+          'dominant' => $p['dominant'] ?? '', 'pm25' => $pol['pm2.5']['valueUGM3'] ?? null, 'pm10' => $pol['pm10']['valueUGM3'] ?? null, 'o3' => $pol['o3']['valuePPB'] ?? null], 3600];
 }
 if ($a === 'nowcast') {
   // Summarise the first rain event in the next hour with absolute times (the page turns them into "in 25 min"), so a cached answer stays correct.
   $per = $r[0]['periods'] ?? [];
-  if (!$per) $store(['ok' => false, 'reason' => 'no data'], 300);
+  if (!$per) return [['ok' => false, 'reason' => 'no data'], 300];
   $start = null; $stop = null; $tot = 0; $peak = 0; $snow = 0; $horizon = null;
   foreach ($per as $x) {
     $ts = $x['timestamp'] ?? null; if ($ts === null) continue;
@@ -64,12 +72,12 @@ if ($a === 'nowcast') {
     if ($wet && $start === null) $start = $ts;
     if (!$wet && $start !== null && $stop === null) $stop = $ts;
   }
-  $store(['ok' => true, 'at' => time(), 'start' => $start, 'end' => $stop, 'horizon' => $horizon, 'totalMm' => round($tot, 2), 'peakMmh' => round($peak, 1), 'snow' => $snow > 0.05], 540);
+  return [['ok' => true, 'at' => time(), 'start' => $start, 'end' => $stop, 'horizon' => $horizon, 'totalMm' => round($tot, 2), 'peakMmh' => round($peak, 1), 'snow' => $snow > 0.05], 540];
 }
 if ($a === 'roads') {
   // Compact road forecast for the nearest road the model has: one row per period, plus the worst state and the first slippery period.
   $per = $r[0]['periods'] ?? [];
-  if (!$per) $store(['ok' => false, 'reason' => 'no data', 'detail' => 'no road forecast returned for this location'], 900);
+  if (!$per) return [['ok' => false, 'reason' => 'no data', 'detail' => 'no road forecast returned for this location'], 900];
   $rank = ['DRY' => 0, 'MOIST' => 1, 'WET' => 2, 'SLUSH' => 3, 'SNOW' => 4, 'ICE' => 5];
   $rows = []; $worst = null; $first = null; $minT = null;
   foreach ($per as $x) {
@@ -80,11 +88,12 @@ if ($a === 'roads') {
     if ($t !== null && ($minT === null || $t < $minT)) $minT = $t;
   }
   $loc = $r[0]['road'] ?? ($r[0]['roadName'] ?? null);
-  $store(['ok' => true, 'at' => time(), 'road' => is_string($loc) ? $loc : null, 'worst' => $worst, 'slippery' => $first, 'minTempC' => $minT, 'periods' => array_slice($rows, 0, 30)], 1800);
+  return [['ok' => true, 'at' => time(), 'road' => is_string($loc) ? $loc : null, 'worst' => $worst, 'slippery' => $first, 'minTempC' => $minT, 'periods' => array_slice($rows, 0, 30)], 1800];
 }
 // lightning: no strikes in the last 5 minutes is a normal answer ("warn_no_data" or an empty list)
 $s = $r[0] ?? null;
-if (!$s) $store(['ok' => true, 'count' => 0, 'radiusKm' => 50], 240);
-$store(['ok' => true, 'count' => count($r), 'radiusKm' => 50, 'nearest' => [
+if (!$s) return [['ok' => true, 'count' => 0, 'radiusKm' => 50], 240];
+return [['ok' => true, 'count' => count($r), 'radiusKm' => 50, 'nearest' => [
   'km' => $s['relativeTo']['distanceKM'] ?? null, 'mi' => $s['relativeTo']['distanceMI'] ?? null, 'dir' => $s['relativeTo']['bearingENG'] ?? '',
-  'age' => $s['ob']['age'] ?? null, 'type' => $s['ob']['pulse']['type'] ?? '']], 240);
+  'age' => $s['ob']['age'] ?? null, 'type' => $s['ob']['pulse']['type'] ?? '']], 240];
+}

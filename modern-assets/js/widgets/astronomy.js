@@ -160,7 +160,7 @@ function moonSVG(ph, ill, wax) {
 async function loadAurora() {
   const el = $('aurora'), say = (t, tip) => { el.lastChild.textContent = t; el.dataset.tip = tip; };
   try {
-    const j = await (await fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json')).json();
+    const j = await (await fetch(CFG.ext + '?a=kp')).json();
     let kp = NaN;   // NOAA has served this as rows ([time, Kp, ...]) and as objects ({Kp: ...}); take the newest usable value
     for (let i = j.length - 1; i >= 0 && !isFinite(kp); i--) { const r = j[i]; kp = parseFloat(Array.isArray(r) ? r[1] : (r.Kp ?? r.kp_index ?? r.kp)); }
     if (!isFinite(kp)) throw 0;
