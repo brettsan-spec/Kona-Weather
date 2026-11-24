@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      core.js: $, R, T, U, UTCd, W, esc, f, rainU, todayJ
+      core.js: $, R, T, U, UTCd, W, esc, f, rainU, locToday
       config.js: CFG
       app.js: clock12
       shared/weather-icon.js: icon
@@ -52,9 +52,9 @@ async function loadHourly() {
   }
   if (!rows) {
     try {
-      const u = CFG.ext + '?a=hourly';   // Open-Meteo via extdata.php (fixed request: station spot, °F/mph/in, JST, 4 days)
-      const h = (await (await fetch(u)).json()).hourly;
-      rows = h.time.map((t, i) => ({ ts:Date.parse(t + ':00+09:00'), date:t.slice(0, 10), h:+t.slice(11, 13), tF:h.temperature_2m[i], pop:h.precipitation_probability ? h.precipitation_probability[i] : null, txt:wmo(h.weather_code[i]), mph:h.wind_speed_10m[i], gust:h.wind_gusts_10m ? h.wind_gusts_10m[i] : null, rainIn:h.precipitation[i] }));
+      const u = CFG.ext + '?a=hourly';   // Open-Meteo via extdata.php (fixed request: station spot, °F/mph/in, station time zone, 4 days)
+      const oj = await (await fetch(u)).json(), h = oj.hourly, oOff = (oj.utc_offset_seconds || 0) * 1000;   // its times are local wall clock without a zone
+      rows = h.time.map((t, i) => ({ ts:Date.parse(t + ':00Z') - oOff, date:t.slice(0, 10), h:+t.slice(11, 13), tF:h.temperature_2m[i], pop:h.precipitation_probability ? h.precipitation_probability[i] : null, txt:wmo(h.weather_code[i]), mph:h.wind_speed_10m[i], gust:h.wind_gusts_10m ? h.wind_gusts_10m[i] : null, rainIn:h.precipitation[i] }));
       src = 'Open-Meteo';
     } catch (e) { rows = []; src = 'unavailable'; }
   }
@@ -71,7 +71,7 @@ function renderAeris() {
   if (key === aKey) return; aKey = key;                          // render() runs every poll; only rebuild when something changed
   const el = $('aeris'); el.className = 'grid grid-cols-5 gap-2 text-center text-sm';
   el.innerHTML = aerisData.map((p, i) => {
-    const day = new Date(p.dateTimeISO).toLocaleDateString('en-US', { weekday:'short', timeZone:'Asia/Tokyo' });
+    const day = UTCd(p.dateTimeISO.slice(0, 10)).toLocaleDateString('en-US', { weekday:'short', timeZone:'UTC' });   // the forecast's own local date, so no time-zone shift
     const pop = p.pop == null ? '--' : p.pop + '%', open = aSel === i, can = i < AH;
     const snowTxt = p.snowIN > 0.04 ? (U.t === 'C' ? (p.snowIN * 2.54).toFixed(1) + ' cm' : p.snowIN.toFixed(1) + ' in') : '';   // snowfall shows only on days with snow
     const rainTxt = !snowTxt && p.precipIN >= 0.01 ? `${f(R(p.precipIN), U.t === 'C' ? 1 : 2)} ${rainU()}` : '';   // rain amount shows on rain days; on snow days the model's figure is the snow's water content, so only snowfall is shown
@@ -90,8 +90,8 @@ function renderAeris() {
   if (aSel < 0 || !aerisData[aSel]) { hp.hidden = true; hp.innerHTML = ''; aShown = -1; }
   else {
     const p = aerisData[aSel], date = p.dateTimeISO.slice(0, 10), rows = hourly ? hourly.rows.filter(r => r.date === date) : [];
-    const a = astro(Math.round((UTCd(date) - UTCd(todayJ())) / 864e5)), wd = U.w === 'm/s' ? 1 : 0, rd = U.t === 'C' ? 1 : 2;
-    const title = new Date(p.dateTimeISO).toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric', timeZone:'Asia/Tokyo' });
+    const a = astro(Math.round((UTCd(date) - UTCd(locToday())) / 864e5)), wd = U.w === 'm/s' ? 1 : 0, rd = U.t === 'C' ? 1 : 2;
+    const title = UTCd(date).toLocaleDateString('en-US', { weekday:'long', month:'short', day:'numeric', timeZone:'UTC' });
     const lab = h => clock12 ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : String(h).padStart(2, '0') + ':00';
     const COL = 58, n = rows.length, vs = rows.map(r => T(r.tF)), lo = Math.min(...vs), hi = Math.max(...vs), sp = (hi - lo) || 1;
     const cx = i => (i + .5) * COL, cy = v => 14 + (1 - (v - lo) / sp) * 20;

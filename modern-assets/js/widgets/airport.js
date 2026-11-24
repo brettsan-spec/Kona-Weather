@@ -15,7 +15,8 @@
       core.js: $, store
       config.js: CFG
    USES AT RUN TIME (from other files):
-      core.js: $, D, distU, ago, esc, placePop, set, store, U, T, W, P, toF, toMph, toIn, f
+      config.js: LOC
+      core.js: $, D, distU, ago, esc, placePop, set, store, U, T, W, P, toF, toMph, toIn, f, tzAb
       widgets/quake-chip.js: hasPopover
       widgets/wind-rose.js: DIRN
       vendor/lucide.min.js: lucide
@@ -31,7 +32,7 @@ const apCap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const apKm = km => `${Math.round(D(km))} ${distU()}`;
 const apKt = k => `${k} kt (${Math.round(W(toMph(k, 'kts')))} ${U.w})`;
 const apFt = ft => `${ft.toLocaleString('en-US')} ft` + (distU() === 'km' ? ` (${Math.round(ft * 0.3048 / 10) * 10} m)` : '');
-const apT = s => new Date(s * 1000).toLocaleString('en-GB', { timeZone:'Asia/Tokyo', weekday:'short', hour:'2-digit', minute:'2-digit' }) + ' JST';
+const apT = s => new Date(s * 1000).toLocaleString('en-GB', { timeZone:LOC.tz, weekday:'short', hour:'2-digit', minute:'2-digit' }) + ' ' + tzAb();
 /* Visibility arrives in statute miles ("6+" / "10+" = that much or more; 9999 m reports become "6+") */
 function apVis(v) {
   if (v == null || v === '') return '';
@@ -160,7 +161,7 @@ function apTafHtml(d) {
     + apSrc(t.src, 'TAF') + `<code class="apraw">${esc(raw)}</code>`
     + (n ? `<button type="button" class="btn !py-0.5 self-start" id="aptafbtn" aria-haspopup="dialog" aria-controls="tafpop" aria-expanded="${TP.open}">Forecast in plain language (${n} period${n > 1 ? 's' : ''})</button>` : '') + `</div>`;
 }
-/* Contents of the plain-language forecast popup (#tafpop): one entry per TAF period, times in JST */
+/* Contents of the plain-language forecast popup (#tafpop): one entry per TAF period, times in the local time of the place shown */
 function apTafPopHtml() {
   const t = AP.data && AP.data.taf; if (!t) return '';
   const x = t.data, per = (x.fcsts || []).map(fc => {
@@ -204,7 +205,7 @@ function apHtml() {
    so text selected inside the card, or the open forecast popup's scroll position, is not disturbed. */
 function renderAirport() {
   const d = AP.data, a = d && d.airport;
-  const sub = a ? `${a.name} (${[a.icao, a.iata].filter(Boolean).join(' / ')})${a.city ? ` · ${a.city}, ${a.country}` : ''}${a.icao !== AP.home && a.fromStation != null ? ` · ${apKm(a.fromStation)} from Fujisato` : ''}` : '';
+  const sub = a ? `${a.name} (${[a.icao, a.iata].filter(Boolean).join(' / ')})${a.city ? ` · ${a.city}, ${a.country}` : ''}${a.icao !== AP.home && a.fromStation != null ? ` · ${apKm(a.fromStation)} from ${esc(LOC.name)}` : ''}` : '';
   set('apsub', sub);
   $('aphome').hidden = AP.id === AP.home; $('aphome').querySelector('span').textContent = `Back to ${AP.home}`;
   const h = apHtml();

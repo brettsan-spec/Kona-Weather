@@ -15,7 +15,10 @@ if (!defined('CACHE_API')) define('CACHE_API', true);
 
 // Request limits per outside service. 'day' resets at 00:00 UTC (09:00 JST), like Xweather's own period.
 // 'visitors' = how much of the day visitor places (step 5 of the go-global plan) may use; the rest is kept for the home page.
-const CACHE_LIMITS = ['xweather' => ['day' => 5000, 'min' => 95, 'visitors' => 3500]];
+// Open-Meteo's free tier: 10,000 calls/day, 600/min. Nominatim (OpenStreetMap's free place naming) asks for at most 1 per second.
+const CACHE_LIMITS = ['xweather'  => ['day' => 5000,  'min' => 95,  'visitors' => 3500],
+                      'openmeteo' => ['day' => 10000, 'min' => 500, 'visitors' => 9000],
+                      'nominatim' => ['day' => 3000,  'min' => 30,  'visitors' => 3000]];
 
 function cache_db(): ?PDO {
   static $db = false;

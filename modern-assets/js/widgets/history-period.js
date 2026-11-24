@@ -10,7 +10,7 @@
       core.js: R, T, W, rainU
       shared/range-picker.js: rangePicker
    USES AT RUN TIME (from other files):
-      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, UTCd, W, addD, addY, fetchJ, mkTabs, monthsBack, rainU, set, span, todayJ, val, yAxis
+      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, UTCd, W, addD, addY, fetchJ, mkTabs, monthsBack, rainU, set, span, locToday, val, yAxis
       config.js: CFG
       widgets/wind-rose.js: loadRose
    DOM IDs TOUCHED: cH, hc, hleg, hnote, hp, hsum
@@ -24,9 +24,9 @@ const HM = {
   sun: { n:'Sunshine',   hi:'HoursSun',     cv:v => v, u:() => 'h', dp:1, c:'#facc15' },
   run: { n:'Wind run',   hi:'WindRun',      cv:v => U.w === 'mph' ? v : v * 1.609344, u:() => U.w === 'mph' ? 'mi' : 'km', dp:0, c:'#a78bfa' }   // Dayfile TotWindRun, in miles (station mph); hidden when stats.php does not return it
 };
-const histPk = rangePicker('hpick', { get:() => H.custom || [addD(todayJ(), -29), todayJ()], apply:(f, t) => { H.custom = [f, t]; loadHist(); }, keep:['hp'] });
+const histPk = rangePicker('hpick', { get:() => H.custom || [addD(locToday(), -29), locToday()], apply:(f, t) => { H.custom = [f, t]; loadHist(); }, keep:['hp'] });
 function hRange() {
-  const t = todayJ();
+  const t = locToday();
   switch (H.preset) {
     case '30d': return [addD(t, -29), t]; case '90d': return [addD(t, -89), t]; case 'ytd': return [t.slice(0, 4) + '-01-01', t];
     case '12m': return [monthsBack(t, 11), t]; case '5y': return [monthsBack(t, 59), t]; case 'all': return ['2000-01-01', t];

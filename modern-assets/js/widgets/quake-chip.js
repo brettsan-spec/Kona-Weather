@@ -8,8 +8,8 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      core.js: $, D, distU, ago, esc, placePop
-      config.js: CFG
+      core.js: $, D, distU, ago, esc, placePop, tzAb
+      config.js: CFG, LOC
    CALLED FROM: render.js (renderQuakeChip, every reading and on unit switches), app.js (loadQuakes, start-up + every 10 min)
    DOM IDs TOUCHED: qchip, qtxt, qpop
    ============================================================================= */
@@ -17,18 +17,18 @@
 let QK = null;                                             // last quakes.php answer; null while loading
 const QP = { open:false, pinned:false, tIn:0, tOut:0, chip:'', list:'' };
 const qMag = m => { const c = m >= 5 ? '#ef4444' : m >= 4 ? '#fb923c' : '#facc15'; return `<span class="qmag" style="background:${c}33;color:${c}">M${m.toFixed(1)}</span>`; };
-const qWhen = t => new Date(t).toLocaleString('en-GB', { timeZone:'Asia/Tokyo', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+const qWhen = t => new Date(t).toLocaleString('en-GB', { timeZone:LOC.tz, month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
 const qDist = km => `${Math.round(D(km))} ${distU()}`;
 
 function qPopHtml() {
   const q = QK && QK.ok ? QK.q : null;
   const row = x => `<li class="qrow">${qMag(x.mag)}<span class="min-w-0 flex-1"><b>${qDist(x.km)} away</b> · ${/^https:\/\//.test(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.place)}</a>` : esc(x.place)}`
-    + `<span class="m qsub">${qWhen(x.t)} JST · ${ago(x.t)}${x.depth != null ? ` · ${qDist(x.depth)} deep` : ''}</span></span></li>`;
+    + `<span class="m qsub">${qWhen(x.t)} ${tzAb()} · ${ago(x.t)}${x.depth != null ? ` · ${qDist(x.depth)} deep` : ''}</span></span></li>`;
   let body;
   if (!QK) body = '<p class="m">Loading…</p>';
   else if (!q) body = '<p class="m">Earthquake feed unavailable. Check JMA directly.</p>';
   else if (!q.length) body = '<p class="m">No M2.5+ earthquakes in the last 14 days.</p>';
-  else body = `<p class="m text-xs">Latest: ${esc(q[0].place)}, ${qWhen(q[0].t)} JST</p>`
+  else body = `<p class="m text-xs">Latest: ${esc(q[0].place)}, ${qWhen(q[0].t)} ${tzAb()}</p>`
     + (q.length > 1 ? `<ul>${q.slice(1).map(row).join('')}</ul>` : '<p class="m">No other M2.5+ earthquakes in the last 14 days.</p>');
   return `<div class="qhead"><b>Recent earthquakes</b><span class="m text-xs">M2.5+ within ${qDist(500)} · last 14 days${QK && QK.stale ? ' · (cached)' : ''}</span></div>${body}`
     + `<div class="qfoot"><a class="btn" href="https://www.jma.go.jp/bosai/map.html#contents=earthquake_map" target="_blank" rel="noopener">JMA</a><a class="btn" href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank" rel="noopener">USGS</a></div>`;

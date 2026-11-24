@@ -6,7 +6,7 @@
             come from xweather.php (see that file for costs).
    DECLARES: XW, XW_AQ, hl, thunderGate, ncGate, roadGate, roadChip, rainLine, renderOutlook, xwLoad, xwTick
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
-   USES AT RUN TIME: core.js (num, str, toF, T, U, esc), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last)
+   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, wall), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last)
    DOM IDs TOUCHED: outlook
    ============================================================================= */
 const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, html:'' };
@@ -45,7 +45,7 @@ function roadGate() {
 /* Road chip: "Icy roads from 22:00" when the model expects slush, snow or ice, otherwise the current surface state and the coming low. */
 function roadChip() {
   const d = XW.rd; if (!d || !d.ok || Date.now() - XW.rdAt > 3 * 3600e3) return null;
-  const nowS = Date.now() / 1000, rows = (d.periods || []).filter(p => p[0] >= nowS - 1800), jh = ts => hl(new Date(ts * 1000 + 9 * 3600e3).getUTCHours());
+  const nowS = Date.now() / 1000, rows = (d.periods || []).filter(p => p[0] >= nowS - 1800), jh = ts => hl(wall(ts * 1000).getUTCHours());
   if (!rows.length) return null;
   const bad = rows.find(p => p[1] === 'SLUSH' || p[1] === 'SNOW' || p[1] === 'ICE'), disp = c => Math.round(T(c * 9 / 5 + 32));
   const lo = rows.reduce((m, p) => p[2] != null && (m == null || p[2] < m[2]) ? p : m, null);

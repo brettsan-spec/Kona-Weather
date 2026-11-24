@@ -6,10 +6,10 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (47): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, jst, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, todayJ, UTCd, addD, addY, monthsBack, span
+   DECLARES (52): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, locToday, UTCd, addD, addY, monthsBack, span
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      config.js: K
+      config.js: K, LOC
    ============================================================================= */
 /* ================= HELPERS ================= */
 const $ = id => document.getElementById(id);
@@ -81,7 +81,32 @@ function tween(id, to, fmt, perUnit, k = 1) {
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const val = x => typeof x === 'function' ? x() : x;
 const rainU = () => U.t === 'C' ? 'mm' : 'in';
-const jst = ms => new Date(ms).toLocaleTimeString('en-GB', { timeZone:'Asia/Tokyo', hour:'2-digit', minute:'2-digit' });
+/* Time at the place being shown (LOC.tz, see config.js), daylight saving included; never a fixed "+9 h".
+   tzOff(ms): how far the place's clock is ahead of UTC at that moment, in ms (worked out with Intl, remembered per 15 min, since
+   zones only change offset on quarter hours). wall(ms): a Date whose UTC fields read the place's wall clock, for date/hour maths.
+   tzAb(): short zone label for text ("JST" from LOC.tzAbbr, else the browser's, e.g. "EST", "GMT+1"). locHM(ms): "14:05" there. */
+const TZC = { tz:'', f:null, m:new Map() };
+function tzOff(ms = Date.now()) {
+  if (TZC.tz !== LOC.tz) { TZC.tz = LOC.tz; TZC.m.clear(); TZC.f = new Intl.DateTimeFormat('en-US', { timeZone:LOC.tz, hourCycle:'h23', year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric', second:'numeric' }); }
+  const k = Math.floor(ms / 9e5); let o = TZC.m.get(k);
+  if (o === undefined) {
+    const p = {}; TZC.f.formatToParts(k * 9e5).forEach(x => p[x.type] = x.value);
+    o = Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - k * 9e5;
+    if (TZC.m.size > 5000) TZC.m.clear();
+    TZC.m.set(k, o);
+  }
+  return o;
+}
+const wall = ms => new Date(ms + tzOff(ms));
+// Browsers name more zones when told the country ("en-AU" gives AEDT, "en-FR" CET, "en-IN" IST); Japan and Korea still come out
+// as "GMT+9", hence the small table. Anything unknown stays "GMT+n".
+const TZ_ABBR = { 'Asia/Tokyo':'JST', 'Asia/Seoul':'KST' };
+const tzAb = () => {
+  if (LOC.tzAbbr || TZ_ABBR[LOC.tz]) return LOC.tzAbbr || TZ_ABBR[LOC.tz];
+  let s = ''; try { s = (new Intl.DateTimeFormat(/^[A-Z]{2}$/.test(LOC.cc || '') ? 'en-' + LOC.cc : 'en-US', { timeZone:LOC.tz, timeZoneName:'short' }).formatToParts(new Date()).find(x => x.type === 'timeZoneName') || {}).value || ''; } catch (e) {}
+  return s.replace(/^GMT\+0$/, 'GMT');
+};
+const locHM = ms => new Date(ms).toLocaleTimeString('en-GB', { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' });
 function mkTabs(id, defs, cur, cb) {
   $(id).innerHTML = Object.entries(defs).map(([k,d]) => `<button class="btn ${k===cur?'!bg-sky-500/30':''}" data-k="${k}">${d.n}</button>`).join('');
   $(id).querySelectorAll('button').forEach(b => b.onclick = () => cb(b.dataset.k));
@@ -95,7 +120,7 @@ function yAxis(lo, hi, dp, Y) {
 }
 const JC = new Map(); setInterval(() => JC.clear(), 600000);
 const fetchJ = u => { if (!JC.has(u)) JC.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { JC.delete(u); throw e; })); return JC.get(u); };
-const todayJ = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+const locToday = () => wall(Date.now()).toISOString().slice(0, 10);   // today's date at the place, 'YYYY-MM-DD'
 const UTCd = s => new Date(s + 'T00:00:00Z');
 const addD = (s, n) => { const d = UTCd(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const addY = (s, n) => { const d = UTCd(s); d.setUTCFullYear(d.getUTCFullYear() + n); return d.toISOString().slice(0, 10); };

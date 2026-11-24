@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       widgets/history-24h.js: S
-      core.js: $, P, U, f, jst, num, set
+      core.js: $, P, U, f, locHM, num, set, tzOff
    DOM IDs TOUCHED: pgraph, ph, pl, press, ptrend, ptxt, punit
    ============================================================================= */
 /* ================= BAROMETER: 12-hour graph =================
@@ -33,10 +33,10 @@ function drawPress() {
   const lo = mid - sp * .6, hi = mid + sp * .6, X = t => l + (t - t0) / PWIN * (w - l - r), Y = v => tp + (1 - (v - lo) / (hi - lo)) * (h - tp - bt);
   let s = '<defs><linearGradient id="pgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".25"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient></defs>';
   s += `<line x1="${l}" x2="${w - r}" y1="${h - bt}" y2="${h - bt}" stroke="currentColor" stroke-opacity=".12"/>`;
-  const step = 3 * 36e5, off = 9 * 36e5;
+  const step = 3 * 36e5, off = tzOff(now);   // ticks on the place's 00/03/06… hours
   for (let ms = Math.ceil((t0 + off) / step) * step - off; ms <= now; ms += step) {
     const x = X(ms).toFixed(1);
-    s += `<line x1="${x}" x2="${x}" y1="${tp}" y2="${h - bt}" stroke="currentColor" stroke-opacity=".07"/><text x="${x}" y="${h - 4}" text-anchor="middle" font-size="7" fill="currentColor" opacity=".4">${jst(ms)}</text>`;
+    s += `<line x1="${x}" x2="${x}" y1="${tp}" y2="${h - bt}" stroke="currentColor" stroke-opacity=".07"/><text x="${x}" y="${h - 4}" text-anchor="middle" font-size="7" fill="currentColor" opacity=".4">${locHM(ms)}</text>`;
   }
   const path = pbuf.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(P(p.v)).toFixed(1)).join('');
   const a = pbuf[0], z = pbuf[pbuf.length - 1], ex = X(z.t).toFixed(1), ey = Y(P(z.v)).toFixed(1);

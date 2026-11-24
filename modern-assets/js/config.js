@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (3): CFG, K, MOCK
+   DECLARES (5): CFG, K, MOCK, LOC_HOME, LOC
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files): none
    ============================================================================= */
@@ -25,11 +25,19 @@ const CFG = {
   airport: 'RJSR',                 // home airport for the Local Airport Information card (Odate-Noshiro); visitors can look up others
   airportUrl: 'airport.php',       // aviationweather.gov proxy: METAR 5 min / TAF 20 min cache, nearest-airport fallback (see airport.php)
   ext: 'extdata.php',              // proxy for free outside data (Open-Meteo air quality + hourly fallback, NOAA Kp; see extdata.php)
+  places: false,                   // "See your local weather" picker (place-picker.js). Off until the weather cards follow the chosen place; preview with ?places=1
   quakes: 'quakes.php',            // USGS earthquake proxy for the header chip (fixed search, cached 10 min; see quakes.php)
   webcam: '',                      // e.g. 'webcam.jpg'  (refreshed each time the viewer opens)
   radar: 'https://embed.windy.com/embed2.html?lat=40.3&lon=140.3&zoom=7&level=surface&overlay=radar&menu=&message=&marker=true&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default',
                                    // swap for your METAR/radar embed; leave '' for a placeholder
 };
+
+/* ===== THE PLACE BEING SHOWN =====
+   LOC_HOME is the station. Every time, date and place name on the page reads LOC (never a fixed "Japan time"), so a visitor
+   place can be swapped in later (go-global plan, step 3: mode 'place'). tz is an IANA time-zone name; core.js works out its
+   offset, daylight saving included. tzAbbr is optional: browsers call Asia/Tokyo "GMT+9", so the station keeps "JST". */
+const LOC_HOME = { mode:'home', lat:CFG.lat, lon:CFG.lon, tz:'Asia/Tokyo', tzAbbr:'JST', name:'Fujisato', region:'Akita', country:'Japan', cc:'JP' };
+let LOC = LOC_HOME;
 
 /* ===== JSON KEY MAPPING — left: name used below, right: key in realtimegauges.txt =====
    Keys marked (*) are NOT in the default file; add them to your realtimegauges.txt.jsrt

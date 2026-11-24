@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: P, R, T, W, rainU
    USES AT RUN TIME (from other files):
-      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, jst, mkTabs, rainU, set, val, yAxis
+      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis
       config.js: CFG
       widgets/barometer.js: seedPress
       render.js: last, render
@@ -38,9 +38,9 @@ function line24() {
   const t0 = rows[0].t, t1 = rows[rows.length-1].t;
   const X = ms => CL + (ms-t0)/((t1-t0)||1)*(CW-CL-CR), Y = v => CT + (1-(v-lo)/(hi-lo))*(CH-CT-CB);
   let svg = yAxis(lo, hi, dp, Y);
-  const step = 6*36e5, off = 9*36e5;
+  const step = 6*36e5, off = tzOff(t1);   // ticks on the place's 00/06/12/18 h
   for (let ms = Math.ceil((t0+off)/step)*step - off; ms <= t1; ms += step)
-    svg += `<text x="${X(ms)}" y="${CH-6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".5">${jst(ms)}</text>`;
+    svg += `<text x="${X(ms)}" y="${CH-6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".5">${locHM(ms)}</text>`;
   sers.forEach((s, j) => {
     let p = ''; s.forEach((v, i) => { if (v == null) return; p += (p && s[i-1] != null ? 'L' : 'M') + X(rows[i].t).toFixed(1) + ' ' + Y(v).toFixed(1); });
     svg += `<path d="${p}" fill="none" stroke="${d.c[j]}" stroke-width="2" stroke-linejoin="round" ${j ? 'opacity=".7"' : ''}/>`;
@@ -50,7 +50,7 @@ function line24() {
   sers.forEach((s, j) => { svg += `<circle class="hd" r="4.5" fill="${d.c[j]}" stroke="currentColor" stroke-width="1.5" style="display:none"/>`; });
   el.innerHTML = `<svg viewBox="0 0 ${CW} ${CH}" class="w-full" style="touch-action:pan-y" role="img" aria-label="${d.n} over the last 24 hours">${svg}</svg>`;
   const sv = el.firstChild, hl = sv.querySelector('#hl'), dots = [...sv.querySelectorAll('.hd')], unit = val(d.u);
-  const show = i => `${jst(rows[i].t)} · ` + sers.map(s => s[i] == null ? '--' : s[i].toFixed(dp)).join(' / ') + ' ' + unit;
+  const show = i => `${locHM(rows[i].t)} · ` + sers.map(s => s[i] == null ? '--' : s[i].toFixed(dp)).join(' / ') + ' ' + unit;
   const idle = () => { hl.style.display = 'none'; dots.forEach(c => c.style.display = 'none'); rd.classList.remove('hot'); set('hv24', 'Latest · ' + show(rows.length-1)); };
   const hover = e => {
     const bb = sv.getBoundingClientRect(), ms = t0 + (((e.clientX-bb.left)/bb.width*CW) - CL)/(CW-CL-CR)*(t1-t0);
@@ -92,7 +92,7 @@ async function loadStats() {
   try {
     const j = await (await fetch(CFG.stats)).json();
     if (!j.day24) throw 0;
-    j.day24.forEach(r => { let s = String(r.LogDateTime).trim().replace(' ', 'T'); if (!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) s += '+09:00'; r.t = Date.parse(s); });
+    j.day24.forEach(r => { let s = String(r.LogDateTime).trim().replace(' ', 'T'); if (!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) s += '+09:00'; r.t = Date.parse(s); });   // station log times are JST (CumulusMX on the NAS), whatever place is shown
     j.day24 = j.day24.filter(r => isFinite(r.t)).sort((a, b) => a.t - b.t);
     S = j; set('histnote', '');
   } catch (e) { if (!S) S = mockStats(); set('histnote', 'Demo history: stats.php not reachable'); }
@@ -101,12 +101,12 @@ async function loadStats() {
 function mockStats() {
   const n = Date.now(), day24 = [], days30 = [];
   for (let i = 0; i < 144; i++) {
-    const t = n - (143-i)*6e5, h = ((t + 9*36e5) % 864e5)/36e5, s = Math.max(0, Math.sin((h-6)/12*Math.PI));
+    const t = n - (143-i)*6e5, h = ((t + tzOff(t)) % 864e5)/36e5, s = Math.max(0, Math.sin((h-6)/12*Math.PI));
     day24.push({ t, Temp:40+8*Math.sin((h-9)/24*2*Math.PI)+Math.sin(i)*.3, Pressure:29.6+.12*Math.sin(i/40), Windspeed:6+4*Math.sin(i/9),
       Windgust:12+8*Math.abs(Math.sin(i/7)), RainSinceMidnight:h>3&&h<14?Math.min(.26,(h-3)*.03):0, SolarRad:420*s*s, Humidity:70+15*Math.cos(h/24*2*Math.PI) });
   }
   for (let i = 29; i >= 0; i--) {
-    const x = i*1.7, dt = new Date(n + 9*36e5 - i*864e5).toISOString().slice(0, 10);
+    const x = i*1.7, dt = new Date(wall(n) - i*864e5).toISOString().slice(0, 10);
     days30.push({ LogDate:dt, MaxTemp:52-i*.45+6*Math.sin(x), MinTemp:38-i*.4+4*Math.sin(x+1), TotRainFall:Math.max(0,.4*Math.sin(x*1.3)), HighWindGust:15+14*Math.abs(Math.sin(x)), HoursSun:Math.max(0,6*Math.sin(x+2)+2) });
   }
   return { day24, days30, totals:{ rainToday:.26, sunToday:3.2, rainMonth:3.1, rainYear:54.5, sunMonth:61.2, sunYear:1432 },

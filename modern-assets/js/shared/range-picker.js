@@ -8,7 +8,7 @@
    DECLARES (3): p2, fmtD, rangePicker
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      core.js: $, UTCd, addD, monthsBack, span, todayJ
+      core.js: $, UTCd, addD, monthsBack, span, locToday
    ============================================================================= */
 /* ---- Airline-style date range picker (shared by the wind rose and History "Custom range") ----
    Click a start date, then an end date; hovering previews the range. rangePicker(hostId, { get, apply, keep }):
@@ -18,10 +18,10 @@ const fmtD = s => UTCd(s).toLocaleDateString('en-US', { month:'short', day:'nume
 function rangePicker(host, o) {
   const el = $(host), sec = el.closest('section'), P = { a:null, b:null, hv:null, vy:0, vm:0, n:2, open:false };
   const q = s => el.querySelector(s);
-  const maxIdx = () => { const n = UTCd(todayJ()); return n.getUTCFullYear() * 12 + n.getUTCMonth() - (P.n - 1); };
+  const maxIdx = () => { const n = UTCd(locToday()); return n.getUTCFullYear() * 12 + n.getUTCMonth() - (P.n - 1); };
   const view = t => { const d = UTCd(t); let m = d.getUTCMonth() - (P.n - 1), y = d.getUTCFullYear(); while (m < 0) { m += 12; y--; } P.vy = y; P.vm = m; };
   function month(y, m) {
-    const lead = new Date(Date.UTC(y, m, 1)).getUTCDay(), dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), mx = todayJ();
+    const lead = new Date(Date.UTC(y, m, 1)).getUTCDay(), dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), mx = locToday();
     const title = new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-US', { month:'long', year:'numeric', timeZone:'UTC' });
     let c = ''; for (let i = 0; i < lead; i++) c += '<span></span>';
     for (let d = 1; d <= dim; d++) { const iso = `${y}-${p2(m + 1)}-${p2(d)}`; c += `<button type="button" class="cd" data-d="${iso}"${iso > mx || iso < '2000-01-01' ? ' disabled' : ''}>${d}</button>`; }
@@ -40,7 +40,7 @@ function rangePicker(host, o) {
   }
   function paint() {
     const box = q('[data-pop]'), sum = q('[data-sum]'); if (!box || !sum) return;
-    const a = P.a, b = P.b, e = b || (a && P.hv && P.hv >= a ? P.hv : null), td = todayJ();
+    const a = P.a, b = P.b, e = b || (a && P.hv && P.hv >= a ? P.hv : null), td = locToday();
     box.querySelectorAll('.cd').forEach(x => {
       const d = x.dataset.d, sel = d === a || d === b;
       x.classList.toggle('sel', sel); x.classList.toggle('in', !!(a && e && !sel && d > a && d <= e)); x.classList.toggle('tdy', d === td);
@@ -68,7 +68,7 @@ function rangePicker(host, o) {
     if (b.dataset.d) { const d = b.dataset.d; if (!P.a || P.b || d < P.a) { P.a = d; P.b = null; } else P.b = d; P.hv = null; paint(); return; }
     if (b.dataset.nav) { const ix = Math.max(2000 * 12, Math.min(maxIdx(), P.vy * 12 + P.vm + (+b.dataset.nav) * P.n)); P.vy = Math.floor(ix / 12); P.vm = ix % 12; draw(); return; }
     if (b.dataset.pre) {
-      const t = todayJ();
+      const t = locToday();
       P.a = { '7d':addD(t, -6), '30d':addD(t, -29), '90d':addD(t, -89), ytd:t.slice(0, 4) + '-01-01', '12m':monthsBack(t, 11) }[b.dataset.pre]; P.b = t; P.hv = null; view(t); draw(); return;
     }
     if (b.dataset.pk === 'cancel') { close(); return; }

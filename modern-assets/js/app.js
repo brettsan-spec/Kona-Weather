@@ -1,12 +1,12 @@
 /* =============================================================================
    modern-assets/js/app.js
-   LOAD ORDER: 21 of 21   (after widgets/hero-warnings.js)
+   LOAD ORDER: 21 of 21   (after widgets/place-picker.js)
    PURPOSE: Start-up and glue, loaded last: realtime poll loop, unit/theme/clock toggles, radar embed, first render and all
             timers.
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (6): poll, labels, fitTip, clock12, clockF, tickClock
+   DECLARES (7): poll, labels, fitTip, clock12, clockF, tickClock, showPlace
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
       config.js: CFG, MOCK
@@ -21,13 +21,14 @@
       widgets/hero-sky.js: loadAQ
       widgets/wind.js: pollWindNow
       widgets/wind-rose.js: ROSE_REFRESH
+      widgets/place-picker.js: initPlace
    USES AT RUN TIME (from other files):
-      core.js: $, FL, OPTS, U, set, store, str, toMph
-      config.js: CFG, K, MOCK
+      core.js: $, FL, OPTS, U, set, store, str, toMph, tzAb
+      config.js: CFG, K, MOCK, LOC
       widgets/wind-rose.js: ROSE, loadRose
       widgets/wind.js: WN
       render.js: last, render
-   DOM IDs TOUCHED: c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, live, livetxt, radar, up, ut, uw
+   DOM IDs TOUCHED: c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, live, nowplace, station, livetxt, radar, up, ut, uw
    ============================================================================= */
 /* ================= DATA LOOP ================= */
 async function poll() {
@@ -97,10 +98,20 @@ function fitTip(e) {
 }
 document.addEventListener('pointerover', fitTip); document.addEventListener('focusin', fitTip);
 
-/* Clock: fixed-width digits so "JST" never shifts; hover (or focus) the clock to pick 12 h / 24 h */
+/* Place name in the title, header, clock and "Now in …" (from LOC in config.js). The HTML already holds the station's text for
+   the first paint; this rewrites it whenever the place changes (go-global plan, step 3). */
+function showPlace() {
+  document.title = `${LOC.name} Weather`;
+  $('station').textContent = [LOC.name, LOC.region, LOC.country].filter(Boolean).join(', ');
+  $('nowplace').textContent = LOC.name;
+  $('clocktz').textContent = tzAb();
+  $('clockchip').setAttribute('aria-label', `Current time in ${LOC.name}. Hover or focus to switch between 12 and 24 hour display.`);
+  clockF = null;   // the clock formatter is tied to the old time zone
+}
+/* Clock: fixed-width digits so the zone label never shifts; hover (or focus) the clock to pick 12 h / 24 h */
 let clock12 = store.get('clock12') === '1', clockF = null;
 function tickClock() {
-  if (!clockF || clockF.h12 !== clock12) clockF = { h12:clock12, f:new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Tokyo', hourCycle:clock12 ? 'h12' : 'h23', hour:'2-digit', minute:'2-digit', second:'2-digit' }) };
+  if (!clockF || clockF.h12 !== clock12) clockF = { h12:clock12, f:new Intl.DateTimeFormat('en-US', { timeZone:LOC.tz, hourCycle:clock12 ? 'h12' : 'h23', hour:'2-digit', minute:'2-digit', second:'2-digit' }) };
   const p = Object.fromEntries(clockF.f.formatToParts(new Date()).map(x => [x.type, x.value]));
   set('clock', `${p.hour}:${p.minute}:${p.second}`); set('clockap', clock12 ? p.dayPeriod : '');
   $('clockap').style.display = clock12 ? '' : 'none';
@@ -108,7 +119,7 @@ function tickClock() {
 }
 $('c12').addEventListener('click', () => { clock12 = true; store.set('clock12', '1'); tickClock(); });
 $('c24').addEventListener('click', () => { clock12 = false; store.set('clock12', '0'); tickClock(); });
-tickClock(); setInterval(tickClock, 1000);
+initPlace(); showPlace(); tickClock(); setInterval(tickClock, 1000);   // initPlace (place-picker.js) may switch LOC to the visitor's place first
 
 $('radar').innerHTML = CFG.radar ? `<iframe src="${CFG.radar}" class="w-full h-full border-0" loading="lazy" title="Radar"></iframe>` : 'Radar placeholder: set CFG.radar to your METAR / radar embed URL.';
 /* WEB CAM (disabled for now): remove these comment marks together with the HTML ones to enable.

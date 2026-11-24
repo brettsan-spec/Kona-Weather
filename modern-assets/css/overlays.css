@@ -105,3 +105,16 @@
   .tphd{position:sticky;top:-.85rem;z-index:1;justify-content:space-between;margin:-.85rem -1rem .3rem;padding:.7rem 1rem .5rem;background:var(--pbg);border-bottom:1px solid rgba(148,163,184,.18)}
   .apfcs{display:flex;flex-direction:column;gap:.45rem;margin-top:.45rem}
   .apfc{border-left:2px solid rgba(148,163,184,.35);padding-left:.6rem;line-height:1.45}
+  /* Place picker (place-picker.js): header button #plbtn, its popup #plpop (a .qpop panel), and the preview note under the header */
+  #plbtn{cursor:pointer}
+  #plpop [hidden]{display:none!important}   /* .btn sets display, which would otherwise beat the hidden attribute */
+  .plin{width:100%;font-size:.85rem;padding:.45rem .9rem;margin:.2rem 0 .1rem}
+  .plres{gap:.15rem!important;margin:.4rem 0!important}
+  .plres:empty{display:none}
+  .plres button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;padding:.4rem .6rem;border-radius:.75rem}
+  .plres button:hover,.plres button:focus-visible{background:rgba(56,189,248,.15);outline:none}
+  .plres button .m{font-size:.72rem}
+  .plfine{margin-top:.55rem}
+  .plnote{display:flex;gap:.5rem;align-items:flex-start;padding:.55rem .9rem;border-radius:1rem;font-size:.8rem;line-height:1.4;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35)}
+  .plnote[hidden]{display:none}
+  .plnote svg{flex-shrink:0;margin-top:.1rem;color:#f59e0b}

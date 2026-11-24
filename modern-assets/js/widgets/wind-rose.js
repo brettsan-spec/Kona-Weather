@@ -10,7 +10,7 @@
       shared/range-picker.js: rangePicker
    USES AT RUN TIME (from other files):
       config.js: CFG, K
-      core.js: $, U, W, addD, fetchJ, mkTabs, todayJ
+      core.js: $, U, W, addD, fetchJ, mkTabs, locToday
    DOM IDs TOUCHED: rleg, rose
    ============================================================================= */
 /* ================= WIND ROSE ================= */
@@ -67,7 +67,7 @@ let roseReq = 0;
 async function loadRose() {
   mkTabs('tabsR', ROSE_T, ROSE.mode, k => { ROSE.mode = k; roseBar(k === 'period'); loadRose(); });
   if (ROSE.mode === 'today') { ROSE.data = ROSE.today; ROSE.note = ''; ROSE.stamp++; drawRose(); return; }
-  const t = todayJ(), [f, e] = { '7d':[addD(t, -6), t], '30d':[addD(t, -29), t], '12m':[addD(t, -364), t], period:roseRange() }[ROSE.mode], my = ++roseReq;
+  const t = locToday(), [f, e] = { '7d':[addD(t, -6), t], '30d':[addD(t, -29), t], '12m':[addD(t, -364), t], period:roseRange() }[ROSE.mode], my = ++roseReq;
   let data, note = '';
   try { const j = await fetchJ(`${CFG.stats}?a=rose&from=${f}&to=${e}`); if (!j.dirs) throw 0; data = j; }
   catch (x) { data = mockRose(f, e); note = 'Demo data: stats.php not reachable'; }
@@ -75,7 +75,7 @@ async function loadRose() {
   ROSE.data = data; ROSE.note = note; ROSE.stamp++; drawRose();
 }
 
-const roseRange = () => ROSE.range || (ROSE.range = [addD(todayJ(), -29), todayJ()]);
+const roseRange = () => ROSE.range || (ROSE.range = [addD(locToday(), -29), locToday()]);
 const rosePk = rangePicker('rpick', { get:roseRange, apply:(f, t) => { ROSE.range = [f, t]; loadRose(); }, keep:['tabsR'] });
 function roseBar(openIt) { if (ROSE.mode !== 'period') rosePk.hide(); else rosePk.bar(openIt); }
 

@@ -8,19 +8,19 @@
    DECLARES (9): astro, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonSVG, loadAurora
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      config.js: CFG
-      core.js: $, set
+      config.js: CFG, LOC
+      core.js: $, set, tzOff, wall, tzAb
    DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moonill, moonname, moontip, mrise, mset, rise, set, sundot, sunpath, tipmrise, tipmset, tiprise, tipset
    ============================================================================= */
 /* ================= ASTRONOMY (computed locally, no API) ================= */
 function astro(off = 0) {
-  const now = new Date(Date.now() + off * 864e5), j = new Date(now.getTime() + 9*3600e3);          // JST wall clock in UTC fields
+  const now = new Date(Date.now() + off * 864e5), j = wall(now.getTime());          // the place's wall clock in UTC fields
   const N = Math.floor((Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate()) - Date.UTC(j.getUTCFullYear(),0,0)) / 864e5);
   const rad = Math.PI/180, B = 2*Math.PI*(N-81)/364;
   const eot = 9.87*Math.sin(2*B) - 7.53*Math.cos(B) - 1.5*Math.sin(B);
-  const dec = 23.44*Math.sin(2*Math.PI*(284+N)/365)*rad, la = CFG.lat*rad;
+  const dec = 23.44*Math.sin(2*Math.PI*(284+N)/365)*rad, la = LOC.lat*rad;
   const H = Math.acos((Math.sin(-0.833*rad) - Math.sin(la)*Math.sin(dec)) / (Math.cos(la)*Math.cos(dec)))/rad;
-  const noon = 720 - 4*CFG.lon - eot + 540;                                 // minutes, JST
+  const noon = 720 - 4*LOC.lon - eot + tzOff(now.getTime()) / 6e4;          // minutes after local midnight
   const rise = noon - 4*H, set_ = noon + 4*H, cur = j.getUTCHours()*60 + j.getUTCMinutes() + j.getUTCSeconds()/60;
   return { rise, set: set_, cur, night: cur < rise || cur > set_ };
 }
@@ -39,9 +39,9 @@ function drawAstro() {
   { const c = $('dlchg');
     c.textContent = Math.abs(chg) < .05 ? 'Same as yesterday' : `${chg > 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(1)} min ${chg > 0 ? 'longer' : 'shorter'} than yesterday`;
     c.className = 'text-xs ' + (Math.abs(chg) < .05 ? 'm' : chg > 0 ? 'text-emerald-400' : 'text-amber-400'); }
-  $('tiprise').dataset.tip = `Sunrise, ${hm(a.rise)} JST\nThe moment the sun's upper edge appears on a flat horizon. The mountains around Fujisato can delay when you actually see it.`;
-  $('tipset').dataset.tip = `Sunset, ${hm(a.set)} JST\nThe moment the sun's upper edge disappears below a flat horizon. Afterglow and twilight last roughly another 30 minutes.`;
-  $('daylen').dataset.tip = `Daylight: ${Math.floor(dl/60)} h ${Math.round(dl%60)} min between sunrise and sunset.\nSolar noon, when the sun is highest, is at ${hm((a.rise + a.set) / 2)} JST.\nDays are getting ${trend < 0 ? 'shorter' : 'longer'} by about ${Math.abs(trend).toFixed(1)} min per day.`;
+  $('tiprise').dataset.tip = `Sunrise, ${hm(a.rise)} ${tzAb()}\nThe moment the sun's upper edge appears on a flat horizon. ${LOC.mode === 'home' ? 'The mountains around Fujisato' : 'Hills or buildings'} can delay when you actually see it.`;
+  $('tipset').dataset.tip = `Sunset, ${hm(a.set)} ${tzAb()}\nThe moment the sun's upper edge disappears below a flat horizon. Afterglow and twilight last roughly another 30 minutes.`;
+  $('daylen').dataset.tip = `Daylight: ${Math.floor(dl/60)} h ${Math.round(dl%60)} min between sunrise and sunset.\nSolar noon, when the sun is highest, is at ${hm((a.rise + a.set) / 2)} ${tzAb()}.\nDays are getting ${trend < 0 ? 'shorter' : 'longer'} by about ${Math.abs(trend).toFixed(1)} min per day.`;
 
   // Moon
   const jd = Date.now()/864e5 + 2440587.5, ph = (((jd - 2451550.1)/29.530588853) % 1 + 1) % 1, SYN = 29.530588853;
@@ -51,7 +51,7 @@ function drawAstro() {
     'A thin sliver low in the western sky after sunset, growing a little each night.', 'Half lit. Sets around midnight. Craters show up best along the shadow line.',
     'More than half lit and still growing. High in the evening, sets after midnight.', 'Fully lit. Rises at sunset and sets at sunrise. Bright enough to wash out faint stars and meteors.',
     'Past full and shrinking. Rises after sunset and stays up into the morning.', 'Half lit again. Rises around midnight and is up in the morning sky.', 'A thin crescent in the eastern sky before sunrise.'];
-  const dFmt = days => new Date(Date.now() + days*864e5).toLocaleDateString('en-US', { timeZone:'Asia/Tokyo', weekday:'short', month:'short', day:'numeric' });
+  const dFmt = days => new Date(Date.now() + days*864e5).toLocaleDateString('en-US', { timeZone:LOC.tz, weekday:'short', month:'short', day:'numeric' });
   const toFull = ((.5 - ph + 1) % 1) * SYN, toNew = ((1 - ph) % 1) * SYN;
   set('moonname', names[pi]); set('moonill', Math.round(ill*100));
   $('moontip').dataset.tip = `${names[pi]}, ${Math.round(ill*100)}% lit\n${about[pi]}\nAge: ${(ph*SYN).toFixed(1)} days since new moon.\nNext full moon: ${dFmt(toFull)} (in ${Math.round(toFull)} d)\nNext new moon: ${dFmt(toNew)} (in ${Math.round(toNew)} d)\nDates are approximate (about ±1 day).`;
@@ -68,7 +68,7 @@ function drawAstro() {
     ['Orionids',[10,2],[10,21],[11,7],'comet 1P/Halley',20,'Fast meteors. Best after midnight, once Orion is high.'],
     ['Leonids',[11,6],[11,17],[11,30],'comet 55P/Tempel-Tuttle',15,'Very fast meteors, best after midnight when Leo is high. Rare storms about every 33 years.'],
     ['Geminids',[12,4],[12,14],[12,20],'asteroid 3200 Phaethon',150,"Often the year's best shower. Active all night, best near 2 AM."]];
-  const jn = new Date(Date.now() + 9*36e5), doy = (m, d) => Math.round((Date.UTC(2001, m-1, d) - Date.UTC(2001, 0, 1)) / 864e5), today = doy(jn.getUTCMonth()+1, jn.getUTCDate());
+  const jn = wall(Date.now()), doy = (m, d) => Math.round((Date.UTC(2001, m-1, d) - Date.UTC(2001, 0, 1)) / 864e5), today = doy(jn.getUTCMonth()+1, jn.getUTCDate());
   const inWin = x => { const s0 = doy(...x[1]), e0 = doy(...x[3]); return s0 <= e0 ? today >= s0 && today <= e0 : today >= s0 || today <= e0; };
   const act = SH.find(inWin), nxt = act ? null : SH.map(x => [x, (doy(...x[2]) - today + 365) % 365]).sort((p, q) => p[1] - q[1])[0];
   const sh = act || nxt[0], moonPct = Math.round(ill*100);
@@ -84,7 +84,7 @@ function drawAstro() {
 
 /* ================= MOONRISE / MOONSET (computed locally, no API) =================
    Low-precision lunar position (Schlyter's method, about 0.3 degree) turned into rise and set times for
-   Fujisato by scanning the JST day in 5-minute steps. Expect results within a few minutes. */
+   the place being shown (LOC) by scanning its local day in 5-minute steps. Expect results within a few minutes. */
 function moonEq(jd) {
   const d = jd - 2451543.5, rad = Math.PI / 180, sn = x => Math.sin(x * rad), cs = x => Math.cos(x * rad), rev = x => ((x % 360) + 360) % 360;
   const N = rev(125.1228 - .0529538083 * d), i = 5.1454, w = rev(318.0634 + .1643573223 * d), a = 60.2666, e = .0549, M = rev(115.3654 + 13.0649929509 * d);
@@ -102,14 +102,14 @@ function moonEq(jd) {
   return { ra:Math.atan2(yq, xq), dec:Math.atan2(zq, Math.hypot(xq, yq)), r };
 }
 function moonAlt(ms) {                                   // topocentric altitude of the moon's centre, degrees
-  const jd = ms / 864e5 + 2440587.5, m = moonEq(jd), rad = Math.PI / 180, la = CFG.lat * rad;
-  const H = (280.46061837 + 360.98564736629 * (jd - 2451545) + CFG.lon) * rad - m.ra;
+  const jd = ms / 864e5 + 2440587.5, m = moonEq(jd), rad = Math.PI / 180, la = LOC.lat * rad;
+  const H = (280.46061837 + 360.98564736629 * (jd - 2451545) + LOC.lon) * rad - m.ra;
   const alt = Math.asin(Math.sin(la) * Math.sin(m.dec) + Math.cos(la) * Math.cos(m.dec) * Math.cos(H));
   return (alt - Math.asin(1 / m.r) * Math.cos(alt)) / rad;
 }
 const MT = { key:'', v:null };
 function moonTimes() {
-  const jn = new Date(Date.now() + 9 * 36e5), day0 = Date.UTC(jn.getUTCFullYear(), jn.getUTCMonth(), jn.getUTCDate()) - 9 * 36e5, key = String(day0);
+  const jn = wall(Date.now()), day0 = Date.UTC(jn.getUTCFullYear(), jn.getUTCMonth(), jn.getUTCDate()) - tzOff(), key = `${day0}|${LOC.lat}|${LOC.lon}`;   // local midnight; redone for a new day or place
   if (MT.key !== key) {
     const H0 = -.833, step = 5 * 6e4; let rise = null, down = null, prev = moonAlt(day0) - H0;
     for (let t = day0 + step; t <= day0 + 864e5; t += step) {
@@ -122,9 +122,9 @@ function moonTimes() {
   }
   const { rise, down } = MT.v, up = moonAlt(Date.now()) > -.833;
   set('mrise', rise == null ? '—' : hm(rise)); set('mset', down == null ? '—' : hm(down));
-  const note = `Calculated locally for Fujisato, accurate to a few minutes. The moon rises about 50 minutes later each day. Hills can delay when you actually see it.\nRight now the moon is ${up ? 'above' : 'below'} the horizon.`;
-  $('tipmrise').dataset.tip = rise == null ? `No moonrise today (JST).\nThis happens about once a month, when the moon rises just after midnight.\n${note}` : `Moonrise, ${hm(rise)} JST\nWhen the moon's upper edge first appears above a flat horizon.\n${note}`;
-  $('tipmset').dataset.tip = down == null ? `No moonset today (JST).\nThis happens about once a month, when the moon sets just after midnight.\n${note}` : `Moonset, ${hm(down)} JST\nWhen the moon's upper edge disappears below a flat horizon.\n${note}`;
+  const note = `Calculated locally for ${LOC.name}, accurate to a few minutes. The moon rises about 50 minutes later each day. Hills can delay when you actually see it.\nRight now the moon is ${up ? 'above' : 'below'} the horizon.`;
+  $('tipmrise').dataset.tip = rise == null ? `No moonrise today (${tzAb()}).\nThis happens about once a month, when the moon rises just after midnight.\n${note}` : `Moonrise, ${hm(rise)} ${tzAb()}\nWhen the moon's upper edge first appears above a flat horizon.\n${note}`;
+  $('tipmset').dataset.tip = down == null ? `No moonset today (${tzAb()}).\nThis happens about once a month, when the moon sets just after midnight.\n${note}` : `Moonset, ${hm(down)} ${tzAb()}\nWhen the moon's upper edge disappears below a flat horizon.\n${note}`;
 }
 
 /* Realistic moon: shaded sphere, maria (dark plains), bright craters with rays, soft terminator and faint earthshine.
