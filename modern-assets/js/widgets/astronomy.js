@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       config.js: CFG, LOC
-      core.js: $, set, tzOff, wall, tzAb, atHome
+      core.js: $, set, tzOff, wall, tzAb, atHome, tl, lc
    DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moonill, moonname, moontip, mrise, mset, rise, set, sundot, sunpath, tipmrise, tipmset, tiprise, tipset
    ============================================================================= */
 /* ================= ASTRONOMY (computed locally, no API) ================= */
@@ -34,14 +34,14 @@ function drawAstro() {
   $('sundot').setAttribute('opacity', a.night ? .25 : 1);
   $('sunpath').setAttribute('d', a.night ? '' : `M${x0} ${y0} A130 80 0 0 1 ${x} ${y}`);
   set('rise', hm(a.rise)); set('set', hm(a.set));
-  const dl = a.set-a.rise; set('daylen', `${Math.floor(dl/60)}h ${Math.round(dl%60)}m of daylight`);
+  const dl = a.set-a.rise; set('daylen', tl('{h}h {m}m of daylight', { h:Math.floor(dl/60), m:Math.round(dl%60) }));
   const tm = astro(1), trend = (tm.set - tm.rise) - dl, yd = astro(-1), chg = dl - (yd.set - yd.rise);
   { const c = $('dlchg');
-    c.textContent = Math.abs(chg) < .05 ? 'Same as yesterday' : `${chg > 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(1)} min ${chg > 0 ? 'longer' : 'shorter'} than yesterday`;
+    c.textContent = Math.abs(chg) < .05 ? tl('Same as yesterday') : tl(chg > 0 ? '▲ {n} min longer than yesterday' : '▼ {n} min shorter than yesterday', { n:Math.abs(chg).toFixed(1) });
     c.className = 'text-xs ' + (Math.abs(chg) < .05 ? 'm' : chg > 0 ? 'text-emerald-400' : 'text-amber-400'); }
-  $('tiprise').dataset.tip = `Sunrise, ${hm(a.rise)} ${tzAb()}\nThe moment the sun's upper edge appears on a flat horizon. ${LOC.mode === 'home' ? 'The mountains around Fujisato' : 'Hills or buildings'} can delay when you actually see it.`;
-  $('tipset').dataset.tip = `Sunset, ${hm(a.set)} ${tzAb()}\nThe moment the sun's upper edge disappears below a flat horizon. Afterglow and twilight last roughly another 30 minutes.`;
-  $('daylen').dataset.tip = `Daylight: ${Math.floor(dl/60)} h ${Math.round(dl%60)} min between sunrise and sunset.\nSolar noon, when the sun is highest, is at ${hm((a.rise + a.set) / 2)} ${tzAb()}.\nDays are getting ${trend < 0 ? 'shorter' : 'longer'} by about ${Math.abs(trend).toFixed(1)} min per day.`;
+  $('tiprise').dataset.tip = tl('Sunrise, {t}', { t:`${hm(a.rise)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge appears on a flat horizon. {x} can delay when you actually see it.", { x:tl(LOC.mode === 'home' ? 'The mountains around Fujisato' : 'Hills or buildings') });
+  $('tipset').dataset.tip = tl('Sunset, {t}', { t:`${hm(a.set)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge disappears below a flat horizon. Afterglow and twilight last roughly another 30 minutes.");
+  $('daylen').dataset.tip = tl('Daylight: {h} h {m} min between sunrise and sunset.', { h:Math.floor(dl/60), m:Math.round(dl%60) }) + '\n' + tl('Solar noon, when the sun is highest, is at {t}.', { t:`${hm((a.rise + a.set) / 2)} ${tzAb()}` }) + '\n' + tl(trend < 0 ? 'Days are getting shorter by about {n} min per day.' : 'Days are getting longer by about {n} min per day.', { n:Math.abs(trend).toFixed(1) });
 
   // Moon
   const jd = Date.now()/864e5 + 2440587.5, ph = (((jd - 2451550.1)/29.530588853) % 1 + 1) % 1, SYN = 29.530588853;
@@ -53,14 +53,15 @@ function drawAstro() {
     'Past full and shrinking. Rises after sunset and stays up into the morning.', 'Half lit again. Rises around midnight and is up in the morning sky.', 'A thin crescent in the eastern sky before sunrise.'];
   const dFmt = days => new Date(Date.now() + days*864e5).toLocaleDateString(lc('en-US'), { timeZone:LOC.tz, weekday:'short', month:'short', day:'numeric' });
   const toFull = ((.5 - ph + 1) % 1) * SYN, toNew = ((1 - ph) % 1) * SYN;
-  set('moonname', names[pi]); set('moonill', Math.round(ill*100));
-  $('moontip').dataset.tip = `${names[pi]}, ${Math.round(ill*100)}% lit\n${about[pi]}\nAge: ${(ph*SYN).toFixed(1)} days since new moon.\nNext full moon: ${dFmt(toFull)} (in ${Math.round(toFull)} d)\nNext new moon: ${dFmt(toNew)} (in ${Math.round(toNew)} d)\nDates are approximate (about ±1 day).`;
+  set('moonname', tl(names[pi])); set('moonill', Math.round(ill*100));
+  $('moontip').dataset.tip = [tl('{name}, {n}% lit', { name:tl(names[pi]), n:Math.round(ill*100) }), tl(about[pi]), tl('Age: {n} days since new moon.', { n:(ph*SYN).toFixed(1) }),
+    tl('Next full moon: {d} (in {n} d)', { d:dFmt(toFull), n:Math.round(toFull) }), tl('Next new moon: {d} (in {n} d)', { d:dFmt(toNew), n:Math.round(toNew) }), tl('Dates are approximate (about ±1 day).')].join('\n');
   $('moon').innerHTML = moonSVG(ph, ill, wax);
   $('moon').style.transform = LOC.lat < 0 ? 'rotate(180deg)' : '';   // seen from the southern hemisphere the moon is upside down (waxing = lit on the left)
   moonTimes();
 
   // Meteor showers: [name, start, peak, end, parent body, ZHR, note, southern-hemisphere note (when different)], dates as [month, day]
-  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], fd = x => `${MON[x[0]-1]} ${x[1]}`;
+  const fd = x => new Date(Date.UTC(2001, x[0]-1, x[1])).toLocaleDateString(lc('en-US'), { month:'short', day:'numeric', timeZone:'UTC' });   // "Jan 3" / 1月3日
   const SH = [
     ['Quadrantids',[12,28],[1,3],[1,12],'asteroid 2003 EH1',80,'A short, sharp peak lasting only a few hours. Best before dawn.', 'Hardly visible from the southern hemisphere: the radiant stays at or below the horizon.'],
     ['Lyrids',[4,16],[4,22],[4,25],'comet Thatcher (C/1861 G1)',18,'Occasional bright fireballs. Best after midnight.', 'The radiant stays low from the southern hemisphere, so expect fewer meteors. Best before dawn.'],
@@ -73,13 +74,13 @@ function drawAstro() {
   const inWin = x => { const s0 = doy(...x[1]), e0 = doy(...x[3]); return s0 <= e0 ? today >= s0 && today <= e0 : today >= s0 || today <= e0; };
   const act = SH.find(inWin), nxt = act ? null : SH.map(x => [x, (doy(...x[2]) - today + 365) % 365]).sort((p, q) => p[1] - q[1])[0];
   const sh = act || nxt[0], moonPct = Math.round(ill*100);
-  const moonNote = ill > .6 ? `The moon is ${moonPct}% lit tonight, so its glare will hide the fainter meteors.` : `The moon is only ${moonPct}% lit tonight, which is good for spotting fainter meteors.`;
+  const moonNote = tl(ill > .6 ? 'The moon is {n}% lit tonight, so its glare will hide the fainter meteors.' : 'The moon is only {n}% lit tonight, which is good for spotting fainter meteors.', { n:moonPct });
   let when = '';
-  if (act) { let d = doy(...act[2]) - today; if (d < -182) d += 365; if (d > 182) d -= 365; when = d === 0 ? 'Peaks today' : d > 0 ? `Peaks in ${d} day${d > 1 ? 's' : ''}` : `Peaked ${-d} day${d < -1 ? 's' : ''} ago`; }
-  else when = `Peaks in ${nxt[1]} days`;
-  const tip = [`${sh[0]}${act ? ' (active now)' : ' (next shower)'}`, `${when} (${fd(sh[2])}). Active ${fd(sh[1])} to ${fd(sh[3])}.`, `Parent: ${sh[4]}.`,
-    `Up to about ${sh[5]} meteors per hour under perfect dark skies; expect fewer in practice.`, LOC.lat < 0 && sh[7] ? sh[7] : sh[6], moonNote].join('\n');
-  $('meteor').lastChild.textContent = act ? `${act[0]} active` : `Next: ${nxt[0][0]} in ${nxt[1]} d`;
+  if (act) { let d = doy(...act[2]) - today; if (d < -182) d += 365; if (d > 182) d -= 365; when = d === 0 ? tl('Peaks today') : d > 0 ? tl(d > 1 ? 'Peaks in {n} days' : 'Peaks in {n} day', { n:d }) : tl(d < -1 ? 'Peaked {n} days ago' : 'Peaked {n} day ago', { n:-d }); }
+  else when = tl('Peaks in {n} days', { n:nxt[1] });
+  const tip = [tl(act ? '{n} (active now)' : '{n} (next shower)', { n:tl(sh[0]) }), tl('{w} ({d}). Active {a} to {b}.', { w:when, d:fd(sh[2]), a:fd(sh[1]), b:fd(sh[3]) }), tl('Parent: {p}.', { p:sh[4] }),
+    tl('Up to about {n} meteors per hour under perfect dark skies; expect fewer in practice.', { n:sh[5] }), tl(LOC.lat < 0 && sh[7] ? sh[7] : sh[6]), moonNote].join('\n');
+  $('meteor').lastChild.textContent = act ? tl('{n} active', { n:tl(act[0]) }) : tl('Next: {n} in {d} d', { n:tl(nxt[0][0]), d:nxt[1] });
   $('meteor').dataset.tip = tip;
 }
 
@@ -123,9 +124,9 @@ function moonTimes() {
   }
   const { rise, down } = MT.v, up = moonAlt(Date.now()) > -.833;
   set('mrise', rise == null ? '—' : hm(rise)); set('mset', down == null ? '—' : hm(down));
-  const note = `Calculated locally for ${LOC.name}, accurate to a few minutes. The moon rises about 50 minutes later each day. Hills can delay when you actually see it.\nRight now the moon is ${up ? 'above' : 'below'} the horizon.`;
-  $('tipmrise').dataset.tip = rise == null ? `No moonrise today (${tzAb()}).\nThis happens about once a month, when the moon rises just after midnight.\n${note}` : `Moonrise, ${hm(rise)} ${tzAb()}\nWhen the moon's upper edge first appears above a flat horizon.\n${note}`;
-  $('tipmset').dataset.tip = down == null ? `No moonset today (${tzAb()}).\nThis happens about once a month, when the moon sets just after midnight.\n${note}` : `Moonset, ${hm(down)} ${tzAb()}\nWhen the moon's upper edge disappears below a flat horizon.\n${note}`;
+  const note = tl('Calculated locally for {p}, accurate to a few minutes. The moon rises about 50 minutes later each day. Hills can delay when you actually see it.', { p:tl(LOC.name) }) + '\n' + tl(up ? 'Right now the moon is above the horizon.' : 'Right now the moon is below the horizon.');
+  $('tipmrise').dataset.tip = (rise == null ? tl('No moonrise today ({z}).', { z:tzAb() }) + '\n' + tl('This happens about once a month, when the moon rises just after midnight.') : tl('Moonrise, {t}', { t:`${hm(rise)} ${tzAb()}` }) + '\n' + tl("When the moon's upper edge first appears above a flat horizon.")) + '\n' + note;
+  $('tipmset').dataset.tip = (down == null ? tl('No moonset today ({z}).', { z:tzAb() }) + '\n' + tl('This happens about once a month, when the moon sets just after midnight.') : tl('Moonset, {t}', { t:`${hm(down)} ${tzAb()}` }) + '\n' + tl("When the moon's upper edge disappears below a flat horizon.")) + '\n' + note;
 }
 
 /* Realistic moon: shaded sphere, maria (dark plains), bright craters with rays, soft terminator and faint earthshine.
@@ -180,16 +181,16 @@ async function loadAurora() {
       // Rough rule: the visible edge sits near 66° − 2.5 × Kp. Beyond it the glow can still show low on the horizon (mostly in photos):
       // about 4° normally, widening in extreme storms (Kp 9 ≈ 11.5°: May 2024's red aurora was photographed from Akita, ~32° magnetic).
       const r = Math.PI / 180, g = Math.abs(Math.asin(Math.sin(LOC.lat * r) * Math.sin(80.8 * r) + Math.cos(LOC.lat * r) * Math.cos(80.8 * r) * Math.cos((LOC.lon + 72.7) * r)) / r);
-      const edge = 66 - 2.5 * kp, low = edge - 4 - Math.max(0, kp - 6) * 2.5, dir = LOC.lat < 0 ? 'south' : 'north', nm = LOC.name;
-      const adv = g >= edge ? `Aurora may be visible from ${nm} on a clear, dark night. Look ${dir}.`
-        : g >= low ? `Aurora may show low on the ${dir}ern horizon from ${nm}, often only in photos. Find a dark site away from lights.`
-        : `Aurora is not expected to be visible from ${nm} at this level.`;
-      say(`Aurora: ${lv[1]} · Kp ${+kp.toFixed(1)}${g >= low ? ' · look ' + dir : ''}`,
-        `Geomagnetic activity: ${lv[1]} (Kp ${+kp.toFixed(1)} of 9)\n${adv}\nKp is NOAA's planetary index of how disturbed Earth's magnetic field is: the higher it is, the farther from the poles aurora reaches. This is a rough guide for ${nm}'s magnetic latitude (${Math.round(g)}°).\nChecked every 15 min.`);
+      const edge = 66 - 2.5 * kp, low = edge - 4 - Math.max(0, kp - 6) * 2.5, s = LOC.lat < 0, nm = LOC.name;
+      const adv = tl(g >= edge ? (s ? 'Aurora may be visible from {p} on a clear, dark night. Look south.' : 'Aurora may be visible from {p} on a clear, dark night. Look north.')
+        : g >= low ? (s ? 'Aurora may show low on the southern horizon from {p}, often only in photos. Find a dark site away from lights.' : 'Aurora may show low on the northern horizon from {p}, often only in photos. Find a dark site away from lights.')
+        : 'Aurora is not expected to be visible from {p} at this level.', { p:nm });
+      say(tl('Aurora: {l} · Kp {k}', { l:tl(lv[1]), k:+kp.toFixed(1) }) + (g >= low ? tl(s ? ' · look south' : ' · look north') : ''),
+        [tl('Geomagnetic activity: {l} (Kp {k} of 9)', { l:tl(lv[1]), k:+kp.toFixed(1) }), adv, tl("Kp is NOAA's planetary index of how disturbed Earth's magnetic field is: the higher it is, the farther from the poles aurora reaches. This is a rough guide for {p}'s magnetic latitude ({n}°).", { p:nm, n:Math.round(g) }), tl('Checked every 15 min.')].join('\n'));
       return;
     }
-    say(`Aurora: ${lv[1]} · Kp ${+kp.toFixed(1)}${kp >= 8 ? ' · look north' : ''}`,
-      `Geomagnetic activity: ${lv[1]} (Kp ${+kp.toFixed(1)} of 9)\n${lv[2]}\nKp is NOAA's planetary index of how disturbed Earth's magnetic field is. Aurora is only seen this far south during severe storms, and low on the northern horizon.\nChecked every 15 min.`);
-  } catch (e) { say('Aurora: data unavailable', 'NOAA space-weather data could not be loaded right now. It will retry in 15 minutes.'); }
+    say(tl('Aurora: {l} · Kp {k}', { l:tl(lv[1]), k:+kp.toFixed(1) }) + (kp >= 8 ? tl(' · look north') : ''),
+      [tl('Geomagnetic activity: {l} (Kp {k} of 9)', { l:tl(lv[1]), k:+kp.toFixed(1) }), tl(lv[2]), tl("Kp is NOAA's planetary index of how disturbed Earth's magnetic field is. Aurora is only seen this far south during severe storms, and low on the northern horizon."), tl('Checked every 15 min.')].join('\n'));
+  } catch (e) { say(tl('Aurora: data unavailable'), tl('NOAA space-weather data could not be loaded right now. It will retry in 15 minutes.')); }
 }
 

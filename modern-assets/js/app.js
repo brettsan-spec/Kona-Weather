@@ -38,6 +38,7 @@
       widgets/hero-sky.js: AQ, loadAQ
       widgets/quake-chip.js: QK, loadQuakes
       widgets/airport.js: apForPlace
+      widgets/astronomy.js: loadAurora
       render.js: last, render
    DOM IDs TOUCHED: langtxt, langopts, nowtitle, c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, live, nowplace, station, livetxt, radar, up, ut, uw
    ============================================================================= */
@@ -73,7 +74,7 @@ function reloadForPlace() {
   poll(true); loadStats(); loadHist(); if (ROSE.mode !== 'today') loadRose();
   // Forecast, outlook chips, air quality, quakes, airport and radar for the new place (each drops answers for an old place)
   aerisData = null; hourly = null; $('aeris').textContent = ''; outlookReset(); AQ.pm = AQ.dust = null; QK = null;
-  loadAeris(); loadAQ(); loadQuakes(); apForPlace(); setRadar();
+  loadAeris(); loadAQ(); loadQuakes(); apForPlace(); setRadar(); loadAurora();   // aurora advice depends on the place's latitude
   setTimeout(xwTick, 3000);
   Object.assign(WARN, { items:[], codes:new Set(), status:'loading', at:0, rep:'', src:atHome() ? 'jma' : 'xw' }); renderWarn(); loadWarn();   // warnings for the new place   // outlook chips for the new place, like at start-up (the hourly forecast is there by then for the rain/thunder checks)
 }

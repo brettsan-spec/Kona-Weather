@@ -7,12 +7,12 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (27): WARN, XW_ALERT_CC, XW_SEV, XW_IC, xwItem, wLook, N_RAIN, N_FLOOD, N_WIND, N_SNOW, N_BLIZ, N_WAVE, N_SURGE, N_SLIDE, WT, WLV, wInfo, parseWarn, loadWarn, WO, renderWarn, drawWsheet, wTipHtml, wTip, wOpen, wClose
+   DECLARES (28): WARN, XW_ALERT_CC, XW_SEV, XW_IC, xwItem, wLook, wName, N_RAIN, N_FLOOD, N_WIND, N_SNOW, N_BLIZ, N_WAVE, N_SURGE, N_SLIDE, WT, WLV, wInfo, parseWarn, loadWarn, WO, renderWarn, drawWsheet, wTipHtml, wTip, wOpen, wClose
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      config.js: CFG, LOC
-      core.js: $, esc, tzAb, atHome, placeKey, placeQs
+      config.js: CFG, LOC, LANG (i18n-early.js)
+      core.js: $, esc, tzAb, atHome, placeKey, placeQs, tl, tlc, lc
    DOM IDs TOUCHED: pvsheet, wbtn, wsheet, wstrip, wtip
    ============================================================================= */
 /* ================= WEATHER WARNINGS (Japan Meteorological Agency) =================
@@ -36,11 +36,14 @@ function xwItem(a) {
   const [lv0, sevN] = XW_SEV[a.sev] || [2, 'Alert'], lv = a.emergency ? 5 : lv0, txt = (a.cat + ' ' + a.name).toLowerCase();
   const c = a.color ? '#' + a.color : '#facc15', n = parseInt(c.slice(1), 16), lum = ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) / 255;
   const name = a.name === a.name.toUpperCase() ? a.name.charAt(0) + a.name.slice(1).toLowerCase() : a.name;   // "MODERATE WIND" → "Moderate wind"
-  const until = a.expires ? 'Until ' + new Date(a.expires).toLocaleString(lc('en-GB'), { timeZone:LOC.tz, weekday:'short', hour:'2-digit', minute:'2-digit' }) + ' ' + tzAb() : '';
-  return { code:a.type, lv, ic:(XW_IC.find(([re]) => re.test(txt)) || [0, 'triangle-alert'])[1], en:name, jp:a.local ? a.local.name : '', note:a.body || '',
+  const until = a.expires ? tl('Until {t}', { t:new Date(a.expires).toLocaleString(lc('en-GB'), { timeZone:LOC.tz, weekday:'short', hour:'2-digit', minute:'2-digit' }) + ' ' + tzAb() }) : '';
+  return { code:a.type, lv, ic:(XW_IC.find(([re]) => re.test(txt)) || [0, 'triangle-alert'])[1], en:name, jp:a.local ? a.local.name : '', note:a.body || '', jpLang:a.local ? a.local.lang : '',
            status:until, look:{ n:a.emergency ? 'Emergency' : sevN, c, fg:lum > .6 ? '#1f2937' : '#ffffff', ring:a.emergency ? '#f0abfc' : '' } };
 }
 const wLook = w => w.look || WLV[w.lv];
+// Shown name: the alert's own-language title when that IS the page language (JMA's Japanese names on a Japanese page), else the
+// English name translated by the pack. The other-language title is shown as a second line only when it differs from the page language.
+const wName = w => w.jp && (w.jpLang || 'ja') === LANG ? w.jp : tl(w.en);
 const N_RAIN = 'Heavy rain can flood low-lying ground and trigger landslides. Check the hazard map and be ready to move to higher ground.';
 const N_FLOOD = 'Rivers may rise and overflow. Stay away from rivers, canals and underpasses.';
 const N_WIND = 'Strong winds may damage buildings and bring down trees and power lines. Secure loose objects and take care outdoors.';
@@ -123,13 +126,13 @@ function renderWarn() {
   const st = $('wstrip'); if (!st) return;
   const n = WARN.items.length, chip = (ic, col, txt) => `<span class="chip"><i data-lucide="${ic}" class="w-3.5 h-3.5 ${col}"></i>${txt}</span>`;
   let inner;
-  if (WARN.status === 'loading') inner = chip('loader', 'm', 'Checking warnings…');
-  else if (WARN.status === 'error') inner = chip('circle-help', 'text-amber-400', 'Warnings unavailable');
-  else if (WARN.status === 'nofeed') inner = chip('shield-question', 'm', 'No warning feed for this country');
-  else if (!n) inner = chip('shield-check', 'text-emerald-400', 'No active warnings');
+  if (WARN.status === 'loading') inner = chip('loader', 'm', tl('Checking warnings…'));
+  else if (WARN.status === 'error') inner = chip('circle-help', 'text-amber-400', tl('Warnings unavailable'));
+  else if (WARN.status === 'nofeed') inner = chip('shield-question', 'm', tl('No warning feed for this country'));
+  else if (!n) inner = chip('shield-check', 'text-emerald-400', tl('No active warnings'));
   else inner = WARN.items.slice(0, 6).map(w => { const L = wLook(w); return `<span class="wb ${w.lv >= 3 ? 'p' : ''}" style="background:${L.c};color:${L.fg};--wc:${L.c};${L.ring ? `box-shadow:0 0 0 2px ${L.ring}` : ''}"><i data-lucide="${w.ic}" class="w-4 h-4"></i></span>`; }).join('')
-    + (n > 6 ? `<span class="chip">+${n - 6}</span>` : '') + `<span class="text-xs m">${n} active</span>`;
-  st.innerHTML = `<button type="button" class="wbtn" id="wbtn" aria-haspopup="dialog" aria-expanded="${WO.open}" aria-label="Weather warnings for ${esc(LOC.name)}">${inner}</button>${wTipHtml()}`;
+    + (n > 6 ? `<span class="chip">+${n - 6}</span>` : '') + `<span class="text-xs m">${tlc('warn', '{n} active', { n })}</span>`;
+  st.innerHTML = `<button type="button" class="wbtn" id="wbtn" aria-haspopup="dialog" aria-expanded="${WO.open}" aria-label="${esc(tl('Weather warnings for {p}', { p:tl(LOC.name) }))}">${inner}</button>${wTipHtml()}`;
   lucide.createIcons(); if (WO.open) drawWsheet();
 }
 function drawWsheet() {
@@ -137,29 +140,30 @@ function drawWsheet() {
   const fmt = iso => new Date(iso).toLocaleString(lc('en-GB'), { timeZone:LOC.tz, month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) + ' ' + tzAb();
   const stx = { '発表':'Newly issued', '継続':'Continuing' };
   let body;
-  const jma = WARN.src === 'jma', place = esc(LOC.name);
-  if (WARN.status === 'loading') body = `<div class="m text-sm flex-1 flex items-center justify-center">${jma ? 'Checking the Japan Meteorological Agency…' : 'Checking official alerts…'}</div>`;
-  else if (WARN.status === 'nofeed') body = `<div class="m text-sm flex-1 flex items-center justify-center text-center px-4">Official weather warnings for this country are not available from this site's data provider. Please check your national weather service.</div>`;
-  else if (WARN.status === 'error') body = `<div class="m text-sm flex-1 flex items-center justify-center text-center px-4">The warning feed could not be loaded. It will retry every 5 minutes.${jma ? ' You can also check JMA directly using the link below.' : ''}</div>`;
-  else if (!WARN.items.length) body = `<div class="flex-1 flex flex-col items-center justify-center gap-2 text-center"><span class="wb big" style="background:#10b981;color:#fff"><i data-lucide="shield-check" class="w-5 h-5"></i></span><div class="font-semibold">No warnings or advisories in effect</div><div class="m text-sm">${jma ? 'JMA has nothing issued for Fujisato right now.' : `No official alerts are in force for ${place} right now.`}</div></div>`;
+  const jma = WARN.src === 'jma', place = esc(tl(LOC.name));
+  if (WARN.status === 'loading') body = `<div class="m text-sm flex-1 flex items-center justify-center">${tl(jma ? 'Checking the Japan Meteorological Agency…' : 'Checking official alerts…')}</div>`;
+  else if (WARN.status === 'nofeed') body = `<div class="m text-sm flex-1 flex items-center justify-center text-center px-4">${tl("Official weather warnings for this country are not available from this site's data provider. Please check your national weather service.")}</div>`;
+  else if (WARN.status === 'error') body = `<div class="m text-sm flex-1 flex items-center justify-center text-center px-4">${tl('The warning feed could not be loaded. It will retry every 5 minutes.')}${jma ? ' ' + tl('You can also check JMA directly using the link below.') : ''}</div>`;
+  else if (!WARN.items.length) body = `<div class="flex-1 flex flex-col items-center justify-center gap-2 text-center"><span class="wb big" style="background:#10b981;color:#fff"><i data-lucide="shield-check" class="w-5 h-5"></i></span><div class="font-semibold">${tl('No warnings or advisories in effect')}</div><div class="m text-sm">${jma ? tl('JMA has nothing issued for Fujisato right now.') : tl('No official alerts are in force for {p} right now.', { p:place })}</div></div>`;
   else body = `<div class="flex flex-col gap-2 overflow-y-auto min-h-0">` + WARN.items.map(w => {
     const L = wLook(w);
-    return `<div class="flex gap-3 rounded-2xl border border-white/10 bg-white/5 p-3"><span class="wb big ${w.lv >= 3 ? 'p' : ''}" style="background:${L.c};color:${L.fg};--wc:${L.c};${L.ring ? `box-shadow:0 0 0 2px ${L.ring}` : ''}"><i data-lucide="${w.ic}" class="w-5 h-5"></i></span><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><b class="text-sm">${esc(w.en)}</b><span class="chip !py-0" style="color:${w.look ? L.c : w.lv === 2 ? '#facc15' : w.lv === 3 ? '#f87171' : '#c084fc'}">${w.look ? esc(L.n) : `Level ${w.lv} · ${L.n}`}</span></div><div class="m text-xs">${w.jp ? esc(w.jp) + ' · ' : ''}${esc(stx[w.status] || w.status || '')}</div><p class="text-xs mt-1">${esc(w.note)}</p></div></div>`;
+    return `<div class="flex gap-3 rounded-2xl border border-white/10 bg-white/5 p-3"><span class="wb big ${w.lv >= 3 ? 'p' : ''}" style="background:${L.c};color:${L.fg};--wc:${L.c};${L.ring ? `box-shadow:0 0 0 2px ${L.ring}` : ''}"><i data-lucide="${w.ic}" class="w-5 h-5"></i></span><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><b class="text-sm">${esc(wName(w))}</b><span class="chip !py-0" style="color:${w.look ? L.c : w.lv === 2 ? '#facc15' : w.lv === 3 ? '#f87171' : '#c084fc'}">${w.look ? esc(tlc('sev', L.n)) : esc(tl('Level {n} · {name}', { n:w.lv, name:tl(L.n) }))}</span></div><div class="m text-xs">${w.jp && wName(w) !== w.jp ? esc(w.jp) + ' · ' : ''}${esc(LANG === 'ja' && stx[w.status] ? w.status : tl(stx[w.status] || w.status || ''))}</div><p class="text-xs mt-1">${esc(tl(w.note))}</p></div></div>`;
   }).join('') + '</div>';
-  const foot = !jma ? `<div class="m text-xs">Source: national weather services via Xweather${WARN.at ? ' · checked ' + new Date(WARN.at).toLocaleTimeString(lc('en-GB'), { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' }) : ''}</div>`
-    : `<div class="m text-xs flex flex-wrap justify-between gap-x-4 gap-y-1"><span>Source: Japan Meteorological Agency${WARN.rep ? ' · issued ' + fmt(WARN.rep) : ''}${WARN.at ? ' · checked ' + new Date(WARN.at).toLocaleTimeString(lc('en-GB'), { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' }) : ''}</span><a class="underline" href="https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=${esc(CFG.warnArea)}&lang=en" target="_blank" rel="noopener">Open JMA page</a></div>`;
-  s.innerHTML = `<div class="sheet${WO.shown ? '' : ' sheet-in'} h-full p-4 flex flex-col gap-3 min-w-0 border border-white/10"><div class="flex justify-between items-center gap-2"><span class="text-sm font-semibold flex items-center gap-2"><i data-lucide="siren" class="w-4 h-4"></i>Weather warnings · ${place}</span><button type="button" class="btn !px-2" data-wclose aria-label="Close warnings">✕</button></div>${body}${foot}</div>`;
+  const chk = WARN.at ? tl(' · checked {t}', { t:new Date(WARN.at).toLocaleTimeString(lc('en-GB'), { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' }) }) : '';
+  const foot = !jma ? `<div class="m text-xs">${tl('Source: national weather services via Xweather')}${chk}</div>`
+    : `<div class="m text-xs flex flex-wrap justify-between gap-x-4 gap-y-1"><span>${tl('Source: Japan Meteorological Agency')}${WARN.rep ? tl(' · issued {t}', { t:fmt(WARN.rep) }) : ''}${chk}</span><a class="underline" href="https://www.jma.go.jp/bosai/warning/#area_type=class20s&area_code=${esc(CFG.warnArea)}&lang=${LANG === 'ja' ? 'ja' : 'en'}" target="_blank" rel="noopener">${tl('Open JMA page')}</a></div>`;
+  s.innerHTML = `<div class="sheet${WO.shown ? '' : ' sheet-in'} h-full p-4 flex flex-col gap-3 min-w-0 border border-white/10"><div class="flex justify-between items-center gap-2"><span class="text-sm font-semibold flex items-center gap-2"><i data-lucide="siren" class="w-4 h-4"></i>${tl('Weather warnings · {p}', { p:place })}</span><button type="button" class="btn !px-2" data-wclose aria-label="${tl('Close warnings')}">✕</button></div>${body}${foot}</div>`;
   WO.shown = true; lucide.createIcons();
 }
 /* Hovering the badges only shows a small tooltip (after a short pause); the full overlay opens on click / tap / Enter. */
 function wTipHtml() {
   let b;
-  if (WARN.status === 'loading') b = WARN.src === 'jma' ? 'Checking the Japan Meteorological Agency…' : 'Checking official alerts…';
-  else if (WARN.status === 'nofeed') b = 'Official warnings for this country are not available here. Please check your national weather service.';
-  else if (WARN.status === 'error') b = 'Warnings could not be loaded.';
-  else if (!WARN.items.length) b = `No warnings or advisories in effect for ${esc(LOC.name)}.`;
-  else b = WARN.items.slice(0, 5).map(w => `<div class="flex items-center gap-2"><i class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${wLook(w).c};${w.lv === 5 ? 'box-shadow:0 0 0 1.5px #f0abfc' : ''}"></i>${esc(w.en)}</div>`).join('') + (WARN.items.length > 5 ? `<div class="opacity-70">+${WARN.items.length - 5} more</div>` : '');
-  return `<div id="wtip" class="wtip" role="tooltip"${WO.tip ? '' : ' hidden'}>${b}<div class="opacity-60 mt-1.5">Click for details</div></div>`;
+  if (WARN.status === 'loading') b = tl(WARN.src === 'jma' ? 'Checking the Japan Meteorological Agency…' : 'Checking official alerts…');
+  else if (WARN.status === 'nofeed') b = tl('Official warnings for this country are not available here. Please check your national weather service.');
+  else if (WARN.status === 'error') b = tl('Warnings could not be loaded.');
+  else if (!WARN.items.length) b = tl('No warnings or advisories in effect for {p}.', { p:esc(tl(LOC.name)) });
+  else b = WARN.items.slice(0, 5).map(w => `<div class="flex items-center gap-2"><i class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:${wLook(w).c};${w.lv === 5 ? 'box-shadow:0 0 0 1.5px #f0abfc' : ''}"></i>${esc(wName(w))}</div>`).join('') + (WARN.items.length > 5 ? `<div class="opacity-70">${tl('+{n} more', { n:WARN.items.length - 5 })}</div>` : '');
+  return `<div id="wtip" class="wtip" role="tooltip"${WO.tip ? '' : ' hidden'}>${b}<div class="opacity-60 mt-1.5">${tl('Click for details')}</div></div>`;
 }
 function wTip(on, now) {
   clearTimeout(WO.th);

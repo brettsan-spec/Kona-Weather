@@ -16,7 +16,7 @@
       config.js: CFG
    USES AT RUN TIME (from other files):
       config.js: LOC, CFG
-      core.js: $, D, distU, ago, esc, placePop, set, store, U, T, W, P, toF, toMph, toIn, f, tzAb, atHome, placeKey, placeQs
+      core.js: $, D, distU, ago, esc, placePop, set, store, U, T, W, P, toF, toMph, toIn, f, tzAb, atHome, placeKey, placeQs, tl, tlc
       widgets/quake-chip.js: hasPopover
       widgets/wind-rose.js: DIRN
       vendor/lucide.min.js: lucide
@@ -37,29 +37,31 @@ const apT = s => new Date(s * 1000).toLocaleString(lc('en-GB'), { timeZone:LOC.t
 function apVis(v) {
   if (v == null || v === '') return '';
   const sm = parseFloat(v), plus = /\+/.test(String(v)); if (!isFinite(sm)) return String(v);
-  if (plus) return distU() === 'km' ? '10 km or more' : `${sm} mi or more`;
+  if (plus) return tl('{v} or more', { v:distU() === 'km' ? '10 km' : `${sm} mi` });
   const m = sm * 1609.34;
   return distU() === 'km' ? (m < 5000 ? `${Math.round(m / 100) * 100} m` : `${Math.round(m / 1000)} km`) : `${sm < 3 ? sm.toFixed(1) : Math.round(sm)} mi`;
 }
 const AP_CAT = { VFR:['#22c55e','Good flying weather'], MVFR:['#3b82f6','Marginal: lowish cloud or reduced visibility'], IFR:['#ef4444','Instrument conditions: low cloud or poor visibility'], LIFR:['#d946ef','Very low cloud or very poor visibility'] };
 const AP_CLOUD = { FEW:'Few clouds', SCT:'Scattered clouds', BKN:'Broken clouds', OVC:'Overcast', OVX:'Sky obscured', CLR:'No cloud detected', SKC:'Clear sky', NCD:'No cloud detected', NSC:'No significant cloud', CAVOK:'Clear, visibility 10 km or more (CAVOK)' };
-const apCloud = c => (AP_CLOUD[c.cover] || c.cover) + (c.base != null ? ` at ${apFt(c.base)}` : '') + (c.type === 'CB' ? ' (thunderclouds)' : c.type === 'TCU' ? ' (towering cumulus)' : '');
-const apClouds = x => [...(x.clouds || []).map(apCloud), ...(x.vertVis != null ? [`Sky hidden, vertical visibility ${apFt(x.vertVis)}`] : [])].join(', ');
+const apCloud = c => (AP_CLOUD[c.cover] ? tl(AP_CLOUD[c.cover]) : c.cover) + (c.base != null ? tl(' at {h}', { h:apFt(c.base) }) : '') + (c.type === 'CB' ? tl(' (thunderclouds)') : c.type === 'TCU' ? tl(' (towering cumulus)') : '');
+const apClouds = x => [...(x.clouds || []).map(apCloud), ...(x.vertVis != null ? [tl('Sky hidden, vertical visibility {h}', { h:apFt(x.vertVis) })] : [])].join(tl(', '));
 /* Weather codes such as -SHSN, +TSRA, VCFG, FZDZ → "light snow showers", "heavy thunderstorm with rain", "fog nearby" … */
 const AP_WXD = { MI:'shallow', BC:'patches of', PR:'partial', DR:'low drifting', BL:'blowing', SH:'showers', TS:'thunderstorm', FZ:'freezing',
   DZ:'drizzle', RA:'rain', SN:'snow', SG:'snow grains', IC:'ice crystals', PL:'ice pellets', GR:'hail', GS:'small hail', UP:'unknown precipitation',
   BR:'mist', FG:'fog', FU:'smoke', VA:'volcanic ash', DU:'dust', SA:'sand', HZ:'haze', PY:'spray', PO:'dust whirls', SQ:'squalls', FC:'funnel cloud', SS:'sandstorm', DS:'duststorm' };
+// Built from sentence patterns ('{t} showers', 'light {t}' …) so a language pack can change the word order (弱いにわか雪)
 function apWx(tok) {
-  let s = tok, pre = '', vc = false;
-  if (s === 'NSW') return 'no significant weather';
-  if (s[0] === '-') { pre = 'light '; s = s.slice(1); } else if (s[0] === '+') { pre = 'heavy '; s = s.slice(1); }
+  let s = tok, lvl = '', vc = false;
+  if (s === 'NSW') return tl('no significant weather');
+  if (s[0] === '-') { lvl = 'light {t}'; s = s.slice(1); } else if (s[0] === '+') { lvl = 'heavy {t}'; s = s.slice(1); }
   if (s.startsWith('VC')) { vc = true; s = s.slice(2); }
-  const parts = s.match(/.{2}/g) || [], desc = parts.filter(p => 'MI BC PR DR BL SH TS FZ'.includes(p)), ph = parts.filter(p => !desc.includes(p)).map(p => AP_WXD[p] || p).join(' and ');
+  const parts = s.match(/.{2}/g) || [], desc = parts.filter(p => 'MI BC PR DR BL SH TS FZ'.includes(p)), ph = parts.filter(p => !desc.includes(p)).map(p => AP_WXD[p] ? tl(AP_WXD[p]) : p).join(tl(' and '));
   let t = ph;
-  for (const d of desc) t = d === 'SH' ? (t ? `${t} showers` : 'showers') : d === 'TS' ? (t ? `thunderstorm with ${t}` : 'thunderstorm') : `${AP_WXD[d]} ${t}`.trim();
-  return pre + t + (vc ? ' nearby' : '');
+  for (const d of desc) t = d === 'SH' ? (t ? tl('{t} showers', { t }) : tl('showers')) : d === 'TS' ? (t ? tl('thunderstorm with {t}', { t }) : tl('thunderstorm')) : tl('{d} {t}', { d:tl(AP_WXD[d]), t }).trim();
+  if (lvl) t = tl(lvl, { t });
+  return vc ? tl('{t} nearby', { t }) : t;
 }
-const apWxAll = s => (s || '').split(/\s+/).filter(Boolean).map(apWx).join(', ');
+const apWxAll = s => (s || '').split(/\s+/).filter(Boolean).map(apWx).join(tl(', '));
 
 /* ---- Report status: fresh, overdue, or the airport's usual overnight quiet (worked out by airport.php from the last 72 h) ---- */
 function apState(m) {
@@ -78,15 +80,15 @@ function apState(m) {
 function apCheck(x, rw) {
   const r = [];
   const sm = parseFloat(x.visib);
-  if (isFinite(sm) && !/\+/.test(String(x.visib))) { const m = sm * 1609.34; if (m < 1600) r.push([m < 800 ? 2 : 1, `Visibility ${apVis(x.visib)}`]); }
+  if (isFinite(sm) && !/\+/.test(String(x.visib))) { const m = sm * 1609.34; if (m < 1600) r.push([m < 800 ? 2 : 1, tl('Visibility {v}', { v:apVis(x.visib) })]); }
   const ceil = Math.min(...(x.clouds || []).filter(c => /BKN|OVC|OVX/.test(c.cover) && c.base != null).map(c => c.base), x.vertVis ?? Infinity);
-  if (ceil < 500) r.push([ceil < 200 ? 2 : 1, `Cloud base ${apFt(ceil)}`]);
+  if (ceil < 500) r.push([ceil < 200 ? 2 : 1, tl('Cloud base {v}', { v:apFt(ceil) })]);
   const sp = Math.max(x.wspd || 0, x.wgst || 0);
-  if (x.wgst >= 35) r.push([1, `Gusts ${apKt(x.wgst)}`]);
+  if (x.wgst >= 35) r.push([1, tl('Gusts {v}', { v:apKt(x.wgst) })]);
   if (rw && rw.length && sp >= 20) {      // the tower uses the runway with the least crosswind; VRB (variable) counts as fully across
     let best = null;
     for (const [id, h] of rw) { const xw = typeof x.wdir === 'number' ? Math.abs(sp * Math.sin((x.wdir - h) * Math.PI / 180)) : sp; if (!best || xw < best[0]) best = [xw, id]; }
-    if (best[0] >= 20) r.push([best[0] >= 30 ? 2 : 1, `Crosswind ${apKt(Math.round(best[0]))} on runway ${best[1]}`]);
+    if (best[0] >= 20) r.push([best[0] >= 30 ? 2 : 1, tl('Crosswind {v} on runway {r}', { v:apKt(Math.round(best[0])), r:best[1] })]);
   }
   for (const tok of (x.wxString || '').split(/\s+/).filter(Boolean)) {
     const heavy = tok[0] === '+', light = tok[0] === '-', s = tok.replace(/^[-+]/, ''), vc = s.startsWith('VC'), w = apCap(apWx(tok));
@@ -100,8 +102,8 @@ function apCheck(x, rw) {
   return r;
 }
 const apPeriod = fc => {
-  const p = fc.probability ? `${fc.probability}% chance ` : '', t = `${apT(fc.timeFrom)} – ${apT(fc.timeTo)}`;
-  return fc.fcstChange === 'TEMPO' ? `${p}at times, ${t}` : fc.fcstChange === 'BECMG' ? `${p}becoming, ${t}` : fc.fcstChange === 'PROB' ? `${p}${t}` : `${p}from ${apT(fc.timeFrom)}`;
+  const p = fc.probability ? tl('{n}% chance ', { n:fc.probability }) : '', t = `${apT(fc.timeFrom)} – ${apT(fc.timeTo)}`;
+  return fc.fcstChange === 'TEMPO' ? tl('{p}at times, {t}', { p, t }) : fc.fcstChange === 'BECMG' ? tl('{p}becoming, {t}', { p, t }) : fc.fcstChange === 'PROB' ? `${p}${t}` : tl('{p}from {t}', { p, t:apT(fc.timeFrom) });
 };
 /* Likely runway direction, ESTIMATED from the METAR wind (no feed says which runway the tower is using). Aircraft take off and
    land into the wind, so the runway end with the most headwind wins; parallel runways (34L / 34R) are listed together.
@@ -110,67 +112,67 @@ const apPeriod = fc => {
 function apRunway(x, rw) {
   if (!rw || !rw.length || x.wspd == null) return '';
   const dirs = [...new Set(rw.map(r => r[0]))].join(' / ');
-  if (x.wspd <= 5 || typeof x.wdir !== 'number') return `Light or variable wind: either direction can be used (${dirs}); the tower chooses`;
+  if (x.wspd <= 5 || typeof x.wdir !== 'number') return tl('Light or variable wind: either direction can be used ({d}); the tower chooses', { d:dirs });
   const ends = rw.map(([id, h]) => { const a = (x.wdir - h) * Math.PI / 180; return { id, h, head: x.wspd * Math.cos(a), cross: Math.abs(x.wspd * Math.sin(a)), gx: Math.abs((x.wgst || 0) * Math.sin(a)) }; })
     .sort((a, b) => b.head - a.head);
   const b = ends[0];
-  if (b.head < 3) return `Wind almost straight across: either direction can be used (${dirs}); crosswind ${apKt(Math.round(b.cross))}`;
+  if (b.head < 3) return tl('Wind almost straight across: either direction can be used ({d}); crosswind {c}', { d:dirs, c:apKt(Math.round(b.cross)) });
   const par = ends.filter(e => Math.abs(((e.h - b.h) % 360 + 540) % 360 - 180) <= 15).map(e => e.id);
-  return `Runway ${par.join(' / ')} likely · headwind ${apKt(Math.round(b.head))}, crosswind ${apKt(Math.round(b.cross))}${b.gx > b.cross + 2 ? ` (up to ${Math.round(b.gx)} kt in gusts)` : ''}`;
+  return tl('Runway {r} likely · headwind {h}, crosswind {c}', { r:par.join(' / '), h:apKt(Math.round(b.head)), c:apKt(Math.round(b.cross)) }) + (b.gx > b.cross + 2 ? tl(' (up to {n} kt in gusts)', { n:Math.round(b.gx) }) : '');
 }
 function apOutlook(d, st) {
   const rw = d.runways || [], now = Date.now() / 1000, taf = d.taf ? d.taf.data.fcsts : [];
   const overlap = (a, b) => taf.filter(fc => fc.timeFrom < b && fc.timeTo > a);
   if (st.k === 'closed') {
     const morning = overlap(st.next, st.next + 2 * 3600).flatMap(fc => apCheck(fc, rw).map(x => x[1]));
-    return { l:-1, title:'No flights overnight', why: morning.length ? [`Forecast for first flights: ${[...new Set(morning.map(w => w.toLowerCase()))].join(', ')}`] : [] };
+    return { l:-1, title:tl('No flights overnight'), why: morning.length ? [tl('Forecast for first flights: {w}', { w:[...new Set(morning.map(w => w.toLowerCase()))].join(tl(', ')) })] : [] };
   }
   const why = d.metar ? apCheck(d.metar.data, rw) : [];
   for (const fc of overlap(now, now + 6 * 3600)) {                  // a forecast can only raise the outlook to Possible
     const bad = apCheck(fc, rw).filter(x => x[0] === 2);
-    if (bad.length) why.push([1, `Forecast ${apPeriod(fc)}: ${bad.map(x => x[1].toLowerCase()).join(', ')}`]);
+    if (bad.length) why.push([1, tl('Forecast {p}: {w}', { p:apPeriod(fc), w:bad.map(x => x[1].toLowerCase()).join(tl(', ')) })]);
   }
   const l = Math.max(0, ...why.map(x => x[0]));
-  return { l, title: ['Unlikely', 'Possible', 'Likely'][l], why: why.map(x => x[1]), old: st.k === 'overdue' };
+  return { l, title: tlc('delay', ['Unlikely', 'Possible', 'Likely'][l]), why: why.map(x => x[1]), old: st.k === 'overdue' };
 }
 
 /* ---- HTML ---- */
-const apSrc = (s, what) => s.own ? '' : `<div class="apsrc">${what} from ${esc(s.icao)} ${esc(s.name)}, ${apKm(s.km)} away (this airport doesn't send one)</div>`;
+const apSrc = (s, what) => s.own ? '' : `<div class="apsrc">${tl("{w} from {a}, {d} away (this airport doesn't send one)", { w:what, a:`${esc(s.icao)} ${esc(s.name)}`, d:apKm(s.km) })}</div>`;
 function apMetarHtml(d, st) {
   const m = d.metar;
-  if (!m) return `<div class="apsec"><div class="aphd"><b>METAR</b><span class="m">current conditions</span></div><p class="m">No METAR available for this airport or any airport nearby.</p></div>`;
+  if (!m) return `<div class="apsec"><div class="aphd"><b>METAR</b><span class="m">${tl('current conditions')}</span></div><p class="m">${tl('No METAR available for this airport or any airport nearby.')}</p></div>`;
   const x = m.data, cat = AP_CAT[x.fltCat], deg = U.t === 'C' ? '°C' : '°F';
-  const age = st.k === 'closed' ? `<div class="apnote">Airport closed overnight. Last report ${apT(x.obsTime)}, next expected about ${apT(st.next)}.</div>`
-    : `<span class="${st.k === 'overdue' ? 'apold' : 'm'}">Observed ${apT(x.obsTime)} · ${st.k === 'overdue' ? 'report overdue, last one ' : ''}${ago(x.obsTime * 1000)}</span>`;
-  const wind = x.wspd === 0 ? 'Calm' : x.wspd == null ? '' : `${x.wdir === 'VRB' ? 'Variable' : `From ${x.wdir}° (${DIRN[Math.round(x.wdir / 22.5) % 16]})`}, ${apKt(x.wspd)}${x.wgst ? `, gusts ${apKt(x.wgst)}` : ''}`;
+  const age = st.k === 'closed' ? `<div class="apnote">${tl('Airport closed overnight. Last report {a}, next expected about {b}.', { a:apT(x.obsTime), b:apT(st.next) })}</div>`
+    : `<span class="${st.k === 'overdue' ? 'apold' : 'm'}">${tl('Observed {t}', { t:apT(x.obsTime) })} · ${st.k === 'overdue' ? tl('report overdue, last one {a}', { a:ago(x.obsTime * 1000) }) : ago(x.obsTime * 1000)}</span>`;
+  const wind = x.wspd === 0 ? tl('Calm') : x.wspd == null ? '' : `${x.wdir === 'VRB' ? tl('Variable') : tl('From {d}° ({c})', { d:x.wdir, c:DIRN[Math.round(x.wdir / 22.5) % 16] })}, ${apKt(x.wspd)}${x.wgst ? tl(', gusts {v}', { v:apKt(x.wgst) }) : ''}`;
   const rows = [['Wind', wind], ['Runway (estimate)', st.k === 'closed' ? '' : apRunway(x, d.runways), 'Worked out from the wind (aircraft take off and land into it). The tower decides the actual runway.'], ['Visibility', apVis(x.visib)], ['Weather', apCap(apWxAll(x.wxString))], ['Clouds', apClouds(x)],
     ['Temp / dew point', x.temp != null ? `${f(T(toF(x.temp, 'C')))}${deg} / ${x.dewp != null ? f(T(toF(x.dewp, 'C'))) + deg : '--'}` : ''],
     ['Pressure', x.altim != null ? `${f(P(toIn(x.altim, 'hPa')), U.p === 'hPa' ? 0 : 2)} ${U.p}` : '']].filter(r => r[1]);
-  const near = st.k === 'overdue' && m.src.own && d.near ? `<button type="button" class="btn !py-0.5 self-start" data-apgo="${esc(d.near.icao)}">See nearest reporting airport (${esc(d.near.icao)}, ${apKm(d.near.km)})</button>` : '';
-  return `<div class="apsec${st.k === 'closed' ? ' apdim' : ''}"><div class="aphd"><b>METAR</b><span class="m">current conditions</span>`
-    + (cat ? `<span class="apcat" style="background:${cat[0]}33;color:${cat[0]}" title="${cat[1]}">${esc(x.fltCat)}</span>` : '') + (st.k === 'closed' ? '' : age) + `</div>`
+  const near = st.k === 'overdue' && m.src.own && d.near ? `<button type="button" class="btn !py-0.5 self-start" data-apgo="${esc(d.near.icao)}">${tl('See nearest reporting airport ({a}, {d})', { a:esc(d.near.icao), d:apKm(d.near.km) })}</button>` : '';
+  return `<div class="apsec${st.k === 'closed' ? ' apdim' : ''}"><div class="aphd"><b>METAR</b><span class="m">${tl('current conditions')}</span>`
+    + (cat ? `<span class="apcat" style="background:${cat[0]}33;color:${cat[0]}" title="${esc(tl(cat[1]))}">${esc(x.fltCat)}</span>` : '') + (st.k === 'closed' ? '' : age) + `</div>`
     + (st.k === 'closed' ? age : '') + apSrc(m.src, 'METAR') + near
-    + `<code class="apraw">${esc(x.rawOb)}</code><dl class="apdec">${rows.map(r => `<dt${r[2] ? ` title="${r[2]}"` : ""}>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`;
+    + `<code class="apraw">${esc(x.rawOb)}</code><dl class="apdec">${rows.map(r => `<dt${r[2] ? ` title="${esc(tl(r[2]))}"` : ""}>${tl(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`;
 }
 function apTafHtml(d) {
   const t = d.taf;
-  if (!t) return `<div class="apsec"><div class="aphd"><b>TAF</b><span class="m">forecast</span></div><p class="m">No TAF available for this airport or any airport nearby.</p></div>`;
+  if (!t) return `<div class="apsec"><div class="aphd"><b>TAF</b><span class="m">${tl('forecast')}</span></div><p class="m">${tl('No TAF available for this airport or any airport nearby.')}</p></div>`;
   const x = t.data, old = x.issueTime && Date.now() / 1000 - x.issueTime > 7 * 3600, n = (x.fcsts || []).length;
   const raw = (x.rawTAF || '').replace(/(?<!PROB\d\d)\s+(?=(TEMPO|BECMG|FM\d{6}|PROB\d\d)\b)/g, '\n  ');
-  return `<div class="apsec"><div class="aphd"><b>TAF</b><span class="m">forecast</span><span class="${old ? 'apold' : 'm'}">${x.issueTime ? `Issued ${apT(x.issueTime)} · ${ago(x.issueTime * 1000)}` : ''}${x.validTimeTo ? ` · valid until ${apT(x.validTimeTo)}` : ''}</span></div>`
+  return `<div class="apsec"><div class="aphd"><b>TAF</b><span class="m">${tl('forecast')}</span><span class="${old ? 'apold' : 'm'}">${x.issueTime ? `${tl('Issued {t}', { t:apT(x.issueTime) })} · ${ago(x.issueTime * 1000)}` : ''}${x.validTimeTo ? tl(' · valid until {t}', { t:apT(x.validTimeTo) }) : ''}</span></div>`
     + apSrc(t.src, 'TAF') + `<code class="apraw">${esc(raw)}</code>`
-    + (n ? `<button type="button" class="btn !py-0.5 self-start" id="aptafbtn" aria-haspopup="dialog" aria-controls="tafpop" aria-expanded="${TP.open}">Forecast in plain language (${n} period${n > 1 ? 's' : ''})</button>` : '') + `</div>`;
+    + (n ? `<button type="button" class="btn !py-0.5 self-start" id="aptafbtn" aria-haspopup="dialog" aria-controls="tafpop" aria-expanded="${TP.open}">${tl(n > 1 ? 'Forecast in plain language ({n} periods)' : 'Forecast in plain language ({n} period)', { n })}</button>` : '') + `</div>`;
 }
 /* Contents of the plain-language forecast popup (#tafpop): one entry per TAF period, times in the local time of the place shown */
 function apTafPopHtml() {
   const t = AP.data && AP.data.taf; if (!t) return '';
   const x = t.data, per = (x.fcsts || []).map(fc => {
-    const bits = [fc.wspd != null ? (fc.wspd === 0 ? 'Calm' : `Wind ${fc.wdir === 'VRB' ? 'variable' : fc.wdir + '°'} ${apKt(fc.wspd)}${fc.wgst ? `, gusts ${apKt(fc.wgst)}` : ''}`) : '',
-      apVis(fc.visib) ? `Visibility ${apVis(fc.visib)}` : '', apCap(apWxAll(fc.wxString)), apClouds(fc)].filter(Boolean);
-    return `<li class="apfc"><b>${esc(apCap(apPeriod(fc)))}</b><br>${esc(bits.join(' · ') || 'No change')}</li>`;
+    const bits = [fc.wspd != null ? (fc.wspd === 0 ? tl('Calm') : tl('Wind {d} {v}', { d:fc.wdir === 'VRB' ? tl('variable') : fc.wdir + '°', v:apKt(fc.wspd) }) + (fc.wgst ? tl(', gusts {v}', { v:apKt(fc.wgst) }) : '')) : '',
+      apVis(fc.visib) ? tl('Visibility {v}', { v:apVis(fc.visib) }) : '', apCap(apWxAll(fc.wxString)), apClouds(fc)].filter(Boolean);
+    return `<li class="apfc"><b>${esc(apCap(apPeriod(fc)))}</b><br>${esc(bits.join(' · ') || tl('No change'))}</li>`;
   }).join('');
-  return `<div class="aphd tphd"><b id="tafpoph">Forecast in plain language</b><button type="button" class="btn !py-0.5" data-tpclose aria-label="Close the forecast">✕</button></div>`
-    + `<p class="m apfine">TAF for ${esc(t.src.icao)} ${esc(t.src.name)}${t.src.own ? '' : `, ${apKm(t.src.km)} away`}${x.issueTime ? ` · issued ${apT(x.issueTime)}` : ''}. "At times" = on and off within that window.</p>`
+  return `<div class="aphd tphd"><b id="tafpoph">${tl('Forecast in plain language')}</b><button type="button" class="btn !py-0.5" data-tpclose aria-label="${tl('Close the forecast')}">✕</button></div>`
+    + `<p class="m apfine">${tl('TAF for {a}', { a:`${esc(t.src.icao)} ${esc(t.src.name)}` })}${t.src.own ? '' : tl(', {d} away', { d:apKm(t.src.km) })}${x.issueTime ? tl(' · issued {t}', { t:apT(x.issueTime) }) : ''}${tl('. "At times" = on and off within that window.')}</p>`
     + `<ul class="apfcs">${per}</ul>`;
 }
 
@@ -192,12 +194,12 @@ function tpClose(refocus) {
 }
 function tpPlace() { if (!TP.open) return; const b = $('aptafbtn'); if (!b || !placePop($('tafpop'), b, 480)) tpClose(); }
 function apHtml() {
-  if (AP.busy && !AP.data) return '<p class="m text-sm">Loading airport weather…</p>';
-  if (!AP.data) return `<p class="m text-sm">${esc(AP.err || 'Airport data unavailable right now.')}</p>`;
+  if (AP.busy && !AP.data) return `<p class="m text-sm">${tl('Loading airport weather…')}</p>`;
+  if (!AP.data) return `<p class="m text-sm">${esc(AP.err || tl('Airport data unavailable right now.'))}</p>`;
   const d = AP.data, st = d.metar ? apState(d.metar) : { k:'ok' }, o = apOutlook(d, st);
   const why = o.why.length ? `<ul class="apwhy">${o.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
-  return `<div class="apdelay" data-l="${o.l}"><div class="aphd"><i data-lucide="plane" class="w-4 h-4"></i><b>Weather may cause delays</b><span class="aplvl">${o.title}</span></div>${why}`
-    + `<p class="m apfine">${o.old ? 'The latest report is old, so this may be out of date. ' : ''}Worked out from the weather reports only, not from actual flight status.</p></div>`
+  return `<div class="apdelay" data-l="${o.l}"><div class="aphd"><i data-lucide="plane" class="w-4 h-4"></i><b>${tl('Weather may cause delays')}</b><span class="aplvl">${o.title}</span></div>${why}`
+    + `<p class="m apfine">${o.old ? tl('The latest report is old, so this may be out of date.') + ' ' : ''}${tl('Worked out from the weather reports only, not from actual flight status.')}</p></div>`
     + (AP.err ? `<p class="apold text-xs">${esc(AP.err)}</p>` : '') + apMetarHtml(d, st) + apTafHtml(d);
 }
 
@@ -205,9 +207,9 @@ function apHtml() {
    so text selected inside the card, or the open forecast popup's scroll position, is not disturbed. */
 function renderAirport() {
   const d = AP.data, a = d && d.airport;
-  const sub = a ? `${a.name} (${[a.icao, a.iata].filter(Boolean).join(' / ')})${a.city ? ` · ${a.city}, ${a.country}` : ''}${a.icao !== AP.home && a.fromStation != null ? ` · ${apKm(a.fromStation)} from ${esc(LOC.name)}` : ''}` : '';
+  const sub = a ? `${a.name} (${[a.icao, a.iata].filter(Boolean).join(' / ')})${a.city ? ` · ${a.city}, ${a.country}` : ''}${a.icao !== AP.home && a.fromStation != null ? tl(' · {d} from {p}', { d:apKm(a.fromStation), p:tl(LOC.name) }) : ''}` : '';
   set('apsub', sub);
-  $('aphome').hidden = AP.id === AP.home; $('aphome').querySelector('span').textContent = `Back to ${AP.home}`;
+  $('aphome').hidden = AP.id === AP.home; $('aphome').querySelector('span').textContent = tl('Back to {a}', { a:AP.home });
   const h = apHtml();
   if (h !== AP.html) { AP.html = h; $('apbody').innerHTML = h; lucide.createIcons(); }
   if (TP.open) {                                                     // keep the open popup in step (new TAF, unit switch), or close it if the TAF is gone
@@ -233,12 +235,12 @@ async function loadAirport() {
   try {
     const j = await (await fetch(`${CFG.airportUrl}?a=wx&id=${encodeURIComponent(id)}${placeQs()}`)).json();   // distance is from the place shown
     if (id !== AP.id) return;                                         // the visitor picked another airport meanwhile
-    if (j.ok) { AP.data = j; AP.err = j.stale ? 'Could not refresh just now; showing the last saved reports.' : ''; }
+    if (j.ok) { AP.data = j; AP.err = j.stale ? tl('Could not refresh just now; showing the last saved reports.') : ''; }
     else if (j.reason === 'unknown airport' && id !== AP.home && AP.first) { AP.first = false; apGo(AP.home); return; }   // a code remembered from an earlier visit that no longer exists
-    else { AP.err = j.reason === 'unknown airport' ? `No airport found with the code ${id}.` : j.reason === 'bad code' ? 'Codes are 3 or 4 letters / digits.' : 'Airport data unavailable right now.'; if (j.reason === 'unknown airport') AP.data = null; }
+    else { AP.err = j.reason === 'unknown airport' ? tl('No airport found with the code {c}.', { c:id }) : tl(j.reason === 'bad code' ? 'Codes are 3 or 4 letters / digits.' : 'Airport data unavailable right now.'); if (j.reason === 'unknown airport') AP.data = null; }
     // For the "See nearest reporting airport" button: only needed while this airport's METAR is overdue (cheap: same proxy, cached)
     if (AP.data && AP.data.metar && AP.data.metar.src.own && apState(AP.data.metar).k === 'overdue') AP.data.near = await apNearest();
-  } catch (e) { if (id === AP.id) AP.err = AP.data ? 'Could not refresh just now; showing the last saved reports.' : 'Airport data unavailable right now.'; }
+  } catch (e) { if (id === AP.id) AP.err = tl(AP.data ? 'Could not refresh just now; showing the last saved reports.' : 'Airport data unavailable right now.'); }
   AP.busy = false; AP.first = false; renderAirport();
 }
 /* Nearest other airport that sends METARs, from the search list (loaded on demand) */
@@ -262,14 +264,14 @@ const apNorm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function apLoadList() {
   if (!AP.listP) AP.listP = fetch(`${CFG.airportUrl}?a=list`).then(r => r.ok ? r.json() : Promise.reject())
     .then(j => { AP.list = j.a.map(r => [...r, apNorm(`${r[2]} ${r[3]}`)]); })
-    .catch(() => { AP.listErr = 'Search by name isn\'t available right now. Type a 3- or 4-letter code and press Enter.'; });
+    .catch(() => { AP.listErr = tl("Search by name isn't available right now. Type a 3- or 4-letter code and press Enter."); });
   return AP.listP;
 }
 function apSearch(q) {
   q = q.trim(); if (!q) return apShowHits([]);
   if (!AP.list) {                                                    // first use: fetch the list, then search again with what's typed then
     if (!AP.listErr) apLoadList().then(() => { const v = $('apq').value.trim(); if (v) apSearch(v); });
-    return apShowHits(AP.listErr ? [{ msg: AP.listErr }] : [{ msg:'Loading airports…' }]);
+    return apShowHits(AP.listErr ? [{ msg: AP.listErr }] : [{ msg:tl('Loading airports…') }]);
   }
   const Q = q.toUpperCase(), n = apNorm(q), hits = [];
   for (const r of AP.list) {
@@ -278,7 +280,7 @@ function apSearch(q) {
     if (s >= 0) hits.push([s, r]);
   }
   hits.sort((a, b) => a[0] - b[0] || b[1][7] - a[1][7] || a[1][2].localeCompare(b[1][2]));   // ties: METAR + TAF airports (usually the bigger ones) first
-  apShowHits(hits.length ? hits.slice(0, 8).map(h => h[1]) : [{ msg: `No airport matches "${q}".` }]);
+  apShowHits(hits.length ? hits.slice(0, 8).map(h => h[1]) : [{ msg: tl('No airport matches "{q}".', { q }) }]);
 }
 function apShowHits(h) {
   AP.hits = h.filter(x => Array.isArray(x)); AP.sel = AP.hits.length ? 0 : -1;

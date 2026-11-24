@@ -8,7 +8,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      core.js: $, D, distU, ago, esc, placePop, tzAb, atHome, placeKey, placeQs
+      core.js: $, D, distU, ago, esc, placePop, tzAb, atHome, placeKey, placeQs, tl
       config.js: CFG, LOC
    CALLED FROM: render.js (renderQuakeChip, every reading and on unit switches), app.js (loadQuakes, start-up + every 10 min)
    DOM IDs TOUCHED: qchip, qtxt, qpop
@@ -22,15 +22,15 @@ const qDist = km => `${Math.round(D(km))} ${distU()}`;
 
 function qPopHtml() {
   const q = QK && QK.ok ? QK.q : null;
-  const row = x => `<li class="qrow">${qMag(x.mag)}<span class="min-w-0 flex-1"><b>${qDist(x.km)} away</b> · ${/^https:\/\//.test(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.place)}</a>` : esc(x.place)}`
-    + `<span class="m qsub">${qWhen(x.t)} ${tzAb()} · ${ago(x.t)}${x.depth != null ? ` · ${qDist(x.depth)} deep` : ''}</span></span></li>`;
+  const row = x => `<li class="qrow">${qMag(x.mag)}<span class="min-w-0 flex-1"><b>${tl('{d} away', { d:qDist(x.km) })}</b> · ${/^https:\/\//.test(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.place)}</a>` : esc(x.place)}`
+    + `<span class="m qsub">${qWhen(x.t)} ${tzAb()} · ${ago(x.t)}${x.depth != null ? tl(' · {d} deep', { d:qDist(x.depth) }) : ''}</span></span></li>`;
   let body;
-  if (!QK) body = '<p class="m">Loading…</p>';
-  else if (!q) body = '<p class="m">Earthquake feed unavailable. Check JMA directly.</p>';
-  else if (!q.length) body = '<p class="m">No M2.5+ earthquakes in the last 14 days.</p>';
-  else body = `<p class="m text-xs">Latest: ${esc(q[0].place)}, ${qWhen(q[0].t)} ${tzAb()}</p>`
-    + (q.length > 1 ? `<ul>${q.slice(1).map(row).join('')}</ul>` : '<p class="m">No other M2.5+ earthquakes in the last 14 days.</p>');
-  return `<div class="qhead"><b>Recent earthquakes</b><span class="m text-xs">M2.5+ within ${qDist(500)} · last 14 days${QK && QK.stale ? ' · (cached)' : ''}</span></div>${body}`
+  if (!QK) body = `<p class="m">${tl('Loading…')}</p>`;
+  else if (!q) body = `<p class="m">${tl('Earthquake feed unavailable. Check JMA directly.')}</p>`;
+  else if (!q.length) body = `<p class="m">${tl('No M2.5+ earthquakes in the last 14 days.')}</p>`;
+  else body = `<p class="m text-xs">${tl('Latest: {p}, {t}', { p:esc(q[0].place), t:`${qWhen(q[0].t)} ${tzAb()}` })}</p>`
+    + (q.length > 1 ? `<ul>${q.slice(1).map(row).join('')}</ul>` : `<p class="m">${tl('No other M2.5+ earthquakes in the last 14 days.')}</p>`);
+  return `<div class="qhead"><b>${tl('Recent earthquakes')}</b><span class="m text-xs">${tl('M2.5+ within {d} · last 14 days', { d:qDist(500) })}${QK && QK.stale ? tl(' · (cached)') : ''}</span></div>${body}`
     + `<div class="qfoot">${LOC.cc === 'JP' ? '<a class="btn" href="https://www.jma.go.jp/bosai/map.html#contents=earthquake_map" target="_blank" rel="noopener">JMA</a>' : ''}<a class="btn" href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank" rel="noopener">USGS</a></div>`;
 }
 
@@ -38,10 +38,10 @@ function qPopHtml() {
    The DOM is only touched when the text actually changes, so an open popup never loses its scroll position or focus. */
 function renderQuakeChip() {
   const q = QK && QK.ok ? QK.q : null, n = q && q[0];
-  const chip = !QK ? 'Quakes…' : !q ? 'Quakes unavailable' : !n ? 'No M2.5+ quakes in 14 days' : `${qMag(n.mag)}<span>${qDist(n.km)} · ${ago(n.t)}</span>`;
+  const chip = !QK ? tl('Quakes…') : !q ? tl('Quakes unavailable') : !n ? tl('No M2.5+ quakes in 14 days') : `${qMag(n.mag)}<span>${qDist(n.km)} · ${ago(n.t)}</span>`;
   if (chip !== QP.chip) {
     QP.chip = chip; $('qtxt').innerHTML = chip;
-    $('qchip').setAttribute('aria-label', (n ? `Latest earthquake: magnitude ${n.mag.toFixed(1)}, ${qDist(n.km)} away, ${ago(n.t)}.` : $('qtxt').textContent + '.') + ' Press for the list of recent earthquakes.');
+    $('qchip').setAttribute('aria-label', (n ? tl('Latest earthquake: magnitude {m}, {d} away, {a}.', { m:n.mag.toFixed(1), d:qDist(n.km), a:ago(n.t) }) : $('qtxt').textContent + '.') + ' ' + tl('Press for the list of recent earthquakes.'));
   }
   const list = qPopHtml();
   if (list !== QP.list) { QP.list = list; $('qpop').innerHTML = list; placeQpop(); }
