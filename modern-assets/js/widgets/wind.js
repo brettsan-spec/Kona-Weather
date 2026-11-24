@@ -1,0 +1,95 @@
+/* =============================================================================
+   modern-assets/js/widgets/wind.js
+   LOAD ORDER: 5 of 20   (after shared/weather-icon.js)
+   PURPOSE: Wind widget: Beaufort scale and colours, fast 2-second "Now" wind polling, the fading trail behind the wind-direction
+            dot, and renderWind() which paints the wind card from one reading.
+   STAGE A: original code moved verbatim. STAGE B: added at the end - "let cardinal = 0;" (moved from render.js) and
+   renderWind() whose body is the "// Wind" block of the old render(), verbatim, plus a destructuring line and "return
+   b;".
+   DECLARES (13): BFT, WCOL, beaufort, windTint, WN, paintWindNow, pollWindNow, TR, trailStart, trailFrame, cardinal, windHot, renderWind
+   NEEDS AT LOAD TIME (must already be loaded): none
+   USES AT RUN TIME (from other files):
+      core.js: $, U, W, num, reduced, set, str, toMph, tween
+      config.js: CFG, K
+      render.js: render
+   DOM IDs TOUCHED: bft, needle, wavg, wdeg, wdir, wdot, wgust, wdeg2, wnow, wpk, wpkt, wread, wrun, wrunu, wtrail
+   ============================================================================= */
+/* ================= WIND STRENGTH COLOURS + FAST "NOW" =================
+   Five colours from the Beaufort scale: blue (calm to gentle, 0-3), green (moderate / fresh, 4-5),
+   yellow (strong breeze, 6), orange (near gale / gale, 7-8), red (strong gale or worse, 9+). */
+const BFT = [[0,'Calm'],[1,'Light air'],[4,'Light breeze'],[8,'Gentle breeze'],[13,'Moderate breeze'],[19,'Fresh breeze'],[25,'Strong breeze'],[32,'Near gale'],[39,'Gale'],[47,'Strong gale'],[55,'Storm'],[64,'Violent storm'],[73,'Hurricane force']];
+const WCOL = { dark:['#38bdf8', '#4ade80', '#facc15', '#fb923c', '#ef4444'], light:['#0284c7', '#16a34a', '#ca8a04', '#ea580c', '#dc2626'] };
+function beaufort(mph) {
+  let n = 0; BFT.forEach((b, i) => { if (mph >= b[0]) n = i; });
+  return { n, name:BFT[n][1], lvl:mph < 13 ? 0 : mph < 25 ? 1 : mph < 32 ? 2 : mph < 47 ? 3 : 4 };
+}
+function windTint(id, mph) {
+  const el = $(id); if (!el || mph == null) return null;
+  const b = beaufort(mph), c = WCOL[document.documentElement.classList.contains('light') ? 'light' : 'dark'][b.lvl];
+  el.parentElement.style.color = c; el.parentElement.title = `Beaufort ${b.n}: ${b.name}`;
+  return c;
+}
+const WN = { mph:null, t:0, busy:false };     // latest instantaneous wind (mph) and when it was read
+function paintWindNow() {
+  tween('wnow', WN.mph == null ? null : W(WN.mph), v => v.toFixed(U.w === 'm/s' ? 1 : 0), 80, W(1));
+  const c = windTint('wnow', WN.mph); if (c) $('needle').firstElementChild.setAttribute('fill', c);
+}
+/* Re-reads the (tiny) realtime file every CFG.windInterval ms and updates ONLY the wind "Now" figure,
+   its colour and the compass fill. It pauses while the tab is hidden and never overlaps itself. */
+async function pollWindNow() {
+  if (document.hidden || WN.busy) return;
+  WN.busy = true; const t = Date.now();
+  try {
+    const r = await fetch(CFG.dataUrl + '?_=' + t, { cache:'no-store', signal:AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined });
+    if (!r.ok) throw 0;
+    const d = await r.json(), v = parseFloat(d[K.wlatest]);
+    if (isFinite(v) && t >= WN.t) { WN.t = t; WN.mph = toMph(v, str(d, 'wUnit') || 'mph'); paintWindNow(); }
+  } catch (e) { /* keep the last value; the regular poll reports connection problems */ }
+  WN.busy = false;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollWindNow(); });
+
+/* Fading trail behind the wind-direction dot: samples the dot's animated position each frame and draws the recent path */
+const TR = { pts:[], raf:0, on:false, off:0 };
+function trailStart() { TR.on = true; clearTimeout(TR.off); TR.off = setTimeout(() => { TR.on = false; }, 2100); if (!TR.raf) TR.raf = requestAnimationFrame(trailFrame); }
+function trailFrame(now) {
+  TR.raf = 0; const g = $('wtrail'), m = /matrix\(([^)]+)\)/.exec(getComputedStyle($('wdot')).transform || ''), LIFE = 650;
+  if (m && TR.on) { const p = m[1].split(',').map(Number), th = Math.atan2(p[1], p[0]); TR.pts.push({ x:100 + 92 * Math.sin(th), y:100 - 92 * Math.cos(th), t:now }); }
+  TR.pts = TR.pts.filter(q => now - q.t < LIFE);
+  let s = '';
+  for (let i = 1; i < TR.pts.length; i++) {
+    const a = TR.pts[i - 1], b = TR.pts[i], k = 1 - (now - b.t) / LIFE; if (Math.hypot(b.x - a.x, b.y - a.y) < .05) continue;
+    s += `<path d="M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}" stroke-opacity="${(k * .75).toFixed(2)}" stroke-width="${(1 + 2 * k).toFixed(2)}"/>`;
+  }
+  g.innerHTML = s;
+  if (TR.on || TR.pts.length) TR.raf = requestAnimationFrame(trailFrame);
+}
+// Wind widget painting. Called by render(). c.w = reading in mph. Returns the wind bearing, which render() passes on to the sky logic.
+let cardinal = 0;
+let windHot = 0;                                  // timer id: switches the dot/readout highlight off after the 2 s glide (was stored on render.wt)
+function renderWind(d, c) {
+  const { w } = c;
+  // Wind
+  const wf = v => v.toFixed(U.w === 'm/s' ? 1 : 0), Wn = v => v == null ? null : W(v), wk = W(1);   // wk = display units per mph
+  if (WN.mph == null) WN.mph = w('wlatest') ?? w('wavg');     // after that, only pollWindNow() changes it
+  tween('wavg', Wn(w('wavg')), wf, 80, wk); tween('wgust', Wn(w('wgust')), wf, 80, wk);
+  paintWindNow(); windTint('wavg', w('wavg')); windTint('wgust', w('wgust'));
+  // today's peak gust (with the time Cumulus recorded it) and today's wind run; Cumulus reports wind run in mi / km / nm to match its wind unit
+  const gm = w('wgustMax'); set('wpk', gm == null ? '--' : wf(W(gm))); windTint('wpk', gm); set('wpkt', str(d,'wgustMaxT') ? '(' + str(d,'wgustMaxT') + ')' : '');
+  const wr = num(d,'windrun'), wmi = wr == null ? null : (str(d,'wUnit') || 'mph') === 'mph' ? wr : str(d,'wUnit') === 'kts' ? wr * 1.15078 : wr / 1.609344;
+  set('wrun', wmi == null ? '--' : (U.w === 'mph' ? wmi : wmi * 1.609344).toFixed(1)); set('wrunu', U.w === 'mph' ? 'mi' : 'km');
+  document.querySelectorAll('.wu').forEach(e => e.textContent = U.w);
+  const b = num(d,'bearing') ?? 0;
+  let diff = ((b - cardinal) % 360 + 540) % 360 - 180; cardinal += diff;   // shortest rotation
+  const wms = reduced() ? 0 : 2000, ease = `transform ${wms}ms cubic-bezier(.22,.8,.3,1)`, dot = $('wdot');
+  $('needle').style.transition = ease; $('needle').style.transform = `rotate(${cardinal}deg)`;
+  dot.style.transition = ease; dot.style.transform = `rotate(${cardinal}deg)`;
+  if (wms && Math.abs(diff) >= .5) {                                // the dot is travelling: light it and the readout for the 2 s
+    dot.classList.add('moving'); $('wread').classList.add('hot'); $('wdeg2').classList.add('hot'); clearTimeout(windHot); trailStart();
+    windHot = setTimeout(() => { dot.classList.remove('moving'); $('wread').classList.remove('hot'); $('wdeg2').classList.remove('hot'); }, wms);
+  }
+  tween('wdeg2', cardinal, v => (((Math.round(v) % 360) + 360) % 360) + '°', 80);   // Modern compass number: same glide logic as the Now speed
+  tween('wdeg', cardinal, v => String(((Math.round(v) % 360) + 360) % 360), 1e4);   // large factor = always the full 2 s glide
+  set('wdir', str(d,'domDir') || '—'); { const av = w('wavg'); if (av == null) set('bft', '--'); else { const bf = beaufort(av); set('bft', `${bf.n} · ${bf.name}`); } }
+  return b;
+}

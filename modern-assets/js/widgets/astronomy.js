@@ -1,0 +1,181 @@
+/* =============================================================================
+   modern-assets/js/widgets/astronomy.js
+   LOAD ORDER: 10 of 20   (after render.js)
+   PURPOSE: Astronomy & space card: sunrise/sunset arc, moon phase, moonrise/moonset, meteor showers, aurora (NOAA Kp).
+   STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
+   edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
+   RELOCATION_LEDGER.md.
+   DECLARES (9): astro, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonSVG, loadAurora
+   NEEDS AT LOAD TIME (must already be loaded): none
+   USES AT RUN TIME (from other files):
+      config.js: CFG
+      core.js: $, set
+   DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moonill, moonname, moontip, mrise, mset, rise, set, sundot, sunpath, tipmrise, tipmset, tiprise, tipset
+   ============================================================================= */
+/* ================= ASTRONOMY (computed locally, no API) ================= */
+function astro(off = 0) {
+  const now = new Date(Date.now() + off * 864e5), j = new Date(now.getTime() + 9*3600e3);          // JST wall clock in UTC fields
+  const N = Math.floor((Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate()) - Date.UTC(j.getUTCFullYear(),0,0)) / 864e5);
+  const rad = Math.PI/180, B = 2*Math.PI*(N-81)/364;
+  const eot = 9.87*Math.sin(2*B) - 7.53*Math.cos(B) - 1.5*Math.sin(B);
+  const dec = 23.44*Math.sin(2*Math.PI*(284+N)/365)*rad, la = CFG.lat*rad;
+  const H = Math.acos((Math.sin(-0.833*rad) - Math.sin(la)*Math.sin(dec)) / (Math.cos(la)*Math.cos(dec)))/rad;
+  const noon = 720 - 4*CFG.lon - eot + 540;                                 // minutes, JST
+  const rise = noon - 4*H, set_ = noon + 4*H, cur = j.getUTCHours()*60 + j.getUTCMinutes() + j.getUTCSeconds()/60;
+  return { rise, set: set_, cur, night: cur < rise || cur > set_ };
+}
+const hm = m => { const t = Math.round(m); return `${String(Math.floor(t/60) % 24).padStart(2,'0')}:${String(t % 60).padStart(2,'0')}`; };
+
+function drawAstro() {
+  const a = astro(), fr = Math.max(0, Math.min(1, (a.cur-a.rise)/(a.set-a.rise)));
+  const pt = x => [150-130*Math.cos(Math.PI*x), 100-80*Math.sin(Math.PI*x)];
+  const [x,y] = pt(fr), [x0,y0] = pt(0);
+  $('sundot').setAttribute('cx', x); $('sundot').setAttribute('cy', y);
+  $('sundot').setAttribute('opacity', a.night ? .25 : 1);
+  $('sunpath').setAttribute('d', a.night ? '' : `M${x0} ${y0} A130 80 0 0 1 ${x} ${y}`);
+  set('rise', hm(a.rise)); set('set', hm(a.set));
+  const dl = a.set-a.rise; set('daylen', `${Math.floor(dl/60)}h ${Math.round(dl%60)}m of daylight`);
+  const tm = astro(1), trend = (tm.set - tm.rise) - dl, yd = astro(-1), chg = dl - (yd.set - yd.rise);
+  { const c = $('dlchg');
+    c.textContent = Math.abs(chg) < .05 ? 'Same as yesterday' : `${chg > 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(1)} min ${chg > 0 ? 'longer' : 'shorter'} than yesterday`;
+    c.className = 'text-xs ' + (Math.abs(chg) < .05 ? 'm' : chg > 0 ? 'text-emerald-400' : 'text-amber-400'); }
+  $('tiprise').dataset.tip = `Sunrise, ${hm(a.rise)} JST\nThe moment the sun's upper edge appears on a flat horizon. The mountains around Fujisato can delay when you actually see it.`;
+  $('tipset').dataset.tip = `Sunset, ${hm(a.set)} JST\nThe moment the sun's upper edge disappears below a flat horizon. Afterglow and twilight last roughly another 30 minutes.`;
+  $('daylen').dataset.tip = `Daylight: ${Math.floor(dl/60)} h ${Math.round(dl%60)} min between sunrise and sunset.\nSolar noon, when the sun is highest, is at ${hm((a.rise + a.set) / 2)} JST.\nDays are getting ${trend < 0 ? 'shorter' : 'longer'} by about ${Math.abs(trend).toFixed(1)} min per day.`;
+
+  // Moon
+  const jd = Date.now()/864e5 + 2440587.5, ph = (((jd - 2451550.1)/29.530588853) % 1 + 1) % 1, SYN = 29.530588853;
+  const ill = (1 - Math.cos(2*Math.PI*ph))/2, wax = ph < .5, pi = Math.round(ph*8) % 8;
+  const names = ['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'];
+  const about = ['The moon sits between Earth and the sun, so its lit side faces away from us. The darkest, best nights for stargazing.',
+    'A thin sliver low in the western sky after sunset, growing a little each night.', 'Half lit. Sets around midnight. Craters show up best along the shadow line.',
+    'More than half lit and still growing. High in the evening, sets after midnight.', 'Fully lit. Rises at sunset and sets at sunrise. Bright enough to wash out faint stars and meteors.',
+    'Past full and shrinking. Rises after sunset and stays up into the morning.', 'Half lit again. Rises around midnight and is up in the morning sky.', 'A thin crescent in the eastern sky before sunrise.'];
+  const dFmt = days => new Date(Date.now() + days*864e5).toLocaleDateString('en-US', { timeZone:'Asia/Tokyo', weekday:'short', month:'short', day:'numeric' });
+  const toFull = ((.5 - ph + 1) % 1) * SYN, toNew = ((1 - ph) % 1) * SYN;
+  set('moonname', names[pi]); set('moonill', Math.round(ill*100));
+  $('moontip').dataset.tip = `${names[pi]}, ${Math.round(ill*100)}% lit\n${about[pi]}\nAge: ${(ph*SYN).toFixed(1)} days since new moon.\nNext full moon: ${dFmt(toFull)} (in ${Math.round(toFull)} d)\nNext new moon: ${dFmt(toNew)} (in ${Math.round(toNew)} d)\nDates are approximate (about ±1 day).`;
+  $('moon').innerHTML = moonSVG(ph, ill, wax);
+  moonTimes();
+
+  // Meteor showers: [name, start, peak, end, parent body, ZHR, note], dates as [month, day]
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], fd = x => `${MON[x[0]-1]} ${x[1]}`;
+  const SH = [
+    ['Quadrantids',[12,28],[1,3],[1,12],'asteroid 2003 EH1',80,'A short, sharp peak lasting only a few hours. Best before dawn.'],
+    ['Lyrids',[4,16],[4,22],[4,25],'comet Thatcher (C/1861 G1)',18,'Occasional bright fireballs. Best after midnight.'],
+    ['Eta Aquariids',[4,19],[5,6],[5,28],'comet 1P/Halley',50,'Stronger in the southern hemisphere. From Japan, watch just before dawn.'],
+    ['Perseids',[7,17],[8,12],[8,24],'comet 109P/Swift-Tuttle',100,'Many bright meteors on warm summer nights. Best after midnight.'],
+    ['Orionids',[10,2],[10,21],[11,7],'comet 1P/Halley',20,'Fast meteors. Best after midnight, once Orion is high.'],
+    ['Leonids',[11,6],[11,17],[11,30],'comet 55P/Tempel-Tuttle',15,'Very fast meteors, best after midnight when Leo is high. Rare storms about every 33 years.'],
+    ['Geminids',[12,4],[12,14],[12,20],'asteroid 3200 Phaethon',150,"Often the year's best shower. Active all night, best near 2 AM."]];
+  const jn = new Date(Date.now() + 9*36e5), doy = (m, d) => Math.round((Date.UTC(2001, m-1, d) - Date.UTC(2001, 0, 1)) / 864e5), today = doy(jn.getUTCMonth()+1, jn.getUTCDate());
+  const inWin = x => { const s0 = doy(...x[1]), e0 = doy(...x[3]); return s0 <= e0 ? today >= s0 && today <= e0 : today >= s0 || today <= e0; };
+  const act = SH.find(inWin), nxt = act ? null : SH.map(x => [x, (doy(...x[2]) - today + 365) % 365]).sort((p, q) => p[1] - q[1])[0];
+  const sh = act || nxt[0], moonPct = Math.round(ill*100);
+  const moonNote = ill > .6 ? `The moon is ${moonPct}% lit tonight, so its glare will hide the fainter meteors.` : `The moon is only ${moonPct}% lit tonight, which is good for spotting fainter meteors.`;
+  let when = '';
+  if (act) { let d = doy(...act[2]) - today; if (d < -182) d += 365; if (d > 182) d -= 365; when = d === 0 ? 'Peaks today' : d > 0 ? `Peaks in ${d} day${d > 1 ? 's' : ''}` : `Peaked ${-d} day${d < -1 ? 's' : ''} ago`; }
+  else when = `Peaks in ${nxt[1]} days`;
+  const tip = [`${sh[0]}${act ? ' (active now)' : ' (next shower)'}`, `${when} (${fd(sh[2])}). Active ${fd(sh[1])} to ${fd(sh[3])}.`, `Parent: ${sh[4]}.`,
+    `Up to about ${sh[5]} meteors per hour under perfect dark skies; expect fewer in practice.`, sh[6], moonNote].join('\n');
+  $('meteor').lastChild.textContent = act ? `${act[0]} active` : `Next: ${nxt[0][0]} in ${nxt[1]} d`;
+  $('meteor').dataset.tip = tip;
+}
+
+/* ================= MOONRISE / MOONSET (computed locally, no API) =================
+   Low-precision lunar position (Schlyter's method, about 0.3 degree) turned into rise and set times for
+   Fujisato by scanning the JST day in 5-minute steps. Expect results within a few minutes. */
+function moonEq(jd) {
+  const d = jd - 2451543.5, rad = Math.PI / 180, sn = x => Math.sin(x * rad), cs = x => Math.cos(x * rad), rev = x => ((x % 360) + 360) % 360;
+  const N = rev(125.1228 - .0529538083 * d), i = 5.1454, w = rev(318.0634 + .1643573223 * d), a = 60.2666, e = .0549, M = rev(115.3654 + 13.0649929509 * d);
+  const Ms = rev(356.047 + .9856002585 * d), ws = 282.9404 + 4.70935e-5 * d, Ls = ws + Ms, Lm = N + w + M, D = Lm - Ls, F = Lm - N;
+  let E = M + e / rad * sn(M) * (1 + e * cs(M));
+  E = E - (E - e / rad * sn(E) - M) / (1 - e * cs(E));
+  const xv = a * (cs(E) - e), yv = a * Math.sqrt(1 - e * e) * sn(E), v = Math.atan2(yv, xv) / rad, r0 = Math.hypot(xv, yv);
+  const xh = r0 * (cs(N) * cs(v + w) - sn(N) * sn(v + w) * cs(i)), yh = r0 * (sn(N) * cs(v + w) + cs(N) * sn(v + w) * cs(i)), zh = r0 * sn(v + w) * sn(i);
+  let lon = Math.atan2(yh, xh) / rad, lat = Math.atan2(zh, Math.hypot(xh, yh)) / rad, r = Math.hypot(xh, yh, zh);
+  lon += -1.274 * sn(M - 2 * D) + .658 * sn(2 * D) - .186 * sn(Ms) - .059 * sn(2 * M - 2 * D) - .057 * sn(M - 2 * D + Ms) + .053 * sn(M + 2 * D) + .046 * sn(2 * D - Ms) + .041 * sn(M - Ms) - .035 * sn(D) - .031 * sn(M + Ms) - .015 * sn(2 * F - 2 * D) + .011 * sn(M - 4 * D);
+  lat += -.173 * sn(F - 2 * D) - .055 * sn(M - F - 2 * D) - .046 * sn(M + F - 2 * D) + .033 * sn(F + 2 * D) + .017 * sn(2 * M + F);
+  r += -.58 * cs(M - 2 * D) - .46 * cs(2 * D);
+  const xe = r * cs(lon) * cs(lat), ye = r * sn(lon) * cs(lat), ze = r * sn(lat), ecl = 23.4393 - 3.563e-7 * d;
+  const xq = xe, yq = ye * cs(ecl) - ze * sn(ecl), zq = ye * sn(ecl) + ze * cs(ecl);
+  return { ra:Math.atan2(yq, xq), dec:Math.atan2(zq, Math.hypot(xq, yq)), r };
+}
+function moonAlt(ms) {                                   // topocentric altitude of the moon's centre, degrees
+  const jd = ms / 864e5 + 2440587.5, m = moonEq(jd), rad = Math.PI / 180, la = CFG.lat * rad;
+  const H = (280.46061837 + 360.98564736629 * (jd - 2451545) + CFG.lon) * rad - m.ra;
+  const alt = Math.asin(Math.sin(la) * Math.sin(m.dec) + Math.cos(la) * Math.cos(m.dec) * Math.cos(H));
+  return (alt - Math.asin(1 / m.r) * Math.cos(alt)) / rad;
+}
+const MT = { key:'', v:null };
+function moonTimes() {
+  const jn = new Date(Date.now() + 9 * 36e5), day0 = Date.UTC(jn.getUTCFullYear(), jn.getUTCMonth(), jn.getUTCDate()) - 9 * 36e5, key = String(day0);
+  if (MT.key !== key) {
+    const H0 = -.833, step = 5 * 6e4; let rise = null, down = null, prev = moonAlt(day0) - H0;
+    for (let t = day0 + step; t <= day0 + 864e5; t += step) {
+      const cur = moonAlt(t) - H0;
+      if (rise == null && prev < 0 && cur >= 0) rise = (t - step + step * (-prev) / (cur - prev) - day0) / 6e4;
+      if (down == null && prev >= 0 && cur < 0) down = (t - step + step * prev / (prev - cur) - day0) / 6e4;
+      prev = cur;
+    }
+    MT.key = key; MT.v = { rise, down };
+  }
+  const { rise, down } = MT.v, up = moonAlt(Date.now()) > -.833;
+  set('mrise', rise == null ? '—' : hm(rise)); set('mset', down == null ? '—' : hm(down));
+  const note = `Calculated locally for Fujisato, accurate to a few minutes. The moon rises about 50 minutes later each day. Hills can delay when you actually see it.\nRight now the moon is ${up ? 'above' : 'below'} the horizon.`;
+  $('tipmrise').dataset.tip = rise == null ? `No moonrise today (JST).\nThis happens about once a month, when the moon rises just after midnight.\n${note}` : `Moonrise, ${hm(rise)} JST\nWhen the moon's upper edge first appears above a flat horizon.\n${note}`;
+  $('tipmset').dataset.tip = down == null ? `No moonset today (JST).\nThis happens about once a month, when the moon sets just after midnight.\n${note}` : `Moonset, ${hm(down)} JST\nWhen the moon's upper edge disappears below a flat horizon.\n${note}`;
+}
+
+/* Realistic moon: shaded sphere, maria (dark plains), bright craters with rays, soft terminator and faint earthshine.
+   Orientation is as seen from the northern hemisphere, so a waxing moon is lit on the right. */
+function moonSVG(ph, ill, wax) {
+  const c = 50, r = 44, rx = (r * Math.abs(Math.cos(2 * Math.PI * ph))).toFixed(2);
+  const shadow = `M${c} ${c - r}A${r} ${r} 0 0 0 ${c} ${c + r}A${rx} ${r} 0 0 ${ill < .5 ? 0 : 1} ${c} ${c - r}Z`;
+  const mare = [[40,33,12,9.5,-15],[56,33,7.5,7,0],[64,46,9.5,7,25],[80,37,4.8,4,0],[73,59,5.5,8,25],[62,57,3.3,3.3,0],[23,50,9,17,0],[46,17,14,2.4,-5],[39,66,8,5.5,0],[27,66,4.5,4.5,0],[50,42,4,3.5,0]]
+    .map(([x, y, a, b, t]) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${t} ${x} ${y})"/>`).join('');
+  const rays = [0, 40, 75, 110, 150, 190, 230, 270, 310, 345].map((t, i) => { const L = 9 + (i * 7) % 14, q = t * Math.PI / 180; return `<line x1="46" y1="83" x2="${(46 + Math.cos(q) * L).toFixed(1)}" y2="${(83 + Math.sin(q) * L).toFixed(1)}"/>`; }).join('');
+  const bright = [[46,83,2.4],[36,43,2.2],[29,41.5,1.3],[24,37,1.7],[68,43,1],[84,56,1.6],[58,70,1.2],[33,57,1]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}"/>`).join('');
+  const rims = [[47,52,3.4],[42,22,3],[14,52,2.4],[55,62,2.2],[70,68,2],[34,30,1.8],[60,26,1.6]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}"/>`).join('');
+  return `<defs>
+    <radialGradient id="mg" cx="42%" cy="40%" r="68%"><stop offset="0" stop-color="#f7f4ea"/><stop offset=".65" stop-color="#d9d4c7"/><stop offset="1" stop-color="#aaa498"/></radialGradient>
+    <radialGradient id="mlimb" cx="50%" cy="50%" r="50%"><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+    <radialGradient id="mglow" cx="50%" cy="50%" r="50%"><stop offset=".8" stop-color="#cfd8ff" stop-opacity=".55"/><stop offset="1" stop-color="#cfd8ff" stop-opacity="0"/></radialGradient>
+    <filter id="mb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.5"/></filter>
+    <filter id="mt" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <clipPath id="mc"><circle cx="50" cy="50" r="44"/></clipPath>
+  </defs>
+  <circle cx="50" cy="50" r="49.5" fill="url(#mglow)" opacity="${(.1 + .5 * ill).toFixed(2)}"/>
+  <g clip-path="url(#mc)">
+    <circle cx="50" cy="50" r="44" fill="url(#mg)"/>
+    <g filter="url(#mb)" fill="#6a6964" opacity=".62">${mare}</g>
+    <g stroke="#ffffff" stroke-opacity=".2" stroke-width=".6">${rays}</g>
+    <g fill="#fffdf4" opacity=".92">${bright}</g>
+    <g fill="none" stroke="#7a766d" stroke-opacity=".4" stroke-width=".6">${rims}</g>
+    <circle cx="50" cy="50" r="44" fill="url(#mlimb)"/>
+    <g${wax ? '' : ' transform="translate(100 0) scale(-1 1)"'}><path d="${shadow}" fill="#070b16" fill-opacity=".9" filter="url(#mt)"/></g>
+  </g>`;
+}
+
+async function loadAurora() {
+  const el = $('aurora'), say = (t, tip) => { el.lastChild.textContent = t; el.dataset.tip = tip; };
+  try {
+    const j = await (await fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json')).json();
+    let kp = NaN;   // NOAA has served this as rows ([time, Kp, ...]) and as objects ({Kp: ...}); take the newest usable value
+    for (let i = j.length - 1; i >= 0 && !isFinite(kp); i--) { const r = j[i]; kp = parseFloat(Array.isArray(r) ? r[1] : (r.Kp ?? r.kp_index ?? r.kp)); }
+    if (!isFinite(kp)) throw 0;
+    const LV = [
+      [9, 'Extreme storm', 'Very rare (for example May 2024). Red aurora can show across much of Japan. Look north from a dark site on a clear night.'],
+      [8, 'Severe storm', 'Rare. Red aurora has been photographed from Hokkaido and northern Honshu in storms like this. Look north on a clear, dark night.'],
+      [7, 'Strong storm', 'Intense storm. Aurora reaches mid latitudes, but from Japan it is still unlikely to be visible.'],
+      [6, 'Moderate storm', 'Aurora spreads well beyond the polar regions, but is not expected to be visible from Japan.'],
+      [5, 'Minor storm', 'Aurora reaches northern Europe and Canada. Not visible from Japan.'],
+      [4, 'Active', 'Elevated activity. Aurora is mostly confined to polar regions.'],
+      [3, 'Unsettled', 'A minor disturbance. Aurora stays near the poles.'],
+      [0, 'Quiet', 'Calm geomagnetic conditions. No aurora expected.']];
+    const lv = LV.find(x => kp >= x[0]);
+    say(`Aurora: ${lv[1]} · Kp ${+kp.toFixed(1)}${kp >= 8 ? ' · look north' : ''}`,
+      `Geomagnetic activity: ${lv[1]} (Kp ${+kp.toFixed(1)} of 9)\n${lv[2]}\nKp is NOAA's planetary index of how disturbed Earth's magnetic field is. Aurora is only seen this far south during severe storms, and low on the northern horizon.\nChecked every 15 min.`);
+  } catch (e) { say('Aurora: data unavailable', 'NOAA space-weather data could not be loaded right now. It will retry in 15 minutes.'); }
+}
+

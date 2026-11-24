@@ -1,0 +1,54 @@
+/* =============================================================================
+   modern-assets/js/render.js
+   LOAD ORDER: 9 of 20   (after widgets/uv-solar.js)
+   PURPOSE: render(d): the thin orchestrator. Builds the unit helpers for one realtimegauges.txt reading, calls each widget's
+            render function in a fixed order, then the other widgets' redraw functions.
+   STAGE B: render() was split. Each widget block (hero, wind, pressure, rain, UV, sky) now lives in its widget file and
+   is called from here; the blocks were moved verbatim. Added here: the context object c, the six calls, and "let
+   cardinal" removed (it moved to wind.js with the code that uses it). icon() moved verbatim to shared/weather-icon.js.
+   DECLARES (3): last, hist, render
+   NEEDS AT LOAD TIME (must already be loaded):
+      config.js: MOCK
+   USES AT RUN TIME (from other files):
+      core.js: U, num, set, str, toF, toIn, toMph
+      widgets/hero-now.js: renderHero
+      widgets/forecast.js: renderForecastText
+      widgets/wind.js: renderWind
+      widgets/barometer.js: drawPress, renderBarometer
+      widgets/rain-sunshine.js: renderRainSunshine
+      widgets/uv-solar.js: renderUvSolar
+      widgets/hero-sky.js: renderHeroSky
+      widgets/wind-rose.js: drawRose, roseToday
+      widgets/forecast.js: renderAeris
+      widgets/history-24h.js: drawHist
+      widgets/history-period.js: drawPeriod
+   DOM IDs TOUCHED: upd, ver
+   ============================================================================= */
+/* ================= RENDER ================= */
+let last = MOCK, hist = [];
+function render(d) {
+  last = d;
+  const tu = str(d,'tUnit') || 'F', wu = str(d,'wUnit') || 'mph', pu = str(d,'pUnit') || 'in', ru = str(d,'rUnit') || 'in';
+  const t = k => { const v = num(d,k); return v == null ? null : toF(v,tu); };
+  const w = k => { const v = num(d,k); return v == null ? null : toMph(v,wu); };
+  const p = k => { const v = num(d,k); return v == null ? null : toIn(v,pu); };
+  const r = k => { const v = num(d,k); return v == null ? null : toIn(v,ru); };
+  const deg = U.t === 'C' ? '°C' : '°F';
+
+  const c = { t, w, p, r, deg };      // helpers shared with the per-widget render functions
+
+  renderHero(d, c);
+  renderForecastText(d);
+  renderOutlook(d);
+  const b = renderWind(d, c);
+  renderBarometer(d, c);
+  renderRainSunshine(d, c);
+  renderUvSolar(d, c);
+  renderHeroSky(d, c, b);
+  roseToday(d);
+
+  // Footer / status
+  set('upd', str(d,'time')); set('ver', str(d,'version'));
+  renderAeris(); drawHist(); drawPeriod(); drawRose(); drawPress(); lucide.createIcons();
+}
+

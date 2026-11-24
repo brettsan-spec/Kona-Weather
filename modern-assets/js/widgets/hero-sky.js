@@ -1,0 +1,145 @@
+/* =============================================================================
+   modern-assets/js/widgets/hero-sky.js
+   LOAD ORDER: 13 of 20   (after widgets/history-24h.js)
+   PURPOSE: "Now in Fujisato" condition logic: sky/fog/precipitation/thunder/haze/heat/frost detection, air quality fetch, labels
+            and icon, the animation preview menu, and renderHeroSky() which feeds a live reading into the logic.
+   STAGE A: original code moved verbatim. STAGE B: added at the end - renderHeroSky() whose body is the
+   precipUpdate({...}) call of the old render(), verbatim, plus a destructuring line.
+   DECLARES (16): PV_GROUPS, PV_ALL, PV_MODES, PV_LABEL, pvI, SKY, liveSky, condHint, fogLevel, AQ, loadAQ, HINT, precipUpdate, pvClose, pvDraw, renderHeroSky
+   NEEDS AT LOAD TIME (must already be loaded):
+      core.js: $
+   USES AT RUN TIME (from other files):
+      widgets/forecast.js: hourly
+      widgets/hero-warnings.js: WARN, wClose
+      config.js: CFG
+      widgets/astronomy.js: astro
+      core.js: $, FL, R, U, num, rainU, set, str
+      render.js: last, render
+   DOM IDs TOUCHED: cond, hero, pnow, pv, pvl, pvsheet
+   ============================================================================= */
+/* ================= SKY & WEATHER ANIMATION (hero card) ================= */
+const PV_GROUPS = [
+  ['Live', [[null, 'Live conditions']]],
+  ['Sky', [['sunny', 'Sunny'], ['partly', 'Partly sunny'], ['overcast', 'Overcast'], ['windy', 'Windy'], ['vwindy', 'Very windy']]],
+  ['Rain & storms', [['drizzle', 'Drizzle'], ['light', 'Light rain'], ['heavy', 'Heavy rain'], ['thunder', 'Thunderstorm'], ['hail', 'Hail']]],
+  ['Winter', [['snow', 'Snow'], ['blizzard', 'Blizzard'], ['sleet', 'Sleet'], ['frz', 'Freezing rain'], ['frost', 'Frost']]],
+  ['Air & heat', [['fog', 'Fog'], ['dense', 'Dense fog'], ['haze', 'Haze'], ['dust', 'Dust'], ['hot', 'Heat']]]
+];
+const PV_ALL = PV_GROUPS.flatMap(g => g[1]), PV_MODES = PV_ALL.map(x => x[0]);
+const PV_LABEL = PV_ALL.map(x => x[0] == null ? 'Live' : x[1]);
+let pvI = 0;
+const SKY = { kind:'sunny', night:false, wind:0, type:'none', level:0, slant:0, dir:1, reset:false, fog:0, storm:0, fine:0, blz:0, haze:0, hot:0, cold:0 };
+/* How "cloudy" is it? By day we compare measured solar radiation with the clear-sky maximum CumulusMX reports;
+   at night / low sun we fall back to the forecast text. Thresholds have hysteresis so it doesn't flicker. */
+function liveSky(o, night) {
+  const prev = SKY.kind;
+  if (!night && o.theory >= 50 && o.solar != null) {
+    const x = o.solar / o.theory, t1 = prev === 'sunny' ? .62 : .78, t2 = prev === 'overcast' ? .42 : .30;
+    return x >= t1 ? 'sunny' : x >= t2 ? 'partly' : 'overcast';
+  }
+  const f = (o.fc || '').toLowerCase();
+  return /partly|variable|intervals/.test(f) ? 'partly' : /overcast|cloud/.test(f) ? 'overcast' : 'sunny';
+}
+/* Text that can hint at fog / freezing rain: the CumulusMX forecast, the current hour of the hourly forecast,
+   and an active JMA dense-fog advisory. (The CumulusMX forecast itself never mentions fog or ice.) */
+function condHint(fc) {
+  let h = (fc || '').toLowerCase();
+  if (typeof hourly !== 'undefined' && hourly && hourly.rows && hourly.rows[0] && Math.abs(Date.now() - hourly.rows[0].ts) < 90 * 6e4) h += ' ' + String(hourly.rows[0].txt || '').toLowerCase();
+  if (WARN.codes.has('20')) h += ' dense fog advisory';
+  return h;
+}
+/* Fog has no sensor of its own. It is inferred from the station: air at (or almost at) its dew point, very high humidity,
+   light wind, no rain. Thresholds are looser to stay in fog than to enter it, so it does not flicker.
+   0 = none, 1 = fog, 2 = dense fog. */
+function fogLevel(o, night) {
+  const prev = SKY.fog || 0, spread = o.dewF == null ? null : o.tF - o.dewF, hum = o.hum;
+  if (o.rate > 0 || spread == null || hum == null) return 0;
+  const hint = o.hint || '', said = /\bfog|\bmist\b/.test(hint), denseSaid = /dense fog|thick fog/.test(hint);
+  const x = !night && o.theory >= 50 && o.solar != null ? o.solar / o.theory : null;      // strong sun by day = the fog has lifted
+  const A = prev === 2, B = prev >= 1, sunny = x != null && x > .6;
+  if (hum >= (A ? 97 : 98) && spread <= (A ? 1.4 : .9) && o.mph <= (A ? 7 : 5) && !sunny) return 2;
+  if (denseSaid && hum >= 93 && spread <= 2.7 && o.mph <= 8 && !sunny) return 2;
+  if (hum >= (B ? 93 : 95) && spread <= (B ? 2.7 : 1.8) && o.mph <= (B ? 11 : 8)) return 1;
+  if (said && hum >= 90 && spread <= 3.6 && o.mph <= 11) return 1;
+  return 0;
+}
+/* Air quality (Open-Meteo, no key): fine particles and Asian dust drive the Haze / Dust looks */
+const AQ = { pm:null, dust:null, at:0 };
+async function loadAQ() {
+  try {
+    const c = (await (await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${CFG.lat}&longitude=${CFG.lon}&current=pm2_5,dust`)).json()).current;
+    AQ.pm = Number.isFinite(+c.pm2_5) ? +c.pm2_5 : null; AQ.dust = Number.isFinite(+c.dust) ? +c.dust : null; AQ.at = Date.now();
+  } catch (e) { /* keep the last values */ }
+}
+const HINT = { thunder:/thunder|lightning|t-?storm/, hail:/\bhail/, sleet:/sleet|ice pellets?|wintry mix|rain and snow|snow and rain|rain\/snow/, frz:/freezing (rain|drizzle)|glaze/, drizzle:/drizzle/ };
+function precipUpdate(o) {
+  const m = PV_MODES[pvI], night = astro().night, hint = o.hint || '';
+  const skyPrev = ['sunny', 'partly', 'overcast'].includes(m), fogPrev = m === 'fog' || m === 'dense', clearPrev = ['hot', 'frost', 'haze', 'dust'].includes(m);
+  const PV = { light:['rain', 1], heavy:['rain', 3], drizzle:['rain', 1], thunder:['rain', 3], hail:['hail', 2], snow:['snow', 2], blizzard:['snow', 3], sleet:['sleet', 2], frz:['frz', 2] };
+  let type = 'none', level = 0, storm = 0, fine = 0;
+  if (m && PV[m]) { [type, level] = PV[m]; storm = m === 'thunder' ? 1 : 0; fine = m === 'drizzle' ? 1 : 0; }
+  else if (!m && o.rate > 0) {
+    level = o.rate >= .3 ? 3 : o.rate >= .1 ? 2 : 1;
+    // The rain gauge ticking near or below freezing is read as snow unless the hint text says freezing rain or sleet; hail needs the hint text too
+    if (o.tF <= 34) type = HINT.frz.test(hint) ? 'frz' : HINT.sleet.test(hint) ? 'sleet' : 'snow';
+    else if (o.tF <= 40 && HINT.sleet.test(hint)) type = 'sleet';
+    else if (HINT.hail.test(hint)) type = 'hail';
+    else type = 'rain';
+    if (type === 'rain' || type === 'hail') {
+      storm = (HINT.thunder.test(hint) || (WARN.codes.has('14') && o.rate >= .1 && o.gust >= 20)) ? 1 : 0;
+      if (storm) level = Math.max(level, 2);
+    }
+    if (type === 'rain' && !storm && level === 1 && (HINT.drizzle.test(hint) || o.rate < .02)) fine = 1;
+  }
+  const fog = fogPrev ? (m === 'dense' ? 2 : 1) : (m || level) ? 0 : fogLevel(o, night);
+  const haze = m === 'haze' ? 1 : m === 'dust' ? 2 : (m || level || fog) ? 0 : AQ.dust >= 50 ? 2 : AQ.pm >= 35 ? 1 : 0;
+  const hot = m === 'hot' ? 1 : (m || level) ? 0 : o.tF >= 95 ? 1 : 0;
+  const cold = m === 'frost' ? 1 : (m || level || fog) ? 0 : o.tF <= 28 ? 1 : 0;
+  const kind = skyPrev ? m : (level || fog) ? 'overcast' : clearPrev ? 'sunny' : liveSky(o, night);
+  // Wind: Windy ≈ 14+ mph average or 30+ mph gusts; Very windy ≈ 24+ mph average or 45+ mph gusts (a bit lower to stay windy once started)
+  const lo = SKY.wind ? .85 : 1;
+  const wind = m === 'windy' ? 1 : (m === 'vwindy' || m === 'blizzard') ? 2 : (skyPrev || fogPrev) ? 0 : (o.mph >= 24 * lo || o.gust >= 45 * lo) ? 2 : (o.mph >= 14 * lo || o.gust >= 30 * lo) ? 1 : 0;
+  const blz = type === 'snow' && wind === 2 && level >= 2 ? 1 : 0;
+  if (SKY.type !== type || SKY.fine !== fine) SKY.reset = true;
+  const east = -Math.sin(o.bearing * Math.PI / 180);               // >0: air moving toward the east
+  Object.assign(SKY, { kind, night, wind, type, level, fog, storm, fine, blz, haze, hot, cold, slant:Math.min(o.mph / 40, .6) * east, dir:east >= 0 ? 1 : -1 });
+
+  let skyN = fog ? (fog === 2 ? 'Dense fog' : 'Fog') : { sunny:night ? 'Clear' : 'Sunny', partly:night ? 'Partly cloudy' : 'Partly sunny', overcast:'Overcast' }[kind];
+  if (haze && !level) skyN += haze === 2 ? ' · Dust' : ' · Haze';
+  if (hot && !level) skyN += ' · Heat';
+  if (cold && !level) skyN += ' · Frost';
+  const pn = storm ? (type === 'hail' ? 'Thunderstorm with hail' : level === 3 ? 'Heavy thunderstorm' : 'Thunderstorm')
+    : type === 'hail' ? 'Hail' : type === 'sleet' ? 'Sleet'
+    : type === 'snow' ? (blz ? 'Blizzard' : wind ? 'Blowing snow' : ['', 'Light snow', 'Snow', 'Heavy snow'][level])
+    : type === 'frz' ? ['', 'Light freezing rain', 'Freezing rain', 'Heavy freezing rain'][level]
+    : fine ? 'Drizzle' : ['', 'Light rain', 'Rain', 'Heavy rain'][level];
+  let label = level ? pn + (m ? '' : ' · ' + o.rateShown.toFixed(U.t === 'C' ? 1 : 2) + ' ' + rainU() + '/h') : skyN;
+  if (wind && !blz && !(type === 'snow' && level)) label += wind === 2 ? ' · Very windy' : ' · Windy';
+  if (m) label += ' (preview)';
+  const chip = $('pnow'); chip.style.display = ''; chip.textContent = label;
+  const hero = $('hero'); hero.dataset.sky = kind + (night ? '-night' : ''); hero.dataset.fog = fog; hero.dataset.ptype = type; hero.dataset.storm = storm; hero.dataset.haze = haze; hero.dataset.hot = hot; hero.dataset.cold = cold;
+  hero.classList.toggle('wet', level > 0); set('pvl', PV_LABEL[pvI]);
+  const ic = level ? (storm ? 'cloud-lightning' : type === 'snow' || type === 'sleet' ? 'cloud-snow' : type === 'frz' || type === 'hail' ? 'cloud-hail' : fine ? 'cloud-drizzle' : 'cloud-rain')
+    : fog ? 'cloud-fog' : haze ? 'haze' : hot ? 'thermometer-sun' : cold ? 'snowflake' : kind === 'overcast' ? 'cloud' : kind === 'partly' ? (night ? 'cloud-moon' : 'cloud-sun') : (night ? 'moon' : 'sun');
+  $('cond').innerHTML = `<i data-lucide="${ic}" class="w-20 h-20" stroke-width="1.2"></i>`;
+}
+/* Preview menu: a sheet over the card listing every look; pick one to try it, pick "Live conditions" to go back */
+function pvClose() { const s = $('pvsheet'); s.hidden = true; s.innerHTML = ''; }
+function pvDraw() {
+  wClose(true); const s = $('pvsheet'); s.hidden = false;
+  s.innerHTML = `<div class="sheet sheet-in h-full p-4 flex flex-col gap-3 border border-white/10"><div class="flex justify-between items-center gap-2"><span class="text-sm font-semibold">Preview weather animations</span><button type="button" class="btn !px-2" data-pvclose aria-label="Close preview menu">✕</button></div><div class="flex flex-col gap-3 overflow-y-auto min-h-0">`
+    + PV_GROUPS.map(([g, items]) => `<div><div class="m text-xs mb-1.5">${g}</div><div class="flex flex-wrap gap-1.5">${items.map(([k, l]) => { const i = PV_MODES.indexOf(k); return `<button type="button" class="btn ${i === pvI ? '!bg-sky-500/30' : ''}" data-pv="${i}">${l}</button>`; }).join('')}</div></div>`).join('')
+    + '</div></div>';
+}
+$('pv').addEventListener('click', () => { if ($('pvsheet').hidden) pvDraw(); else pvClose(); });
+$('pvsheet').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if ('pvclose' in b.dataset) { pvClose(); return; }
+  if (b.dataset.pv != null) { pvI = +b.dataset.pv; pvClose(); FL.quiet = 1; render(last); FL.quiet = 0; }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') pvClose(); });
+// Feeds the live reading into the condition logic above. Called by render(); b = wind bearing returned by renderWind().
+function renderHeroSky(d, c, b) {
+  const { t, w, r } = c;
+  precipUpdate({ rate:r('rate') ?? 0, rateShown:R(r('rate') ?? 0), tF:t('temp') ?? 50, mph:w('wavg') ?? 0, gust:w('wgust') ?? 0, bearing:b, solar:num(d,'solar'), theory:num(d,'solarTheory'), fc:str(d,'forecast'), hum:num(d,'hum'), dewF:t('dew'), hint:condHint(str(d,'forecast')) });
+}

@@ -1,0 +1,28 @@
+/* =============================================================================
+   modern-assets/css/hero.css
+   Moved verbatim from the second <style> block of the original modern.html (original lines 40-61 of that block).
+   Stage A: nothing edited. The three CSS files are CONTIGUOUS slices and must stay linked in this order
+   (base.css, hero.css, overlays.css) so the cascade is identical to the original single block.
+   ============================================================================= */
+  /* extra sky looks */
+  #hero[data-fog="1"]{background-image:linear-gradient(180deg,rgba(148,163,184,.16),rgba(148,163,184,.10))}
+  #hero[data-fog="2"]{background-image:linear-gradient(180deg,rgba(148,163,184,.26),rgba(148,163,184,.20))}
+  #hero[data-ptype="frz"]{background-image:linear-gradient(180deg,rgba(125,211,252,.20),rgba(186,230,253,.06))}
+  #hero[data-storm="1"]{background-image:linear-gradient(180deg,rgba(51,65,85,.42),rgba(30,41,59,.14))}
+  #hero[data-haze="1"]{background-image:linear-gradient(180deg,rgba(214,176,110,.14),rgba(214,176,110,.06))}
+  #hero[data-haze="2"]{background-image:linear-gradient(180deg,rgba(214,160,90,.24),rgba(214,160,90,.10))}
+  #hero[data-hot="1"]{background-image:linear-gradient(200deg,rgba(251,146,60,.20),rgba(239,68,68,.06))}
+  #hero[data-cold="1"]{background-image:linear-gradient(200deg,rgba(125,211,252,.14),transparent 60%)}
+  #hero>#pvsheet{position:absolute;inset:0;z-index:7}
+  #pvsheet .sheet{border-radius:1.5rem}
+  /* weather warnings strip + overlay */
+  .wtip{position:absolute;left:0;top:calc(100% + .4rem);z-index:8;width:max-content;max-width:min(18rem,80vw);padding:.6rem .8rem;border-radius:.9rem;background:rgba(15,23,42,.97);color:#e2e8f0;border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 28px rgba(0,0,0,.35);font-size:.75rem;line-height:1.45;pointer-events:none}
+  .wtip[hidden]{display:none}
+  #hero>#wsheet{position:absolute;inset:0;z-index:6}
+  #wsheet .sheet{border-radius:1.5rem}
+  .wbtn{display:inline-flex;align-items:center;gap:.5rem;background:none;border:0;padding:.15rem;border-radius:9999px;cursor:pointer;color:inherit}
+  .wb{position:relative;display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:9999px;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
+  .wb.big{width:2.4rem;height:2.4rem;flex:none}
+  .wb.p::after{content:"";position:absolute;inset:0;border-radius:9999px;border:2px solid var(--wc);opacity:0;animation:wping 2.4s ease-out infinite}
+  @keyframes wping{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.7);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.wb.p::after{animation:none}}

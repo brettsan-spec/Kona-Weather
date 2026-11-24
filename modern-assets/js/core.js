@@ -1,0 +1,85 @@
+/* =============================================================================
+   modern-assets/js/core.js
+   LOAD ORDER: 2 of 20   (after config.js)
+   PURPOSE: Shared helpers used by every widget: DOM shortcut $, set() with change-flash, unit conversion (U,T,W,P,R,f),
+            localStorage wrapper, value tweening, plus shared date / chart / fetch helpers.
+   STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
+   edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
+   RELOCATION_LEDGER.md.
+   DECLARES (43): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, TW, reduced, tweenMs, tween, esc, val, rainU, jst, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, todayJ, UTCd, addD, addY, monthsBack, span
+   NEEDS AT LOAD TIME (must already be loaded): none
+   USES AT RUN TIME (from other files):
+      config.js: K
+   ============================================================================= */
+/* ================= HELPERS ================= */
+const $ = id => document.getElementById(id);
+/* set() also flashes a value when it changes (only the ids listed, and only for live updates, not unit/theme switches) */
+const FLASH = new Set(['temp','feels','dew','hum','hi','lo','ttrend','press','ptxt','pl','ph','rtoday','rrate','wpk','wrun','rpeak','rmonth','ryear','sunh','uv','uvlbl','uvmax','solar','solmax','solcur']);
+const FL = { on:false, quiet:0 }, FLASH_BOX = { temp:'tempbox' };   // temp flashes together with its °F / °C
+function flash(e) { e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); }
+const set = (id, v) => {
+  const e = $(id); if (!e) return; const t = String(v), old = e.textContent; if (old === t) return; e.textContent = t;
+  if (FL.on && !FL.quiet && FLASH.has(id) && old !== '--' && old !== '') flash(FLASH_BOX[id] ? $(FLASH_BOX[id]) : e);
+};
+const num = (d, k) => { const v = parseFloat(d[K[k]]); return isNaN(v) ? null : v; };
+const str = (d, k) => d[K[k]] ?? '';
+const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch(e){} } };
+const U = { t: store.get('ut') || 'F', w: store.get('uw') || 'mph', p: store.get('up') || 'inHg' };
+const OPTS = { t:['F','C'], w:['mph','km/h','m/s'], p:['inHg','hPa'] };
+
+/* Normalise anything the file reports into F / mph / inHg / in, then convert for display */
+const toF = (v,u) => u === 'C' ? v*9/5+32 : v;
+const toMph = (v,u) => ({ 'km/h':v/1.609344, 'm/s':v/0.44704, 'kts':v*1.15078 }[u] ?? v);
+const toIn = (v,u) => ({ hPa:v/33.8639, mb:v/33.8639, kPa:v/3.38639, mm:v/25.4 }[u] ?? v);
+const T = f => U.t === 'C' ? (f-32)*5/9 : f;
+const W = m => U.w === 'km/h' ? m*1.609344 : U.w === 'm/s' ? m*0.44704 : m;
+const P = i => U.p === 'hPa' ? i*33.8639 : i;
+const R = i => U.t === 'C' ? i*25.4 : i;                 // rain follows the temperature toggle (mm / in)
+const f = (v, n=0) => v == null ? '--' : v.toFixed(n);
+
+/* ================= SMOOTH VALUE ANIMATION =================
+   Numbers (and the compass needle) glide to new values. Duration grows with the size of the change
+   (about 80 ms per mph, 10 ms per degree) and is capped at 2 seconds. */
+const TW = {}, reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tweenMs = (diff, perUnit) => Math.min(2000, 250 + Math.abs(diff) * perUnit);
+function tween(id, to, fmt, perUnit, k = 1) {
+  const el = $(id); if (!el) return;
+  if (to == null || !isFinite(to)) { el.textContent = '--'; delete TW[id]; return; }
+  const st = TW[id] || (TW[id] = { v:null, unit:U.w, raf:0 });
+  const jump = st.v == null || st.unit !== U.w || reduced(); st.unit = U.w;
+  cancelAnimationFrame(st.raf);
+  if (jump) { st.v = to; el.textContent = fmt(to); return; }
+  if (Math.abs(to - st.v) < 1e-6) { el.textContent = fmt(to); return; }
+  const from = st.v, t0 = performance.now(), dur = tweenMs((to - from) / k, perUnit);
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur);
+    st.v = p < 1 ? from + (to - from) * (1 - Math.pow(1 - p, 3)) : to;
+    el.textContent = fmt(st.v);
+    if (p < 1) st.raf = requestAnimationFrame(step);
+  };
+  st.raf = requestAnimationFrame(step);
+}
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const val = x => typeof x === 'function' ? x() : x;
+const rainU = () => U.t === 'C' ? 'mm' : 'in';
+const jst = ms => new Date(ms).toLocaleTimeString('en-GB', { timeZone:'Asia/Tokyo', hour:'2-digit', minute:'2-digit' });
+function mkTabs(id, defs, cur, cb) {
+  $(id).innerHTML = Object.entries(defs).map(([k,d]) => `<button class="btn ${k===cur?'!bg-sky-500/30':''}" data-k="${k}">${d.n}</button>`).join('');
+  $(id).querySelectorAll('button').forEach(b => b.onclick = () => cb(b.dataset.k));
+}
+const CW = 640, CH = 200, CL = 42, CR = 8, CT = 10, CB = 22;
+function yAxis(lo, hi, dp, Y) {
+  let s = '';
+  for (let i = 0; i <= 3; i++) { const v = lo + (hi-lo)*i/3, y = Y(v);
+    s += `<line x1="${CL}" x2="${CW-CR}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".1"/><text x="${CL-5}" y="${y+4}" text-anchor="end" font-size="10" fill="currentColor" opacity=".5">${v.toFixed(dp)}</text>`; }
+  return s;
+}
+const JC = new Map(); setInterval(() => JC.clear(), 600000);
+const fetchJ = u => { if (!JC.has(u)) JC.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { JC.delete(u); throw e; })); return JC.get(u); };
+const todayJ = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+const UTCd = s => new Date(s + 'T00:00:00Z');
+const addD = (s, n) => { const d = UTCd(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const addY = (s, n) => { const d = UTCd(s); d.setUTCFullYear(d.getUTCFullYear() + n); return d.toISOString().slice(0, 10); };
+const monthsBack = (s, n) => { const d = UTCd(s); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10); };
+const span = (a, b) => Math.round((UTCd(b) - UTCd(a)) / 864e5) + 1;

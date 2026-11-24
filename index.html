@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fujisato Weather</title>
+<script src="modern-assets/js/vendor/lucide.min.js"></script>
+<link rel="stylesheet" href="modern-assets/css/fonts.css">
+<!-- Stage A: the second <style> block now lives in three contiguous files; keep this order. -->
+<link rel="stylesheet" href="modern-assets/css/base.css">
+<link rel="stylesheet" href="modern-assets/css/hero.css">
+<link rel="stylesheet" href="modern-assets/css/overlays.css">
+<!-- Local Tailwind build (replaces the cdn.tailwindcss.com script and the inline text/tailwindcss block). Keep it LAST so the cascade matches the CDN. -->
+<link rel="stylesheet" href="modern-assets/css/tailwind.css">
+</head>
+<body class="p-3 sm:p-6">
+<div class="max-w-7xl mx-auto flex flex-col gap-4">
+
+<!-- HEADER -->
+<header class="flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight" id="station">Fujisato, Akita, Japan</h1>
+    <div class="flex flex-wrap gap-2 mt-1.5 items-center">
+      <span class="chip"><i data-lucide="radio-tower" class="w-3.5 h-3.5"></i>Davis Vantage Pro2 • CumulusMX</span>
+      <span class="chip relative group" id="clockchip" tabindex="0" aria-label="Current time in Japan. Hover or focus to switch between 12 and 24 hour display.">
+        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+        <span id="clock" class="inline-block text-left" style="width:7.2ch;font-variant-numeric:tabular-nums">--:--:--</span><span id="clockap" class="inline-block text-left" style="width:2.6ch;display:none"></span><span>JST</span>
+        <span class="absolute left-0 top-full pt-2 z-30 hidden group-hover:block group-focus-within:block">
+          <span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg">
+            <button type="button" id="c12" class="px-3 py-1 rounded-full">12 h</button><button type="button" id="c24" class="px-3 py-1 rounded-full">24 h</button>
+          </span>
+        </span>
+      </span>
+      <span class="chip" id="live"><span class="w-2 h-2 rounded-full bg-amber-400"></span><span id="livetxt">Demo data</span></span>
+    </div>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <span class="btn relative group" id="utchip" tabindex="0" aria-label="Temperature unit. Hover or focus to choose."><span id="ut"></span>
+      <span class="absolute left-0 top-full pt-2 z-30 hidden group-hover:block group-focus-within:block"><span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg"><button type="button" data-u="t" data-v="F" class="px-3 py-1 rounded-full">°F</button><button type="button" data-u="t" data-v="C" class="px-3 py-1 rounded-full">°C</button></span></span>
+    </span>
+    <span class="btn relative group" id="uwchip" tabindex="0" aria-label="Wind unit. Hover or focus to choose."><span id="uw"></span>
+      <span class="absolute left-0 top-full pt-2 z-30 hidden group-hover:block group-focus-within:block"><span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg"><button type="button" data-u="w" data-v="mph" class="px-3 py-1 rounded-full">mph</button><button type="button" data-u="w" data-v="km/h" class="px-3 py-1 rounded-full">km/h</button><button type="button" data-u="w" data-v="m/s" class="px-3 py-1 rounded-full">m/s</button></span></span>
+    </span>
+    <span class="btn relative group" id="upchip" tabindex="0" aria-label="Pressure unit. Hover or focus to choose."><span id="up"></span>
+      <span class="absolute left-0 top-full pt-2 z-30 hidden group-hover:block group-focus-within:block"><span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg"><button type="button" data-u="p" data-v="inHg" class="px-3 py-1 rounded-full">inHg</button><button type="button" data-u="p" data-v="hPa" class="px-3 py-1 rounded-full">hPa</button></span></span>
+    </span>
+    <span class="btn relative group" id="themechip" tabindex="0" aria-label="Theme. Hover or focus to choose light or dark."><i data-lucide="sun-moon" class="w-4 h-4"></i><span>Theme</span>
+      <span class="absolute left-0 top-full pt-2 z-30 hidden group-hover:block group-focus-within:block"><span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg"><button type="button" data-th="dark" class="px-3 py-1 rounded-full">Dark</button><button type="button" data-th="light" class="px-3 py-1 rounded-full">Light</button></span></span>
+    </span>
+  </div>
+</header>
+
+<main class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+<!-- Row 1: current conditions and forecast / radar -->
+<section id="hero" class="g md:col-span-2 justify-between" aria-label="Current conditions">
+  <canvas id="pcv" aria-hidden="true"></canvas>
+  <div id="wsheet" hidden></div>
+  <div id="pvsheet" hidden></div>
+  <!-- z-index:5 keeps the warning popover (inside #wstrip) above the outlook chips below. Every direct child of #hero
+       gets z-index:1 from hero.css, so without this the later #outlook row draws on top of the popover. -->
+  <div class="flex justify-between items-start" style="z-index:5">
+    <div>
+      <div class="t flex-wrap"><i data-lucide="map-pin" class="w-4 h-4"></i>Now in Fujisato <span id="pnow" class="chip !py-0.5" style="display:none"></span><button id="pv" class="btn !py-0.5" title="Preview weather animations (click to choose)"><i data-lucide="cloud-drizzle" class="w-3.5 h-3.5"></i><span id="pvl">Live</span></button></div>
+      <div class="flex items-start mt-4"><span id="tempbox" class="inline-flex items-start"><span id="temp" class="big text-8xl sm:text-9xl">--</span><span id="tunit" class="text-3xl font-light mt-2 opacity-60"></span></span></div>
+      <div id="wstrip" class="mt-3 min-h-[2rem] relative w-fit"></div>
+    </div>
+    <div id="cond" class="opacity-90"></div>
+  </div>
+  <div id="outlook" class="flex flex-wrap gap-2 text-sm" style="display:none"></div>
+  <div>
+    <p class="text-lg font-semibold" id="summary">—</p>
+    <p class="m text-sm mt-1">Feels like <span id="feels" class="font-semibold">--</span> • Dew point <span id="dew">--</span> • Humidity <span id="hum">--</span>%</p>
+  </div>
+  <div class="grid grid-cols-3 gap-2 text-sm">
+    <div class="chip justify-center"><i data-lucide="arrow-up" class="w-3.5 h-3.5 text-rose-400"></i>High <b id="hi">--</b></div>
+    <div class="chip justify-center"><i data-lucide="arrow-down" class="w-3.5 h-3.5 text-sky-400"></i>Low <b id="lo">--</b></div>
+    <div class="chip justify-center"><i data-lucide="trending-down" class="w-3.5 h-3.5" id="ttrendi"></i><span id="ttrend">--</span>/h</div>
+  </div>
+</section>
+<section class="g md:col-span-2">
+  <div class="t"><i data-lucide="cloud-sun" class="w-4 h-4"></i>Forecast &amp; radar</div>
+  <p id="forecast" class="text-base"></p>
+  <div id="aeris" class="grid grid-cols-5 gap-2 text-center text-sm"></div>
+  <div id="radarwrap" class="relative h-64"><div id="radar" class="rounded-2xl overflow-hidden border border-white/10 h-full w-full flex items-center justify-center m text-sm text-center p-4"></div><div id="aerish" class="absolute inset-0 z-10" hidden></div></div>
+</section>
+<!-- Row 2: wind and barometer sit under the hero; rain / sunshine and UV / solar sit under the forecast -->
+<section class="g items-center" style="position:relative">
+  <div class="t self-start"><i data-lucide="wind" class="w-4 h-4"></i>Wind</div>
+  <span class="btn group wsel" id="compasschip" tabindex="0" aria-label="Compass style. Hover or focus to choose Modern or Simple."><span id="cmode">Modern</span>
+    <span class="absolute left-0 top-full pt-2 z-30 hidden group-hover:block group-focus-within:block wpop"><span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg"><button type="button" data-cp="modern" class="px-3 py-1 rounded-full">Modern</button><button type="button" data-cp="simple" class="px-3 py-1 rounded-full">Simple</button></span></span>
+  </span>
+  <svg id="wsvg" viewBox="-16 -16 232 232" class="w-44 h-44" style="width:12.76rem;height:12.76rem;margin:-.88rem 0" role="img" aria-label="Wind direction compass">
+    <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="2"/>
+    <g id="ticks" stroke="currentColor" stroke-opacity=".35"></g>
+    <g class="cm" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">
+      <text x="100" y="0" fill="#f87171">N</text><text x="204" y="104" opacity=".6">E</text>
+      <text x="100" y="209" opacity=".6">S</text><text x="-4" y="104" opacity=".6">W</text></g>
+    <g class="cs" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">
+      <text x="100" y="26" fill="#f87171">N</text><text x="176" y="105" opacity=".6">E</text>
+      <text x="100" y="184" opacity=".6">S</text><text x="24" y="105" opacity=".6">W</text></g>
+    <g id="needle" class="cs"><path d="M100 38 L109 100 L100 92 L91 100Z" fill="#38bdf8"/><path d="M100 162 L109 100 L100 108 L91 100Z" fill="currentColor" opacity=".25"/></g>
+    <circle class="cs" cx="100" cy="100" r="5" fill="currentColor"/>
+    <text id="wdeg2" class="cm" x="100" y="100" text-anchor="middle" dominant-baseline="central" font-size="34" font-weight="300" fill="currentColor">--</text>
+    <g id="wtrail"></g><g id="wdot"><circle cx="100" cy="8" r="3.6" fill="#fff" stroke="rgba(15,23,42,.55)" stroke-width="1"/></g>
+  </svg>
+  <div class="grid grid-cols-3 gap-2 w-full text-center">
+    <div><div class="wc text-4xl font-light"><span id="wnow">--</span></div><div class="m text-xs">Now <span class="wu"></span></div></div>
+    <div><div class="wc text-3xl font-light pt-1"><span id="wavg">--</span></div><div class="m text-xs">Average <span class="wu"></span></div></div>
+    <div><div class="wc text-3xl font-light pt-1"><span id="wgust">--</span></div><div class="m text-xs">Gust <span class="wu"></span></div></div>
+  </div>
+  <div class="text-xs text-center"><span class="m">Peak gust today</span> <span class="wc"><b id="wpk">--</b></span> <span class="m"><span class="wu"></span> <span id="wpkt"></span></span></div>
+  <div class="text-xs text-center"><span class="m">Wind run today</span> <b id="wrun">--</b> <span class="m" id="wrunu">mi</span></div>
+  <div class="flex flex-col items-center gap-1"><div id="wread" class="m text-xs hotpill cs"><span id="wdir">--</span> • <span id="wdeg">--</span>°</div><div class="m text-xs" title="Beaufort force, taken from the average wind speed">Beaufort <b id="bft">--</b></div></div>
+</section>
+<section class="g">
+  <div class="t"><i data-lucide="gauge" class="w-4 h-4"></i>Barometer</div>
+  <div class="flex items-end gap-2"><span id="press" class="text-5xl font-light tracking-tight">--</span><span id="punit" class="m mb-1"></span><i id="ptrend" data-lucide="minus" class="w-6 h-6 mb-1.5 ml-auto"></i></div>
+  <div id="pgraph"></div>
+  <div class="flex justify-between text-xs m"><span>12 h low <span id="pl">--</span></span><span id="ptxt">Steady</span><span>12 h high <span id="ph">--</span></span></div>
+</section>
+<section class="g">
+  <div class="t"><i data-lucide="cloud-rain" class="w-4 h-4"></i>Rain &amp; sunshine</div>
+  <div class="flex items-end gap-2"><span id="rtoday" class="text-5xl font-light tracking-tight">--</span><span class="m mb-1 runit"></span></div>
+  <div class="grid grid-cols-2 gap-2 text-sm">
+    <div class="m">Rate</div><div class="text-right"><span id="rrate">--</span> <span class="runit m"></span>/h</div>
+    <div class="m">Peak rate today</div><div class="text-right"><span id="rpeak">--</span> <span class="runit m"></span>/h <span id="rpeakt" class="m text-xs"></span></div>
+    <div class="m">This month</div><div class="text-right"><span id="rmonth">--</span> <span class="runit m"></span></div>
+    <div class="m">This year</div><div class="text-right"><span id="ryear">--</span> <span class="runit m"></span></div>
+  </div>
+  <div class="chip self-start"><i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i><b id="sunh">--</b> sunshine hours today</div>
+</section>
+<section class="g">
+  <div class="t"><i data-lucide="sun-medium" class="w-4 h-4"></i>UV &amp; solar</div>
+  <div>
+    <div class="flex justify-between items-baseline"><span class="text-4xl font-light" id="uv">--</span><span class="text-sm" id="uvlbl">--</span></div>
+    <div class="trk h-2.5 rounded-full mt-2 overflow-hidden"><div id="uvbar" class="bar h-full rounded-full" style="width:0"></div></div>
+    <div class="m text-xs mt-1">Today's peak <span id="uvmax">--</span></div>
+  </div>
+  <div>
+    <div class="flex justify-between items-baseline"><span class="text-4xl font-light" id="solar">--</span><span class="m text-sm">W/m²</span></div>
+    <div class="trk h-2.5 rounded-full mt-2 overflow-hidden"><div id="solbar" class="bar h-full rounded-full bg-amber-400" style="width:0"></div></div>
+    <div class="m text-xs mt-1">Peak today <span id="solmax">--</span> • Theoretical max <span id="solcur">--</span></div>
+  </div>
+</section>
+<!-- Row 3 -->
+<section class="g md:col-span-2">
+  <div class="t"><i data-lucide="telescope" class="w-4 h-4"></i>Astronomy &amp; space</div>
+  <div class="grid sm:grid-cols-2 gap-4 items-center">
+    <div>
+      <svg viewBox="0 0 300 120" class="w-full" role="img" aria-label="Sun position">
+        <path d="M20 100 A130 80 0 0 1 280 100" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="2" stroke-dasharray="4 5"/>
+        <line x1="10" y1="100" x2="290" y2="100" stroke="currentColor" stroke-opacity=".2"/>
+        <path id="sunpath" d="" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+        <circle id="sundot" cx="20" cy="100" r="8" fill="#fbbf24"/>
+      </svg>
+      <div class="flex justify-between text-sm"><span class="tip" id="tiprise" tabindex="0"><i data-lucide="sunrise" class="w-4 h-4 inline text-amber-400"></i> <b id="rise">--</b></span><div class="flex flex-col items-center text-center"><span class="m tip" id="daylen" tabindex="0"></span><span id="dlchg" class="text-xs"></span></div><span class="tip tip-r" id="tipset" tabindex="0"><b id="set">--</b> <i data-lucide="sunset" class="w-4 h-4 inline text-orange-400"></i></span></div>
+    </div>
+    <div class="flex items-center gap-4">
+      <svg viewBox="0 0 100 100" class="w-24 h-24 shrink-0" id="moon" role="img" aria-label="Current phase of the moon"></svg>
+      <div class="min-w-0"><div class="tip" id="moontip" tabindex="0"><div class="font-semibold" id="moonname">--</div><div class="m text-sm"><span id="moonill">--</span>% illuminated</div></div><div class="flex flex-wrap gap-x-4 gap-y-1 text-sm mt-2"><span class="tip" id="tipmrise" tabindex="0"><i data-lucide="arrow-up" class="w-4 h-4 inline text-indigo-300"></i> Rise <b id="mrise">--</b></span><span class="tip tip-r" id="tipmset" tabindex="0"><i data-lucide="arrow-down" class="w-4 h-4 inline text-indigo-300"></i> Set <b id="mset">--</b></span></div></div>
+    </div>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <span class="chip tip" id="aurora" tabindex="0" data-tip="Checking NOAA space-weather data…"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i>Aurora: checking…</span>
+    <span class="chip tip tip-r" id="meteor" tabindex="0"><i data-lucide="star" class="w-3.5 h-3.5 text-violet-400"></i>Meteors: —</span>
+  </div>
+</section>
+<section class="g md:col-span-2" aria-label="Last 24 hours">
+  <div class="flex items-center justify-between flex-wrap gap-2"><div class="t"><i data-lucide="trending-up" class="w-4 h-4"></i>Last 24 hours</div><span id="hv24" class="m text-xs font-normal"></span></div>
+  <div id="tabs24" class="flex flex-wrap gap-1.5"></div><div id="ch24"></div>
+</section>
+<!-- Row 4 -->
+<section class="g md:col-span-2 rz" aria-label="Wind rose">
+  <div class="t justify-between"><span class="flex items-center gap-2"><i data-lucide="navigation" class="w-4 h-4"></i>Wind rose</span><span class="m text-xs font-normal">where the wind blows from</span></div>
+  <div id="tabsR" class="flex flex-wrap gap-1.5"></div>
+  <div id="rpick" class="relative" hidden></div>
+  <div id="rose" class="flex justify-center"></div>
+  <div id="rleg" class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs m"></div>
+</section>
+<section class="g md:col-span-2">
+  <div class="t justify-between"><span class="flex items-center gap-2"><i data-lucide="activity" class="w-4 h-4"></i>Recent earthquakes within 500 km</span><a class="btn" href="https://www.jma.go.jp/bosai/map.html#contents=earthquake_map" target="_blank" rel="noopener">JMA</a></div>
+  <ul id="quakes" class="flex flex-col gap-2 text-sm"><li class="m">Loading…</li></ul>
+</section>
+<!-- Row 5 -->
+<section class="g md:col-span-2 xl:col-span-4 rz" aria-label="History and comparison">
+  <div class="t justify-between flex-wrap gap-2"><span class="flex items-center gap-2"><i data-lucide="history" class="w-4 h-4"></i>History &amp; comparison</span><span id="hnote" class="text-xs text-amber-400 font-normal"></span></div>
+  <div class="flex flex-wrap gap-2 items-center">
+    <select id="hp" class="in" aria-label="Period"><option value="30d">Last 30 days</option><option value="90d">Last 90 days</option><option value="ytd">Year to date</option><option value="12m">Last 12 months</option><option value="5y">Last 5 years</option><option value="all">All time</option><option value="custom">Custom range…</option></select>
+    <div id="hpick" class="relative" hidden></div>
+    <select id="hc" class="in" aria-label="Comparison"><option value="none">No comparison</option><option value="year" selected>Compare with same period last year</option><option value="prev">Compare with previous period</option></select>
+  </div>
+  <div id="tabsH" class="flex flex-wrap gap-1.5"></div>
+  <div id="cH"></div>
+  <div id="hleg" class="flex flex-wrap gap-x-5 gap-y-1 text-xs m"></div>
+  <div id="hsum" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3"></div>
+</section>
+<section class="g md:col-span-2 xl:col-span-4" aria-label="Totals and records">
+  <div class="t justify-between"><span class="flex items-center gap-2"><i data-lucide="trophy" class="w-4 h-4"></i>Totals &amp; all-time records</span><span id="histnote" class="text-xs text-amber-400 font-normal"></span></div>
+  <div id="recs" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+</section>
+<!-- WEB CAM WIDGET (disabled for now). To enable it, remove the comment markers around this section, around the dialog near the end of the page, and around the WEB CAM block in the script.
+<section class="g">
+  <div class="t"><i data-lucide="video" class="w-4 h-4"></i>Web cam</div>
+  <button class="btn justify-center py-3" id="camopen"><i data-lucide="maximize-2" class="w-4 h-4"></i>Open live view</button>
+</section>
+-->
+</main>
+
+<footer class="m text-xs text-center pb-4">Updated <span id="upd">--</span> • CumulusMX <span id="ver">--</span></footer>
+</div>
+
+<!-- WEB CAM DIALOG (disabled, see note above)
+<dialog id="camdlg" class="rounded-3xl p-0 backdrop:bg-black/70 bg-slate-900 text-white max-w-3xl w-[92vw]">
+  <div class="p-3 flex justify-between items-center"><b>Live web cam</b><button class="btn" id="camclose">Close</button></div>
+  <div id="cambox" class="aspect-video flex items-center justify-center text-sm opacity-70 px-6 text-center">Set CFG.webcam to your image URL.</div>
+</dialog>
+-->
+
+<!-- Stage A: the single inline script now lives in these files. ORDER MATTERS - do not reorder. -->
+<script src="modern-assets/js/config.js"></script>
+<script src="modern-assets/js/core.js"></script>
+<script src="modern-assets/js/shared/range-picker.js"></script>
+<script src="modern-assets/js/shared/weather-icon.js"></script>
+<script src="modern-assets/js/widgets/wind.js"></script>
+<script src="modern-assets/js/widgets/hero-now.js"></script>
+<script src="modern-assets/js/widgets/rain-sunshine.js"></script>
+<script src="modern-assets/js/widgets/uv-solar.js"></script>
+<script src="modern-assets/js/render.js"></script>
+<script src="modern-assets/js/widgets/astronomy.js"></script>
+<script src="modern-assets/js/widgets/forecast.js"></script>
+<script src="modern-assets/js/widgets/outlook.js"></script>
+<script src="modern-assets/js/widgets/history-24h.js"></script>
+<script src="modern-assets/js/widgets/hero-sky.js"></script>
+<script src="modern-assets/js/widgets/hero-sky-canvas.js"></script>
+<script src="modern-assets/js/widgets/barometer.js"></script>
+<script src="modern-assets/js/widgets/wind-rose.js"></script>
+<script src="modern-assets/js/widgets/history-period.js"></script>
+<script src="modern-assets/js/widgets/earthquakes.js"></script>
+<script src="modern-assets/js/widgets/hero-warnings.js"></script>
+<script src="modern-assets/js/app.js"></script>
+</body>
+</html>

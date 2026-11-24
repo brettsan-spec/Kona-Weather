@@ -1,0 +1,14 @@
+# index.html is the home page
+DirectoryIndex index.html
+Options -Indexes
+
+# Hidden files and folders (relative to this folder, so it works under /pws/)
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule (^|/)\.(?!well-known) - [F,L]
+</IfModule>
+
+# Cache/package JSON and the database settings file are never fetched directly by the page.
+<FilesMatch "(\.json|^stats_config\.php|^xweather_config(\.example)?\.php)$">
+  Require all denied
+</FilesMatch>

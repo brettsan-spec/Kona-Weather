@@ -1,0 +1,47 @@
+/* =============================================================================
+   modern-assets/js/config.js
+   LOAD ORDER: 1 of 20
+   PURPOSE: User-editable settings (CFG), the realtimegauges.txt key map (K) and the demo data used when no live file is reachable
+            (MOCK).
+   STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
+   edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
+   RELOCATION_LEDGER.md.
+   DECLARES (3): CFG, K, MOCK
+   NEEDS AT LOAD TIME (must already be loaded): none
+   USES AT RUN TIME (from other files): none
+   ============================================================================= */
+/* ================= CONFIG ================= */
+const CFG = {
+  dataUrl: 'data/realtimegauges.txt',   // CumulusMX file, same folder as this page
+  windInterval: 2000,              // ms; only the wind "Now" value polls this fast (the rest of the page uses `interval`)
+  interval: 10000,                 // ms between refreshes
+  lat: 40.30, lon: 140.27,         // Fujisato (edit to your exact spot)
+  aeris: 'aeris.php',              // server-side proxy that holds your Aeris credentials
+  warn: 'warnings.php',            // optional same-site proxy for the JMA warning feed (tried first; see warnings.php)
+  warnJma: 'https://www.jma.go.jp/bosai/warning/data/r8/050000.json',   // JMA feed for Akita Prefecture (used if the proxy is missing)
+  warnArea: '0534600',             // JMA municipality code for Fujisato
+  xw: 'xweather.php',              // Xweather proxy: air quality and lightning for the Outlook strip (see xweather.php)
+  stats: 'stats.php',              // read-only MySQL history proxy (see stats.php)
+  webcam: '',                      // e.g. 'webcam.jpg'  (refreshed each time the viewer opens)
+  radar: 'https://embed.windy.com/embed2.html?lat=40.3&lon=140.3&zoom=7&level=surface&overlay=radar&menu=&message=&marker=true&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default',
+                                   // swap for your METAR/radar embed; leave '' for a placeholder
+};
+
+/* ===== JSON KEY MAPPING — left: name used below, right: key in realtimegauges.txt =====
+   Keys marked (*) are NOT in the default file; add them to your realtimegauges.txt.jsrt
+   template (e.g. <#RmonthRain>) or leave as-is to show demo values. */
+const K = {
+  temp:'temp', tempHi:'tempTH', tempLo:'tempTL', feels:'feelslike', dew:'dew', hum:'hum',
+  tempTrend:'temptrend', wavg:'wspeed', wgust:'wgust', wgustMax:'wgustTM', wgustMaxT:'TwgustTM', windrun:'windrun', wlatest:'wlatest', bearing:'bearing',
+  avgBearing:'avgbearing', domDir:'domwinddir', bft:'Tbeaufort',
+  press:'press', pressLo:'pressL', pressHi:'pressH', pressTrend:'presstrendval',
+  rain:'rfall', rate:'rrate', rainMonth:'rmonth' /*(*)*/, rainYear:'ryear' /*(*)*/,
+  ratePeak:'rrateTM', ratePeakT:'TrrateTM', lastRain:'LastRainTipISO', sunHours:'sunhours' /*(*)*/,
+  uv:'UV', uvMax:'UVTH', solar:'SolarRad', solarMax:'SolarTM', solarTheory:'CurrentSolarMax',
+  forecast:'forecast', rose:'WindRoseData', time:'date', version:'version',
+  tUnit:'tempunit', wUnit:'windunit', pUnit:'pressunit', rUnit:'rainunit'
+};
+
+/* Demo values (your sample file, plus fields it lacks) */
+const MOCK = {"WindRoseData":[771,230,34,0,0,0,8,0,10,98,487,2732,7785,9500,6658,2161],"date":"15:48","temp":"41.4","tempTL":"41.4","tempTH":"49.1","dew":"30.9","feelslike":"35.3","hum":"66","temptrend":"-0.7","wspeed":"10","wgust":"24","wgustTM":"31","TwgustTM":"14:22","windrun":"96.4","wlatest":"20","bearing":"304","avgbearing":"309","domwinddir":"WNW","Tbeaufort":"F4","press":"29.59","pressL":"29.22","pressH":"30.56","presstrendval":"0.00","rfall":"0.26","rrate":"0.00","rrateTM":"0.33","TrrateTM":"07:07","rmonth":"3.1","ryear":"54.5","sunhours":"3.2","LastRainTipISO":"2026-11-19 12:48","UV":"0.0","UVTH":"1.8","SolarRad":"5","SolarTM":"527","CurrentSolarMax":"10","forecast":"Mostly cloudy and cooler. Precipitation possible within 12 hours, possibly heavy at times. Windy.","version":"5.2.0","tempunit":"F","windunit":"mph","pressunit":"in","rainunit":"in"};
+

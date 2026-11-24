@@ -1,0 +1,94 @@
+<?php
+// Read-only history API for the dashboard (fixed queries only, validated inputs, cached).
+// Settings (database login, debug) live in stats_config.php, so updating this file never overwrites them.
+define('STATS_API', true);
+$cfgFile = __DIR__ . '/stats_config.php';
+if (!is_file($cfgFile)) { http_response_code(500); header('Content-Type: application/json'); exit('{"error":"stats_config.php missing"}'); }
+$cfg = require $cfgFile;
+define('DB_DSN', $cfg['dsn']); define('DB_USER', $cfg['user']); define('DB_PASS', $cfg['pass']); define('DEBUG', !empty($cfg['debug']));
+// Values are returned in station units (°F, mph, in, inHg). The page converts for display.
+//   ?a=live                      today, last 24 h, totals, records   (default)
+//   ?a=period&from=&to=          Dayfile rows; monthly roll-up when the range is > 200 days
+//   ?a=rose&from=&to=            wind-direction x speed-bin counts from the Monthly table
+
+date_default_timezone_set('Asia/Tokyo');
+header('Content-Type: application/json');
+header('Cache-Control: public, max-age=60');
+$fail = function ($code, $msg) { http_response_code($code); exit(json_encode(['error' => $msg])); };
+
+$a = $_GET['a'] ?? 'live'; $today = date('Y-m-d');
+if (!in_array($a, ['live', 'period', 'rose'], true)) $fail(400, 'bad request');
+$vd = function ($s) { $d = is_string($s) ? DateTime::createFromFormat('!Y-m-d', $s) : false; return $d && $d->format('Y-m-d') === $s ? $s : null; };
+$from = $to = '';
+if ($a !== 'live') {
+  $from = $vd($_GET['from'] ?? null); $to = $vd($_GET['to'] ?? null);
+  if (!$from || !$to) $fail(400, 'bad dates');
+  if ($from < '1990-01-01') $from = '1990-01-01';
+  if ($to > $today) $to = $today;
+  if ($from > $to) $fail(400, 'bad range');
+}
+$dir = __DIR__ . '/stats_cache'; if (!is_dir($dir)) @mkdir($dir, 0755);
+$cache = "$dir/" . md5("v2|$a|$from|$to") . '.json';
+$ttl = ($a === 'live' || $to >= $today) ? 300 : 86400;
+if (is_file($cache) && time() - filemtime($cache) < $ttl) { readfile($cache); exit; }
+
+try {
+  $db = new PDO(DB_DSN, DB_USER, DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 8]);
+  $q = function ($sql, $args = []) use ($db) { $s = $db->prepare($sql); $s->execute($args); return $s->fetchAll(PDO::FETCH_ASSOC); };
+  $rnd = fn($rows) => array_map(fn($r) => array_map(fn($v) => is_numeric($v) && !preg_match('/^\d{4}-/', (string)$v) ? round((float)$v, 2) : $v, $r), $rows);
+
+  if ($a === 'period') {
+    $n = (int)((strtotime($to) - strtotime($from)) / 86400) + 1; $month = $n > 200;
+    // Wind run (Cumulus column TotWindRun): only requested when the column exists, so a different column name can never break the history.
+    $hasRun = (bool)$q("SHOW COLUMNS FROM Dayfile LIKE 'TotWindRun'");
+    $runM = $hasRun ? ', SUM(TotWindRun) AS WindRun' : ''; $runD = $hasRun ? ', TotWindRun AS WindRun' : '';
+    $rows = $month
+      ? $q("SELECT DATE_FORMAT(LogDate,'%Y-%m-01') AS LogDate, MAX(MaxTemp) AS MaxTemp, MIN(MinTemp) AS MinTemp, AVG(AvgTemp) AS AvgTemp,
+            SUM(TotRainFall) AS TotRainFall, MAX(HighWindGust) AS HighWindGust, SUM(HoursSun) AS HoursSun" . $runM . "
+            FROM Dayfile WHERE LogDate BETWEEN ? AND ? GROUP BY DATE_FORMAT(LogDate,'%Y-%m-01') ORDER BY MIN(LogDate)", [$from, $to])
+      : $q("SELECT LogDate, MaxTemp, MinTemp, AvgTemp, TotRainFall, HighWindGust, HoursSun" . $runD . " FROM Dayfile WHERE LogDate BETWEEN ? AND ? ORDER BY LogDate", [$from, $to]);
+    $out = json_encode(['gran' => $month ? 'month' : 'day', 'from' => $from, 'to' => $to, 'rows' => $rnd($rows)]);
+
+  } elseif ($a === 'rose') {
+    $lo = "$from 00:00:00"; $hi = date('Y-m-d', strtotime("$to +1 day")) . ' 00:00:00';
+    $rows = $q("SELECT FLOOR(MOD(CAST(Windbearing AS UNSIGNED)+11.25,360)/22.5) AS d,
+        CASE WHEN Windspeed < 3 THEN 0 WHEN Windspeed < 8 THEN 1 WHEN Windspeed < 15 THEN 2 WHEN Windspeed < 25 THEN 3 ELSE 4 END AS b, COUNT(*) AS c
+        FROM Monthly WHERE LogDateTime >= ? AND LogDateTime < ? AND Windspeed > 0 AND Windbearing REGEXP '^[0-9]+$' GROUP BY d, b", [$lo, $hi]);
+    $dirs = array_fill(0, 16, [0, 0, 0, 0, 0]);
+    foreach ($rows as $r) $dirs[((int)$r['d']) % 16][(int)$r['b']] += (int)$r['c'];
+    $t = $q("SELECT COUNT(*) AS total, SUM(Windspeed = 0) AS calm FROM Monthly WHERE LogDateTime >= ? AND LogDateTime < ?", [$lo, $hi])[0];
+    $out = json_encode(['bins' => [0, 3, 8, 15, 25], 'dirs' => $dirs, 'calm' => (int)$t['calm'], 'total' => (int)$t['total']]);
+
+  } else {
+    $monthStart = date('Y-m-01'); $yearStart = date('Y-01-01');
+    $day24 = $rnd($q("SELECT MIN(LogDateTime) AS LogDateTime, AVG(Temp) AS Temp, AVG(Humidity) AS Humidity, AVG(Pressure) AS Pressure,
+        AVG(Windspeed) AS Windspeed, MAX(Windgust) AS Windgust, MAX(RainSinceMidnight) AS RainSinceMidnight, AVG(SolarRad) AS SolarRad, MAX(UVindex) AS UVindex
+      FROM Monthly WHERE LogDateTime >= ? GROUP BY FLOOR(UNIX_TIMESTAMP(LogDateTime)/600) ORDER BY LogDateTime", [date('Y-m-d H:i:s', time() - 86400)]));
+    $last = $q("SELECT LogDateTime, TodayRainSoFar, HrsSunShine FROM Monthly ORDER BY LogDateTime DESC LIMIT 1")[0] ?? [];
+    $isToday = isset($last['LogDateTime']) && substr($last['LogDateTime'], 0, 10) === $today;
+    $rainToday = $isToday ? (float)$last['TodayRainSoFar'] : 0; $sunToday = $isToday ? (float)$last['HrsSunShine'] : 0;
+    $tp = $q("SELECT MAX(Temp) AS MaxTemp, MIN(Temp) AS MinTemp, MAX(Windgust) AS HighWindGust FROM Monthly WHERE LogDateTime >= ?", [$today . ' 00:00:00'])[0] ?? [];
+    $days30 = $rnd($q("SELECT LogDate, MaxTemp, MinTemp, TotRainFall, HighWindGust, HoursSun FROM Dayfile WHERE LogDate >= ? AND LogDate < ? ORDER BY LogDate", [date('Y-m-d', time() - 29 * 86400), $today]));
+    if ($tp && $tp['MaxTemp'] !== null)
+      $days30[] = ['LogDate' => $today, 'MaxTemp' => round((float)$tp['MaxTemp'], 1), 'MinTemp' => round((float)$tp['MinTemp'], 1), 'TotRainFall' => $rainToday, 'HighWindGust' => (float)$tp['HighWindGust'], 'HoursSun' => $sunToday];
+    $sum = fn($f) => $q("SELECT COALESCE(SUM(TotRainFall),0) AS r, COALESCE(SUM(HoursSun),0) AS s FROM Dayfile WHERE LogDate >= ? AND LogDate < ?", [$f, $today])[0];
+    $m = $sum($monthStart); $y = $sum($yearStart);
+    $totals = ['rainToday' => $rainToday, 'sunToday' => $sunToday, 'rainMonth' => round($m['r'] + $rainToday, 2), 'rainYear' => round($y['r'] + $rainToday, 2),
+               'sunMonth' => round($m['s'] + $sunToday, 1), 'sunYear' => round($y['s'] + $sunToday, 1)];
+    $rec = function ($col, $dir) use ($q) { $r = $q("SELECT LogDate, $col AS v FROM Dayfile WHERE $col IS NOT NULL ORDER BY $col $dir LIMIT 1")[0] ?? null; return $r ? ['v' => (float)$r['v'], 'd' => $r['LogDate']] : null; };
+    $records = ['maxTemp' => $rec('MaxTemp', 'DESC'), 'minTemp' => $rec('MinTemp', 'ASC'), 'gust' => $rec('HighWindGust', 'DESC'), 'rain' => $rec('TotRainFall', 'DESC')];
+    $out = json_encode(['generated' => date('c'), 'day24' => $day24, 'days30' => $days30, 'totals' => $totals, 'records' => $records]);
+  }
+  file_put_contents($cache, $out, LOCK_EX);
+  foreach (glob("$dir/*.json") ?: [] as $f) if (time() - filemtime($f) > 172800) @unlink($f);   // prune old cache files
+  echo $out;
+} catch (Throwable $e) {
+  if (DEBUG) $fail(500, get_class($e) . ': ' . $e->getMessage());
+  if (is_file($cache)) { readfile($cache); exit; }   // stale data beats no data
+  $fail(500, 'unavailable');
+}
+/* One-time setup in phpMyAdmin (SQL tab), then put the user/password above:
+   CREATE USER 'dash_ro'@'localhost' IDENTIFIED BY 'a-long-random-password';
+   GRANT SELECT ON cumuluspws.Monthly TO 'dash_ro'@'localhost';
+   GRANT SELECT ON cumuluspws.Dayfile TO 'dash_ro'@'localhost';
+*/
