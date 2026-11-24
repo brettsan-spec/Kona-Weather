@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       config.js: CFG, LOC
-      core.js: $, set, tzOff, wall, tzAb
+      core.js: $, set, tzOff, wall, tzAb, atHome
    DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moonill, moonname, moontip, mrise, mset, rise, set, sundot, sunpath, tipmrise, tipmset, tiprise, tipset
    ============================================================================= */
 /* ================= ASTRONOMY (computed locally, no API) ================= */
@@ -56,18 +56,19 @@ function drawAstro() {
   set('moonname', names[pi]); set('moonill', Math.round(ill*100));
   $('moontip').dataset.tip = `${names[pi]}, ${Math.round(ill*100)}% lit\n${about[pi]}\nAge: ${(ph*SYN).toFixed(1)} days since new moon.\nNext full moon: ${dFmt(toFull)} (in ${Math.round(toFull)} d)\nNext new moon: ${dFmt(toNew)} (in ${Math.round(toNew)} d)\nDates are approximate (about ±1 day).`;
   $('moon').innerHTML = moonSVG(ph, ill, wax);
+  $('moon').style.transform = LOC.lat < 0 ? 'rotate(180deg)' : '';   // seen from the southern hemisphere the moon is upside down (waxing = lit on the left)
   moonTimes();
 
-  // Meteor showers: [name, start, peak, end, parent body, ZHR, note], dates as [month, day]
+  // Meteor showers: [name, start, peak, end, parent body, ZHR, note, southern-hemisphere note (when different)], dates as [month, day]
   const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], fd = x => `${MON[x[0]-1]} ${x[1]}`;
   const SH = [
-    ['Quadrantids',[12,28],[1,3],[1,12],'asteroid 2003 EH1',80,'A short, sharp peak lasting only a few hours. Best before dawn.'],
-    ['Lyrids',[4,16],[4,22],[4,25],'comet Thatcher (C/1861 G1)',18,'Occasional bright fireballs. Best after midnight.'],
-    ['Eta Aquariids',[4,19],[5,6],[5,28],'comet 1P/Halley',50,'Stronger in the southern hemisphere. From Japan, watch just before dawn.'],
-    ['Perseids',[7,17],[8,12],[8,24],'comet 109P/Swift-Tuttle',100,'Many bright meteors on warm summer nights. Best after midnight.'],
+    ['Quadrantids',[12,28],[1,3],[1,12],'asteroid 2003 EH1',80,'A short, sharp peak lasting only a few hours. Best before dawn.', 'Hardly visible from the southern hemisphere: the radiant stays at or below the horizon.'],
+    ['Lyrids',[4,16],[4,22],[4,25],'comet Thatcher (C/1861 G1)',18,'Occasional bright fireballs. Best after midnight.', 'The radiant stays low from the southern hemisphere, so expect fewer meteors. Best before dawn.'],
+    ['Eta Aquariids',[4,19],[5,6],[5,28],'comet 1P/Halley',50,'Stronger in the southern hemisphere. In the northern hemisphere, watch just before dawn.', 'One of the best showers from the southern hemisphere. Watch in the hours before dawn.'],
+    ['Perseids',[7,17],[8,12],[8,24],'comet 109P/Swift-Tuttle',100,'Many bright meteors on warm summer nights. Best after midnight.', 'Low from the southern hemisphere, so far fewer meteors. Look low in the north before dawn.'],
     ['Orionids',[10,2],[10,21],[11,7],'comet 1P/Halley',20,'Fast meteors. Best after midnight, once Orion is high.'],
     ['Leonids',[11,6],[11,17],[11,30],'comet 55P/Tempel-Tuttle',15,'Very fast meteors, best after midnight when Leo is high. Rare storms about every 33 years.'],
-    ['Geminids',[12,4],[12,14],[12,20],'asteroid 3200 Phaethon',150,"Often the year's best shower. Active all night, best near 2 AM."]];
+    ['Geminids',[12,4],[12,14],[12,20],'asteroid 3200 Phaethon',150,"Often the year's best shower. Active all night, best near 2 AM.", 'Fewer meteors from the southern hemisphere, where the radiant stays lower. Best around 2 AM.']];
   const jn = wall(Date.now()), doy = (m, d) => Math.round((Date.UTC(2001, m-1, d) - Date.UTC(2001, 0, 1)) / 864e5), today = doy(jn.getUTCMonth()+1, jn.getUTCDate());
   const inWin = x => { const s0 = doy(...x[1]), e0 = doy(...x[3]); return s0 <= e0 ? today >= s0 && today <= e0 : today >= s0 || today <= e0; };
   const act = SH.find(inWin), nxt = act ? null : SH.map(x => [x, (doy(...x[2]) - today + 365) % 365]).sort((p, q) => p[1] - q[1])[0];
@@ -77,7 +78,7 @@ function drawAstro() {
   if (act) { let d = doy(...act[2]) - today; if (d < -182) d += 365; if (d > 182) d -= 365; when = d === 0 ? 'Peaks today' : d > 0 ? `Peaks in ${d} day${d > 1 ? 's' : ''}` : `Peaked ${-d} day${d < -1 ? 's' : ''} ago`; }
   else when = `Peaks in ${nxt[1]} days`;
   const tip = [`${sh[0]}${act ? ' (active now)' : ' (next shower)'}`, `${when} (${fd(sh[2])}). Active ${fd(sh[1])} to ${fd(sh[3])}.`, `Parent: ${sh[4]}.`,
-    `Up to about ${sh[5]} meteors per hour under perfect dark skies; expect fewer in practice.`, sh[6], moonNote].join('\n');
+    `Up to about ${sh[5]} meteors per hour under perfect dark skies; expect fewer in practice.`, LOC.lat < 0 && sh[7] ? sh[7] : sh[6], moonNote].join('\n');
   $('meteor').lastChild.textContent = act ? `${act[0]} active` : `Next: ${nxt[0][0]} in ${nxt[1]} d`;
   $('meteor').dataset.tip = tip;
 }
@@ -128,7 +129,7 @@ function moonTimes() {
 }
 
 /* Realistic moon: shaded sphere, maria (dark plains), bright craters with rays, soft terminator and faint earthshine.
-   Orientation is as seen from the northern hemisphere, so a waxing moon is lit on the right. */
+   Drawn as seen from the northern hemisphere (a waxing moon lit on the right); drawAstro turns it upside down for southern places. */
 function moonSVG(ph, ill, wax) {
   const c = 50, r = 44, rx = (r * Math.abs(Math.cos(2 * Math.PI * ph))).toFixed(2);
   const shadow = `M${c} ${c - r}A${r} ${r} 0 0 0 ${c} ${c + r}A${rx} ${r} 0 0 ${ill < .5 ? 0 : 1} ${c} ${c - r}Z`;
@@ -174,6 +175,19 @@ async function loadAurora() {
       [3, 'Unsettled', 'A minor disturbance. Aurora stays near the poles.'],
       [0, 'Quiet', 'Calm geomagnetic conditions. No aurora expected.']];
     const lv = LV.find(x => kp >= x[0]);
+    if (!atHome()) {
+      // Visitor place: how far from the poles aurora reaches depends on GEOMAGNETIC latitude (dipole pole ~80.8°N 72.7°W, IGRF 2025).
+      // Rough rule: the visible edge sits near 66° − 2.5 × Kp. Beyond it the glow can still show low on the horizon (mostly in photos):
+      // about 4° normally, widening in extreme storms (Kp 9 ≈ 11.5°: May 2024's red aurora was photographed from Akita, ~32° magnetic).
+      const r = Math.PI / 180, g = Math.abs(Math.asin(Math.sin(LOC.lat * r) * Math.sin(80.8 * r) + Math.cos(LOC.lat * r) * Math.cos(80.8 * r) * Math.cos((LOC.lon + 72.7) * r)) / r);
+      const edge = 66 - 2.5 * kp, low = edge - 4 - Math.max(0, kp - 6) * 2.5, dir = LOC.lat < 0 ? 'south' : 'north', nm = LOC.name;
+      const adv = g >= edge ? `Aurora may be visible from ${nm} on a clear, dark night. Look ${dir}.`
+        : g >= low ? `Aurora may show low on the ${dir}ern horizon from ${nm}, often only in photos. Find a dark site away from lights.`
+        : `Aurora is not expected to be visible from ${nm} at this level.`;
+      say(`Aurora: ${lv[1]} · Kp ${+kp.toFixed(1)}${g >= low ? ' · look ' + dir : ''}`,
+        `Geomagnetic activity: ${lv[1]} (Kp ${+kp.toFixed(1)} of 9)\n${adv}\nKp is NOAA's planetary index of how disturbed Earth's magnetic field is: the higher it is, the farther from the poles aurora reaches. This is a rough guide for ${nm}'s magnetic latitude (${Math.round(g)}°).\nChecked every 15 min.`);
+      return;
+    }
     say(`Aurora: ${lv[1]} · Kp ${+kp.toFixed(1)}${kp >= 8 ? ' · look north' : ''}`,
       `Geomagnetic activity: ${lv[1]} (Kp ${+kp.toFixed(1)} of 9)\n${lv[2]}\nKp is NOAA's planetary index of how disturbed Earth's magnetic field is. Aurora is only seen this far south during severe storms, and low on the northern horizon.\nChecked every 15 min.`);
   } catch (e) { say('Aurora: data unavailable', 'NOAA space-weather data could not be loaded right now. It will retry in 15 minutes.'); }

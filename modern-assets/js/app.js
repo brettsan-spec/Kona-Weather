@@ -22,6 +22,7 @@
       widgets/wind.js: pollWindNow
       widgets/wind-rose.js: ROSE_REFRESH
       widgets/place-picker.js: initPlace
+      season-icon.js: setSeasonIcon
    USES AT RUN TIME (from other files):
       core.js: $, FL, OPTS, U, set, store, str, toMph, tzAb, atHome, placeKey, statsUrl, esc
       config.js: CFG, K, MOCK, LOC
@@ -138,6 +139,7 @@ function showPlace() {
   clockF = null;   // the clock formatter is tied to the old time zone
   // Station-only parts (Davis chip, 2-second wind, CumulusMX forecast sentence, sunshine, version) hide for visitor places (.homeonly)
   document.documentElement.classList.toggle('placemode', !atHome());
+  if (typeof setSeasonIcon === 'function') setSeasonIcon(LOC.lat, LOC.tz);   // season-icon.js: the place's season (southern places reversed)
   $('live').title = atHome() ? '' : 'Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.';
 }
 /* Clock: fixed-width digits so the zone label never shifts; hover (or focus) the clock to pick 12 h / 24 h */
