@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/shared/range-picker.js
-   LOAD ORDER: 3 of 20   (after core.js)
+   LOAD ORDER: 3 of 21   (after core.js)
    PURPOSE: Airline-style date range picker component, used by the wind rose ("Selected period") and the History "Custom range".
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and

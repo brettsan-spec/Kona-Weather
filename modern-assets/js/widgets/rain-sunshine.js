@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/rain-sunshine.js
-   LOAD ORDER: 7 of 20   (after widgets/hero-now.js)
+   LOAD ORDER: 7 of 21   (after widgets/hero-now.js)
    PURPOSE: "Rain & sunshine" card: renderRainSunshine() paints it from one reading (plus history totals).
    STAGE B (new file): body of renderRainSunshine() is the "// Rain & sunshine" block of the old render(), verbatim.
    Added: the function header and one destructuring line.

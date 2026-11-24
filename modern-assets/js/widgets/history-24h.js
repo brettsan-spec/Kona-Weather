@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/history-24h.js
-   LOAD ORDER: 12 of 20   (after widgets/forecast.js)
+   LOAD ORDER: 12 of 21   (after widgets/forecast.js)
    PURPOSE: Last 24 hours chart, totals and records (stats.php), and the shared history data object S.
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and

@@ -8,7 +8,7 @@ RewriteEngine On
 RewriteRule (^|/)\.(?!well-known) - [F,L]
 </IfModule>
 
-# Cache/package JSON and the database settings file are never fetched directly by the page.
-<FilesMatch "(\.json|^stats_config\.php|^xweather_config(\.example)?\.php)$">
+# Cache/package JSON (incl. the gzipped airport list, served via airport.php) and the settings files are never fetched directly by the page.
+<FilesMatch "(\.json|\.json\.gz|^stats_config\.php|^xweather_config(\.example)?\.php|^airport_config(\.example)?\.php)$">
   Require all denied
 </FilesMatch>

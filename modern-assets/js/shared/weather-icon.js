@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/shared/weather-icon.js
-   LOAD ORDER: 4 of 20   (after shared/range-picker.js)
+   LOAD ORDER: 4 of 21   (after shared/range-picker.js)
    PURPOSE: icon(): maps forecast / condition text to a lucide icon name (day/night aware). Shared by the hero card and the
             forecast widget.
    STAGE B (new file): icon() moved verbatim out of render.js.

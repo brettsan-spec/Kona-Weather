@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/render.js
-   LOAD ORDER: 9 of 20   (after widgets/uv-solar.js)
+   LOAD ORDER: 9 of 21   (after widgets/uv-solar.js)
    PURPOSE: render(d): the thin orchestrator. Builds the unit helpers for one realtimegauges.txt reading, calls each widget's
             render function in a fixed order, then the other widgets' redraw functions.
    STAGE B: render() was split. Each widget block (hero, wind, pressure, rain, UV, sky) now lives in its widget file and
@@ -23,6 +23,7 @@
       widgets/history-24h.js: drawHist
       widgets/history-period.js: drawPeriod
       widgets/quake-chip.js: renderQuakeChip
+      widgets/airport.js: renderAirport
    DOM IDs TOUCHED: upd, ver
    ============================================================================= */
 /* ================= RENDER ================= */
@@ -48,6 +49,7 @@ function render(d) {
   renderHeroSky(d, c, b);
   roseToday(d);
   renderQuakeChip();                  // header chip: keeps "x min ago" fresh and follows the mi / km (wind unit) switch
+  renderAirport();                    // airport card: keeps report ages fresh and follows the unit switches
 
   // Footer / status
   set('upd', str(d,'time')); set('ver', str(d,'version'));

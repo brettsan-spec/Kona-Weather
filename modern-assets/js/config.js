@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/config.js
-   LOAD ORDER: 1 of 20
+   LOAD ORDER: 1 of 21
    PURPOSE: User-editable settings (CFG), the realtimegauges.txt key map (K) and the demo data used when no live file is reachable
             (MOCK).
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
@@ -22,6 +22,8 @@ const CFG = {
   warnArea: '0534600',             // JMA municipality code for Fujisato
   xw: 'xweather.php',              // Xweather proxy: air quality and lightning for the Outlook strip (see xweather.php)
   stats: 'stats.php',              // read-only MySQL history proxy (see stats.php)
+  airport: 'RJSR',                 // home airport for the Local Airport Information card (Odate-Noshiro); visitors can look up others
+  airportUrl: 'airport.php',       // aviationweather.gov proxy: METAR 5 min / TAF 20 min cache, nearest-airport fallback (see airport.php)
   quakes: 'quakes.php',            // USGS earthquake proxy for the header chip (fixed search, cached 10 min; see quakes.php)
   webcam: '',                      // e.g. 'webcam.jpg'  (refreshed each time the viewer opens)
   radar: 'https://embed.windy.com/embed2.html?lat=40.3&lon=140.3&zoom=7&level=surface&overlay=radar&menu=&message=&marker=true&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default',

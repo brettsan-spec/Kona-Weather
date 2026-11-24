@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/uv-solar.js
-   LOAD ORDER: 8 of 20   (after widgets/rain-sunshine.js)
+   LOAD ORDER: 8 of 21   (after widgets/rain-sunshine.js)
    PURPOSE: "UV & solar" card: renderUvSolar() paints it from one reading.
    STAGE B (new file): body of renderUvSolar() is the "// UV & solar" block of the old render(), verbatim. Added: the
    function header.

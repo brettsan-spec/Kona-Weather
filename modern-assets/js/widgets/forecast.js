@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/forecast.js
-   LOAD ORDER: 11 of 20   (after widgets/astronomy.js)
+   LOAD ORDER: 11 of 21   (after widgets/astronomy.js)
    PURPOSE: Forecast & radar card: Aeris 5-day forecast cards and the hourly overlay (Aeris, with Open-Meteo fallback).
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and

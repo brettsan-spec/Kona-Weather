@@ -185,7 +185,16 @@
   <div id="rose" class="flex justify-center"></div>
   <div id="rleg" class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs m"></div>
 </section>
-<!-- Phase 2: the Local Airport Information widget goes here (the earthquake card moved into the header chip, #qchip). -->
+<!-- Local Airport Information (airport.js + airport.php). Took the earthquake card's place (that moved into the header chip, #qchip). -->
+<section class="g md:col-span-2" aria-label="Local airport information">
+  <div class="t justify-between flex-wrap gap-2"><span class="flex items-center gap-2"><i data-lucide="plane" class="w-4 h-4"></i>Local Airport Information</span><span id="apsub" class="m text-xs font-normal"></span></div>
+  <div id="apsearch" class="apsearch">
+    <input id="apq" class="in" type="search" placeholder="Other airport: ICAO, IATA or name" autocomplete="off" spellcheck="false" role="combobox" aria-label="Look up another airport by ICAO code, IATA code or name" aria-autocomplete="list" aria-expanded="false" aria-controls="aplist">
+    <button type="button" class="btn" id="aphome" hidden><i data-lucide="house" class="w-3.5 h-3.5"></i><span>Back to RJSR</span></button>
+    <ul id="aplist" class="apsug" role="listbox" aria-label="Matching airports" hidden></ul>
+  </div>
+  <div id="apbody" class="flex flex-col gap-3" aria-live="polite"><p class="m text-sm">Loading airport weather…</p></div>
+</section>
 <!-- Row 5 -->
 <section class="g md:col-span-2 xl:col-span-4 rz" aria-label="History and comparison">
   <div class="t justify-between flex-wrap gap-2"><span class="flex items-center gap-2"><i data-lucide="history" class="w-4 h-4"></i>History &amp; comparison</span><span id="hnote" class="text-xs text-amber-400 font-normal"></span></div>
@@ -223,6 +232,8 @@
 
 <!-- Earthquake list for the header chip. It lives here, directly in <body>, so no card can cover or clip it (see quake-chip.js). -->
 <div id="qpop" class="qpop" popover="manual" role="dialog" aria-label="Recent earthquakes" hidden></div>
+<!-- Airport card's "Forecast in plain language" popup (airport.js), here in <body> for the same reason. -->
+<div id="tafpop" class="qpop" popover="manual" role="dialog" aria-labelledby="tafpoph" hidden></div>
 
 <!-- Stage A: the single inline script now lives in these files. ORDER MATTERS - do not reorder. -->
 <script src="modern-assets/js/config.js"></script>
@@ -244,6 +255,7 @@
 <script src="modern-assets/js/widgets/wind-rose.js"></script>
 <script src="modern-assets/js/widgets/history-period.js"></script>
 <script src="modern-assets/js/widgets/quake-chip.js"></script>
+<script src="modern-assets/js/widgets/airport.js"></script>
 <script src="modern-assets/js/widgets/hero-warnings.js"></script>
 <script src="modern-assets/js/app.js"></script>
 </body>

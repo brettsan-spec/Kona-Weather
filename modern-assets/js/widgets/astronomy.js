@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/astronomy.js
-   LOAD ORDER: 10 of 20   (after render.js)
+   LOAD ORDER: 10 of 21   (after render.js)
    PURPOSE: Astronomy & space card: sunrise/sunset arc, moon phase, moonrise/moonset, meteor showers, aurora (NOAA Kp).
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and

@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/wind-rose.js
-   LOAD ORDER: 16 of 20   (after widgets/barometer.js)
+   LOAD ORDER: 16 of 21   (after widgets/barometer.js)
    PURPOSE: Wind rose widget: rose drawing, period tabs, and the "Selected period" range selection.
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and

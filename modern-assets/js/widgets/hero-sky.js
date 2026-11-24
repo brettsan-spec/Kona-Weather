@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/hero-sky.js
-   LOAD ORDER: 13 of 20   (after widgets/history-24h.js)
+   LOAD ORDER: 13 of 21   (after widgets/history-24h.js)
    PURPOSE: "Now in Fujisato" condition logic: sky/fog/precipitation/thunder/haze/heat/frost detection, air quality fetch, labels
             and icon, the animation preview menu, and renderHeroSky() which feeds a live reading into the logic.
    STAGE A: original code moved verbatim. STAGE B: added at the end - renderHeroSky() whose body is the

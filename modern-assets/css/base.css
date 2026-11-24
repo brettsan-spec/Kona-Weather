@@ -32,9 +32,14 @@
   @keyframes grow{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
   .wc{transition:color .8s}
   .tip{position:relative;cursor:help}
-  .tip::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 8px);z-index:40;width:max-content;max-width:min(17rem,85vw);padding:.6rem .8rem;border-radius:.9rem;background:rgba(15,23,42,.97);color:#e2e8f0;border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 28px rgba(0,0,0,.35);font-size:.75rem;line-height:1.45;font-weight:400;white-space:pre-line;text-align:left;opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .15s,transform .15s}
-  .tip:hover::after,.tip:focus-visible::after{opacity:1;transform:none}
-  .tip-r::after{left:auto;right:0}
+  /* Hidden tooltips are display:none, so they take no room: an invisible one sticking out past the right edge used to make the
+     page wider than a phone screen, and phones then zoomed the whole page out to fit. They still fade in (@starting-style) and out
+     (allow-discrete); older browsers just show / hide them instantly. --tipx is a sideways nudge (moves left / right, not translate, so the page width counts the moved box) set by app.js (fitTip) so a
+     showing tooltip stays on screen too. */
+  .tip::after{content:attr(data-tip);display:none;position:absolute;left:var(--tipx,0px);bottom:calc(100% + 8px);z-index:40;width:max-content;max-width:min(17rem,85vw);padding:.6rem .8rem;border-radius:.9rem;background:rgba(15,23,42,.97);color:#e2e8f0;border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 28px rgba(0,0,0,.35);font-size:.75rem;line-height:1.45;font-weight:400;white-space:pre-line;text-align:left;opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .15s,transform .15s,display .15s allow-discrete}
+  .tip:hover::after,.tip:focus-visible::after{display:block;opacity:1;transform:none}
+  @starting-style{.tip:hover::after,.tip:focus-visible::after{opacity:0;transform:translateY(4px)}}
+  .tip-r::after{left:auto;right:calc(0px - var(--tipx,0px))}
   .tip:not([data-tip])::after{display:none}
   /* Each card (.g) has a backdrop blur, which makes it its own layer: a tooltip can never rise above a neighbouring card,
      whatever its z-index. So while one of a card's tooltips is showing, lift the whole card above the others. */

@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/quake-chip.js
-   LOAD ORDER: 18 of 20   (after widgets/history-period.js)
+   LOAD ORDER: 18 of 21   (after widgets/history-period.js)
    PURPOSE: Header chip with the latest earthquake (magnitude, distance from the station, how long ago) and a popup listing
             the earlier ones. Data comes from quakes.php (USGS: M2.5+, within 500 km, last 14 days, newest 5, cached 10 min).
             Replaces the old "Recent earthquakes" card (widgets/earthquakes.js, kept in the repo but no longer loaded).
@@ -8,7 +8,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      core.js: $, D, distU, ago, esc
+      core.js: $, D, distU, ago, esc, placePop
       config.js: CFG
    CALLED FROM: render.js (renderQuakeChip, every reading and on unit switches), app.js (loadQuakes, start-up + every 10 min)
    DOM IDs TOUCHED: qchip, qtxt, qpop
@@ -66,18 +66,9 @@ function qClose(refocus) {
   const p = $('qpop'); if (hasPopover) try { p.hidePopover(); } catch (e) {} p.hidden = true;
   $('qchip').setAttribute('aria-expanded', 'false'); if (refocus) $('qchip').focus();
 }
-/* Below the chip (or above it when there is more room there), never wider than the screen, never past either edge. */
-function placeQpop() {
-  if (!QP.open) return;
-  const p = $('qpop'), r = $('qchip').getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = innerHeight, gap = 8, edge = 8;
-  if (r.bottom < 0 || r.top > vh) { qClose(); return; }    // chip scrolled out of view: nothing left to point at
-  const w = Math.min(352, vw - 2 * edge); p.style.width = w + 'px'; p.style.maxHeight = 'none';
-  const h = p.offsetHeight, below = vh - r.bottom - gap - edge, above = r.top - gap - edge, down = h <= below || below >= above;
-  const room = Math.max(120, down ? below : above), hh = Math.min(h, room);
-  p.style.maxHeight = room + 'px';
-  p.style.left = Math.max(edge, Math.min(r.left, vw - w - edge)) + 'px';
-  p.style.top = Math.max(edge, down ? r.bottom + gap : r.top - gap - hh) + 'px';
-}
+/* Below the chip (or above it when there is more room there), never wider than the screen, never past either edge (core.js placePop).
+   If the chip has scrolled out of view there is nothing left to point at, so the popup closes. */
+function placeQpop() { if (QP.open && !placePop($('qpop'), $('qchip'), 352)) qClose(); }
 
 /* Mouse: hover opens after a short pause; leaving both the chip and the popup closes it (the pause lets the pointer
    cross the gap into the popup). Touch and keyboard: the chip is a <button>, so a tap / Enter / Space toggles it.

@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/barometer.js
-   LOAD ORDER: 15 of 20   (after widgets/hero-sky-canvas.js)
+   LOAD ORDER: 15 of 21   (after widgets/hero-sky-canvas.js)
    PURPOSE: Barometer widget: 12-hour pressure graph, and renderBarometer() which paints the numbers and trend arrow from one
             reading.
    STAGE A: original code moved verbatim. STAGE B: added at the end - renderBarometer() whose body is the "// Pressure"

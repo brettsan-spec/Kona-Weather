@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/hero-sky-canvas.js
-   LOAD ORDER: 14 of 20   (after widgets/hero-sky.js)
+   LOAD ORDER: 14 of 21   (after widgets/hero-sky.js)
    PURPOSE: "Now in Fujisato" background animation renderer (canvas). Reads the SKY state set by hero-sky.js.
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and

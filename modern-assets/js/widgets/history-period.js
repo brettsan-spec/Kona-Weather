@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/history-period.js
-   LOAD ORDER: 17 of 20   (after widgets/wind-rose.js)
+   LOAD ORDER: 17 of 21   (after widgets/wind-rose.js)
    PURPOSE: History & comparison widget (long-range charts, comparison period, summary tiles, custom date range).
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and

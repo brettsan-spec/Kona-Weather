@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/hero-now.js
-   LOAD ORDER: 6 of 20   (after widgets/wind.js)
+   LOAD ORDER: 6 of 21   (after widgets/wind.js)
    PURPOSE: "Now in Fujisato" numbers: renderHero() paints temperature, feels like, dew point, humidity, high/low, trend, summary
             and condition icon.
    STAGE B (new file): body of renderHero() is the "// Hero" block of the old render(), verbatim. Added: the function

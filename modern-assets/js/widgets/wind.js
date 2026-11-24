@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/wind.js
-   LOAD ORDER: 5 of 20   (after shared/weather-icon.js)
+   LOAD ORDER: 5 of 21   (after shared/weather-icon.js)
    PURPOSE: Wind widget: Beaufort scale and colours, fast 2-second "Now" wind polling, the fading trail behind the wind-direction
             dot, and renderWind() which paints the wind card from one reading.
    STAGE A: original code moved verbatim. STAGE B: added at the end - "let cardinal = 0;" (moved from render.js) and

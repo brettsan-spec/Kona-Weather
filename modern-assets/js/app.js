@@ -1,18 +1,19 @@
 /* =============================================================================
    modern-assets/js/app.js
-   LOAD ORDER: 20 of 20   (after widgets/hero-warnings.js)
+   LOAD ORDER: 21 of 21   (after widgets/hero-warnings.js)
    PURPOSE: Start-up and glue, loaded last: realtime poll loop, unit/theme/clock toggles, radar embed, first render and all
             timers.
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (5): poll, labels, clock12, clockF, tickClock
+   DECLARES (6): poll, labels, fitTip, clock12, clockF, tickClock
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
       config.js: CFG, MOCK
       render.js: render
       widgets/astronomy.js: drawAstro, loadAurora
       widgets/quake-chip.js: loadQuakes
+      widgets/airport.js: loadAirport
       widgets/forecast.js: loadAeris
       widgets/history-24h.js: loadStats
       widgets/history-period.js: initHist
@@ -26,7 +27,7 @@
       widgets/wind-rose.js: ROSE, loadRose
       widgets/wind.js: WN
       render.js: last, render
-   DOM IDs TOUCHED: c12, c24, cambox, camclose, camdlg, camopen, clock, clock12, clockap, live, livetxt, radar, theme, u, up, ut, uw
+   DOM IDs TOUCHED: c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, live, livetxt, radar, up, ut, uw
    ============================================================================= */
 /* ================= DATA LOOP ================= */
 async function poll() {
@@ -84,6 +85,18 @@ document.querySelectorAll('.group[tabindex]').forEach(c => {
   c.addEventListener('pointerdown', e => { if (!e.target.closest('button')) c.classList.remove('shut'); });
 });
 
+/* Hover tooltips (.tip, text drawn by CSS ::after in base.css): when one starts to show, nudge it sideways (--tipx) just enough
+   to keep it fully on screen, so it never pokes past the edge of a phone. pointerover also fires for a tap; focusin for the keyboard. */
+function fitTip(e) {
+  const t = e.target.closest && e.target.closest('.tip[data-tip]'); if (!t) return;
+  t.style.setProperty('--tipx', '0px');
+  const vw = document.documentElement.clientWidth, edge = 8, r = t.getBoundingClientRect();
+  const w = parseFloat(getComputedStyle(t, '::after').width) || Math.min(272, vw * .85);   // the tooltip's real width once shown
+  const left = t.classList.contains('tip-r') ? r.right - w : r.left;                       // .tip-r tooltips grow leftwards
+  t.style.setProperty('--tipx', Math.round(Math.max(edge, Math.min(left, vw - edge - w)) - left) + 'px');
+}
+document.addEventListener('pointerover', fitTip); document.addEventListener('focusin', fitTip);
+
 /* Clock: fixed-width digits so "JST" never shifts; hover (or focus) the clock to pick 12 h / 24 h */
 let clock12 = store.get('clock12') === '1', clockF = null;
 function tickClock() {
@@ -106,6 +119,6 @@ $('camopen').addEventListener('click', () => {
 $('camclose').addEventListener('click', () => $('camdlg').close());
 */
 
-labels(); render(MOCK); drawAstro(); loadAurora(); loadQuakes(); loadAeris(); loadStats(); initHist(); renderWarn(); loadWarn(); loadAQ(); poll();
-setInterval(poll, CFG.interval); setInterval(pollWindNow, CFG.windInterval); setInterval(drawAstro, 60000); setInterval(loadQuakes, 600000); setInterval(loadAurora, 900000); setInterval(loadAeris, 3600000); setInterval(loadWarn, 300000); setInterval(loadAQ, 1800000); setInterval(loadStats, 300000); setInterval(() => { if (ROSE.mode !== 'today') loadRose(); }, ROSE_REFRESH);
+labels(); render(MOCK); drawAstro(); loadAurora(); loadQuakes(); loadAirport(); loadAeris(); loadStats(); initHist(); renderWarn(); loadWarn(); loadAQ(); poll();
+setInterval(poll, CFG.interval); setInterval(pollWindNow, CFG.windInterval); setInterval(drawAstro, 60000); setInterval(loadQuakes, 600000); setInterval(loadAirport, 300000); setInterval(loadAurora, 900000); setInterval(loadAeris, 3600000); setInterval(loadWarn, 300000); setInterval(loadAQ, 1800000); setInterval(loadStats, 300000); setInterval(() => { if (ROSE.mode !== 'today') loadRose(); }, ROSE_REFRESH);
 

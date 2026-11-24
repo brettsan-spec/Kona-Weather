@@ -1,12 +1,12 @@
 /* =============================================================================
    modern-assets/js/core.js
-   LOAD ORDER: 2 of 20   (after config.js)
+   LOAD ORDER: 2 of 21   (after config.js)
    PURPOSE: Shared helpers used by every widget: DOM shortcut $, set() with change-flash, unit conversion (U,T,W,P,R,f),
             localStorage wrapper, value tweening, plus shared date / chart / fetch helpers.
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (46): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, ago, TW, reduced, tweenMs, tween, esc, val, rainU, jst, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, todayJ, UTCd, addD, addY, monthsBack, span
+   DECLARES (47): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, jst, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, todayJ, UTCd, addD, addY, monthsBack, span
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       config.js: K
@@ -38,6 +38,20 @@ const R = i => U.t === 'C' ? i*25.4 : i;                 // rain follows the tem
 const f = (v, n=0) => v == null ? '--' : v.toFixed(n);
 const D = km => U.w === 'mph' ? km/1.609344 : km;        // distance follows the wind unit (mph → miles; km/h or m/s → km)
 const distU = () => U.w === 'mph' ? 'mi' : 'km';
+/* Position a popup (shown with the Popover API, or position:fixed) next to the element that opened it: below it, or above when
+   there is more room there; never wider than the screen and never past either edge (content scrolls inside instead).
+   Returns false when the opener has scrolled out of view, so the caller can close the popup. Used by the quake chip and the TAF popup. */
+function placePop(p, a, maxW) {
+  const r = a.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight, gap = 8, edge = 8;   // client sizes leave out scrollbars
+  if (r.bottom < 0 || r.top > vh) return false;
+  const w = Math.min(maxW, vw - 2 * edge); p.style.width = w + 'px'; p.style.maxHeight = 'none';
+  const h = p.offsetHeight, below = vh - r.bottom - gap - edge, above = r.top - gap - edge, down = h <= below || below >= above;
+  const room = Math.max(120, down ? below : above), hh = Math.min(h, room);
+  p.style.maxHeight = room + 'px';
+  p.style.left = Math.max(edge, Math.min(r.left, vw - w - edge)) + 'px';
+  p.style.top = Math.max(edge, down ? r.bottom + gap : r.top - gap - hh) + 'px';
+  return true;
+}
 /* "just now" / "12 min ago" / "3 h ago" / "2 d ago" for a past time in ms */
 const ago = ms => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m/60)} h ago` : `${Math.round(m/1440)} d ago`; };
 
