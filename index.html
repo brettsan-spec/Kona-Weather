@@ -60,7 +60,7 @@
   </div>
 </header>
 <!-- Shown while another place is picked (place-picker.js), until the weather cards follow the place too (go-global plan steps 4-5) -->
-<div id="plnote" class="plnote" role="note" hidden><i data-lucide="info" class="w-4 h-4"></i><span>Weather for <b id="plnotename"></b> is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station. Preview: official weather warnings aren't shown for other places yet.</span></div>
+<div id="plnote" class="plnote" role="note" hidden><i data-lucide="info" class="w-4 h-4"></i><span>Weather for <b id="plnotename"></b> is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.</span></div>
 
 <main class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
 <!-- Row 1: current conditions and forecast / radar -->
@@ -74,7 +74,7 @@
     <div>
       <div class="t flex-wrap"><i data-lucide="map-pin" class="w-4 h-4"></i><span>Now in <span id="nowplace">Fujisato</span></span><span id="pnow" class="chip !py-0.5" style="display:none"></span><button id="pv" class="btn !py-0.5" title="Preview weather animations (click to choose)"><i data-lucide="cloud-drizzle" class="w-3.5 h-3.5"></i><span id="pvl">Live</span></button></div>
       <div class="flex items-start mt-4"><span id="tempbox" class="inline-flex items-start"><span id="temp" class="big text-8xl sm:text-9xl">--</span><span id="tunit" class="text-3xl font-light mt-2 opacity-60"></span></span></div>
-      <div id="wstrip" class="mt-3 min-h-[2rem] relative w-fit homeonly"></div>
+      <div id="wstrip" class="mt-3 min-h-[2rem] relative w-fit"></div>
     </div>
     <div id="cond" class="opacity-90"></div>
   </div>

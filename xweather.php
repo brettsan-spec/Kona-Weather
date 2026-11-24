@@ -3,6 +3,9 @@
 //   ?a=aq          current air quality at the station                (1 access x5, cached 60 min)
 //   ?a=lightning   closest lightning strike within 50 km, last 5 min  (standard access, cost x10, cached 4 min)
 //   ?a=nowcast     minute-by-minute rain for the next 60 minutes     (1 access per hour of data, cached 9 min)
+//   ?a=alerts      official weather alerts in force at a VISITOR PLACE (needs &lat=&lon=; the station uses JMA via warnings.php).
+//                  1 access, cached 10 min. Sources per Xweather: NWS, Environment Canada, MeteoAlarm, UK Met Office, JMA, BoM and others;
+//                  countries without a feed answer the same as "no alerts", so the page only asks for countries it knows are covered.
 //   ?a=roads       road surface forecast, next 24 h (roadweather/conditions, cost x5, cached 30 min)  -- TEST ACTION, not used by the page yet
 // Visitor places (place picker): ?a=lightning|nowcast&lat=&lon=, checked and rounded to 0.1° (~10 km), own saved copy, counted
 // against the visitors' share of the Xweather allowance, limited per visitor. Air quality for places comes from Open-Meteo
@@ -20,13 +23,16 @@ $place = $cfg['place'] ?? '40.30,140.27';             // fixed here so the proxy
 $base  = rtrim($cfg['base'] ?? 'https://data.api.xweather.com', '/');
 $a = $_GET['a'] ?? '';
 $roadPlace = $cfg['roadPlace'] ?? '40.20118,140.14220';   // the road to follow (the station itself is not near a mapped road); xweather_config.php can override it with a 'roadPlace' => 'lat,lon' line
-if (!in_array($a, ['aq', 'lightning', 'nowcast', 'roads'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
+if (!in_array($a, ['aq', 'lightning', 'nowcast', 'roads', 'alerts'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
 $home = !isset($_GET['lat']) && !isset($_GET['lon']);
+if ($home && $a === 'alerts') $out(['ok' => false, 'reason' => 'bad request'], 400);
 if (!$home) {
   $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
-  if (!in_array($a, ['lightning', 'nowcast'], true) || $lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180)
+  if (!in_array($a, ['lightning', 'nowcast', 'alerts'], true) || $lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180)
     $out(['ok' => false, 'reason' => 'bad request'], 400);
-  $place = sprintf('%.1f,%.1f', round($lat, 1), round($lon, 1));
+  // 0.1° (~10 km) is fine for rain and lightning; alerts are issued per town, and a 10 km shift can land in the next town or the
+  // sea (Tokyo 35.68,139.76 → 35.7,139.8 lost its advisory), so alerts keep 0.01° (~1 km: what the page sends anyway)
+  $place = $a === 'alerts' ? sprintf('%.2f,%.2f', round($lat, 2), round($lon, 2)) : sprintf('%.1f,%.1f', round($lat, 1), round($lon, 1));
 }
 
 // Saved copies live in the pws_cache database (lib/cache.php); without it we need the xw_cache/ folder, and with neither we refuse
@@ -35,9 +41,10 @@ require __DIR__ . '/lib/cache.php';
 if (!cache_db() && !cache_file('probe')) $out(['ok' => false, 'reason' => 'no cache: database and xw_cache folder both unavailable'], 500);
 $key = "xw:$a:" . ($a === 'roads' ? $roadPlace : $place);   // one saved copy per action and place (changing the road never serves the old answer)
 $q = '&client_id=' . rawurlencode($id) . '&client_secret=' . rawurlencode($secret);
-$url = $a === 'aq' ? "$base/airquality/$place?format=json$q"
+$url = $a === 'alerts' ? "$base/alerts/$place?limit=10$q"
+     : ($a === 'aq' ? "$base/airquality/$place?format=json$q"
      : ($a === 'nowcast' ? "$base/conditions/$place?filter=minutelyprecip$q"
-     : ($a === 'roads' ? "$base/roadweather/conditions/$roadPlace?$q" : "$base/lightning/closest?p=" . rawurlencode($place) . "&radius=50km&limit=1$q"));
+     : ($a === 'roads' ? "$base/roadweather/conditions/$roadPlace?$q" : "$base/lightning/closest?p=" . rawurlencode($place) . "&radius=50km&limit=1$q")));
 $got = cache_remember($key, 'xweather', function () use ($url, $a) {
   $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true]]));
   $cost = cache_note_xweather($http_response_header ?? []);
@@ -61,6 +68,27 @@ if (empty($j['success']) && $code !== 'warn_no_data') {
   return [['ok' => false, 'reason' => $denied ? 'denied' : 'error', 'detail' => substr($detail, 0, 200)], $denied ? 3600 : 120];
 }
 if (isset($r['periods']) || isset($r['loc'])) $r = [$r];   // a single object instead of a list
+
+if ($a === 'alerts') {
+  // Only what the warnings strip shows. sev = severity from the type suffix (global: EX/SV/MD/MN; US/Canada: W warning, A watch,
+  // Y advisory, S statement). local = the alert's own-language title (e.g. 藤里町に雷注意報) when that isn't English.
+  $items = [];
+  foreach ($r as $x) {
+    $d = $x['details'] ?? []; $t = $x['timestamps'] ?? []; $type = (string)($d['type'] ?? '');
+    $loc = null; $enBody = '';
+    foreach (($x['localLanguages'] ?? []) as $l) {
+      if (($l['language'] ?? '') === 'en') $enBody = (string)($l['body'] ?? '');
+      elseif (!$loc && !empty($l['name'])) $loc = ['lang' => (string)$l['language'], 'name' => mb_substr((string)$l['name'], 0, 120)];
+    }
+    $body = trim((string)($d['body'] ?? '')) ?: trim($enBody);
+    $items[] = ['type' => $type, 'sev' => preg_match('/\.([A-Z]{1,2})$/', $type, $m) ? $m[1] : '', 'name' => mb_substr((string)($d['name'] ?? 'Weather alert'), 0, 120),
+      'color' => preg_match('/^[0-9A-Fa-f]{6}$/', (string)($d['color'] ?? '')) ? strtoupper($d['color']) : '', 'emergency' => !empty($d['emergency']),
+      'prio' => (float)($d['priority'] ?? 999), 'cat' => (string)($d['cat'] ?? ''), 'issued' => $t['issuedISO'] ?? null, 'begins' => $t['beginsISO'] ?? null,
+      'expires' => $t['expiresISO'] ?? null, 'body' => mb_substr(preg_replace('/\s+/u', ' ', $body), 0, 900), 'local' => $loc, 'src' => (string)($x['dataSource'] ?? '')];
+  }
+  usort($items, fn($p, $q) => $p['prio'] <=> $q['prio']);
+  return [['ok' => true, 'at' => time(), 'items' => $items], 600];
+}
 
 if ($a === 'aq') {
   $p = $r[0]['periods'][0] ?? null;
