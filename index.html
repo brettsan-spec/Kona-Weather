@@ -60,7 +60,7 @@
   </div>
 </header>
 <!-- Shown while another place is picked (place-picker.js), until the weather cards follow the place too (go-global plan steps 4-5) -->
-<div id="plnote" class="plnote" role="note" hidden><i data-lucide="info" class="w-4 h-4"></i><span>Weather for <b id="plnotename"></b> is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station. Preview: warnings, rain in the next hour, air quality and lightning aren't available here yet, and the forecast, radar, earthquakes and airport still show Fujisato.</span></div>
+<div id="plnote" class="plnote" role="note" hidden><i data-lucide="info" class="w-4 h-4"></i><span>Weather for <b id="plnotename"></b> is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station. Preview: official weather warnings aren't shown for other places yet.</span></div>
 
 <main class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
 <!-- Row 1: current conditions and forecast / radar -->
@@ -78,7 +78,7 @@
     </div>
     <div id="cond" class="opacity-90"></div>
   </div>
-  <div id="outlook" class="flex flex-wrap gap-2 text-sm homeonly" style="display:none"></div>
+  <div id="outlook" class="flex flex-wrap gap-2 text-sm" style="display:none"></div>
   <div>
     <p class="text-lg font-semibold" id="summary">—</p>
     <p class="m text-sm mt-1">Feels like <span id="feels" class="font-semibold">--</span> • Dew point <span id="dew">--</span> • Humidity <span id="hum">--</span>%</p>

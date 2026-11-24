@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (8): poll, reloadForPlace, labels, fitTip, clock12, clockF, tickClock, showPlace
+   DECLARES (9): poll, reloadForPlace, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
       config.js: CFG, MOCK
@@ -23,13 +23,18 @@
       widgets/wind-rose.js: ROSE_REFRESH
       widgets/place-picker.js: initPlace
    USES AT RUN TIME (from other files):
-      core.js: $, FL, OPTS, U, set, store, str, toMph, tzAb, atHome, placeKey, statsUrl
+      core.js: $, FL, OPTS, U, set, store, str, toMph, tzAb, atHome, placeKey, statsUrl, esc
       config.js: CFG, K, MOCK, LOC
       widgets/wind-rose.js: ROSE, loadRose
       widgets/wind.js: WN
       widgets/history-24h.js: S, loadStats
       widgets/history-period.js: loadHist
       widgets/barometer.js: pbuf
+      widgets/forecast.js: aerisData, hourly, loadAeris
+      widgets/outlook.js: outlookReset, xwTick
+      widgets/hero-sky.js: AQ, loadAQ
+      widgets/quake-chip.js: QK, loadQuakes
+      widgets/airport.js: apForPlace
       render.js: last, render
    DOM IDs TOUCHED: c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, live, nowplace, station, livetxt, radar, up, ut, uw
    ============================================================================= */
@@ -63,6 +68,10 @@ function reloadForPlace() {
   S = null; pbuf = []; ROSE.today = null; ROSE.todayAt = 0; WN.mph = null;
   FL.quiet = 1; render({}); FL.quiet = 0;
   poll(true); loadStats(); loadHist(); if (ROSE.mode !== 'today') loadRose();
+  // Forecast, outlook chips, air quality, quakes, airport and radar for the new place (each drops answers for an old place)
+  aerisData = null; hourly = null; $('aeris').textContent = ''; outlookReset(); AQ.pm = AQ.dust = null; QK = null;
+  loadAeris(); loadAQ(); loadQuakes(); apForPlace(); setRadar();
+  setTimeout(xwTick, 3000);   // outlook chips for the new place, like at start-up (the hourly forecast is there by then for the rain/thunder checks)
 }
 
 /* ================= UI ================= */
@@ -142,7 +151,14 @@ $('c12').addEventListener('click', () => { clock12 = true; store.set('clock12', 
 $('c24').addEventListener('click', () => { clock12 = false; store.set('clock12', '0'); tickClock(); });
 initPlace(); showPlace(); tickClock(); setInterval(tickClock, 1000);   // initPlace (place-picker.js) may switch LOC to the visitor's place first
 
-$('radar').innerHTML = CFG.radar ? `<iframe src="${CFG.radar}" class="w-full h-full border-0" loading="lazy" title="Radar"></iframe>` : 'Radar placeholder: set CFG.radar to your METAR / radar embed URL.';
+/* Radar: the Windy embed from CFG.radar, centred on the place shown (its lat= / lon= parameters swapped). Rebuilt only when that changes. */
+function setRadar() {
+  if (!CFG.radar) { $('radar').textContent = 'Radar placeholder: set CFG.radar to your METAR / radar embed URL.'; return; }
+  const u = atHome() ? CFG.radar : CFG.radar.replace(/([?&]lat=)[^&]*/, '$1' + LOC.lat.toFixed(2)).replace(/([?&]lon=)[^&]*/, '$1' + LOC.lon.toFixed(2));
+  if (setRadar.u === u) return; setRadar.u = u;
+  $('radar').innerHTML = `<iframe src="${esc(u)}" class="w-full h-full border-0" loading="lazy" title="Radar"></iframe>`;
+}
+setRadar();
 /* WEB CAM (disabled for now): remove these comment marks together with the HTML ones to enable.
 $('camopen').addEventListener('click', () => {
   if (CFG.webcam) $('cambox').innerHTML = `<img src="${CFG.webcam}?_=${Date.now()}" alt="Live web cam" class="w-full h-full object-cover">`;
@@ -151,6 +167,7 @@ $('camopen').addEventListener('click', () => {
 $('camclose').addEventListener('click', () => $('camdlg').close());
 */
 
+if (!atHome()) apForPlace(true);   // a remembered visitor place: its nearest airport is "home" for the airport card
 labels(); render(MOCK); drawAstro(); loadAurora(); loadQuakes(); loadAirport(); loadAeris(); loadStats(); initHist(); renderWarn(); loadWarn(); loadAQ(); poll();
 setInterval(poll, CFG.interval); setInterval(pollWindNow, CFG.windInterval); setInterval(drawAstro, 60000); setInterval(loadQuakes, 600000); setInterval(loadAirport, 300000); setInterval(loadAurora, 900000); setInterval(loadAeris, 3600000); setInterval(loadWarn, 300000); setInterval(loadAQ, 1800000); setInterval(loadStats, 300000); setInterval(() => { if (ROSE.mode !== 'today') loadRose(); }, ROSE_REFRESH);
 

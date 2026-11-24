@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (55): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, atHome, placeKey, statsUrl, locToday, UTCd, addD, addY, monthsBack, span
+   DECLARES (56): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, atHome, placeKey, statsUrl, placeQs, locToday, UTCd, addD, addY, monthsBack, span
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       config.js: CFG, K, LOC
@@ -125,6 +125,7 @@ const fetchJ = u => { if (!JC.has(u)) JC.set(u, fetch(u).then(r => { if (!r.ok) 
 const atHome = () => LOC.mode === 'home';
 const placeKey = () => atHome() ? 'home' : LOC.lat + ',' + LOC.lon;
 const statsUrl = qs => atHome() ? `${CFG.stats}?${qs}` : `${CFG.wx}?lat=${LOC.lat.toFixed(2)}&lon=${LOC.lon.toFixed(2)}&${qs}`;
+const placeQs = () => atHome() ? '' : `&lat=${LOC.lat.toFixed(2)}&lon=${LOC.lon.toFixed(2)}`;   // added to proxy URLs for a visitor place
 const locToday = () => wall(Date.now()).toISOString().slice(0, 10);   // today's date at the place, 'YYYY-MM-DD'
 const UTCd = s => new Date(s + 'T00:00:00Z');
 const addD = (s, n) => { const d = UTCd(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

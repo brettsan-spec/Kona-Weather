@@ -8,7 +8,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      core.js: $, D, distU, ago, esc, placePop, tzAb
+      core.js: $, D, distU, ago, esc, placePop, tzAb, atHome, placeKey, placeQs
       config.js: CFG, LOC
    CALLED FROM: render.js (renderQuakeChip, every reading and on unit switches), app.js (loadQuakes, start-up + every 10 min)
    DOM IDs TOUCHED: qchip, qtxt, qpop
@@ -31,7 +31,7 @@ function qPopHtml() {
   else body = `<p class="m text-xs">Latest: ${esc(q[0].place)}, ${qWhen(q[0].t)} ${tzAb()}</p>`
     + (q.length > 1 ? `<ul>${q.slice(1).map(row).join('')}</ul>` : '<p class="m">No other M2.5+ earthquakes in the last 14 days.</p>');
   return `<div class="qhead"><b>Recent earthquakes</b><span class="m text-xs">M2.5+ within ${qDist(500)} · last 14 days${QK && QK.stale ? ' · (cached)' : ''}</span></div>${body}`
-    + `<div class="qfoot"><a class="btn" href="https://www.jma.go.jp/bosai/map.html#contents=earthquake_map" target="_blank" rel="noopener">JMA</a><a class="btn" href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank" rel="noopener">USGS</a></div>`;
+    + `<div class="qfoot">${LOC.cc === 'JP' ? '<a class="btn" href="https://www.jma.go.jp/bosai/map.html#contents=earthquake_map" target="_blank" rel="noopener">JMA</a>' : ''}<a class="btn" href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank" rel="noopener">USGS</a></div>`;
 }
 
 /* Called from render() on every reading (keeps "x min ago" fresh) and on unit switches (mi / km follows the wind unit).
@@ -48,7 +48,10 @@ function renderQuakeChip() {
 }
 
 async function loadQuakes() {
-  try { QK = await (await fetch(CFG.quakes, { cache:'no-store' })).json(); } catch (e) { QK = { ok:false }; }
+  const key = placeKey(); let j;
+  try { j = await (await fetch(CFG.quakes + (atHome() ? '' : '?' + placeQs().slice(1)), { cache:'no-store' })).json(); } catch (e) { j = { ok:false }; }
+  if (key !== placeKey()) return;                                   // the place changed meanwhile
+  QK = j;
   renderQuakeChip();
 }
 

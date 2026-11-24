@@ -6,6 +6,9 @@
 //                    METAR cached 5 min, TAF 20 min, per airport in airport_cache/. If an airport sends no METAR (none in 72 h) or
 //                    no TAF, the nearest airport that does is used instead and labelled. A quiet NIGHT is not a missing METAR:
 //                    the last 72 h of reports are used to spot each airport's usual quiet hours, and the page shows "closed overnight".
+//   ?a=near&lat=&lon= the nearest airport that sends METARs to a point (the home airport for a visitor place in the place picker).
+//                    Reads only the local airport list, never calls aviationweather.gov.
+//   ?a=wx also takes &lat=&lon= (a visitor place): "fromStation" is then the distance from that place instead of the station.
 //   ?a=delays        reserved for real flight delays (e.g. FlightAware AeroAPI) for the home airport only; the key would go in
 //                    airport_config.php (gitignored, blocked by .htaccess). Not built yet: answers "not configured".
 // aviationweather.gov allows 100 requests/min; this script makes at most 40/min (global counter), then serves cached copies.
@@ -27,6 +30,26 @@ if ($a === 'delays') {
   if (is_file($cfgFile)) define('AIRPORT_API', 1);
   $cfg = is_file($cfgFile) ? (require $cfgFile) : [];
   $out(['ok' => false, 'reason' => empty($cfg['aeroapi_key']) ? 'not configured' : 'not built yet'], 200, 3600);
+}
+// A point from the visitor (place picker), checked; null = the weather station
+$pt = null;
+if (isset($_GET['lat']) || isset($_GET['lon'])) {
+  $pl = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $po = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
+  if ($pl === false || $po === false || $pl === null || $po === null || abs($pl) > 90 || abs($po) > 180) $out(['ok' => false, 'reason' => 'bad request'], 400);
+  $pt = [round($pl, 2), round($po, 2)];
+}
+if ($a === 'near') {
+  if (!$pt) $out(['ok' => false, 'reason' => 'bad request'], 400);
+  $f = "$DATA/airports.json";
+  if (!is_file($f)) $out(['ok' => false, 'reason' => 'airport list not built yet'], 503);
+  $best = null; $r0 = M_PI / 180;
+  foreach (json_decode((string)file_get_contents($f), true)['a'] ?? [] as $r) {
+    if (!($r[7] & 1) || $r[0] === '' || $r[5] === null || abs($r[5] - $pt[0]) > 5) continue;   // METAR airports within ~5° of latitude
+    $h = sin(($r[5] - $pt[0]) * $r0 / 2) ** 2 + cos($pt[0] * $r0) * cos($r[5] * $r0) * sin(($r[6] - $pt[1]) * $r0 / 2) ** 2; $d = 12742 * asin(sqrt($h));
+    if (!$best || $d < $best[0]) $best = [$d, $r];
+  }
+  if (!$best) $out(['ok' => false, 'reason' => 'no airport nearby'], 200, 86400);
+  $out(['ok' => true, 'icao' => $best[1][0], 'name' => $best[1][2], 'km' => round($best[0], 1)], 200, 86400);
 }
 if ($a !== 'wx') $out(['ok' => false, 'reason' => 'bad request'], 400);
 
@@ -122,5 +145,5 @@ foreach (array_merge($cands, $nearest(2)) as [$d, $r]) {
 $rw = is_file("$DATA/runways.json") ? json_decode((string)file_get_contents("$DATA/runways.json"), true) : [];
 $out(['ok' => true, 'at' => time(), 'stale' => $stale,
       'airport' => ['icao' => $icao, 'iata' => $me[1], 'name' => $me[2] ?: ($metar['data']['name'] ?? $icao), 'city' => $me[3], 'country' => $me[4],
-                    'fromStation' => $me[5] === null ? null : $km(40.30, 140.27, $me[5], $me[6])],   // km from the weather station (CFG.lat / CFG.lon)
+                    'fromStation' => $me[5] === null ? null : $km($pt[0] ?? 40.30, $pt[1] ?? 140.27, $me[5], $me[6])],   // km from the weather station (CFG.lat / CFG.lon) or the visitor's place
       'metar' => $metar, 'taf' => $taf, 'runways' => $metar ? ($rw[$metar['src']['icao']] ?? []) : []]);

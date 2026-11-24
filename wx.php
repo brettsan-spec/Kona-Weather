@@ -5,6 +5,7 @@
 //   ?a=live&lat=&lon=                like stats.php?a=live   (day24, days30, totals, records, avgYear) + "model":{since}
 //   ?a=period&lat=&lon=&from=&to=    like stats.php?a=period (daily rows, monthly roll-up over 200 days)
 //   ?a=rose&lat=&lon=&from=&to=      like stats.php?a=rose   (from each day's prevailing direction and mean speed)
+//   ?a=aq | hourly | daily &lat=&lon= free stand-ins for Xweather air quality / hourly / daily forecast (see that section below)
 // Values are MODEL ESTIMATES for a grid square, not a weather station. Sources:
 //   recent  api.open-meteo.com forecast: current + hourly for yesterday/today, point rounded to 0.1° (~10 km), kept 10 min
 //   history archive-api.open-meteo.com (ERA5 reanalysis): daily values one calendar year per request, point rounded to 0.25°
@@ -21,7 +22,7 @@ const HIST_FROM = 2001, HIST_PER_VIEW = 2, HIST_CAP = 6000;
 const UNITS = '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto';
 $out = function ($arr, $code = 200) { http_response_code($code); echo json_encode($arr); exit; };
 $a = $_GET['a'] ?? 'now';
-if (!in_array($a, ['now', 'live', 'period', 'rose'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
+if (!in_array($a, ['now', 'live', 'period', 'rose', 'aq', 'hourly', 'daily'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
 $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
 if ($lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180) $out(['ok' => false, 'reason' => 'bad request'], 400);
 require __DIR__ . '/lib/cache.php';
@@ -126,6 +127,43 @@ function dom_dir(array $dirs, array $speeds): ?int {
 }
 // Compass sector 0-15 (N, NNE, ...) for a direction in degrees
 function dir16(float $deg): int { return (int)floor(fmod($deg + 11.25 + 360, 360) / 22.5) % 16; }
+
+// ============ a=aq / hourly / daily: free Open-Meteo stand-ins for a visitor place (0.1° grid) ============
+// aq     : same shape as xweather.php?a=aq (US AQI scale, Xweather's category names and colours) + dust, for the outlook chip and the
+//          hero's haze/dust looks; replaces Xweather's air quality for visitor places (5 accesses per call there, free here). 1 h.
+// hourly : same as extdata.php?a=hourly (Open-Meteo's own JSON), the hourly fallback when Xweather can't answer. 30 min.
+// daily  : Xweather-shaped ({success, response:[{periods:[…]}]}) 5-day forecast, used when the Xweather visitor share is used up. 1 h.
+if (in_array($a, ['aq', 'hourly', 'daily'], true)) {
+  $la = sprintf('%.1f', round($lat, 1)); $lo = sprintf('%.1f', round($lon, 1));
+  $got = cache_remember("om:$a:$la,$lo", 'openmeteo', function () use ($a, $la, $lo) {
+    if ($a === 'aq') {
+      $j = om_get("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$la&longitude=$lo&timezone=auto&current=us_aqi,us_aqi_pm2_5,us_aqi_pm10,us_aqi_ozone,us_aqi_nitrogen_dioxide,pm2_5,pm10,ozone,dust");
+      $c = $j['current'] ?? null;
+      if (!$c || !isset($c['us_aqi'])) return [json_encode(['ok' => false, 'reason' => 'no data']), 900, 1];
+      $v = (int)round($c['us_aqi']);
+      [$cat, $col] = $v <= 50 ? ['good', '00E400'] : ($v <= 100 ? ['moderate', 'FFFF00'] : ($v <= 150 ? ['usg', 'FF7E00'] : ($v <= 200 ? ['unhealthy', 'FF0000'] : ($v <= 300 ? ['very unhealthy', '8F3F97'] : ['hazardous', '7E0023']))));
+      $sub = ['pm2.5' => $c['us_aqi_pm2_5'] ?? 0, 'pm10' => $c['us_aqi_pm10'] ?? 0, 'o3' => $c['us_aqi_ozone'] ?? 0, 'no2' => $c['us_aqi_nitrogen_dioxide'] ?? 0];
+      arsort($sub);
+      return [json_encode(['ok' => true, 'at' => $c['time'] ?? null, 'aqi' => $v, 'category' => $cat, 'color' => $col, 'dominant' => (string)array_key_first($sub),
+        'pm25' => $c['pm2_5'] ?? null, 'pm10' => $c['pm10'] ?? null, 'o3' => isset($c['ozone']) ? round($c['ozone'] / 1.96, 1) : null,   // µg/m³ → ppb
+        'dust' => $c['dust'] ?? null, 'src' => 'Open-Meteo']), 3600, 1];
+    }
+    if ($a === 'hourly') {
+      $j = om_get("https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo&forecast_days=4&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m" . UNITS);
+      return $j && !empty($j['hourly']['time']) ? [json_encode($j), 1800, 1] : null;
+    }
+    $j = om_get("https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo&forecast_days=5&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum" . UNITS);
+    $d = $j['daily'] ?? null;
+    if (!$d || empty($d['time'])) return null;
+    $off = (int)($j['utc_offset_seconds'] ?? 0); $tz = sprintf('%s%02d:%02d', $off < 0 ? '-' : '+', intdiv(abs($off), 3600), intdiv(abs($off) % 3600, 60));
+    $p = [];
+    foreach ($d['time'] as $i => $t) $p[] = ['dateTimeISO' => $t . 'T07:00:00' . $tz, 'pop' => $d['precipitation_probability_max'][$i], 'weatherPrimary' => wmo_text($d['weather_code'][$i]),
+      'maxTempF' => $d['temperature_2m_max'][$i], 'minTempF' => $d['temperature_2m_min'][$i], 'precipIN' => $d['precipitation_sum'][$i], 'snowIN' => $d['snowfall_sum'][$i]];
+    return [json_encode(['success' => true, 'source' => 'Open-Meteo', 'response' => [['periods' => $p]]]), 3600, 1];
+  }, ['ipLimit' => true]);
+  if (!$got) $out($a === 'daily' ? ['success' => false] : ['ok' => false, 'reason' => 'unavailable'], 502);
+  echo $got['body']; exit;
+}
 
 $R = recent($lat, $lon);
 if (!$R) $out(['ok' => false, 'reason' => 'unavailable'], 502);

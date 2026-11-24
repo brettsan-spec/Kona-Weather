@@ -4,9 +4,9 @@
    PURPOSE: "Outlook" strip in the Now widget: a rain line (station rain sensor + the hourly forecast), air quality and, only
             while thunder is plausible, lightning, and on cold or wintry days the road surface forecast for the user's road. Air quality, lightning and roads
             come from xweather.php (see that file for costs).
-   DECLARES: XW, XW_AQ, hl, thunderGate, ncGate, roadGate, roadChip, rainLine, renderOutlook, xwLoad, xwTick
+   DECLARES: XW, XW_AQ, hl, thunderGate, ncGate, roadGate, roadChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
-   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, wall), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last)
+   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, wall, atHome, placeKey, placeQs), config.js (CFG), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last)
    DOM IDs TOUCHED: outlook
    ============================================================================= */
 const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, html:'' };
@@ -18,7 +18,7 @@ const hl = h => clock12 ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : String(h).
 function thunderGate() {
   const rows = hourly && hourly.rows ? hourly.rows.slice(0, 3) : [];
   if (rows.some(r => /thunder|storm/i.test(r.txt || ''))) return true;
-  if (typeof WARN !== 'undefined' && (WARN.codes.has('14') || WARN.codes.has(14))) return true;
+  if (atHome() && typeof WARN !== 'undefined' && (WARN.codes.has('14') || WARN.codes.has(14))) return true;   // JMA warnings are Fujisato's
   return Date.now() - XW.ltSeen < 30 * 60e3;
 }
 
@@ -35,6 +35,7 @@ function ncGate() {
    at most once an hour: air temperature at or below 6 C, snow/sleet in the next 12 hourly periods, a JMA winter advisory (heavy snow, wind and snow,
    low temperature, frost, snow accretion, blizzard), or the last answer showed slippery roads or a surface temperature of 3 C or lower. */
 function roadGate() {
+  if (!atHome()) return false;                                        // the road forecast is a station-only test
   const t = typeof last !== 'undefined' && last ? num(last, 'temp') : null, tF = t == null ? null : toF(t, str(last, 'tUnit') || 'F');
   if (tF != null && tF <= 42.8) return true;
   if (hourly && hourly.rows && hourly.rows.slice(0, 12).some(r => /snow|sleet|flurr|wintry|freezing|ice/i.test(r.txt || '') || r.snowIN > 0.04)) return true;
@@ -67,7 +68,7 @@ function rainLine(d) {
   const ncWet = !!(nc && nc.start != null && nc.start <= t + 30 && (nc.end == null || nc.end > t));
   const snow = (nc && nc.snow) || (i0 >= 0 && /snow|flurr|sleet|wintry/i.test(rows[i0].txt || '')), word = snow ? 'Snow' : (nc && nc.peakMmh < 0.5 && nc.start != null ? 'Drizzle' : 'Rain'), icon = snow ? 'snowflake' : 'cloud-rain';
   const amt = nc && nc.totalMm >= 0.3 ? ` Expected in the next hour: ${f(R(nc.totalMm / 25.4), U.t === 'C' ? 1 : 2)} ${rainU()}, peak ${f(R(nc.peakMmh / 25.4), U.t === 'C' ? 1 : 2)} ${rainU()}/h.` : '';
-  const title = 'Station rain sensor for "now"; Xweather minute-by-minute nowcast for the next hour' + (nc ? '' : ' (not requested while no rain is near)') + '; the hourly forecast (chance of precipitation 50% or more) for later.' + amt;
+  const title = (atHome() ? 'Station rain sensor' : 'Model estimate') + ' for "now"; Xweather minute-by-minute nowcast for the next hour' + (nc ? '' : ' (not requested while no rain is near)') + '; the hourly forecast (chance of precipitation 50% or more) for later.' + amt;
   if (stationWet || ncWet) {
     const i1 = i0 === 0 && !nc ? rows.findIndex((r, i) => i > 0 && !wet(r)) : -1;
     const tail = ncWet ? (nc.end ? ` · eases in ~${mins(nc.end)} min` : ' · lasting past the hour') : (i1 > 0 ? ` · easing about ${hl(rows[i1].h)}` : '');
@@ -95,7 +96,7 @@ function renderOutlook(d) {
   const a = XW.aq;
   if (a && a.aqi != null && Date.now() - XW.aqAt < 4 * 3600e3) {
     const cat = XW_AQ[String(a.category).toLowerCase()] || a.category;
-    const tip = `Air quality (modelled, Xweather): AQI ${a.aqi}` + (a.pm25 != null ? `, PM2.5 ${Math.round(a.pm25)} µg/m³` : '') + (a.pm10 != null ? `, PM10 ${Math.round(a.pm10)} µg/m³` : '') + (a.o3 != null ? `, ozone ${Math.round(a.o3)} ppb` : '');
+    const tip = `Air quality (modelled, ${a.src || 'Xweather'}): AQI ${a.aqi}` + (a.pm25 != null ? `, PM2.5 ${Math.round(a.pm25)} µg/m³` : '') + (a.pm10 != null ? `, PM10 ${Math.round(a.pm10)} µg/m³` : '') + (a.o3 != null ? `, ozone ${Math.round(a.o3)} ppb` : '');
     chips.push(`<span class="chip" title="${esc(tip)}"><span class="w-2 h-2 rounded-full" style="background:#${esc(a.color || '9ca3af')}"></span>Air quality ${esc(a.aqi)} · ${esc(cat)}</span>`);
   }
   const L = XW.lt;
@@ -111,11 +112,16 @@ function renderOutlook(d) {
   XW.html = html; el.innerHTML = html; el.style.display = html ? '' : 'none'; lucide.createIcons();
 }
 
+// After a place switch: forget the old place's chips so they are fetched again for the new one
+function outlookReset() { Object.assign(XW, { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, html:'' }); }
 async function xwLoad(a) {
   try {
-    const r = await fetch(CFG.xw + '?a=' + a, { cache:'no-store', signal:AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
+    // Visitor place: air quality from Open-Meteo (wx.php, free), nowcast and lightning from Xweather for the place
+    const key = placeKey(), u = a === 'aq' && !atHome() ? `${CFG.wx}?a=aq${placeQs()}` : CFG.xw + '?a=' + a + placeQs();
+    const r = await fetch(u, { cache:'no-store', signal:AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
     if (!r.ok) throw 0;
     const j = await r.json();
+    if (key !== placeKey()) return;
     if (a === 'aq') { if (j.ok) { XW.aq = j; XW.aqAt = Date.now(); } }
     else if (a === 'nowcast') { if (j.ok) { XW.nc = j; XW.ncAt = Date.now(); } }
     else if (a === 'roads') { if (j.ok) { XW.rd = j; XW.rdAt = Date.now(); } }

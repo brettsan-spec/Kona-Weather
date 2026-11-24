@@ -4,6 +4,9 @@
 //   ?a=lightning   closest lightning strike within 50 km, last 5 min  (standard access, cost x10, cached 4 min)
 //   ?a=nowcast     minute-by-minute rain for the next 60 minutes     (1 access per hour of data, cached 9 min)
 //   ?a=roads       road surface forecast, next 24 h (roadweather/conditions, cost x5, cached 30 min)  -- TEST ACTION, not used by the page yet
+// Visitor places (place picker): ?a=lightning|nowcast&lat=&lon=, checked and rounded to 0.1° (~10 km), own saved copy, counted
+// against the visitors' share of the Xweather allowance, limited per visitor. Air quality for places comes from Open-Meteo
+// (wx.php?a=aq, free) and roads stay a station-only test, so those two refuse a place.
 // Returns small JSON: {"ok":true,...} or {"ok":false,"reason":"..."}. Nothing from the upstream URL (keys) is ever echoed.
 $cfgFile = __DIR__ . '/xweather_config.php';
 header('Content-Type: application/json');
@@ -18,6 +21,13 @@ $base  = rtrim($cfg['base'] ?? 'https://data.api.xweather.com', '/');
 $a = $_GET['a'] ?? '';
 $roadPlace = $cfg['roadPlace'] ?? '40.20118,140.14220';   // the road to follow (the station itself is not near a mapped road); xweather_config.php can override it with a 'roadPlace' => 'lat,lon' line
 if (!in_array($a, ['aq', 'lightning', 'nowcast', 'roads'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
+$home = !isset($_GET['lat']) && !isset($_GET['lon']);
+if (!$home) {
+  $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
+  if (!in_array($a, ['lightning', 'nowcast'], true) || $lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180)
+    $out(['ok' => false, 'reason' => 'bad request'], 400);
+  $place = sprintf('%.1f,%.1f', round($lat, 1), round($lon, 1));
+}
 
 // Saved copies live in the pws_cache database (lib/cache.php); without it we need the xw_cache/ folder, and with neither we refuse
 // to call the API (every visit would cost accesses).
@@ -35,7 +45,7 @@ $got = cache_remember($key, 'xweather', function () use ($url, $a) {
   if (!is_array($j)) return null;                                  // unreachable: serve the last copy (marked stale) if there is one
   [$arr, $ttl] = xw_reduce($a, $j);
   return [json_encode($arr), $ttl, $cost];
-}, ['home' => true, 'failBody' => '{"ok":false,"reason":"unavailable"}']);
+}, ['home' => $home, 'ipLimit' => !$home, 'failBody' => '{"ok":false,"reason":"unavailable"}']);
 if (!$got) $out(['ok' => false, 'reason' => 'unavailable']);
 if ($got['stale']) { $j = json_decode($got['body'], true); $j['stale'] = true; echo json_encode($j); exit; }
 echo $got['body']; exit;

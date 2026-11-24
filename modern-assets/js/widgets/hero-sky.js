@@ -13,7 +13,7 @@
       widgets/hero-warnings.js: WARN, wClose
       config.js: CFG
       widgets/astronomy.js: astro
-      core.js: $, FL, R, U, num, rainU, set, str
+      core.js: $, FL, R, U, num, rainU, set, str, atHome, placeKey, placeQs
       render.js: last, render
    DOM IDs TOUCHED: cond, hero, pnow, pv, pvl, pvsheet
    ============================================================================= */
@@ -45,7 +45,7 @@ function liveSky(o, night) {
 function condHint(fc) {
   let h = (fc || '').toLowerCase();
   if (typeof hourly !== 'undefined' && hourly && hourly.rows && hourly.rows[0] && Math.abs(Date.now() - hourly.rows[0].ts) < 90 * 6e4) h += ' ' + String(hourly.rows[0].txt || '').toLowerCase();
-  if (WARN.codes.has('20')) h += ' dense fog advisory';
+  if (atHome() && WARN.codes.has('20')) h += ' dense fog advisory';   // JMA warnings are Fujisato's
   return h;
 }
 /* Fog has no sensor of its own. It is inferred from the station: air at (or almost at) its dew point, very high humidity,
@@ -66,9 +66,13 @@ function fogLevel(o, night) {
 /* Air quality (Open-Meteo via extdata.php, no key): fine particles and Asian dust drive the Haze / Dust looks */
 const AQ = { pm:null, dust:null, at:0 };
 async function loadAQ() {
+  const key = placeKey();
   try {
-    const c = (await (await fetch(CFG.ext + '?a=aq')).json()).current;
-    AQ.pm = Number.isFinite(+c.pm2_5) ? +c.pm2_5 : null; AQ.dust = Number.isFinite(+c.dust) ? +c.dust : null; AQ.at = Date.now();
+    // Station: extdata.php (Open-Meteo's own JSON, .current.pm2_5/.dust). Place: wx.php?a=aq (.pm25/.dust, the same Open-Meteo data)
+    const j = await (await fetch(atHome() ? CFG.ext + '?a=aq' : `${CFG.wx}?a=aq${placeQs()}`)).json(), c = j.current || {};
+    if (key !== placeKey()) return;
+    const pm = c.pm2_5 ?? j.pm25, du = c.dust ?? j.dust;
+    AQ.pm = Number.isFinite(+pm) && pm !== null ? +pm : null; AQ.dust = Number.isFinite(+du) && du !== null ? +du : null; AQ.at = Date.now();
   } catch (e) { /* keep the last values */ }
 }
 const HINT = { thunder:/thunder|lightning|t-?storm/, hail:/\bhail/, sleet:/sleet|ice pellets?|wintry mix|rain and snow|snow and rain|rain\/snow/, frz:/freezing (rain|drizzle)|glaze/, drizzle:/drizzle/ };
@@ -86,7 +90,7 @@ function precipUpdate(o) {
     else if (HINT.hail.test(hint)) type = 'hail';
     else type = 'rain';
     if (type === 'rain' || type === 'hail') {
-      storm = (HINT.thunder.test(hint) || (WARN.codes.has('14') && o.rate >= .1 && o.gust >= 20)) ? 1 : 0;
+      storm = (HINT.thunder.test(hint) || (atHome() && WARN.codes.has('14') && o.rate >= .1 && o.gust >= 20)) ? 1 : 0;
       if (storm) level = Math.max(level, 2);
     }
     if (type === 'rain' && !storm && level === 1 && (HINT.drizzle.test(hint) || o.rate < .02)) fine = 1;

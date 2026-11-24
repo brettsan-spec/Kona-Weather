@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      core.js: $, R, T, U, UTCd, W, esc, f, rainU, locToday
+      core.js: $, R, T, U, UTCd, W, esc, f, rainU, locToday, atHome, placeKey, placeQs
       config.js: CFG
       app.js: clock12
       shared/weather-icon.js: icon
@@ -25,24 +25,28 @@ const AH = 3;
 async function loadAeris() {
   const el = $('aeris');
   if (!CFG.aeris) { el.className = 'm text-xs'; el.textContent = 'Aeris forecast: set CFG.aeris to your proxy URL.'; return; }
+  const key = placeKey();
   try {
-    const u = CFG.aeris;
-    const j = await (await fetch(u)).json();
+    // Visitor place: Xweather for that place (visitors' share of the allowance); when that is refused, Open-Meteo's free daily forecast
+    const u = atHome() ? CFG.aeris : `${CFG.aeris}?${placeQs().slice(1)}`;
+    let j = await (await fetch(u)).json();
+    if (!j.success && !atHome()) j = await (await fetch(`${CFG.wx}?a=daily${placeQs()}`)).json();
+    if (key !== placeKey()) return;                                   // the place changed meanwhile
     if (!j.success) throw 0;
     aerisData = j.response[0].periods; aStamp++;
     // Diagnostics: open the browser console (F12) to compare these raw values with what the cards show
     console.info('[Forecast] raw daily values from ' + u, aerisData.map(p => ({ date:p.dateTimeISO, pop:p.pop, weather:p.weatherPrimary, precipIN:p.precipIN, snowIN:p.snowIN })));
     if (aerisData.length > 1 && aerisData.every(p => +p.pop === 100)) console.warn('[Forecast] every day reports pop = 100 in the data returned by ' + u + '. Open that URL directly: if the JSON shows 100 there, the request made by aeris.php is the cause, not this page.');
     renderAeris();
-  } catch (e) { el.className = 'm text-xs'; el.textContent = 'Aeris forecast unavailable. Check that aeris.php is uploaded and PHP is enabled.'; }
+  } catch (e) { if (key !== placeKey()) return; el.className = 'm text-xs'; el.textContent = 'Forecast unavailable right now.'; }
   loadHourly();
 }
 const wmo = c => c === 0 ? 'Clear' : c <= 2 ? 'Partly cloudy' : c === 3 ? 'Overcast' : c <= 48 ? 'Fog' : c === 56 || c === 57 ? 'Freezing drizzle' : c <= 55 ? 'Drizzle' : c === 66 || c === 67 ? 'Freezing rain' : c <= 65 ? 'Rain' : c <= 77 ? 'Snow' : c <= 82 ? 'Rain showers' : c <= 86 ? 'Snow showers' : c === 96 || c === 99 ? 'Thunderstorm with hail' : 'Thunderstorm';
 async function loadHourly() {
-  let rows = null, src = '';
+  let rows = null, src = ''; const key = placeKey();
   if (CFG.aeris) {
     try {
-      const u = CFG.aeris + (CFG.aeris.includes('?') ? '&' : '?') + 'filter=1hr&limit=96';
+      const u = CFG.aeris + (CFG.aeris.includes('?') ? '&' : '?') + 'filter=1hr&limit=96' + placeQs();
       const j = await (await fetch(u)).json(), ps = j.success && j.response && j.response[0] && j.response[0].periods;
       if (ps && ps.length > 24 && Date.parse(ps[1].dateTimeISO) - Date.parse(ps[0].dateTimeISO) <= 36e5 * 1.5) {
         rows = ps.map(p => ({ ts:Date.parse(p.dateTimeISO), date:p.dateTimeISO.slice(0, 10), h:+p.dateTimeISO.slice(11, 13), tF:p.tempF, pop:p.pop, txt:p.weatherPrimary || '', mph:p.windSpeedMPH, gust:p.windGustMPH, rainIn:p.precipIN, snowIN:p.snowIN }));
@@ -52,12 +56,13 @@ async function loadHourly() {
   }
   if (!rows) {
     try {
-      const u = CFG.ext + '?a=hourly';   // Open-Meteo via extdata.php (fixed request: station spot, °F/mph/in, station time zone, 4 days)
+      const u = atHome() ? CFG.ext + '?a=hourly' : `${CFG.wx}?a=hourly${placeQs()}`;   // Open-Meteo (extdata.php for the station, wx.php for a place)
       const oj = await (await fetch(u)).json(), h = oj.hourly, oOff = (oj.utc_offset_seconds || 0) * 1000;   // its times are local wall clock without a zone
       rows = h.time.map((t, i) => ({ ts:Date.parse(t + ':00Z') - oOff, date:t.slice(0, 10), h:+t.slice(11, 13), tF:h.temperature_2m[i], pop:h.precipitation_probability ? h.precipitation_probability[i] : null, txt:wmo(h.weather_code[i]), mph:h.wind_speed_10m[i], gust:h.wind_gusts_10m ? h.wind_gusts_10m[i] : null, rainIn:h.precipitation[i] }));
       src = 'Open-Meteo';
     } catch (e) { rows = []; src = 'unavailable'; }
   }
+  if (key !== placeKey()) return;
   hourly = { rows:rows.filter(r => r.ts + 36e5 > Date.now()), src }; hStamp++;
   aKey = ''; renderAeris();
   if (typeof renderOutlook === 'function') renderOutlook(last);   // the Now widget's rain line comes from this hourly data
