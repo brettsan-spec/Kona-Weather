@@ -10,7 +10,7 @@
       shared/range-picker.js: rangePicker
    USES AT RUN TIME (from other files):
       config.js: CFG, K
-      core.js: $, U, W, addD, fetchJ, mkTabs, locToday
+      core.js: $, U, W, addD, fetchJ, mkTabs, locToday, atHome, statsUrl
    DOM IDs TOUCHED: rleg, rose
    ============================================================================= */
 /* ================= WIND ROSE ================= */
@@ -69,8 +69,8 @@ async function loadRose() {
   if (ROSE.mode === 'today') { ROSE.data = ROSE.today; ROSE.note = ''; ROSE.stamp++; drawRose(); return; }
   const t = locToday(), [f, e] = { '7d':[addD(t, -6), t], '30d':[addD(t, -29), t], '12m':[addD(t, -364), t], period:roseRange() }[ROSE.mode], my = ++roseReq;
   let data, note = '';
-  try { const j = await fetchJ(`${CFG.stats}?a=rose&from=${f}&to=${e}`); if (!j.dirs) throw 0; data = j; }
-  catch (x) { data = mockRose(f, e); note = 'Demo data: stats.php not reachable'; }
+  try { const j = await fetchJ(statsUrl(`a=rose&from=${f}&to=${e}`)); if (!j.dirs) throw 0; data = j; if (j.daily) note = "Model estimate: each day's prevailing wind"; }
+  catch (x) { if (atHome()) { data = mockRose(f, e); note = 'Demo data: stats.php not reachable'; } else { data = null; note = 'Wind history unavailable right now'; } }
   if (my !== roseReq) return;                                   // a newer request replaced this one
   ROSE.data = data; ROSE.note = note; ROSE.stamp++; drawRose();
 }

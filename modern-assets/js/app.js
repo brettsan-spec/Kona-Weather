@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (7): poll, labels, fitTip, clock12, clockF, tickClock, showPlace
+   DECLARES (8): poll, reloadForPlace, labels, fitTip, clock12, clockF, tickClock, showPlace
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
       config.js: CFG, MOCK
@@ -23,28 +23,46 @@
       widgets/wind-rose.js: ROSE_REFRESH
       widgets/place-picker.js: initPlace
    USES AT RUN TIME (from other files):
-      core.js: $, FL, OPTS, U, set, store, str, toMph, tzAb
+      core.js: $, FL, OPTS, U, set, store, str, toMph, tzAb, atHome, placeKey, statsUrl
       config.js: CFG, K, MOCK, LOC
       widgets/wind-rose.js: ROSE, loadRose
       widgets/wind.js: WN
+      widgets/history-24h.js: S, loadStats
+      widgets/history-period.js: loadHist
+      widgets/barometer.js: pbuf
       render.js: last, render
    DOM IDs TOUCHED: c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, live, nowplace, station, livetxt, radar, up, ut, uw
    ============================================================================= */
 /* ================= DATA LOOP ================= */
-async function poll() {
-  const dot = $('live').firstElementChild;
+// Station: CumulusMX's realtimegauges.txt every CFG.interval. Visitor place: wx.php?a=now (model data that changes every
+// 15 minutes and is saved for 10 on the server), so at most once a minute, or at once after a place switch (force).
+async function poll(force) {
+  const dot = $('live').firstElementChild, home = atHome(), key = placeKey();
+  if (!home && !force && poll.key === key && Date.now() - poll.at < 60000) return;
+  poll.key = key; poll.at = Date.now();
   try {
-    const tPoll = Date.now(), r = await fetch(CFG.dataUrl + '?_=' + tPoll, { cache:'no-store' });
+    const tPoll = Date.now(), r = await fetch(home ? CFG.dataUrl + '?_=' + tPoll : statsUrl('a=now'), { cache:'no-store' });
     if (!r.ok) throw 0;
-    const live = await r.json(); if (!poll.live) { poll.live = true; ROSE.todayAt = 0; }   // first real reading replaces the demo rose
-    const lw = parseFloat(live[K.wlatest]); if (isFinite(lw) && tPoll >= WN.t) { WN.t = tPoll; WN.mph = toMph(lw, str(live, 'wUnit') || 'mph'); }
+    const live = await r.json();
+    if (key !== placeKey()) return;                                   // the place changed while this was loading
+    if (!home && !live.date) throw 0;
+    if (!poll.live) { poll.live = true; ROSE.todayAt = 0; }           // first real reading replaces the demo rose
+    const lw = parseFloat(live[K.wlatest]); if (home && isFinite(lw) && tPoll >= WN.t) { WN.t = tPoll; WN.mph = toMph(lw, str(live, 'wUnit') || 'mph'); }
     render(live); FL.on = true;
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; set('livetxt', 'Live');
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; set('livetxt', home ? 'Live' : 'Estimated');
   } catch (e) {
-    if (last === MOCK && !poll.rendered) render(MOCK);
-    dot.className = 'w-2 h-2 rounded-full bg-amber-400'; set('livetxt', 'Demo data');
+    if (key !== placeKey()) return;
+    if (home && last === MOCK && !poll.rendered) render(MOCK);
+    dot.className = 'w-2 h-2 rounded-full bg-amber-400'; set('livetxt', home ? 'Demo data' : 'Unavailable');
   }
   poll.rendered = true;
+}
+/* Called by place-picker.js after LOC changes: blank the cards (so the old place's numbers never show under the new name),
+   forget the old place's history, and load the new place's data. */
+function reloadForPlace() {
+  S = null; pbuf = []; ROSE.today = null; ROSE.todayAt = 0; WN.mph = null;
+  FL.quiet = 1; render({}); FL.quiet = 0;
+  poll(true); loadStats(); loadHist(); if (ROSE.mode !== 'today') loadRose();
 }
 
 /* ================= UI ================= */
@@ -107,6 +125,9 @@ function showPlace() {
   $('clocktz').textContent = tzAb();
   $('clockchip').setAttribute('aria-label', `Current time in ${LOC.name}. Hover or focus to switch between 12 and 24 hour display.`);
   clockF = null;   // the clock formatter is tied to the old time zone
+  // Station-only parts (Davis chip, 2-second wind, CumulusMX forecast sentence, sunshine, version) hide for visitor places (.homeonly)
+  document.documentElement.classList.toggle('placemode', !atHome());
+  $('live').title = atHome() ? '' : 'Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.';
 }
 /* Clock: fixed-width digits so the zone label never shifts; hover (or focus) the clock to pick 12 h / 24 h */
 let clock12 = store.get('clock12') === '1', clockF = null;

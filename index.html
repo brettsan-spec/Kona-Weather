@@ -29,7 +29,7 @@
     <div class="flex flex-wrap gap-2 mt-1.5 items-center">
       <!-- Place picker (place-picker.js): hidden unless CFG.places is on or the address has ?places=1. Its popup is #plpop near the end of <body>. -->
       <button type="button" class="chip" id="plbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="plpop" hidden><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span id="pltxt">See your local weather</span></button>
-      <span class="chip"><i data-lucide="radio-tower" class="w-3.5 h-3.5"></i>Davis Vantage Pro2 • CumulusMX</span>
+      <span class="chip homeonly"><i data-lucide="radio-tower" class="w-3.5 h-3.5"></i>Davis Vantage Pro2 • CumulusMX</span>
       <span class="chip relative group" id="clockchip" tabindex="0" aria-label="Current time in Japan. Hover or focus to switch between 12 and 24 hour display.">
         <i data-lucide="clock" class="w-3.5 h-3.5"></i>
         <span id="clock" class="inline-block text-left" style="width:7.2ch;font-variant-numeric:tabular-nums">--:--:--</span><span id="clockap" class="inline-block text-left" style="width:2.6ch;display:none"></span><span id="clocktz">JST</span>
@@ -60,7 +60,7 @@
   </div>
 </header>
 <!-- Shown while another place is picked (place-picker.js), until the weather cards follow the place too (go-global plan steps 4-5) -->
-<div id="plnote" class="plnote" role="note" hidden><i data-lucide="info" class="w-4 h-4"></i><span>Preview: the clock, sunrise, sunset and moon are for <b id="plnotename"></b>. The weather cards still show the Fujisato station.</span></div>
+<div id="plnote" class="plnote" role="note" hidden><i data-lucide="info" class="w-4 h-4"></i><span>Weather for <b id="plnotename"></b> is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station. Preview: warnings, rain in the next hour, air quality and lightning aren't available here yet, and the forecast, radar, earthquakes and airport still show Fujisato.</span></div>
 
 <main class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
 <!-- Row 1: current conditions and forecast / radar -->
@@ -74,11 +74,11 @@
     <div>
       <div class="t flex-wrap"><i data-lucide="map-pin" class="w-4 h-4"></i><span>Now in <span id="nowplace">Fujisato</span></span><span id="pnow" class="chip !py-0.5" style="display:none"></span><button id="pv" class="btn !py-0.5" title="Preview weather animations (click to choose)"><i data-lucide="cloud-drizzle" class="w-3.5 h-3.5"></i><span id="pvl">Live</span></button></div>
       <div class="flex items-start mt-4"><span id="tempbox" class="inline-flex items-start"><span id="temp" class="big text-8xl sm:text-9xl">--</span><span id="tunit" class="text-3xl font-light mt-2 opacity-60"></span></span></div>
-      <div id="wstrip" class="mt-3 min-h-[2rem] relative w-fit"></div>
+      <div id="wstrip" class="mt-3 min-h-[2rem] relative w-fit homeonly"></div>
     </div>
     <div id="cond" class="opacity-90"></div>
   </div>
-  <div id="outlook" class="flex flex-wrap gap-2 text-sm" style="display:none"></div>
+  <div id="outlook" class="flex flex-wrap gap-2 text-sm homeonly" style="display:none"></div>
   <div>
     <p class="text-lg font-semibold" id="summary">—</p>
     <p class="m text-sm mt-1">Feels like <span id="feels" class="font-semibold">--</span> • Dew point <span id="dew">--</span> • Humidity <span id="hum">--</span>%</p>
@@ -91,7 +91,7 @@
 </section>
 <section class="g md:col-span-2">
   <div class="t"><i data-lucide="cloud-sun" class="w-4 h-4"></i>Forecast &amp; radar</div>
-  <p id="forecast" class="text-base"></p>
+  <p id="forecast" class="text-base homeonly"></p>
   <div id="aeris" class="grid grid-cols-5 gap-2 text-center text-sm"></div>
   <div id="radarwrap" class="relative h-64"><div id="radar" class="rounded-2xl overflow-hidden border border-white/10 h-full w-full flex items-center justify-center m text-sm text-center p-4"></div><div id="aerish" class="absolute inset-0 z-10" hidden></div></div>
 </section>
@@ -115,8 +115,8 @@
     <text id="wdeg2" class="cm" x="100" y="100" text-anchor="middle" dominant-baseline="central" font-size="34" font-weight="300" fill="currentColor">--</text>
     <g id="wtrail"></g><g id="wdot"><circle cx="100" cy="8" r="3.6" fill="#fff" stroke="rgba(15,23,42,.55)" stroke-width="1"/></g>
   </svg>
-  <div class="grid grid-cols-3 gap-2 w-full text-center">
-    <div><div class="wc text-4xl font-light"><span id="wnow">--</span></div><div class="m text-xs">Now <span class="wu"></span></div></div>
+  <div class="grid grid-cols-3 gap-2 w-full text-center" id="wgrid">
+    <div class="homeonly"><div class="wc text-4xl font-light"><span id="wnow">--</span></div><div class="m text-xs">Now <span class="wu"></span></div></div>
     <div><div class="wc text-3xl font-light pt-1"><span id="wavg">--</span></div><div class="m text-xs">Average <span class="wu"></span></div></div>
     <div><div class="wc text-3xl font-light pt-1"><span id="wgust">--</span></div><div class="m text-xs">Gust <span class="wu"></span></div></div>
   </div>
@@ -139,7 +139,7 @@
     <div class="m">This month</div><div class="text-right"><span id="rmonth">--</span> <span class="runit m"></span></div>
     <div class="m">This year</div><div class="text-right"><span id="ryear">--</span> <span class="runit m"></span></div>
   </div>
-  <div class="chip self-start"><i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i><b id="sunh">--</b> sunshine hours today</div>
+  <div class="chip self-start homeonly"><i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i><b id="sunh">--</b> sunshine hours today</div>
 </section>
 <section class="g">
   <div class="t"><i data-lucide="sun-medium" class="w-4 h-4"></i>UV &amp; solar</div>
@@ -224,7 +224,7 @@
 -->
 </main>
 
-<footer class="m text-xs text-center pb-4">Updated <span id="upd">--</span> • CumulusMX <span id="ver">--</span></footer>
+<footer class="m text-xs text-center pb-4">Updated <span id="upd">--</span><span class="homeonly"> • CumulusMX <span id="ver">--</span></span></footer>
 </div>
 
 <!-- WEB CAM DIALOG (disabled, see note above)

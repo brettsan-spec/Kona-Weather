@@ -6,10 +6,10 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (52): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, locToday, UTCd, addD, addY, monthsBack, span
+   DECLARES (55): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, atHome, placeKey, statsUrl, locToday, UTCd, addD, addY, monthsBack, span
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      config.js: K, LOC
+      config.js: CFG, K, LOC
    ============================================================================= */
 /* ================= HELPERS ================= */
 const $ = id => document.getElementById(id);
@@ -120,6 +120,11 @@ function yAxis(lo, hi, dp, Y) {
 }
 const JC = new Map(); setInterval(() => JC.clear(), 600000);
 const fetchJ = u => { if (!JC.has(u)) JC.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { JC.delete(u); throw e; })); return JC.get(u); };
+// Station or visitor place: the station's own files (realtimegauges.txt, stats.php MySQL) at home, Open-Meteo model data (wx.php)
+// elsewhere, in the same shapes. placeKey() tells late answers for a previous place apart, so they can be dropped.
+const atHome = () => LOC.mode === 'home';
+const placeKey = () => atHome() ? 'home' : LOC.lat + ',' + LOC.lon;
+const statsUrl = qs => atHome() ? `${CFG.stats}?${qs}` : `${CFG.wx}?lat=${LOC.lat.toFixed(2)}&lon=${LOC.lon.toFixed(2)}&${qs}`;
 const locToday = () => wall(Date.now()).toISOString().slice(0, 10);   // today's date at the place, 'YYYY-MM-DD'
 const UTCd = s => new Date(s + 'T00:00:00Z');
 const addD = (s, n) => { const d = UTCd(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

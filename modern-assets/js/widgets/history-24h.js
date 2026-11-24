@@ -5,11 +5,11 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (10): S, tab24, tab30, D24, line24, recs, avgTiles, drawHist, loadStats, mockStats
+   DECLARES (11): S, tab24, tab30, D24, line24, recs, avgTiles, drawHist, loadStats, histNote, mockStats
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: P, R, T, W, rainU
    USES AT RUN TIME (from other files):
-      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis
+      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, placeKey, statsUrl
       config.js: CFG
       widgets/barometer.js: seedPress
       render.js: last, render
@@ -69,7 +69,7 @@ function recs() {
   const hot = g('maxTemp', T), cold = g('minTemp', T), gust = g('gust', W), wet = g('rain', R);
   $('recs').innerHTML = [
     tile('Rain this month', R(t.rainMonth), rainU(), 1), tile('Rain this year', R(t.rainYear), rainU(), 0),
-    tile('Sunshine this month', t.sunMonth, 'h', 1), tile('Sunshine this year', t.sunYear, 'h', 0),
+    ...(t.sunMonth == null ? [] : [tile('Sunshine this month', t.sunMonth, 'h', 1), tile('Sunshine this year', t.sunYear, 'h', 0)]),   // none for model data
     tile('Hottest day', hot[0], '°'+U.t, 1, hot[1]), tile('Coldest day', cold[0], '°'+U.t, 1, cold[1]),
     tile('Highest gust', gust[0], U.w, 0, gust[1]), tile('Wettest day', wet[0], rainU(), U.t==='C'?1:2, wet[1]),
     ...avgTiles(S.avgYear, tile)
@@ -80,7 +80,7 @@ function avgTiles(a, tile) {
   if (!a) return [];
   const span = a.years > 1 ? `${a.from}–${a.to}, ${a.years} years` : `${a.from} only`;
   return [tile('Average year: temperature', T(a.temp), '°'+U.t, 1, span), tile('Average year: rain', R(a.rain), rainU(), U.t==='C'?0:1, span),
-          tile('Average year: sunshine', a.sun, 'h', 0, span), tile('Average year: wet days', a.wetDays, 'days', 0, `${a.dryDays} dry days · ${span}`)];
+          ...(a.sun == null ? [] : [tile('Average year: sunshine', a.sun, 'h', 0, span)]), tile('Average year: wet days', a.wetDays, 'days', 0, `${a.dryDays} dry days · ${span}`)];
 }
 function drawHist() {
   if (!S) return;
@@ -89,14 +89,25 @@ function drawHist() {
   
 }
 async function loadStats() {
+  const key = placeKey();
   try {
-    const j = await (await fetch(CFG.stats)).json();
+    const j = await (await fetch(statsUrl('a=live'))).json();
     if (!j.day24) throw 0;
+    if (key !== placeKey()) return;                                   // answer for a place that is no longer shown
     j.day24.forEach(r => { let s = String(r.LogDateTime).trim().replace(' ', 'T'); if (!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) s += '+09:00'; r.t = Date.parse(s); });   // station log times are JST (CumulusMX on the NAS), whatever place is shown
     j.day24 = j.day24.filter(r => isFinite(r.t)).sort((a, b) => a.t - b.t);
-    S = j; set('histnote', '');
-  } catch (e) { if (!S) S = mockStats(); set('histnote', 'Demo history: stats.php not reachable'); }
+    S = j; set('histnote', histNote(j));
+  } catch (e) {
+    if (key !== placeKey()) return;
+    if (atHome()) { if (!S) S = mockStats(); set('histnote', 'Demo history: stats.php not reachable'); }
+    else set('histnote', 'History unavailable right now');
+  }
   seedPress(); render(last);
+}
+// Visitor places: say the numbers are model estimates, and how far back the records reach so far (wx.php fills in older years over time)
+function histNote(j) {
+  const m = j.model; if (!m) return '';
+  return 'Model estimates for the area' + (m.since ? ` · records since ${m.since}${m.complete ? '' : ' (more years are added over time)'}` : '');
 }
 function mockStats() {
   const n = Date.now(), day24 = [], days30 = [];

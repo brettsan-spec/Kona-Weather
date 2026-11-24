@@ -22,6 +22,7 @@ const CFG = {
   warnArea: '0534600',             // JMA municipality code for Fujisato
   xw: 'xweather.php',              // Xweather proxy: air quality and lightning for the Outlook strip (see xweather.php)
   stats: 'stats.php',              // read-only MySQL history proxy (see stats.php)
+  wx: 'wx.php',                    // weather for visitor places: Open-Meteo model data in the same shapes as realtimegauges.txt / stats.php
   airport: 'RJSR',                 // home airport for the Local Airport Information card (Odate-Noshiro); visitors can look up others
   airportUrl: 'airport.php',       // aviationweather.gov proxy: METAR 5 min / TAF 20 min cache, nearest-airport fallback (see airport.php)
   ext: 'extdata.php',              // proxy for free outside data (Open-Meteo air quality + hourly fallback, NOAA Kp; see extdata.php)

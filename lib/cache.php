@@ -9,6 +9,7 @@
 //     $fetch() returns [string body, int ttl seconds, int cost] on an answer worth keeping (ttl may be short for errors),
 //     or null when the upstream failed (then the last copy is served, marked stale).
 //     $opt['home'] = true for the station's own fixed requests (may use the reserve kept back for the home page).
+//     $opt['cap'] = stop fetching once the service's day count reaches this (for optional extras such as long history);
 //     $opt['ipLimit'] = true to apply the per-visitor limit; $opt['failBody'] = answer to keep for 2 min when the first try fails.
 //   cache_note_xweather($headers)  reads Xweather's own "cost" and "remaining today" headers (call inside $fetch).
 if (!defined('CACHE_API')) define('CACHE_API', true);
@@ -95,7 +96,7 @@ function cache_note_xweather(array $headers): int {
   }
   return $cost;
 }
-function cache_budget_ok(string $src, bool $home): bool {
+function cache_budget_ok(string $src, bool $home, ?int $cap = null): bool {
   $L = CACHE_LIMITS[$src] ?? null;
   if (!$L || !($db = cache_db())) return true;            // no limit set, or no database to count with (local testing)
   try {
@@ -105,7 +106,7 @@ function cache_budget_ok(string $src, bool $home): bool {
     foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $r) { $p = $r['period'][0]; if ($p === 'd') $used = (int)$r['calls']; elseif ($p === 'm') $min = (int)$r['calls']; else $left = (int)$r['calls']; }
     if ($left !== null) $used = max($used, $L['day'] - $left);   // trust Xweather's own figure (it also counts other users of the key)
     if ($min >= $L['min']) return false;
-    return $used < ($home ? $L['day'] - 20 : $L['visitors']);   // the last 20 are a safety margin
+    return $used < min($cap ?? PHP_INT_MAX, $home ? $L['day'] - 20 : $L['visitors']);   // the last 20 are a safety margin; $cap = a lower ceiling for optional extras
   } catch (Throwable $e) { return true; }
 }
 
@@ -131,7 +132,7 @@ function cache_remember(string $k, string $src, callable $fetch, array $opt = []
   if ($lock) { try { $s = $db->prepare('SELECT GET_LOCK(?, 5)'); $s->execute([$lock]); $got = (int)$s->fetchColumn() === 1; } catch (Throwable $e) {} }
   try {
     if ($got && ($row2 = cache_get($k)) && $row2['expires_at'] > time()) return $out($row2, false);   // someone else just refreshed it
-    if (!cache_budget_ok($src, !empty($opt['home'])) || (!empty($opt['ipLimit']) && !cache_ip_ok())) return $row ? $out($row, true) : null;
+    if (!cache_budget_ok($src, !empty($opt['home']), $opt['cap'] ?? null) || (!empty($opt['ipLimit']) && !cache_ip_ok())) return $row ? $out($row, true) : null;
     $res = $fetch();
     if (is_array($res) && is_string($res[0] ?? null)) {
       [$body, $ttl] = $res; $cost = (int)($res[2] ?? 1);

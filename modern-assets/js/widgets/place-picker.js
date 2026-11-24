@@ -13,11 +13,10 @@
       widgets/quake-chip.js: hasPopover
    USES AT RUN TIME (from other files):
       config.js: CFG, LOC, LOC_HOME
-      core.js: $, esc, store, placePop, FL
-      app.js: showPlace, tickClock
+      core.js: $, esc, store, placePop
+      app.js: showPlace, tickClock, reloadForPlace
       widgets/astronomy.js: drawAstro
       widgets/forecast.js: aKey
-      render.js: render, last
       vendor/lucide.min.js: lucide
    CALLED FROM: app.js (initPlace, at start-up before the first render)
    DOM IDs TOUCHED: plbtn, pltxt, plpop, plq, plres, plmsg, plgeo, plhome, plcopy, plnote, plnotename
@@ -40,8 +39,8 @@ function setPlace(p) {
   store.set('loc', home ? '' : JSON.stringify(LOC));
   plUrl();
   showPlace(); tickClock(); drawAstro(); plLabel();
-  aKey = '';                                              // forecast day names are written in the place's time zone
-  if (last) { FL.quiet = 1; render(last); FL.quiet = 0; }
+  aKey = '';
+  reloadForPlace();                                       // app.js: blank the cards and load the new place's weather
 }
 function plUrl() {                                       // shareable address; other parameters (e.g. ?places=1) are kept
   const u = new URL(location.href);

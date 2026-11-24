@@ -10,7 +10,7 @@
       core.js: R, T, W, rainU
       shared/range-picker.js: rangePicker
    USES AT RUN TIME (from other files):
-      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, UTCd, W, addD, addY, fetchJ, mkTabs, monthsBack, rainU, set, span, locToday, val, yAxis
+      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, UTCd, W, addD, addY, fetchJ, mkTabs, monthsBack, rainU, set, span, locToday, val, yAxis, atHome, placeKey, statsUrl
       config.js: CFG
       widgets/wind-rose.js: loadRose
    DOM IDs TOUCHED: cH, hc, hleg, hnote, hp, hsum
@@ -48,9 +48,16 @@ function mockPeriod(f, t, k) {
 }
 async function loadHist() {
   const [f, t] = hRange(), c = cRange(f, t); H.ranges = { f, t, c };
-  const get = (a, b) => fetchJ(`${CFG.stats}?a=period&from=${a}&to=${b}`).then(j => { if (!j.rows) throw 0; return j; });
-  try { [H.cur, H.prev] = await Promise.all([get(f, t), c ? get(...c) : null]); set('hnote', ''); }
-  catch (e) { H.cur = mockPeriod(f, t, 0); H.prev = c ? mockPeriod(c[0], c[1], -1) : null; set('hnote', 'Demo history: stats.php not reachable'); }
+  const key = placeKey(), get = (a, b) => fetchJ(statsUrl(`a=period&from=${a}&to=${b}`)).then(j => { if (!j.rows) throw 0; return j; });
+  try {
+    const [x, y] = await Promise.all([get(f, t), c ? get(...c) : null]); if (key !== placeKey()) return;
+    [H.cur, H.prev] = [x, y];
+    set('hnote', atHome() ? '' : 'Model estimates for the area' + (x.partial || (y && y.partial) ? ' · some older years are still being added' : ''));
+  } catch (e) {
+    if (key !== placeKey()) return;
+    if (atHome()) { H.cur = mockPeriod(f, t, 0); H.prev = c ? mockPeriod(c[0], c[1], -1) : null; set('hnote', 'Demo history: stats.php not reachable'); }
+    else { H.cur = { gran:'day', rows:[] }; H.prev = null; set('hnote', 'History unavailable right now'); }
+  }
   drawPeriod();
 }
 function histChart() {
@@ -86,12 +93,14 @@ function histSummary() {
   const tile = (l, v, u, dp, sub) => `<div class="rounded-2xl border border-white/10 bg-white/5 p-3"><div class="m text-xs">${l}</div><div class="text-2xl font-light">${v == null ? '--' : v.toFixed(dp)}<span class="text-sm m"> ${u}</span></div><div class="m text-xs">${sub || '&nbsp;'}</div></div>`;
   $('hsum').innerHTML = [
     tile('Average temp', c(T, a.avg), '°' + U.t, 1, dT(a.avg, b && b.avg)), tile('Highest', c(T, a.max), '°' + U.t, 1, dT(a.max, b && b.max)), tile('Lowest', c(T, a.min), '°' + U.t, 1, dT(a.min, b && b.min)),
-    tile('Rain total', R(a.rain), rainU(), U.t === 'C' ? 0 : 1, dP(a.rain, b && b.rain)), tile('Sunshine', a.sun, 'h', 0, dP(a.sun, b && b.sun)), tile('Peak gust', c(W, a.gust), U.w, 0, dP(a.gust, b && b.gust))
+    tile('Rain total', R(a.rain), rainU(), U.t === 'C' ? 0 : 1, dP(a.rain, b && b.rain)), ...(H.cur.rows.some(r => r.HoursSun != null) ? [tile('Sunshine', a.sun, 'h', 0, dP(a.sun, b && b.sun))] : []), tile('Peak gust', c(W, a.gust), U.w, 0, dP(a.gust, b && b.gust))
   ].join('');
 }
 function drawPeriod() {
   if (!H.cur) return;
-  const runOk = H.cur.rows.some(r => r.WindRun != null), tabs = Object.fromEntries(Object.entries(HM).filter(([k]) => k !== 'run' || runOk));
+  const runOk = H.cur.rows.some(r => r.WindRun != null), sunOk = H.cur.rows.some(r => r.HoursSun != null);   // model data has no sunshine (wx.php)
+  const tabs = Object.fromEntries(Object.entries(HM).filter(([k]) => (k !== 'run' || runOk) && (k !== 'sun' || sunOk)));
+  if (!tabs[H.metric]) H.metric = 'temp';
   if (!tabs[H.metric]) H.metric = 'temp';                      // wind run is only offered when stats.php returns it
   mkTabs('tabsH', tabs, H.metric, k => { H.metric = k; drawPeriod(); });
   histChart(); histSummary();

@@ -9,7 +9,7 @@
    DECLARES (13): BFT, WCOL, beaufort, windTint, WN, paintWindNow, pollWindNow, TR, trailStart, trailFrame, cardinal, windHot, renderWind
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      core.js: $, U, W, num, reduced, set, str, toMph, tween
+      core.js: $, U, W, num, reduced, set, str, toMph, tween, atHome
       config.js: CFG, K
       render.js: render
    DOM IDs TOUCHED: bft, needle, wavg, wdeg, wdir, wdot, wgust, wdeg2, wnow, wpk, wpkt, wread, wrun, wrunu, wtrail
@@ -37,7 +37,7 @@ function paintWindNow() {
 /* Re-reads the (tiny) realtime file every CFG.windInterval ms and updates ONLY the wind "Now" figure,
    its colour and the compass fill. It pauses while the tab is hidden and never overlaps itself. */
 async function pollWindNow() {
-  if (document.hidden || WN.busy) return;
+  if (!atHome() || document.hidden || WN.busy) return;           // only the station has a 2-second wind reading
   WN.busy = true; const t = Date.now();
   try {
     const r = await fetch(CFG.dataUrl + '?_=' + t, { cache:'no-store', signal:AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined });
