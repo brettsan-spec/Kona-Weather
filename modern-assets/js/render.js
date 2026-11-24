@@ -22,6 +22,7 @@
       widgets/forecast.js: renderAeris
       widgets/history-24h.js: drawHist
       widgets/history-period.js: drawPeriod
+      widgets/quake-chip.js: renderQuakeChip
    DOM IDs TOUCHED: upd, ver
    ============================================================================= */
 /* ================= RENDER ================= */
@@ -46,6 +47,7 @@ function render(d) {
   renderUvSolar(d, c);
   renderHeroSky(d, c, b);
   roseToday(d);
+  renderQuakeChip();                  // header chip: keeps "x min ago" fresh and follows the mi / km (wind unit) switch
 
   // Footer / status
   set('upd', str(d,'time')); set('ver', str(d,'version'));

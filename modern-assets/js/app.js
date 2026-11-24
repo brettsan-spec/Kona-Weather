@@ -12,7 +12,7 @@
       config.js: CFG, MOCK
       render.js: render
       widgets/astronomy.js: drawAstro, loadAurora
-      widgets/earthquakes.js: loadQuakes
+      widgets/quake-chip.js: loadQuakes
       widgets/forecast.js: loadAeris
       widgets/history-24h.js: loadStats
       widgets/history-period.js: initHist

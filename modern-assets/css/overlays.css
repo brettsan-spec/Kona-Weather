@@ -52,3 +52,20 @@
   /* Warning badge tooltip (#wtip, shape set in hero.css): solid panel background so chips underneath never show through.
      index.html also lifts the hero's top row (z-index:5) so the tooltip sits above the outlook chips. */
   .wtip,html.light .wtip{background:var(--pbg);color:var(--fg);border:1px solid rgba(148,163,184,.28);box-shadow:0 12px 32px rgba(0,0,0,.4);backdrop-filter:none;-webkit-backdrop-filter:none;opacity:1;z-index:40}
+  /* Earthquake chip (#qchip in the header) and its popup (#qpop). The popup is a child of <body> shown with the Popover API,
+     so it sits in the browser's top layer above every card; without the API it is a fixed layer at z-index 60 (the highest
+     on the page). quake-chip.js sets its left / top / width / max-height so it always stays fully on screen.
+     inset / margin cancel the browser's default "centre the popover" styling. */
+  #qchip{cursor:pointer}
+  #qtxt{display:inline-flex;align-items:center;gap:.375rem}
+  #qchip .qmag{padding:0 .35rem;font-size:.7rem}
+  .qpop{position:fixed;inset:auto;margin:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;padding:.85rem 1rem;border-radius:1.25rem;background:var(--pbg);color:var(--fg);border:1px solid rgba(148,163,184,.28);box-shadow:0 16px 48px rgba(0,0,0,.4);font-size:.8rem;line-height:1.4}
+  .qpop[hidden]{display:none}
+  .qhead{display:flex;flex-direction:column;gap:.1rem;margin-bottom:.4rem}
+  .qpop ul{display:flex;flex-direction:column;gap:.6rem;margin:.6rem 0}
+  .qrow{display:flex;gap:.6rem;align-items:flex-start}
+  .qmag{flex-shrink:0;font-weight:700;border-radius:.5rem;padding:.05rem .4rem;font-size:.75rem}
+  .qsub{display:block;font-size:.72rem}
+  .qrow a{color:#38bdf8;text-decoration:underline;text-underline-offset:2px}
+  html.light .qrow a{color:#0284c7}
+  .qfoot{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem}

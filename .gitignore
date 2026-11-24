@@ -34,6 +34,7 @@ xweather_config.php
 # ---- Runtime caches written by the PHP proxies ----
 aeris_cache_*.json
 jma_warn_cache.json
+quake_cache.json
 stats_cache/
 # xw_cache must exist on the server (xweather.php refuses to run without it), so keep the empty folder
 xw_cache/*

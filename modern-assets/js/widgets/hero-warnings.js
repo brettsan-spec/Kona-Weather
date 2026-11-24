@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/widgets/hero-warnings.js
-   LOAD ORDER: 19 of 20   (after widgets/earthquakes.js)
+   LOAD ORDER: 19 of 20   (after widgets/quake-chip.js)
    PURPOSE: Weather warnings strip, tooltip and overlay in the "Now in Fujisato" card (Japan Meteorological Agency feed).
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and

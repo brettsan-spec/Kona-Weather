@@ -22,6 +22,7 @@ const CFG = {
   warnArea: '0534600',             // JMA municipality code for Fujisato
   xw: 'xweather.php',              // Xweather proxy: air quality and lightning for the Outlook strip (see xweather.php)
   stats: 'stats.php',              // read-only MySQL history proxy (see stats.php)
+  quakes: 'quakes.php',            // USGS earthquake proxy for the header chip (fixed search, cached 10 min; see quakes.php)
   webcam: '',                      // e.g. 'webcam.jpg'  (refreshed each time the viewer opens)
   radar: 'https://embed.windy.com/embed2.html?lat=40.3&lon=140.3&zoom=7&level=surface&overlay=radar&menu=&message=&marker=true&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default',
                                    // swap for your METAR/radar embed; leave '' for a placeholder

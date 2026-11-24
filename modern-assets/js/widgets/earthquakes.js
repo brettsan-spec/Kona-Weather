@@ -1,6 +1,7 @@
 /* =============================================================================
    modern-assets/js/widgets/earthquakes.js
-   LOAD ORDER: 18 of 20   (after widgets/history-period.js)
+   NOT LOADED: replaced by widgets/quake-chip.js + quakes.php (header chip). Kept in the repo for reference only.
+   LOAD ORDER (when it was loaded): 18 of 20   (after widgets/history-period.js)
    PURPOSE: Recent earthquakes within 500 km (USGS).
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and

@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (43): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, TW, reduced, tweenMs, tween, esc, val, rainU, jst, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, todayJ, UTCd, addD, addY, monthsBack, span
+   DECLARES (46): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, ago, TW, reduced, tweenMs, tween, esc, val, rainU, jst, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, todayJ, UTCd, addD, addY, monthsBack, span
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       config.js: K
@@ -36,6 +36,10 @@ const W = m => U.w === 'km/h' ? m*1.609344 : U.w === 'm/s' ? m*0.44704 : m;
 const P = i => U.p === 'hPa' ? i*33.8639 : i;
 const R = i => U.t === 'C' ? i*25.4 : i;                 // rain follows the temperature toggle (mm / in)
 const f = (v, n=0) => v == null ? '--' : v.toFixed(n);
+const D = km => U.w === 'mph' ? km/1.609344 : km;        // distance follows the wind unit (mph → miles; km/h or m/s → km)
+const distU = () => U.w === 'mph' ? 'mi' : 'km';
+/* "just now" / "12 min ago" / "3 h ago" / "2 d ago" for a past time in ms */
+const ago = ms => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m/60)} h ago` : `${Math.round(m/1440)} d ago`; };
 
 /* ================= SMOOTH VALUE ANIMATION =================
    Numbers (and the compass needle) glide to new values. Duration grows with the size of the change
