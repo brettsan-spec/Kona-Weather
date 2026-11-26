@@ -3,7 +3,8 @@
 //   ?a=aq          current air quality at the station                (1 access x5, cached 60 min)
 //   ?a=lightning   closest lightning strike within 50 km, last 5 min  (standard access, cost x10, cached 4 min)
 //   ?a=nowcast     minute-by-minute rain for the next 60 minutes     (1 access per hour of data, cached 9 min)
-//   ?a=alerts      official weather alerts in force at a VISITOR PLACE (needs &lat=&lon=; the station uses JMA via warnings.php).
+//   ?a=alerts      official weather alerts in force at a visitor place (&lat=&lon=), or at the station when it is outside Japan
+//                  (no lat/lon: the fixed station place; a station in Japan uses JMA via warnings.php instead).
 //                  1 access, cached 10 min. Sources per Xweather: NWS, Environment Canada, MeteoAlarm, UK Met Office, JMA, BoM and others;
 //                  countries without a feed answer the same as "no alerts", so the page only asks for countries it knows are covered.
 //   ?a=roads       road surface forecast, next 24 h (roadweather/conditions, cost x5, cached 30 min)  -- TEST ACTION, not used by the page yet
@@ -25,7 +26,6 @@ $a = $_GET['a'] ?? '';
 $roadPlace = $cfg['roadPlace'] ?? '40.20118,140.14220';   // the road to follow (the station itself is not near a mapped road); xweather_config.php can override it with a 'roadPlace' => 'lat,lon' line
 if (!in_array($a, ['aq', 'lightning', 'nowcast', 'roads', 'alerts'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
 $home = !isset($_GET['lat']) && !isset($_GET['lon']);
-if ($home && $a === 'alerts') $out(['ok' => false, 'reason' => 'bad request'], 400);
 if (!$home) {
   $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
   if (!in_array($a, ['lightning', 'nowcast', 'alerts'], true) || $lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180)

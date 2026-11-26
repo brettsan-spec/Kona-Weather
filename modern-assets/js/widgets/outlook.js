@@ -18,7 +18,7 @@ const hl = h => clock12 ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : String(h).
 function thunderGate() {
   const rows = hourly && hourly.rows ? hourly.rows.slice(0, 3) : [];
   if (rows.some(r => /thunder|storm/i.test(r.txt || ''))) return true;
-  if (atHome() && typeof WARN !== 'undefined' && (WARN.codes.has('14') || WARN.codes.has(14))) return true;   // JMA warnings are Fujisato's
+  if (typeof WARN !== 'undefined' && WARN.src === 'jma' && (WARN.codes.has('14') || WARN.codes.has(14))) return true;   // JMA warnings are Fujisato's
   return Date.now() - XW.ltSeen < 30 * 60e3;
 }
 
@@ -39,7 +39,7 @@ function roadGate() {
   const t = typeof last !== 'undefined' && last ? num(last, 'temp') : null, tF = t == null ? null : toF(t, str(last, 'tUnit') || 'F');
   if (tF != null && tF <= 42.8) return true;
   if (hourly && hourly.rows && hourly.rows.slice(0, 12).some(r => /snow|sleet|flurr|wintry|freezing|ice/i.test(r.txt || '') || r.snowIN > 0.04)) return true;
-  if (typeof WARN !== 'undefined' && ['02', '06', '12', '13', '23', '24', '26', '36'].some(c => WARN.codes.has(c))) return true;
+  if (typeof WARN !== 'undefined' && WARN.src === 'jma' && ['02', '06', '12', '13', '23', '24', '26', '36'].some(c => WARN.codes.has(c))) return true;
   return !!(XW.rd && XW.rd.ok && (XW.rd.slippery || (XW.rd.minTempC != null && XW.rd.minTempC <= 3)));
 }
 

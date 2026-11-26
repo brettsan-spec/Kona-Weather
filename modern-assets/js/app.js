@@ -34,7 +34,7 @@
       widgets/barometer.js: pbuf
       widgets/forecast.js: aerisData, hourly, loadAeris
       widgets/outlook.js: outlookReset, xwTick
-      widgets/hero-warnings.js: WARN
+      widgets/hero-warnings.js: WARN, jmaHere
       widgets/hero-sky.js: AQ, loadAQ
       widgets/quake-chip.js: QK, loadQuakes
       widgets/airport.js: apForPlace
@@ -76,7 +76,7 @@ function reloadForPlace() {
   aerisData = null; hourly = null; $('aeris').textContent = ''; outlookReset(); AQ.pm = AQ.dust = null; QK = null;
   loadAeris(); loadAQ(); loadQuakes(); apForPlace(); setRadar(); loadAurora();   // aurora advice depends on the place's latitude
   setTimeout(xwTick, 3000);
-  Object.assign(WARN, { items:[], codes:new Set(), status:'loading', at:0, rep:'', src:atHome() ? 'jma' : 'xw' }); renderWarn(); loadWarn();   // warnings for the new place   // outlook chips for the new place, like at start-up (the hourly forecast is there by then for the rain/thunder checks)
+  Object.assign(WARN, { items:[], codes:new Set(), status:'loading', at:0, rep:'', src:jmaHere() ? 'jma' : 'xw' }); renderWarn(); loadWarn();   // warnings for the new place   // outlook chips for the new place, like at start-up (the hourly forecast is there by then for the rain/thunder checks)
 }
 
 /* ================= UI ================= */

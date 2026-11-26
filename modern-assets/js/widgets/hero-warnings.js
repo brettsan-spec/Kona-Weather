@@ -2,16 +2,17 @@
    modern-assets/js/widgets/hero-warnings.js
    LOAD ORDER: 20 of 21   (after widgets/airport.js)
    PURPOSE: Weather warnings strip, tooltip and overlay in the "Now in …" card. Station: Japan Meteorological Agency feed (warnings.php).
-            Visitor place: official alerts via Xweather (xweather.php?a=alerts; NWS, Environment Canada, MeteoAlarm, UK Met Office,
+            Station outside Japan, or a visitor place: official alerts via Xweather (xweather.php?a=alerts; NWS, Environment Canada, MeteoAlarm, UK Met Office,
             JMA, BoM, …) for the countries in XW_ALERT_CC; elsewhere "No warning feed for this country".
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (28): WARN, XW_ALERT_CC, XW_SEV, XW_IC, xwItem, wLook, wName, N_RAIN, N_FLOOD, N_WIND, N_SNOW, N_BLIZ, N_WAVE, N_SURGE, N_SLIDE, WT, WLV, wInfo, parseWarn, loadWarn, WO, renderWarn, drawWsheet, wTipHtml, wTip, wOpen, wClose
+   DECLARES (29): jmaHere, WARN, XW_ALERT_CC, XW_SEV, XW_IC, xwItem, wLook, wName, N_RAIN, N_FLOOD, N_WIND, N_SNOW, N_BLIZ, N_WAVE, N_SURGE, N_SLIDE, WT, WLV, wInfo, parseWarn, loadWarn, WO, renderWarn, drawWsheet, wTipHtml, wTip, wOpen, wClose
    NEEDS AT LOAD TIME (must already be loaded):
-      core.js: $
+      config.js: LOC_HOME
+      core.js: $, atHome
    USES AT RUN TIME (from other files):
-      config.js: CFG, LOC, LANG (i18n-early.js)
+      config.js: CFG, LOC, LOC_HOME, LANG (i18n-early.js)
       core.js: $, esc, tzAb, atHome, placeKey, placeQs, tl, tlc, lc
    DOM IDs TOUCHED: pvsheet, wbtn, wsheet, wstrip, wtip
    ============================================================================= */
@@ -19,7 +20,10 @@
    Feed: https://www.jma.go.jp/bosai/warning/data/r8/050000.json (Akita), the format JMA introduced on 28 May 2026.
    Each report holds warning.class20Items[]; the entry whose areaCode is CFG.warnArea (Fujisato) lists the codes in force.
    Tried via your own warnings.php first (no browser cross-site issues, cached), then directly from JMA. */
-const WARN = { items:[], codes:new Set(), status:'loading', at:0, rep:'', src:'jma' };   // status: loading | ok | error | nofeed
+/* JMA (Japan Meteorological Agency) is used only for the home station when it is in Japan (CFG.warnArea is a JMA town code);
+   a station elsewhere, and every visitor place, uses official alerts via Xweather. */
+const jmaHere = () => atHome() && LOC_HOME.cc === 'JP';
+const WARN = { items:[], codes:new Set(), status:'loading', at:0, rep:'', src:jmaHere() ? 'jma' : 'xw' };   // status: loading | ok | error | nofeed
 /* Visitor places: countries whose official alerts Xweather carries (its alerts page: US, Canada, Europe via MeteoAlarm + UK Met Office,
    Japan, South Korea, Australia, India, Brazil, Mexico, South Africa). Xweather answers "no alerts" the same way for countries it
    doesn't cover, so other countries are not asked at all (saves accesses) and say plainly that there is no feed. */
@@ -97,7 +101,7 @@ function parseWarn(j) {
 }
 async function loadWarn() {
   const key = placeKey();
-  if (!atHome()) {
+  if (!jmaHere()) {
     if (LOC.cc && !XW_ALERT_CC.has(LOC.cc)) { Object.assign(WARN, { items:[], codes:new Set(), status:'nofeed', src:'xw', at:Date.now(), rep:'' }); renderWarn(); return; }
     try {
       const j = await (await fetch(`${CFG.xw}?a=alerts${placeQs()}`, { cache:'no-store' })).json();

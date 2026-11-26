@@ -45,7 +45,7 @@ function liveSky(o, night) {
 function condHint(fc) {
   let h = (fc || '').toLowerCase();
   if (typeof hourly !== 'undefined' && hourly && hourly.rows && hourly.rows[0] && Math.abs(Date.now() - hourly.rows[0].ts) < 90 * 6e4) h += ' ' + String(hourly.rows[0].txt || '').toLowerCase();
-  if (atHome() && WARN.codes.has('20')) h += ' dense fog advisory';   // JMA warnings are Fujisato's
+  if (WARN.src === 'jma' && WARN.codes.has('20')) h += ' dense fog advisory';   // JMA warnings are Fujisato's
   return h;
 }
 /* Fog has no sensor of its own. It is inferred from the station: air at (or almost at) its dew point, very high humidity,
@@ -90,7 +90,7 @@ function precipUpdate(o) {
     else if (HINT.hail.test(hint)) type = 'hail';
     else type = 'rain';
     if (type === 'rain' || type === 'hail') {
-      storm = (HINT.thunder.test(hint) || (atHome() && WARN.codes.has('14') && o.rate >= .1 && o.gust >= 20)) ? 1 : 0;
+      storm = (HINT.thunder.test(hint) || (WARN.src === 'jma' && WARN.codes.has('14') && o.rate >= .1 && o.gust >= 20)) ? 1 : 0;
       if (storm) level = Math.max(level, 2);
     }
     if (type === 'rain' && !storm && level === 1 && (HINT.drizzle.test(hint) || o.rate < .02)) fine = 1;
