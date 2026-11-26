@@ -731,4 +731,7 @@ Object.assign(I18N, {
   'Search by name isn\'t available right now. Type a 3- or 4-letter code and press Enter.': 'Η αναζήτηση με όνομα δεν είναι διαθέσιμη αυτή τη στιγμή. Πληκτρολογήστε κωδικό 3 ή 4 γραμμάτων και πατήστε Enter.',
   'Loading airports…': 'Φόρτωση αεροδρομίων…',
   'No airport matches "{q}".': 'Κανένα αεροδρόμιο δεν ταιριάζει με «{q}».',
+  // wind card (2026-11-26)
+  'Wind chill': 'Ψύχρα ανέμου',
+  'Wind chill: how cold the air feels in the wind. It equals the air temperature above 10 °C (50 °F) or in light wind.': 'Ψύχρα ανέμου: πόσο κρύος νιώθεται ο αέρας με τον άνεμο. Είναι ίση με τη θερμοκρασία του αέρα πάνω από 10 °C (50 °F) ή με ασθενή άνεμο.',
 });

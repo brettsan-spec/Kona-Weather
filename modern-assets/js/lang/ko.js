@@ -731,4 +731,7 @@ Object.assign(I18N, {
   'Search by name isn\'t available right now. Type a 3- or 4-letter code and press Enter.': '지금은 이름으로 검색할 수 없습니다. 3~4자리 코드를 입력하고 Enter를 누르세요.',
   'Loading airports…': '공항을 불러오는 중…',
   'No airport matches "{q}".': '"{q}"와(과) 일치하는 공항이 없습니다.',
+  // wind card (2026-11-26)
+  'Wind chill': '풍속 냉각 온도',
+  'Wind chill: how cold the air feels in the wind. It equals the air temperature above 10 °C (50 °F) or in light wind.': '풍속 냉각 온도: 바람 속에서 공기가 얼마나 차갑게 느껴지는지 나타냅니다. 기온이 10 °C(50 °F)보다 높거나 바람이 약하면 기온과 같습니다.',
 });

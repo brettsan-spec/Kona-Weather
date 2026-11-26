@@ -6,13 +6,13 @@
    STAGE A: original code moved verbatim. STAGE B: added at the end - "let cardinal = 0;" (moved from render.js) and
    renderWind() whose body is the "// Wind" block of the old render(), verbatim, plus a destructuring line and "return
    b;".
-   DECLARES (13): BFT, WCOL, beaufort, windTint, WN, paintWindNow, pollWindNow, TR, trailStart, trailFrame, cardinal, windHot, renderWind
+   DECLARES (14): BFT, WCOL, beaufort, windTint, WN, paintWindNow, windChill, pollWindNow, TR, trailStart, trailFrame, cardinal, windHot, renderWind
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      core.js: $, U, W, num, reduced, set, str, toMph, tween, atHome, tl
+      core.js: $, U, W, num, reduced, set, str, toMph, tween, atHome, tl, T
       config.js: CFG, K
       render.js: render
-   DOM IDs TOUCHED: bft, needle, wavg, wdeg, wdir, wdot, wgust, wdeg2, wnow, wpk, wpkt, wread, wrun, wrunu, wtrail
+   DOM IDs TOUCHED: bft, needle, wavg, wchill, wchillu, wdeg, wdir, wdot, wgust, wdeg2, wnow, wnowc, wpk, wpkt, wread, wrun, wrunu, wtrail
    ============================================================================= */
 /* ================= WIND STRENGTH COLOURS + FAST "NOW" =================
    Five colours from the Beaufort scale: blue (calm to gentle, 0-3), green (moderate / fresh, 4-5),
@@ -31,9 +31,13 @@ function windTint(id, mph) {
 }
 const WN = { mph:null, t:0, busy:false };     // latest instantaneous wind (mph) and when it was read
 function paintWindNow() {
-  tween('wnow', WN.mph == null ? null : W(WN.mph), v => v.toFixed(U.w === 'm/s' ? 1 : 0), 80, W(1));
-  const c = windTint('wnow', WN.mph); if (c) $('needle').firstElementChild.setAttribute('fill', c);
+  const v = WN.mph == null ? null : W(WN.mph), fmt = x => x.toFixed(U.w === 'm/s' ? 1 : 0);
+  tween('wnow', v, fmt, 80, W(1)); tween('wnowc', v, fmt, 80, W(1));   // Simple: the "Now" figure under the compass; Modern: the compass centre
+  const c = windTint('wnow', WN.mph); windTint('wnowc', WN.mph); if (c) $('needle').firstElementChild.setAttribute('fill', c);
 }
+/* Wind chill in °F from air °F and wind mph (US NWS / Environment Canada formula). Only defined at or below 50 °F with wind of
+   3 mph or more; otherwise it is the air temperature (CumulusMX does the same). Used for visitor places; the station sends its own. */
+const windChill = (tF, mph) => tF == null ? null : mph == null || tF > 50 || mph < 3 ? tF : 35.74 + .6215 * tF - 35.75 * mph ** .16 + .4275 * tF * mph ** .16;
 /* Re-reads the (tiny) realtime file every CFG.windInterval ms and updates ONLY the wind "Now" figure,
    its colour and the compass fill. It pauses while the tab is hidden and never overlaps itself. */
 async function pollWindNow() {
@@ -68,7 +72,9 @@ function trailFrame(now) {
 let cardinal = 0;
 let windHot = 0;                                  // timer id: switches the dot/readout highlight off after the 2 s glide (was stored on render.wt)
 function renderWind(d, c) {
-  const { w } = c;
+  const { w, t, deg } = c;
+  // Wind chill (Modern card): the station's own CumulusMX value, else worked out from the temperature and average wind
+  { const wc = t('wchill') ?? windChill(t('temp'), w('wavg')); set('wchill', wc == null ? '--' : T(wc).toFixed(1)); set('wchillu', deg); }
   // Wind
   const wf = v => v.toFixed(U.w === 'm/s' ? 1 : 0), Wn = v => v == null ? null : W(v), wk = W(1);   // wk = display units per mph
   if (WN.mph == null) WN.mph = w('wlatest') ?? w('wavg');     // after that, only pollWindNow() changes it

@@ -117,13 +117,21 @@
       <text x="100" y="184" opacity=".6">S</text><text x="24" y="105" opacity=".6">W</text></g>
     <g id="needle" class="cs"><path d="M100 38 L109 100 L100 92 L91 100Z" fill="#38bdf8"/><path d="M100 162 L109 100 L100 108 L91 100Z" fill="currentColor" opacity=".25"/></g>
     <circle class="cs" cx="100" cy="100" r="5" fill="currentColor"/>
-    <text id="wdeg2" class="cm" x="100" y="100" text-anchor="middle" dominant-baseline="central" font-size="34" font-weight="300" fill="currentColor">--</text>
-    <g id="wtrail"></g><g id="wdot"><circle cx="100" cy="8" r="3.6" fill="#fff" stroke="rgba(15,23,42,.55)" stroke-width="1"/></g>
+    <!-- Modern centre: current wind speed (large, tinted by strength), its unit, then the direction (smaller) -->
+    <g class="cm" text-anchor="middle" fill="currentColor">
+      <g class="wc"><text id="wnowc" x="100" y="84" dominant-baseline="central" font-size="48" font-weight="300" fill="currentColor">--</text></g>
+      <text class="wu" x="100" y="115" dominant-baseline="central" font-size="11" opacity=".6"></text>
+      <text id="wdeg2" x="100" y="138" dominant-baseline="central" font-size="17" opacity=".85">--</text>
+    </g>
+    <!-- Direction marker on the ring: a dot in Simple; in Modern a triangle pointing the way the wind blows (from the ring towards the centre) -->
+    <g id="wtrail"></g><g id="wdot"><circle class="cs" cx="100" cy="8" r="3.6" fill="#fff" stroke="rgba(15,23,42,.55)" stroke-width="1"/><path class="cm" d="M100 17 L93 2.5 L107 2.5Z" fill="#fff" stroke="rgba(15,23,42,.55)" stroke-width="1" stroke-linejoin="round"/></g>
   </svg>
   <div class="grid grid-cols-3 gap-2 w-full text-center" id="wgrid">
-    <div class="homeonly"><div class="wc text-4xl font-light"><span id="wnow">--</span></div><div class="m text-xs">Now <span class="wu"></span></div></div>
+    <!-- Simple: Now | Average | Gust. Modern: Now moves into the compass, Gust takes its place (CSS order) and Wind chill is added -->
+    <div class="homeonly cs"><div class="wc text-4xl font-light"><span id="wnow">--</span></div><div class="m text-xs">Now <span class="wu"></span></div></div>
     <div><div class="wc text-3xl font-light pt-1"><span id="wavg">--</span></div><div class="m text-xs">Average <span class="wu"></span></div></div>
-    <div><div class="wc text-3xl font-light pt-1"><span id="wgust">--</span></div><div class="m text-xs">Gust <span class="wu"></span></div></div>
+    <div id="wgustcell"><div class="wc text-3xl font-light pt-1"><span id="wgust">--</span></div><div class="m text-xs">Gust <span class="wu"></span></div></div>
+    <div class="cm" title="Wind chill: how cold the air feels in the wind. It equals the air temperature above 10 °C (50 °F) or in light wind."><div class="text-3xl font-light pt-1"><span id="wchill">--</span></div><div class="m text-xs">Wind chill <span id="wchillu"></span></div></div>
   </div>
   <div class="text-xs text-center"><span class="m">Peak gust today</span> <span class="wc"><b id="wpk">--</b></span> <span class="m"><span class="wu"></span> <span id="wpkt"></span></span></div>
   <div class="text-xs text-center"><span class="m">Wind run today</span> <b id="wrun">--</b> <span class="m" id="wrunu">mi</span></div>

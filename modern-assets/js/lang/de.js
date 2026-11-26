@@ -731,4 +731,7 @@ Object.assign(I18N, {
   'Search by name isn\'t available right now. Type a 3- or 4-letter code and press Enter.': 'Die Namenssuche ist gerade nicht verfügbar. Gib einen 3- oder 4-stelligen Code ein und drücke Enter.',
   'Loading airports…': 'Flughäfen werden geladen…',
   'No airport matches "{q}".': 'Kein Flughafen passt zu „{q}“.',
+  // wind card (2026-11-26)
+  'Wind chill': 'Windchill',
+  'Wind chill: how cold the air feels in the wind. It equals the air temperature above 10 °C (50 °F) or in light wind.': 'Windchill: wie kalt sich die Luft im Wind anfühlt. Über 10 °C (50 °F) oder bei schwachem Wind entspricht er der Lufttemperatur.',
 });

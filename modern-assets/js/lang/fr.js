@@ -731,4 +731,7 @@ Object.assign(I18N, {
   'Search by name isn\'t available right now. Type a 3- or 4-letter code and press Enter.': 'La recherche par nom est indisponible pour le moment. Tapez un code de 3 ou 4 lettres et appuyez sur Entrée.',
   'Loading airports…': 'Chargement des aéroports…',
   'No airport matches "{q}".': 'Aucun aéroport ne correspond à « {q} ».',
+  // wind card (2026-11-26)
+  'Wind chill': 'Refroidissement éolien',
+  'Wind chill: how cold the air feels in the wind. It equals the air temperature above 10 °C (50 °F) or in light wind.': 'Refroidissement éolien : à quel point l\'air semble froid dans le vent. Il est égal à la température de l\'air au-dessus de 10 °C (50 °F) ou par vent faible.',
 });

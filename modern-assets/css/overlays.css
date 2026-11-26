@@ -12,8 +12,8 @@
   #wdot{transform-origin:100px 100px}
   #wtrail path{fill:none;stroke:#fff;stroke-linecap:round}
   html.light #wtrail path{stroke:#0284c7}
-  #wdot.moving circle{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 9px rgba(255,255,255,.8))}
-  html.light #wdot.moving circle{filter:drop-shadow(0 0 4px rgba(15,23,42,.65))}
+  #wdot.moving circle,#wdot.moving path{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 9px rgba(255,255,255,.8))}
+  html.light #wdot.moving circle,html.light #wdot.moving path{filter:drop-shadow(0 0 4px rgba(15,23,42,.65))}
   /* Hourly forecast sheet: floats over the radar area, so no card changes height */
   .sheet{background:color-mix(in srgb,var(--pbg) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--fg);box-shadow:0 12px 36px rgba(0,0,0,.35);overflow-y:auto}
   .sheet-in{animation:sheetin .24s cubic-bezier(.2,.9,.3,1) both}
@@ -119,7 +119,8 @@
   .plnote[hidden]{display:none}
   /* Visitor places (html.placemode, set by showPlace in app.js): station-only parts hide; the wind card keeps Average + Gust */
   html.placemode .homeonly{display:none!important}
-  html.placemode #wgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.placemode[data-compass="simple"] #wgrid{grid-template-columns:repeat(2,minmax(0,1fr))}   /* Simple without the station-only Now: Average + Gust */
+  html:not([data-compass="simple"]) #wgustcell{order:-1}   /* Modern: Gust takes the first column, where Now was */
   html:not(.placemode) .placeonly{display:none}
   #langmenu{right:0}   /* language chip menu: open leftwards, it is the last chip on the right */
   #langopts{flex-wrap:wrap;justify-content:flex-end;width:max-content;max-width:min(19rem,calc(100vw - 2rem));border-radius:1rem}   /* 7 languages: wrap instead of running off a phone screen */

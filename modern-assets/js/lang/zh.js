@@ -731,4 +731,7 @@ Object.assign(I18N, {
   'Search by name isn\'t available right now. Type a 3- or 4-letter code and press Enter.': '暂时无法按名称搜索。请输入3或4位代码并按回车。',
   'Loading airports…': '正在加载机场…',
   'No airport matches "{q}".': '没有与“{q}”匹配的机场。',
+  // wind card (2026-11-26)
+  'Wind chill': '风寒温度',
+  'Wind chill: how cold the air feels in the wind. It equals the air temperature above 10 °C (50 °F) or in light wind.': '风寒温度：空气在风中感觉有多冷。气温高于10 °C（50 °F）或风较小时，等于气温。',
 });

@@ -365,4 +365,7 @@ Object.assign(I18N, {
   'No airport found with the code {c}.': 'コード{c}の空港は見つかりません。', 'Codes are 3 or 4 letters / digits.': 'コードは3〜4文字の英数字です。',
   "Search by name isn't available right now. Type a 3- or 4-letter code and press Enter.": '現在、名前で検索できません。3〜4文字のコードを入力してEnterを押してください。',
   'Loading airports…': '空港を読み込み中…', 'No airport matches "{q}".': '「{q}」に一致する空港はありません。',
+  // wind card (2026-11-26)
+  'Wind chill': 'ウィンドチル',
+  'Wind chill: how cold the air feels in the wind. It equals the air temperature above 10 °C (50 °F) or in light wind.': 'ウィンドチル：風の中で空気がどれだけ冷たく感じるか。気温が10 °C（50 °F）を超えるとき、または風が弱いときは気温と同じです。',
 });
