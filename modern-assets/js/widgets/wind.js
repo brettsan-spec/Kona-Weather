@@ -74,7 +74,9 @@ let windHot = 0;                                  // timer id: switches the dot/
 function renderWind(d, c) {
   const { w, t, deg } = c;
   // Wind chill (Modern card): the station's own CumulusMX value, else worked out from the temperature and average wind
-  { const wc = t('wchill') ?? windChill(t('temp'), w('wavg')); set('wchill', wc == null ? '--' : T(wc).toFixed(1)); set('wchillu', deg); }
+  // Whole degrees; coloured like Average/Gust (by the average wind's strength, no Beaufort title so the cell's own tooltip shows); flashes via FLASH
+  { const wc = t('wchill') ?? windChill(t('temp'), w('wavg')); set('wchill', wc == null ? '--' : String(Math.round(T(wc)) || 0)); set('wchillu', deg);
+    const av = w('wavg'); if (av != null) $('wchill').parentElement.style.color = WCOL[document.documentElement.classList.contains('light') ? 'light' : 'dark'][beaufort(av).lvl]; }
   // Wind
   const wf = v => v.toFixed(U.w === 'm/s' ? 1 : 0), Wn = v => v == null ? null : W(v), wk = W(1);   // wk = display units per mph
   if (WN.mph == null) WN.mph = w('wlatest') ?? w('wavg');     // after that, only pollWindNow() changes it
