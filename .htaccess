@@ -12,3 +12,11 @@ RewriteRule (^|/)\.(?!well-known) - [F,L]
 <FilesMatch "(\.json|\.json\.gz|^stats_config\.php|^station_config\.php|^cache_config(\.example)?\.php|^xweather_config(\.example)?\.php|^airport_config(\.example)?\.php)$">
   Require all denied
 </FilesMatch>
+
+# The page itself is always re-checked with the server (cheap: "not modified" when unchanged), so a new version of index.html,
+# and with it the new ?v=… tags on the CSS/JS files, is seen on the next visit.
+<IfModule mod_headers.c>
+<FilesMatch "\.html$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>

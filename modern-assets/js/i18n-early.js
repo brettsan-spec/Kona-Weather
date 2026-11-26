@@ -19,5 +19,7 @@ let LANG = 'en';
   LANG = [new URLSearchParams(location.search).get('lang'), saved, ...nav].find(x => x && LANG_READY.includes(x)) || 'en';
   document.documentElement.lang = LANG;
   // document.write while the <head> is still being read: the pack is loaded and run before the rest of the page's scripts
-  if (LANG !== 'en') document.write(`<script src="modern-assets/js/lang/${LANG}.js"><\/script>`);
+  // The pack gets the same ?v=… tag as this file's own address in index.html, so a new version is fetched at once after an update
+  const v = ((document.currentScript && document.currentScript.src) || '').split('?')[1] || '';
+  if (LANG !== 'en') document.write(`<script src="modern-assets/js/lang/${LANG}.js${v ? '?' + v : ''}"><\/script>`);
 })();

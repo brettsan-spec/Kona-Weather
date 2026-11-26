@@ -212,7 +212,7 @@ The translations in `modern-assets/js/lang/` contain a few phrases with the name
   - `cache_config.php`
   - `airport_config.php`
 
-  They are not part of the download, so a normal update leaves them alone. After an update, refresh the page with **Ctrl+F5**.
+  They are not part of the download, so a normal update leaves them alone. If you change a CSS or JavaScript file yourself, also change the `?v=…` tag at the end of every CSS/JS address in `index.html` (for example to today's date), so browsers fetch the new copy straight away.
 - **Checking your Xweather use:** in phpMyAdmin, open `pws_cache` → `api_budget`. Rows starting with `d` are daily counts and rows starting with `l` show what Xweather says is left. Or run:
 
   ```sql
