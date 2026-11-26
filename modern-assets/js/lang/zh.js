@@ -734,4 +734,9 @@ Object.assign(I18N, {
   // wind card (2026-11-26)
   'Wind chill': '风寒温度',
   'Wind chill: how cold the air feels in the wind. Shown only at 10 °C (50 °F) or colder with some wind.': '风寒温度：空气在风中感觉有多冷。仅在气温10 °C（50 °F）或以下且有一定风力时显示。',
+  // local-weather button and welcome bar (2026-11-27)
+  'Choose another place': '选择其他地点',
+  'You\'re viewing live weather from a weather station in {p}.': '您正在查看{p}气象站的实时天气。',
+  'Search for your town': '搜索您所在的城镇',
+  'Close': '关闭',
 });

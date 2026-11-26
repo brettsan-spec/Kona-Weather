@@ -734,4 +734,9 @@ Object.assign(I18N, {
   // wind card (2026-11-26)
   'Wind chill': 'Sensación por viento',
   'Wind chill: how cold the air feels in the wind. Shown only at 10 °C (50 °F) or colder with some wind.': 'Sensación por viento: lo frío que se siente el aire con el viento. Solo se muestra a 10 °C (50 °F) o menos y con algo de viento.',
+  // local-weather button and welcome bar (2026-11-27)
+  'Choose another place': 'Elegir otro lugar',
+  'You\'re viewing live weather from a weather station in {p}.': 'Estás viendo el tiempo en directo de una estación meteorológica en {p}.',
+  'Search for your town': 'Buscar tu localidad',
+  'Close': 'Cerrar',
 });

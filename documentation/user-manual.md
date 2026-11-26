@@ -47,7 +47,6 @@ The top of the page shows the place name and a row of small buttons, called "chi
 
 | Chip | What it shows |
 |---|---|
-| **Place** | Which place is shown. Click it to choose another (see [section 3](#3-seeing-the-weather-for-another-place)). |
 | **Davis / CumulusMX** | The weather station and software that supply the readings. Shown only for the home station. |
 | **Clock** | The current time at the place shown, with its time zone. Hover over or focus the clock to switch between 12-hour and 24-hour time. |
 | **Live** | Whether the data is up to date. **Live** means fresh station readings. **Estimated** means model data for another place. **Demo data** means no live data could be reached and sample values are shown. |
@@ -83,7 +82,10 @@ You can still change any unit afterwards. On your first visit, the page picks a 
 
 You can show the dashboard for anywhere in the world.
 
-1. Click the **place** chip in the header.
+1. Open the place chooser in any of these ways:
+   - click the blue **See your local weather** button at the top of the page (it says **Change place** while another place is shown);
+   - click the **place name** itself (the large heading with the ▾ arrow);
+   - on a first visit, use the blue **welcome bar** under the header: **Use my location** or **Search for your town**. Close it with ✕ and it won't appear again; it also disappears for good once you've chosen a place.
 2. Choose how to find the place:
    - **Search:** type a town or city name, in any language, and pick it from the list.
    - **Use my location:** your browser asks for permission, then the page uses your position. Your exact position is never sent: it is rounded first (see [section 16](#16-footer-updates-credits-and-privacy)).

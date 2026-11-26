@@ -734,4 +734,9 @@ Object.assign(I18N, {
   // wind card (2026-11-26)
   'Wind chill': 'Ψύχρα ανέμου',
   'Wind chill: how cold the air feels in the wind. Shown only at 10 °C (50 °F) or colder with some wind.': 'Ψύχρα ανέμου: πόσο κρύος νιώθεται ο αέρας με τον άνεμο. Εμφανίζεται μόνο στους 10 °C (50 °F) ή χαμηλότερα με λίγο άνεμο.',
+  // local-weather button and welcome bar (2026-11-27)
+  'Choose another place': 'Επιλογή άλλου τόπου',
+  'You\'re viewing live weather from a weather station in {p}.': 'Βλέπετε ζωντανά τον καιρό από μετεωρολογικό σταθμό: {p}.',
+  'Search for your town': 'Αναζήτηση της περιοχής σας',
+  'Close': 'Κλείσιμο',
 });

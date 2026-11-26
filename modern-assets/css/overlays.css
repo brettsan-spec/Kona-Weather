@@ -107,6 +107,30 @@
   .apfc{border-left:2px solid rgba(148,163,184,.35);padding-left:.6rem;line-height:1.45}
   /* Place picker (place-picker.js): header button #plbtn, its popup #plpop (a .qpop panel), and the preview note under the header */
   #plbtn{cursor:pointer}
+  /* Header place row: the name (a button when the picker is on) and the accent "See your local weather" button */
+  .plrow{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem}
+  .plname{display:inline-flex;align-items:center;gap:.35rem;font:inherit;color:inherit;text-align:left;border-radius:.7rem;padding:.1rem .4rem;margin-left:-.4rem;cursor:default}
+  .plname .plpin,.plname .plchev{display:none;width:1.05rem;height:1.05rem;flex-shrink:0}
+  .plname.on{cursor:pointer}
+  .plname.on .plpin{display:block;color:#38bdf8}
+  .plname.on .plchev{display:block;opacity:.55;transition:transform .2s}
+  .plname.on:hover,.plname.on:focus-visible{background:rgba(56,189,248,.14);outline:none}
+  .plname[aria-expanded="true"] .plchev{transform:rotate(180deg)}
+  .plact{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem 1.05rem;border-radius:9999px;font-weight:600;font-size:.9rem;color:#fff;background:#0284c7;border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 14px rgba(2,132,199,.35);cursor:pointer;transition:background .15s,transform .15s}
+  .plact:hover,.plact:focus-visible{background:#0ea5e9;outline:none;transform:translateY(-1px)}
+  .plact:focus-visible{box-shadow:0 0 0 3px rgba(56,189,248,.5)}
+  .plact[hidden]{display:none}
+  @media (max-width:639px){ .plrow{flex-direction:column;align-items:stretch} .plrow #plbtn{width:100%}
+    .plwelcome{position:relative;padding-right:2.6rem} .plwx{position:absolute;top:.45rem;right:.45rem} }   /* phones: ✕ in the corner, not on a line of its own */   /* phones: full width under the name, easy to tap */
+  /* First-visit welcome bar */
+  .plwelcome{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;padding:.6rem .7rem .6rem 1rem;border-radius:1rem;font-size:.88rem;line-height:1.4;background:rgba(14,165,233,.13);border:1px solid rgba(56,189,248,.4)}
+  .plwelcome[hidden]{display:none}
+  .plwelcome>svg{color:#38bdf8}
+  .plwtxt{flex:1 1 16rem}
+  .plwbtns{display:flex;flex-wrap:wrap;gap:.5rem}
+  .plsm{padding:.35rem .85rem;font-size:.82rem;box-shadow:none}
+  .plwx{display:inline-flex;padding:.35rem;border-radius:9999px;opacity:.65;cursor:pointer}
+  .plwx:hover,.plwx:focus-visible{opacity:1;background:rgba(148,163,184,.2);outline:none}
   #plpop [hidden]{display:none!important}   /* .btn sets display, which would otherwise beat the hidden attribute */
   .plin{width:100%;font-size:.85rem;padding:.45rem .9rem;margin:.2rem 0 .1rem}
   .plres{gap:.15rem!important;margin:.4rem 0!important}

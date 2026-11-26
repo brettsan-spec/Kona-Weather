@@ -27,10 +27,14 @@
 <!-- HEADER -->
 <header class="flex flex-wrap items-center justify-between gap-3">
   <div>
-    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight" id="station">Fujisato, Akita, Japan</h1>
+    <!-- Place name + "See your local weather" (place-picker.js). With the picker on (CFG.places), the name itself is a button too
+         (most weather apps change place by tapping the name), and #plbtn is a filled accent button beside it (under it on phones).
+         Both open #plpop near the end of <body>. With the picker off, #plname is plain text and #plbtn stays hidden. -->
+    <div class="plrow">
+      <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight"><button type="button" id="plname" class="plname" tabindex="-1" aria-haspopup="dialog" aria-expanded="false" aria-controls="plpop"><i data-lucide="map-pin" class="plpin"></i><span id="station">Fujisato, Akita, Japan</span><i data-lucide="chevron-down" class="plchev"></i></button></h1>
+      <button type="button" class="plact" id="plbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="plpop" hidden><i data-lucide="locate-fixed" class="w-4 h-4"></i><span id="pltxt">See your local weather</span></button>
+    </div>
     <div class="flex flex-wrap gap-2 mt-1.5 items-center">
-      <!-- Place picker (place-picker.js): hidden unless CFG.places is on or the address has ?places=1. Its popup is #plpop near the end of <body>. -->
-      <button type="button" class="chip" id="plbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="plpop" hidden><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span id="pltxt">See your local weather</span></button>
       <span class="chip homeonly"><i data-lucide="radio-tower" class="w-3.5 h-3.5"></i>Davis Vantage Pro2 • CumulusMX</span>
       <span class="chip relative group" id="clockchip" tabindex="0" aria-label="Current time in Japan. Hover or focus to switch between 12 and 24 hour display.">
         <i data-lucide="clock" class="w-3.5 h-3.5"></i>
@@ -65,6 +69,10 @@
   </div>
 </header>
 <!-- Shown while another place is picked (place-picker.js), until the weather cards follow the place too (go-global plan steps 4-5) -->
+<!-- First-visit welcome bar (place-picker.js): explains whose weather this is and offers the visitor's own; gone for good once closed or used -->
+<div id="plwelcome" class="plwelcome" role="region" aria-label="See your local weather" hidden><i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i><span id="plwtxt" class="plwtxt"></span>
+  <span class="plwbtns"><button type="button" class="plact plsm" id="plwgeo"><i data-lucide="locate-fixed" class="w-4 h-4"></i><span>Use my location</span></button><button type="button" class="btn plsm" id="plwfind"><i data-lucide="search" class="w-4 h-4"></i><span>Search for your town</span></button></span>
+  <button type="button" class="plwx" id="plwx" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button></div>
 <div id="plnote" class="plnote" role="note" hidden><i data-lucide="info" class="w-4 h-4"></i><span id="plnotetxt"></span></div>
 
 <main class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">

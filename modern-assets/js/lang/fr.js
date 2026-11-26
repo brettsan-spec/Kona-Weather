@@ -734,4 +734,9 @@ Object.assign(I18N, {
   // wind card (2026-11-26)
   'Wind chill': 'Refroidissement éolien',
   'Wind chill: how cold the air feels in the wind. Shown only at 10 °C (50 °F) or colder with some wind.': 'Refroidissement éolien : à quel point l\'air semble froid dans le vent. Affiché seulement à 10 °C (50 °F) ou moins, avec un peu de vent.',
+  // local-weather button and welcome bar (2026-11-27)
+  'Choose another place': 'Choisir un autre lieu',
+  'You\'re viewing live weather from a weather station in {p}.': 'Vous voyez la météo en direct d\'une station météo à {p}.',
+  'Search for your town': 'Chercher votre ville',
+  'Close': 'Fermer',
 });

@@ -6,7 +6,7 @@
             (localStorage 'loc') and in the address (?lat=..&lon=.., shareable). Names, time zones and search come from place.php.
             Switched off unless CFG.places is true or the address has ?places=1 (preview while the weather cards still only
             show the station; go-global plan steps 4-5 make them follow the place).
-   DECLARES (15): PL, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop
+   DECLARES (16): PL, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plWelcome, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
       config.js: CFG
@@ -19,9 +19,9 @@
       widgets/forecast.js: aKey
       vendor/lucide.min.js: lucide
    CALLED FROM: app.js (initPlace, at start-up before the first render)
-   DOM IDs TOUCHED: plbtn, pltxt, plpop, plq, plres, plmsg, plgeo, plhome, plcopy, plnote, plnotetxt
+   DOM IDs TOUCHED: plbtn, plname, pltxt, plwelcome, plwtxt, plwgeo, plwfind, plwx, plpop, plq, plres, plmsg, plgeo, plhome, plcopy, plnote, plnotetxt
    ============================================================================= */
-const PL = { on:!!CFG.places || new URLSearchParams(location.search).get('places') === '1', open:false, t:0, seq:0, res:[],
+const PL = { on:!!CFG.places || new URLSearchParams(location.search).get('places') === '1', open:false, t:0, seq:0, res:[], from:null,   // from = the button that opened the popup
   // Place names come back in the visitor's browser language when place.php knows it (until the page itself is translated, step 7)
   lang:['en', 'ja', 'es', 'fr', 'de', 'zh', 'ko', 'el', 'it', 'pt', 'nl', 'ru'].includes(LANG) ? LANG : 'en' };   // place names in the page language
 
@@ -37,6 +37,7 @@ function setPlace(p) {
   const home = !plValid(p) || plKm(p, LOC_HOME) < 8;
   LOC = home ? LOC_HOME : plClean(p);
   store.set('loc', home ? '' : JSON.stringify(LOC));
+  plWelcome(false);                                       // a place has been chosen: the welcome bar has done its job
   plUrl();
   showPlace(); tickClock(); drawAstro(); plLabel();
   aKey = '';
@@ -51,6 +52,7 @@ function plUrl() {                                       // shareable address; o
 function plLabel() {
   const home = LOC.mode === 'home';
   $('pltxt').textContent = tl(home ? 'See your local weather' : 'Change place');
+  $('plname').title = tl('Choose another place');
   $('plnote').hidden = home;
   $('plnotetxt').innerHTML = tl('Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.', { p:`<b>${esc(LOC.name)}</b>` });
 }
@@ -59,6 +61,7 @@ function plLabel() {
 function initPlace() {
   if (!PL.on) return;
   $('plbtn').hidden = false;
+  const nm = $('plname'); nm.classList.add('on'); nm.tabIndex = 0;   // the place name becomes a button as well
   const q = new URLSearchParams(location.search), la = parseFloat(q.get('lat')), lo = parseFloat(q.get('lon'));
   let saved = null; try { saved = JSON.parse(store.get('loc') || 'null'); } catch (e) {}
   if (!plValid(saved)) saved = null;
@@ -67,6 +70,15 @@ function initPlace() {
     else plResolve(la, lo);                               // someone else's link: look the place up (the page starts on the station meanwhile)
   } else if (saved) { LOC = plClean(saved); plUrl(); }    // show the remembered place's share link in the address bar too
   plLabel();
+  // Welcome bar: only for someone who has never chosen a place, opened a shared link, or closed the bar
+  if (LOC.mode === 'home' && !saved && !(isFinite(la) && isFinite(lo)) && store.get('plwelcome') !== 'done') plWelcome(true);
+}
+/* First-visit welcome bar (#plwelcome). on=false hides it for good (remembered as localStorage plwelcome=done). */
+function plWelcome(on) {
+  const w = $('plwelcome'); if (!w) return;
+  if (!on) { if (!w.hidden || store.get('plwelcome') !== 'done') store.set('plwelcome', 'done'); w.hidden = true; return; }
+  $('plwtxt').textContent = tl("You're viewing live weather from a weather station in {p}.", { p:tl(LOC_HOME.name) });
+  w.hidden = false;
 }
 
 const plGet = async qs => { const r = await fetch('place.php?' + qs); const j = await r.json(); if (!j.ok) throw 0; return j.r || []; };
@@ -91,19 +103,19 @@ async function plSearch() {
   $('plres').innerHTML = PL.res.map((x, i) => `<li><button type="button" data-i="${i}"><b>${esc(x.name)}</b><span class="m">${esc([x.region, x.country].filter(Boolean).join(', '))}</span></button></li>`).join('');
   plMsg(!r ? tl('Search is unavailable right now. Please try again in a minute.') : r.length ? '' : tl('No places found. Try the town name in another spelling, or a bigger town nearby.'));
 }
-function plOpen() {
-  if (PL.open) return; PL.open = true;
+function plOpen(from) {
+  if (PL.open) return; PL.open = true; PL.from = from || $('plbtn');
   const p = $('plpop'), home = LOC.mode === 'home';
   $('plhome').hidden = home; $('plcopy').hidden = home; $('plcopy').textContent = tl('Copy link to this place');
   p.hidden = false; if (hasPopover) try { p.showPopover(); } catch (e) {}
-  $('plbtn').setAttribute('aria-expanded', 'true'); placePlpop(); $('plq').focus();
+  PL.from.setAttribute('aria-expanded', 'true'); placePlpop(); $('plq').focus();
 }
 function plClose(refocus) {
   if (!PL.open) return; PL.open = false;
   const p = $('plpop'); if (hasPopover) try { p.hidePopover(); } catch (e) {} p.hidden = true;
-  $('plbtn').setAttribute('aria-expanded', 'false'); if (refocus) $('plbtn').focus();
+  const f = PL.from || $('plbtn'); f.setAttribute('aria-expanded', 'false'); if (refocus && f.offsetParent !== null) f.focus();
 }
-function placePlpop() { if (PL.open && !placePop($('plpop'), $('plbtn'), 360)) plClose(); }
+function placePlpop() { if (PL.open && !placePop($('plpop'), PL.from || $('plbtn'), 360)) plClose(); }
 
 (() => {
   const btn = $('plbtn'), pop = $('plpop');
@@ -116,7 +128,12 @@ function placePlpop() { if (PL.open && !placePop($('plpop'), $('plbtn'), 360)) p
       <button type="button" class="btn" id="plcopy"></button></div>
     <p class="m text-xs plfine">${tl('Your exact location is never stored: it is rounded to about 5 km before the place is looked up.')}</p>`;
   lucide.createIcons();
-  btn.addEventListener('click', () => PL.open ? plClose() : plOpen());
+  btn.addEventListener('click', () => PL.open ? plClose() : plOpen(btn));
+  $('plname').addEventListener('click', () => { if (!PL.on) return; PL.open ? plClose() : plOpen($('plname')); });
+  // Welcome bar: "Use my location" opens the popup and starts the same location lookup; "Search" opens it on the search box
+  $('plwgeo').addEventListener('click', e => { e.stopPropagation(); plWelcome(false); plOpen(btn); $('plgeo').click(); });
+  $('plwfind').addEventListener('click', e => { e.stopPropagation(); plWelcome(false); plOpen(btn); });
+  $('plwx').addEventListener('click', () => plWelcome(false));
   $('plq').addEventListener('input', () => { clearTimeout(PL.t); PL.t = setTimeout(plSearch, 350); });
   $('plq').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(PL.t); plSearch(); } });
   $('plres').addEventListener('click', e => {
@@ -141,7 +158,7 @@ function placePlpop() { if (PL.open && !placePop($('plpop'), $('plbtn'), 360)) p
     catch (e) { prompt(tl('Copy this link:'), location.href); }
   });
   // Close on outside click, Esc, or when the button scrolls out of view; Tab stays inside the popup while it is open
-  document.addEventListener('click', e => { if (!PL.open) return; const p = e.composedPath(); if (!p.includes(btn) && !p.includes(pop)) plClose(); });
+  document.addEventListener('click', e => { if (!PL.open) return; const p = e.composedPath(); if (!p.includes(btn) && !p.includes($('plname')) && !p.includes(pop)) plClose(); });
   document.addEventListener('keydown', e => {
     if (!PL.open) return;
     if (e.key === 'Escape') { plClose(true); return; }
@@ -149,7 +166,7 @@ function placePlpop() { if (PL.open && !placePop($('plpop'), $('plbtn'), 360)) p
     const f = [...pop.querySelectorAll('input,button')].filter(x => !x.hidden && x.offsetParent !== null), a = document.activeElement;
     if (!f.length) return;
     if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-    else if (e.shiftKey && (a === f[0] || a === btn)) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (e.shiftKey && (a === f[0] || a === PL.from)) { e.preventDefault(); f[f.length - 1].focus(); }
     else if (!pop.contains(a)) { e.preventDefault(); f[0].focus(); }
   });
   addEventListener('resize', placePlpop); addEventListener('scroll', placePlpop, { passive:true, capture:true });

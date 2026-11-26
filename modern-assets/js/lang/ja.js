@@ -368,4 +368,9 @@ Object.assign(I18N, {
   // wind card (2026-11-26)
   'Wind chill': 'ウィンドチル',
   'Wind chill: how cold the air feels in the wind. Shown only at 10 °C (50 °F) or colder with some wind.': 'ウィンドチル：風の中で空気がどれだけ冷たく感じるか。気温10 °C（50 °F）以下で、ある程度風があるときだけ表示します。',
+  // local-weather button and welcome bar (2026-11-27)
+  'Choose another place': '別の場所を選ぶ',
+  'You\'re viewing live weather from a weather station in {p}.': '{p}の気象観測所のリアルタイムの天気を表示しています。',
+  'Search for your town': '地域を検索',
+  'Close': '閉じる',
 });
