@@ -1,0 +1,260 @@
+# Weather Dashboard: Installation Guide
+
+This guide explains how to install the weather dashboard on your own web server and connect it to your own weather station. For how to use the finished page, see the [User Manual](user-manual.md).
+
+> **Draft (November 2026).** The dashboard was built for one station in Fujisato, Japan. It works for other stations, but some settings are still written directly in the files. [Step 9](#step-9-make-it-your-own-station) lists every place you need to change.
+
+---
+
+## Contents
+
+1. [What you need](#what-you-need)
+2. [How the pieces fit together](#how-the-pieces-fit-together)
+3. [Step 1: Download the files](#step-1-download-the-files)
+4. [Step 2: Copy the files to your web server](#step-2-copy-the-files-to-your-web-server)
+5. [Step 3: Send live data from CumulusMX](#step-3-send-live-data-from-cumulusmx)
+6. [Step 4: Connect the weather history (MySQL)](#step-4-connect-the-weather-history-mysql)
+7. [Step 5: Create the cache database](#step-5-create-the-cache-database)
+8. [Step 6: Add your Xweather key](#step-6-add-your-xweather-key)
+9. [Step 7: Build the airport list](#step-7-build-the-airport-list)
+10. [Step 8: Check that it works](#step-8-check-that-it-works)
+11. [Step 9: Make it your own station](#step-9-make-it-your-own-station)
+12. [Optional extras](#optional-extras)
+13. [Keeping it running](#keeping-it-running)
+14. [Security checklist](#security-checklist)
+15. [Troubleshooting](#troubleshooting)
+16. [Trying it on your own computer](#trying-it-on-your-own-computer)
+
+---
+
+## What you need
+
+| Item | Details |
+|---|---|
+| **A weather station with CumulusMX** | CumulusMX (version 4 or 5) is free software that reads your station and writes the live data files and the history database. The dashboard was built with a Davis Vantage Pro2 and CumulusMX 5.2. |
+| **A web server with PHP** | Apache with PHP 8.0 or newer. A Synology NAS with Web Station works well. PHP needs these features switched on: **PDO MySQL**, **OpenSSL** (for HTTPS calls), **zlib** and `allow_url_fopen`. Most PHP installations have them by default. |
+| **MySQL or MariaDB** | One database holds CumulusMX's weather history, and a second, small database is a cache. MariaDB on a Synology NAS is fine. |
+| **An Xweather account** | Xweather supplies the forecasts, air quality, lightning, rain-next-hour and alerts. Weather-station owners who share their data with Xweather can get a free "PWS contributor" plan (5,000 requests a day). |
+| **HTTPS (recommended)** | Browsers only allow "Use my location" on secure (https://) sites. |
+
+**Free services with no key needed:** Open-Meteo (weather for other places and history), JMA (Japanese warnings), USGS (earthquakes), aviationweather.gov (airport reports), OurAirports (airport list), NOAA SWPC (aurora), Windy (radar map) and OpenStreetMap (place names).
+
+There is **no build step**. There is nothing to compile and no package manager: you copy the files, fill in a few settings and it runs.
+
+## How the pieces fit together
+
+```
+Weather station ──► CumulusMX ──┬──► data/realtimegauges.txt   (live readings, every few seconds)
+                                └──► MySQL "cumuluspws"         (daily and 10-minute history)
+
+Visitor's browser ──► index.html + JavaScript ──► small PHP files on your server ──► outside services
+                                                  (they hold your keys, check input,     (Xweather, Open-Meteo,
+                                                   and keep saved copies in MySQL         JMA, USGS, ...)
+                                                   "pws_cache")
+```
+
+The browser never talks to an outside weather service directly. Every outside request goes through a PHP file on your server. That file keeps your keys secret, only asks fixed, safe questions, and saves the answer for a while, so many visitors share one request.
+
+## Step 1: Download the files
+
+Download the project from its repository: use **Code → Download ZIP** on GitHub, or `git clone`. Unzip it.
+
+You don't need these files on the server:
+- the `documentation/` folder
+- any `*.original` files
+- `CLAUDE.md`, if present: developer notes, not part of the site
+
+## Step 2: Copy the files to your web server
+
+1. Copy everything else into a folder on your web server. The page works at the top level or in a sub-folder (e.g. `https://example.com/pws/`). The rules in `.htaccess` work either way.
+2. Make sure these folders exist and that the web server can **write** to them:
+
+   | Folder | What it's for |
+   |---|---|
+   | `xw_cache/` | Backup cache when the database can't be reached |
+   | `airport_cache/` | Saved airport reports |
+   | `stats_cache/` | Saved history answers (created automatically if possible) |
+   | `airport_data/` | Airport list (created by the tool in Step 7) |
+   | `data/` | Where CumulusMX puts the live data files (Step 3) |
+
+   On a Synology NAS: right-click each folder in File Station → **Properties** → **Permission**, and give the `http` user **Read & Write**.
+3. **Apache must read `.htaccess` files**, which on a Synology Web Station happens automatically. These rules block anyone from opening your settings files and cache files in a browser. If your server ignores `.htaccess`, your passwords could be exposed: see the [Security checklist](#security-checklist).
+
+## Step 3: Send live data from CumulusMX
+
+The page reads `data/realtimegauges.txt`. This is the standard live-data file that CumulusMX makes for its "gauges" pages.
+
+1. In CumulusMX's settings, find the section for real-time and interval files (it is under the Internet settings; the exact menu names depend on your CumulusMX version).
+2. Make sure `realtimegauges.txt` is generated and either:
+   - **copied locally** into the website's `data/` folder (when CumulusMX runs on the same machine or NAS), or
+   - **uploaded** by FTP/SFTP into the website's `data/` folder.
+3. Set the real-time interval to a few seconds (e.g. 3–10 s).
+4. Open `https://your-site/data/realtimegauges.txt` in a browser. You should see a block of text starting with `{"temp":...`.
+
+Until this file can be reached, the page shows sample values and says **Demo data**.
+
+**Month and year rain, and sunshine hours,** come from the history database (Step 4), not from this file. Without the database they show `--`.
+
+## Step 4: Connect the weather history (MySQL)
+
+The history charts, records, wind rose and "average year" read CumulusMX's own MySQL tables (`Dayfile` and `Monthly`).
+
+1. In CumulusMX's **MySQL settings**, enter your database details and turn on the **Dayfile** and **Monthly** tables (the default table names are fine), into a database such as `cumuluspws`.
+2. For an existing station, use CumulusMX's option to upload the existing log files, so earlier years appear. See the CumulusMX documentation for your version.
+3. In phpMyAdmin (or any MySQL tool), create a **read-only** user for the website. Replace `CHOOSE-A-PASSWORD` with your own password, typed only here:
+
+   ```sql
+   CREATE USER 'pws_read'@'localhost' IDENTIFIED BY 'CHOOSE-A-PASSWORD';
+   GRANT SELECT ON cumuluspws.* TO 'pws_read'@'localhost';
+   ```
+
+4. Copy `stats_config.example.php` to **`stats_config.php`** and fill in the database name, user and password.
+5. **Time zone:** open `stats.php` and set your station's time zone in the line `date_default_timezone_set('Asia/Tokyo');`, for example `'Europe/London'` or `'America/Denver'`.
+
+The website can only read this database, never change it.
+
+## Step 5: Create the cache database
+
+A small second database keeps saved copies of outside data and counts requests, so your Xweather allowance is never exceeded.
+
+1. Open phpMyAdmin as the administrator (root) and go to the **SQL** tab.
+2. Paste the contents of `tools/cache_setup.sql`.
+3. **In the phpMyAdmin box only,** replace `CHANGE-ME` with a new strong password. Don't save it in the file.
+4. Press **Go**. This creates the database `pws_cache`, a user `pws_cache_rw` (allowed to read and write that database only) and three tables. It is safe to run twice.
+5. Copy `cache_config.example.php` to **`cache_config.php`** and fill in:
+   - **the password** you just chose;
+   - **`salt`:** any long random text you make up. It scrambles visitors' internet addresses before they are stored.
+
+If this database can't be reached, the site keeps working using files in `xw_cache/`, but the request limits are then less exact.
+
+## Step 6: Add your Xweather key
+
+1. Sign in to your Xweather account and create an application. You get a **client ID** and a **client secret**.
+2. Copy `xweather_config.example.php` to **`xweather_config.php`** and fill in:
+   - **`client_id`** and **`client_secret`**;
+   - **`place`:** your station's position as `latitude,longitude`, e.g. `'51.48,-0.01'`. North and east are positive, south and west are negative.
+
+**How many requests does it use?** Every answer is saved and shared between visitors. The home page uses a few hundred requests a day. Visitor places may use up to 3,500 a day before the page switches them to free Open-Meteo forecasts. The limits are in `lib/cache.php` (`CACHE_LIMITS`). If your plan has a different allowance, change them there.
+
+## Step 7: Build the airport list
+
+The airport card needs a list of the world's airports and runways. A tool builds it from public data.
+
+1. Run it once by hand, from a command line on the server:
+
+   ```
+   php /path/to/your/site/tools/build_airports.php
+   ```
+
+   On a Synology NAS, the path is usually `/volume1/web/<folder>/tools/build_airports.php`.
+2. It creates `airport_data/airports.json`, `airports.json.gz` and `runways.json`.
+3. **Run it monthly.** On a Synology NAS: **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**, run as `root`, monthly, with the same command.
+
+Without this list, airport search and the "nearest airport" fallback don't work, but the home airport still shows.
+
+## Step 8: Check that it works
+
+1. Open the site in a browser. Within a few seconds the **Live** chip should turn green and show live readings.
+2. Check each card:
+   - **forecast tiles and radar** appear;
+   - **history** draws (not "demo");
+   - the **airport card** loads;
+   - the **earthquake chip** shows a quake or "none".
+3. Try the place picker: search for another city, then **Back to** your station.
+4. **Security check:** open `https://your-site/stats_config.php` and `https://your-site/xweather_config.php`. Both must give an error ("Forbidden") or a blank page, never your settings.
+
+## Step 9: Make it your own station
+
+These are the places where the Fujisato station is currently written into the files. Change each one to your own station.
+
+### Required
+
+| File | What to change |
+|---|---|
+| `modern-assets/js/config.js` | `CFG.lat`, `CFG.lon`: your position. `LOC_HOME`: your time zone (`tz`, e.g. `'Europe/Paris'`), optional short name (`tzAbbr`), town (`name`), region, country and two-letter country code (`cc`). `CFG.airport`: your nearest airport's 4-letter ICAO code. `CFG.radar`: change `lat=` and `lon=` in the address to your position. |
+| `xweather_config.php` | `place`: your position (Step 6). |
+| `extdata.php` and `quakes.php` | The line `$LAT = 40.30; $LON = 140.27;` near the top. |
+| `airport.php` | The default position `40.30` / `140.27` in the "fromStation" line, used to measure distances. |
+| `stats.php` | The time zone (Step 4). |
+| `index.html` | The page title (`<title>…</title>`), the heading `Fujisato, Akita, Japan` and the text `Now in Fujisato`. They are replaced by the place name as soon as the page runs, but search engines and the first flash of the page show them. |
+
+### Warnings
+
+The warnings for the home station come from the **Japan Meteorological Agency** and only work in Japan:
+- **In Japan:** in `config.js`, set `CFG.warnJma` to your prefecture's feed and `CFG.warnArea` to your municipality's JMA code. Change the same feed address in `warnings.php`.
+- **Outside Japan:** home-station warnings are not supported yet. Visitor places outside Japan already use Xweather alerts. Switching the home station to them is planned.
+
+### Language files
+
+The translations in `modern-assets/js/lang/` contain a few phrases with the name **Fujisato**, such as "Back to Fujisato station". Search each file for `Fujisato` and replace it with your town's name, written in that language.
+
+### Nice to have
+
+- **Aurora advice:** for the home station it has Japan-specific wording, in `modern-assets/js/widgets/astronomy.js`. Visitor places get advice worked out from their latitude.
+- **Favicon:** the browser-tab icons in `modern-assets/icons/` show a sun and cloud over mountains. Replace them with your own if you like.
+- **Footer:** `index.html` names a Davis Vantage Pro2. Change it to your station model.
+- **User-Agent:** the PHP files identify themselves to outside services as `fujisato-weather-page`. Change it to your own short name; search the PHP files for `fujisato-weather-page`.
+- **Road conditions chip:** set an optional `roadPlace` in `xweather_config.php` (a point on a road you care about) or leave it out.
+- **Place picker:** to show only your own station, set `CFG.places` in `config.js` to `false`.
+
+## Optional extras
+
+- **Web cam:** a web cam card is built in but switched off. To use it:
+  1. Set `CFG.webcam` in `config.js` to your camera image's address, e.g. `'webcam.jpg'`.
+  2. Remove the comment markers around the "WEB CAM" sections in `index.html` (they are labelled).
+- **Real flight delays:** prepared but not built. It would need a paid FlightAware AeroAPI key in `airport_config.php`.
+
+## Keeping it running
+
+- **Updating:** copy new versions of the files over the old ones. Never overwrite your four settings files:
+  - `xweather_config.php`
+  - `stats_config.php`
+  - `cache_config.php`
+  - `airport_config.php`
+
+  They are not part of the download, so a normal update leaves them alone. After an update, refresh the page with **Ctrl+F5**.
+- **Checking your Xweather use:** in phpMyAdmin, open `pws_cache` → `api_budget`. Rows starting with `d` are daily counts and rows starting with `l` show what Xweather says is left. Or run:
+
+  ```sql
+  SELECT src, period, calls FROM api_budget WHERE period LIKE 'd%' OR period LIKE 'l%' ORDER BY period DESC, src;
+  ```
+
+- **Cleaning up:** old cache rows delete themselves; nothing needs doing.
+- **Airport list:** refreshed monthly by the scheduled task (Step 7).
+
+## Security checklist
+
+- [ ] **Settings files are blocked:** `xweather_config.php`, `stats_config.php` and `cache_config.php` give "Forbidden" when opened in a browser (Step 8).
+- [ ] **Keys and passwords stay in the settings files:** never put them in any other file, including the `.example.php` templates, JavaScript, HTML or anything you share.
+- [ ] **Separate database accounts:** the history account can only **read** `cumuluspws`, and the cache account can only use `pws_cache`.
+- [ ] **No settings files in Git:** if you keep your copy in Git, the included `.gitignore` already keeps the settings files out. Check before every upload anyway.
+- [ ] **`.htaccess` is read:** if your server ignores `.htaccess` (some Nginx setups, or Apache with `AllowOverride None`), copy its rules into the server's own configuration.
+- [ ] **HTTPS is on.**
+
+## Troubleshooting
+
+| What you see | Likely cause and fix |
+|---|---|
+| **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. Open it in a browser (Step 3) and check CumulusMX's file copy or upload settings. |
+| **History shows demo values** | `stats.php` can't reach MySQL. Check `stats_config.php`. Temporarily set `'debug' => true` there to see the error, then set it back to `false`. |
+| **No forecast tiles** | Check the Xweather keys in `xweather_config.php`. Open `aeris.php` in a browser: `"success":true` means it works. |
+| **Outside data never loads; every proxy answers `{"ok":false}`** | PHP can't make HTTPS calls. Turn on the **OpenSSL** extension and `allow_url_fopen` in your PHP settings. |
+| **Airport search finds nothing** | The airport list hasn't been built. Run Step 7. |
+| **Errors about writing files** | One of the folders in Step 2 isn't writable by the web server. |
+| **"Use my location" does nothing** | The site isn't on https://, or the visitor refused permission. |
+| **Wrong times on the page** | `LOC_HOME.tz` in `config.js` or the time zone in `stats.php` isn't your station's. |
+
+## Trying it on your own computer
+
+You can preview the page without a server:
+
+1. Install PHP.
+2. Open a command prompt in the project folder and run:
+
+   ```
+   php -S localhost:8000
+   ```
+
+3. Open `http://localhost:8000` in your browser.
+
+Without your station's data file and database, the page shows sample values ("Demo data"). Services that need HTTPS only work if PHP's OpenSSL extension is on. To switch it on for one run, add `-d extension=openssl`.

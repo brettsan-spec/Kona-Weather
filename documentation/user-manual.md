@@ -4,7 +4,7 @@ This manual explains every feature of the weather dashboard and how to use it.
 
 The dashboard shows live weather from a home weather station in Fujisato, Akita, Japan. It can also show estimated weather for any other place in the world. Everything is on one page, divided into cards.
 
-> **Draft.** This manual describes the site as of November 2026. A separate guide for installing the dashboard on your own server will be added later.
+> **Draft.** This manual describes the site as of November 2026. To install the dashboard on your own server, see the [Installation Guide](installation-guide.md).
 
 ---
 
