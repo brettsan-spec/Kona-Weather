@@ -52,3 +52,7 @@ data/realtimegauges.txt
 
 # Project notes for Claude Code: kept only on the owner's PC, not in Git or on the NAS
 CLAUDE.md
+
+# Claude Code: marker written by the documentation check hook (.claude/hooks/docs-check.sh)
+.claude/docs-checked
+.claude/settings.local.json

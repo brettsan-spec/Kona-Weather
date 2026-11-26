@@ -178,7 +178,7 @@ These are the places where the Fujisato station is currently written into the fi
 ### Warnings
 
 Which source the home station's warnings come from depends on the country code `cc` in `LOC_HOME` (`config.js`):
-- **Outside Japan:** warnings come from Xweather automatically, for your station's position (the `place` in `xweather_config.php`). Nothing else to set up.
+- **Outside Japan:** warnings come from Xweather automatically, for your station's position (`lat` and `lon` in `station_config.php`). Nothing else to set up.
   - Xweather carries official alerts for the US, Canada, Mexico, Brazil, most of Europe (including the UK), South Africa, India, South Korea, Japan and Australia.
   - In other countries the warning strip says "No warning feed for this country".
 - **In Japan (`cc: 'JP'`):** warnings come straight from the Japan Meteorological Agency, which is more detailed.
@@ -212,7 +212,11 @@ The translations in `modern-assets/js/lang/` contain a few phrases with the name
   - `cache_config.php`
   - `airport_config.php`
 
-  They are not part of the download, so a normal update leaves them alone. If you change a CSS or JavaScript file yourself, also change the `?v=…` tag at the end of every CSS/JS address in `index.html` (for example to today's date), so browsers fetch the new copy straight away.
+  They are not part of the download, so a normal update leaves them alone.
+
+  **Two files hold your station's details but *are* part of the download:** `station_config.php` and `modern-assets/js/config.js` (and `index.html`, if you changed its title). Keep a copy of them before updating, and put your values back afterwards, or skip those files when you copy the update over.
+
+  If you change a CSS or JavaScript file yourself, also change the `?v=…` tag at the end of every CSS/JS address in `index.html` (for example to today's date), so browsers fetch the new copy straight away.
 - **Checking your Xweather use:** in phpMyAdmin, open `pws_cache` → `api_budget`. Rows starting with `d` are daily counts and rows starting with `l` show what Xweather says is left. Or run:
 
   ```sql

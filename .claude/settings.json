@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/docs-check.sh\"",
+            "timeout": 20,
+            "statusMessage": "Checking documentation is up to date"
+          }
+        ]
+      }
+    ]
+  }
+}

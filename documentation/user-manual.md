@@ -287,8 +287,8 @@ The live station data couldn't be reached, so sample values are shown. The page 
 **A card shows "--".**
 That value isn't available right now. For example, a sensor isn't reporting, or an outside service didn't answer. The page tries again automatically.
 
-**The page looks out of date after an update to the site.**
-Do a full refresh: **Ctrl+F5** on Windows, **Cmd+Shift+R** on a Mac. On a phone, close the tab and open the page again.
+**The page looks out of date or oddly laid out after an update to the site.**
+Normally your browser picks up a new version by itself on your next visit. If something still looks wrong, do a full refresh: **Ctrl+F5** on Windows, **Cmd+Shift+R** on a Mac. On a phone, close the tab and open the page again.
 
 **"Use my location" doesn't work.**
 Check that your browser has permission to share your location with the site. You can always search for the place by name instead.
