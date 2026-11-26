@@ -733,5 +733,5 @@ Object.assign(I18N, {
   'No airport matches "{q}".': 'Κανένα αεροδρόμιο δεν ταιριάζει με «{q}».',
   // wind card (2026-11-26)
   'Wind chill': 'Ψύχρα ανέμου',
-  'Wind chill: how cold the air feels in the wind. It equals the air temperature above 10 °C (50 °F) or in light wind.': 'Ψύχρα ανέμου: πόσο κρύος νιώθεται ο αέρας με τον άνεμο. Είναι ίση με τη θερμοκρασία του αέρα πάνω από 10 °C (50 °F) ή με ασθενή άνεμο.',
+  'Wind chill: how cold the air feels in the wind. Shown only at 10 °C (50 °F) or colder with some wind.': 'Ψύχρα ανέμου: πόσο κρύος νιώθεται ο αέρας με τον άνεμο. Εμφανίζεται μόνο στους 10 °C (50 °F) ή χαμηλότερα με λίγο άνεμο.',
 });

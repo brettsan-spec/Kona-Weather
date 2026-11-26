@@ -367,5 +367,5 @@ Object.assign(I18N, {
   'Loading airports…': '空港を読み込み中…', 'No airport matches "{q}".': '「{q}」に一致する空港はありません。',
   // wind card (2026-11-26)
   'Wind chill': 'ウィンドチル',
-  'Wind chill: how cold the air feels in the wind. It equals the air temperature above 10 °C (50 °F) or in light wind.': 'ウィンドチル：風の中で空気がどれだけ冷たく感じるか。気温が10 °C（50 °F）を超えるとき、または風が弱いときは気温と同じです。',
+  'Wind chill: how cold the air feels in the wind. Shown only at 10 °C (50 °F) or colder with some wind.': 'ウィンドチル：風の中で空気がどれだけ冷たく感じるか。気温10 °C（50 °F）以下で、ある程度風があるときだけ表示します。',
 });

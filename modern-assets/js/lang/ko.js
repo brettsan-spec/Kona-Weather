@@ -733,5 +733,5 @@ Object.assign(I18N, {
   'No airport matches "{q}".': '"{q}"와(과) 일치하는 공항이 없습니다.',
   // wind card (2026-11-26)
   'Wind chill': '풍속 냉각 온도',
-  'Wind chill: how cold the air feels in the wind. It equals the air temperature above 10 °C (50 °F) or in light wind.': '풍속 냉각 온도: 바람 속에서 공기가 얼마나 차갑게 느껴지는지 나타냅니다. 기온이 10 °C(50 °F)보다 높거나 바람이 약하면 기온과 같습니다.',
+  'Wind chill: how cold the air feels in the wind. Shown only at 10 °C (50 °F) or colder with some wind.': '풍속 냉각 온도: 바람 속에서 공기가 얼마나 차갑게 느껴지는지 나타냅니다. 기온이 10 °C(50 °F) 이하이고 바람이 어느 정도 있을 때만 표시됩니다.',
 });

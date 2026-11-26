@@ -733,5 +733,5 @@ Object.assign(I18N, {
   'No airport matches "{q}".': 'Kein Flughafen passt zu „{q}“.',
   // wind card (2026-11-26)
   'Wind chill': 'Windchill',
-  'Wind chill: how cold the air feels in the wind. It equals the air temperature above 10 °C (50 °F) or in light wind.': 'Windchill: wie kalt sich die Luft im Wind anfühlt. Über 10 °C (50 °F) oder bei schwachem Wind entspricht er der Lufttemperatur.',
+  'Wind chill: how cold the air feels in the wind. Shown only at 10 °C (50 °F) or colder with some wind.': 'Windchill: wie kalt sich die Luft im Wind anfühlt. Wird nur bei 10 °C (50 °F) oder kälter mit etwas Wind angezeigt.',
 });

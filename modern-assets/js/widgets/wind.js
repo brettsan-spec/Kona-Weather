@@ -12,7 +12,7 @@
       core.js: $, U, W, num, reduced, set, str, toMph, tween, atHome, tl, T
       config.js: CFG, K
       render.js: render
-   DOM IDs TOUCHED: bft, needle, wavg, wchill, wchillu, wdeg, wdir, wdot, wgust, wdeg2, wnow, wnowc, wpk, wpkt, wread, wrun, wrunu, wtrail
+   DOM IDs TOUCHED: bft, needle, wavg, wchill, wchillu, wdeg, wdir, wdot, wgust, wgrid, wdeg2, wnow, wnowc, wpk, wpkt, wread, wrun, wrunu, wtrail
    ============================================================================= */
 /* ================= WIND STRENGTH COLOURS + FAST "NOW" =================
    Five colours from the Beaufort scale: blue (calm to gentle, 0-3), green (moderate / fresh, 4-5),
@@ -75,8 +75,10 @@ function renderWind(d, c) {
   const { w, t, deg } = c;
   // Wind chill (Modern card): the station's own CumulusMX value, else worked out from the temperature and average wind
   // Whole degrees; coloured like Average/Gust (by the average wind's strength, no Beaufort title so the cell's own tooltip shows); flashes via FLASH
-  { const wc = t('wchill') ?? windChill(t('temp'), w('wavg')); set('wchill', wc == null ? '--' : String(Math.round(T(wc)) || 0)); set('wchillu', deg);
-    const av = w('wavg'); if (av != null) $('wchill').parentElement.style.color = WCOL[document.documentElement.classList.contains('light') ? 'light' : 'dark'][beaufort(av).lvl]; }
+  { const tf = t('temp'), av = w('wavg'), on = tf != null && av != null && tf <= 50 && av >= 3;   // only meaningful when cold (≤ 10 °C / 50 °F) and windy (≥ 3 mph); otherwise the box is hidden
+    $('wgrid').classList.toggle('nochill', !on);
+    const wc = t('wchill') ?? windChill(tf, av); set('wchill', wc == null ? '--' : String(Math.round(T(wc)) || 0)); set('wchillu', deg);
+    if (av != null) $('wchill').parentElement.style.color = WCOL[document.documentElement.classList.contains('light') ? 'light' : 'dark'][beaufort(av).lvl]; }
   // Wind
   const wf = v => v.toFixed(U.w === 'm/s' ? 1 : 0), Wn = v => v == null ? null : W(v), wk = W(1);   // wk = display units per mph
   if (WN.mph == null) WN.mph = w('wlatest') ?? w('wavg');     // after that, only pollWindNow() changes it

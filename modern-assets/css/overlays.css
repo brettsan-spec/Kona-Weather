@@ -120,7 +120,9 @@
   /* Visitor places (html.placemode, set by showPlace in app.js): station-only parts hide; the wind card keeps Average + Gust */
   html.placemode .homeonly{display:none!important}
   html.placemode[data-compass="simple"] #wgrid{grid-template-columns:repeat(2,minmax(0,1fr))}   /* Simple without the station-only Now: Average + Gust */
-  html:not([data-compass="simple"]) #wgustcell{order:-1}   /* Modern: Gust takes the first column, where Now was */
+  html:not([data-compass="simple"]) #wgustcell{order:-1}
+  #wgrid.nochill #wchillcell{display:none}   /* Modern: wind chill hidden when it means nothing (above 10 °C / 50 °F or under 3 mph) */
+  html:not([data-compass="simple"]) #wgrid.nochill{grid-template-columns:repeat(2,minmax(0,1fr))}   /* then Gust + Average share the row */   /* Modern: Gust takes the first column, where Now was */
   html:not(.placemode) .placeonly{display:none}
   #langmenu{right:0}   /* language chip menu: open leftwards, it is the last chip on the right */
   #langopts{flex-wrap:wrap;justify-content:flex-end;width:max-content;max-width:min(19rem,calc(100vw - 2rem));border-radius:1rem}   /* 7 languages: wrap instead of running off a phone screen */
