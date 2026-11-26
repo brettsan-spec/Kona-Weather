@@ -1,4 +1,5 @@
 <?php
+require_once dirname(__DIR__) . '/lib/station.php';   // User-Agent name (station_config.php)
 // Builds the small airport files the Local Airport Information widget needs, from three public sources:
 //   OurAirports airports.csv (~13 MB) and runways.csv (~4 MB)   names, codes, positions and runway headings (public domain)
 //   aviationweather.gov stations.cache.json.gz (~350 KB)       which airports send METAR and/or TAF reports
@@ -13,7 +14,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }    // never from the 
 ini_set('serialize_precision', '-1');   // write 40.192, not 40.192000000000000171 (some PHP setups default to 17 digits: ~25% bigger file)
 
 $DIR = dirname(__DIR__) . '/airport_data';
-$UA = "User-Agent: fujisato-weather-page\r\n";
+$UA = PWS_UA;
 $fail = function ($msg) { fwrite(STDERR, "build_airports: $msg\n"); exit(1); };
 $get = function ($url, $to) use ($UA, $fail) {           // download to a temp file (streams, so memory stays small)
   $in = @fopen($url, 'rb', false, stream_context_create(['http' => ['timeout' => 60, 'header' => $UA]]));

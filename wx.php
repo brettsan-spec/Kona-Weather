@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/lib/station.php';   // station position, time zone, User-Agent (station_config.php)
 // Weather for any place (visitor places chosen with the place picker), from Open-Meteo's free models. It answers in EXACTLY the
 // shapes the page already reads for the station, so the cards work unchanged:
 //   ?a=now&lat=&lon=                 like CumulusMX data/realtimegauges.txt (keys in config.js K; °F, mph, inHg, in)
@@ -28,7 +29,7 @@ if ($lat === false || $lon === false || $lat === null || $lon === null || abs($l
 require __DIR__ . '/lib/cache.php';
 
 function om_get(string $url): ?array {
-  $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 10, 'header' => "User-Agent: fujisato-weather-page (personal weather site)\r\n"]]));
+  $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 10, 'header' => 'User-Agent: ' . PWS_UA_NAME . " (personal weather site)\r\n"]]));
   $j = is_string($res) ? json_decode($res, true) : null;
   return is_array($j) && empty($j['error']) ? $j : null;
 }

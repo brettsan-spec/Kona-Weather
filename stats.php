@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/lib/station.php';   // station position, time zone, User-Agent (station_config.php)
 // Read-only history API for the dashboard (fixed queries only, validated inputs, cached).
 // Settings (database login, debug) live in stats_config.php, so updating this file never overwrites them.
 define('STATS_API', true);
@@ -11,7 +12,7 @@ define('DB_DSN', $cfg['dsn']); define('DB_USER', $cfg['user']); define('DB_PASS'
 //   ?a=period&from=&to=          Dayfile rows; monthly roll-up when the range is > 200 days
 //   ?a=rose&from=&to=            wind-direction x speed-bin counts from the Monthly table
 
-date_default_timezone_set('Asia/Tokyo');
+date_default_timezone_set(STATION_TZ);   // the CumulusMX history is in the station's time zone (station_config.php)
 header('Content-Type: application/json');
 header('Cache-Control: public, max-age=60');
 $fail = function ($code, $msg) { http_response_code($code); exit(json_encode(['error' => $msg])); };

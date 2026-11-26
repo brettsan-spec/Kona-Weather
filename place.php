@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/lib/station.php';   // station position, time zone, User-Agent (station_config.php)
 // Place search and naming for the place picker (modern-assets/js/widgets/place-picker.js). Fixed upstream services; the visitor's
 // input is checked strictly before use, answers are saved in the pws_cache database (lib/cache.php) for 30 days, and new lookups
 // are limited per visitor (cache_ip_ok) and per service (CACHE_LIMITS), so this can't be used as an open relay or to drain limits.
@@ -13,7 +14,7 @@
 header('Content-Type: application/json');
 header('Cache-Control: public, max-age=3600');
 $out = function ($arr, $code = 200) { http_response_code($code); echo json_encode($arr, JSON_UNESCAPED_UNICODE); exit; };
-const UA = "User-Agent: fujisato-weather-page (personal weather site)\r\n";
+define('UA', 'User-Agent: ' . PWS_UA_NAME . " (personal weather site)\r\n");
 $get = function ($url) {
   $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'header' => UA]]));
   $j = is_string($res) ? json_decode($res, true) : null;

@@ -5,6 +5,6 @@
 return [
   'client_id'     => 'PASTE_YOUR_CLIENT_ID',
   'client_secret' => 'PASTE_YOUR_CLIENT_SECRET',
-  'place'         => '40.30,140.27',     // the station; fixed so the proxy can't be used as an open relay
+  // 'place'      => '40.30,140.27',     // optional: only to ask Xweather about a different point than the station in station_config.php
   // 'roadPlace'  => '40.20118,140.14220', // optional: the road location for xweather.php?a=roads
 ];

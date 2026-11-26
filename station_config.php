@@ -1,0 +1,13 @@
+<?php
+// Station settings for the PHP files: where the weather station is and how this site names itself to outside services.
+// No passwords or keys here (those go only in the gitignored *_config.php files), so this file is part of the download.
+// The page's own copy of these settings is in modern-assets/js/config.js (CFG.lat / CFG.lon, LOC_HOME.tz, CFG.warnJma):
+// keep the two files in step. Read through lib/station.php; blocked from the web by .htaccess.
+return [
+  'lat'        => 40.30,        // station latitude  (north +, south -), same as CFG.lat
+  'lon'        => 140.27,       // station longitude (east +, west -),  same as CFG.lon
+  'timezone'   => 'Asia/Tokyo', // station time zone (IANA name), same as LOC_HOME.tz; the CumulusMX history is in this zone
+  'user_agent' => 'fujisato-weather-page',   // short name sent to outside services (aviationweather.gov asks for a custom one)
+  // JMA warning feed for the station's prefecture (Japan only; stations elsewhere use Xweather alerts), same as CFG.warnJma
+  'jma_feed'   => 'https://www.jma.go.jp/bosai/warning/data/r8/050000.json',
+];

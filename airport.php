@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/lib/station.php';   // station position, time zone, User-Agent (station_config.php)
 // Airport weather proxy for the Local Airport Information widget (widgets/airport.js). Uses aviationweather.gov (no key; it does
 // not allow browsers to call it directly anyway) plus the trimmed OurAirports files tools/build_airports.php writes monthly.
 //   ?a=list          trimmed airport list for the search box (~430 KB gzipped, browser-cached for a day)
@@ -95,7 +96,7 @@ $report = function ($kind, $code) use ($CACHE, $allow) {
   if (is_array($old) && ($old['_exp'] ?? 0) > time()) return ['d' => $old['d'], 'stale' => false];
   if (!$allow()) return ['d' => $old['d'] ?? null, 'stale' => true];
   $url = 'https://aviationweather.gov/api/data/' . ($kind === 'metar' ? "metar?ids=$code&format=json&hours=72" : "taf?ids=$code&format=json");
-  $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true, 'header' => "User-Agent: fujisato-weather-page\r\n"]]));
+  $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true, 'header' => PWS_UA]]));
   $st = 0; foreach ($http_response_header ?? [] as $hl) if (preg_match('#^HTTP/\S+ (\d{3})#', $hl, $m)) $st = (int)$m[1];
   $j = $st === 204 ? [] : ($st === 200 && is_string($res) ? json_decode($res, true) : null);
   if (!is_array($j)) return ['d' => $old['d'] ?? null, 'stale' => is_array($old)];   // upstream trouble: last good copy (if any)
@@ -145,5 +146,5 @@ foreach (array_merge($cands, $nearest(2)) as [$d, $r]) {
 $rw = is_file("$DATA/runways.json") ? json_decode((string)file_get_contents("$DATA/runways.json"), true) : [];
 $out(['ok' => true, 'at' => time(), 'stale' => $stale,
       'airport' => ['icao' => $icao, 'iata' => $me[1], 'name' => $me[2] ?: ($metar['data']['name'] ?? $icao), 'city' => $me[3], 'country' => $me[4],
-                    'fromStation' => $me[5] === null ? null : $km($pt[0] ?? 40.30, $pt[1] ?? 140.27, $me[5], $me[6])],   // km from the weather station (CFG.lat / CFG.lon) or the visitor's place
+                    'fromStation' => $me[5] === null ? null : $km($pt[0] ?? STATION_LAT, $pt[1] ?? STATION_LON, $me[5], $me[6])],   // km from the weather station (CFG.lat / CFG.lon) or the visitor's place
       'metar' => $metar, 'taf' => $taf, 'runways' => $metar ? ($rw[$metar['src']['icao']] ?? []) : []]);

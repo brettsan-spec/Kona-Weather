@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/lib/station.php';   // station position, time zone, User-Agent (station_config.php)
 // Aeris/Xweather forecast proxy. Keeps credentials on the server, never in the page.
 // The keys live in xweather_config.php (shared with xweather.php, blocked from the web by .htaccess, not in the repo).
 $cfgFile = __DIR__ . '/xweather_config.php';
@@ -9,7 +10,7 @@ $CLIENT_SECRET = $cfg['client_secret'] ?? '';
 if ($CLIENT_ID === '' || $CLIENT_SECRET === '' || strpos($CLIENT_ID . $CLIENT_SECRET, 'PASTE') !== false) {
   header('Content-Type: application/json'); http_response_code(500); echo '{"success":false}'; exit;
 }
-$PLACE         = $cfg['place'] ?? '40.30,140.27';   // fixed here so the proxy can't be used as an open relay
+$PLACE         = $cfg['place'] ?? STATION_PLACE;   // station_config.php unless xweather_config.php sets one; fixed here so the proxy can't be used as an open relay
 $CACHE_SECONDS = 1800;             // 30 min: keeps you well inside API limits
 
 // Only these two requests are allowed, so the proxy still can't be used as an open relay.

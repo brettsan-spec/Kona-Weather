@@ -15,7 +15,7 @@ const CFG = {
   dataUrl: 'data/realtimegauges.txt',   // CumulusMX file, same folder as this page
   windInterval: 2000,              // ms; only the wind "Now" value polls this fast (the rest of the page uses `interval`)
   interval: 10000,                 // ms between refreshes
-  lat: 40.30, lon: 140.27,         // Fujisato (edit to your exact spot)
+  lat: 40.30, lon: 140.27,         // Fujisato (edit to your exact spot; also in station_config.php for the PHP files)
   aeris: 'aeris.php',              // server-side proxy that holds your Aeris credentials
   warn: 'warnings.php',            // optional same-site proxy for the JMA warning feed (tried first; see warnings.php)
   warnJma: 'https://www.jma.go.jp/bosai/warning/data/r8/050000.json',   // JMA feed for Akita Prefecture (used if the proxy is missing)

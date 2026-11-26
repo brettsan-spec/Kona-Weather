@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/lib/station.php';   // station position, time zone, User-Agent (station_config.php)
 // Xweather proxy for the dashboard: fixed requests only, credentials stay on the server (xweather_config.php), results cached.
 //   ?a=aq          current air quality at the station                (1 access x5, cached 60 min)
 //   ?a=lightning   closest lightning strike within 50 km, last 5 min  (standard access, cost x10, cached 4 min)
@@ -20,7 +21,7 @@ if (!is_file($cfgFile)) $out(['ok' => false, 'reason' => 'xweather_config.php mi
 $cfg = require $cfgFile;
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) $out(['ok' => false, 'reason' => 'keys not set'], 500);
-$place = $cfg['place'] ?? '40.30,140.27';             // fixed here so the proxy can't be used as an open relay
+$place = $cfg['place'] ?? STATION_PLACE;             // station_config.php unless xweather_config.php sets one; fixed here so the proxy can't be used as an open relay
 $base  = rtrim($cfg['base'] ?? 'https://data.api.xweather.com', '/');
 $a = $_GET['a'] ?? '';
 $roadPlace = $cfg['roadPlace'] ?? '40.20118,140.14220';   // the road to follow (the station itself is not near a mapped road); xweather_config.php can override it with a 'roadPlace' => 'lat,lon' line

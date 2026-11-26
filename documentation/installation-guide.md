@@ -109,7 +109,7 @@ The history charts, records, wind rose and "average year" read CumulusMX's own M
    ```
 
 4. Copy `stats_config.example.php` to **`stats_config.php`** and fill in the database name, user and password.
-5. **Time zone:** open `stats.php` and set your station's time zone in the line `date_default_timezone_set('Asia/Tokyo');`, for example `'Europe/London'` or `'America/Denver'`.
+5. **Time zone:** set your station's time zone in `station_config.php` (`timezone`, e.g. `'Europe/London'` or `'America/Denver'`); see [Step 9](#step-9-make-it-your-own-station).
 
 The website can only read this database, never change it.
 
@@ -132,7 +132,7 @@ If this database can't be reached, the site keeps working using files in `xw_cac
 1. Sign in to your Xweather account and create an application. You get a **client ID** and a **client secret**.
 2. Copy `xweather_config.example.php` to **`xweather_config.php`** and fill in:
    - **`client_id`** and **`client_secret`**;
-   - **`place`:** your station's position as `latitude,longitude`, e.g. `'51.48,-0.01'`. North and east are positive, south and west are negative.
+   - Xweather is asked about the station's position from `station_config.php` (Step 9). Only add a `place` line (`'latitude,longitude'`) if you want it to use a different point.
 
 **How many requests does it use?** Every answer is saved and shared between visitors. The home page uses a few hundred requests a day. Visitor places may use up to 3,500 a day before the page switches them to free Open-Meteo forecasts. The limits are in `lib/cache.php` (`CACHE_LIMITS`). If your plan has a different allowance, change them there.
 
@@ -171,11 +171,8 @@ These are the places where the Fujisato station is currently written into the fi
 
 | File | What to change |
 |---|---|
-| `modern-assets/js/config.js` | `CFG.lat`, `CFG.lon`: your position. `LOC_HOME`: your time zone (`tz`, e.g. `'Europe/Paris'`), optional short name (`tzAbbr`), town (`name`), region, country and two-letter country code (`cc`). `CFG.airport`: your nearest airport's 4-letter ICAO code. `CFG.radar`: change `lat=` and `lon=` in the address to your position. |
-| `xweather_config.php` | `place`: your position (Step 6). |
-| `extdata.php` and `quakes.php` | The line `$LAT = 40.30; $LON = 140.27;` near the top. |
-| `airport.php` | The default position `40.30` / `140.27` in the "fromStation" line, used to measure distances. |
-| `stats.php` | The time zone (Step 4). |
+| `station_config.php` | Settings for the server side, all in one file: `lat` and `lon` (your position: north and east positive, south and west negative), `timezone` (e.g. `'Europe/Paris'`), `user_agent` (a short name for your site that outside services see, e.g. `'smithville-weather'`) and, in Japan only, `jma_feed` (see Warnings below). |
+| `modern-assets/js/config.js` | Settings for the page. `CFG.lat`, `CFG.lon`: your position, the same as in `station_config.php`. `LOC_HOME`: your time zone (`tz`, e.g. `'Europe/Paris'`), optional short name (`tzAbbr`), town (`name`), region, country and two-letter country code (`cc`). `CFG.airport`: your nearest airport's 4-letter ICAO code. `CFG.radar`: change `lat=` and `lon=` in the address to your position. |
 | `index.html` | The page title (`<title>…</title>`), the heading `Fujisato, Akita, Japan` and the text `Now in Fujisato`. They are replaced by the place name as soon as the page runs, but search engines and the first flash of the page show them. |
 
 ### Warnings
@@ -186,7 +183,7 @@ Which source the home station's warnings come from depends on the country code `
   - In other countries the warning strip says "No warning feed for this country".
 - **In Japan (`cc: 'JP'`):** warnings come straight from the Japan Meteorological Agency, which is more detailed.
   - In `config.js`, set `CFG.warnJma` to your prefecture's feed and `CFG.warnArea` to your municipality's JMA code.
-  - Change the same feed address in `warnings.php`.
+  - Put the same feed address in `station_config.php` (`jma_feed`).
 
 ### Language files
 
@@ -197,7 +194,6 @@ The translations in `modern-assets/js/lang/` contain a few phrases with the name
 - **Aurora advice:** for the home station it has Japan-specific wording, in `modern-assets/js/widgets/astronomy.js`. Visitor places get advice worked out from their latitude.
 - **Favicon:** the browser-tab icons in `modern-assets/icons/` show a sun and cloud over mountains. Replace them with your own if you like.
 - **Footer:** `index.html` names a Davis Vantage Pro2. Change it to your station model.
-- **User-Agent:** the PHP files identify themselves to outside services as `fujisato-weather-page`. Change it to your own short name; search the PHP files for `fujisato-weather-page`.
 - **Road conditions chip:** set an optional `roadPlace` in `xweather_config.php` (a point on a road you care about) or leave it out.
 - **Place picker:** to show only your own station, set `CFG.places` in `config.js` to `false`.
 
@@ -246,7 +242,7 @@ The translations in `modern-assets/js/lang/` contain a few phrases with the name
 | **Airport search finds nothing** | The airport list hasn't been built. Run Step 7. |
 | **Errors about writing files** | One of the folders in Step 2 isn't writable by the web server. |
 | **"Use my location" does nothing** | The site isn't on https://, or the visitor refused permission. |
-| **Wrong times on the page** | `LOC_HOME.tz` in `config.js` or the time zone in `stats.php` isn't your station's. |
+| **Wrong times on the page** | `LOC_HOME.tz` in `config.js` or `timezone` in `station_config.php` isn't your station's. |
 
 ## Trying it on your own computer
 
