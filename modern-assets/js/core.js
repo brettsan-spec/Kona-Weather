@@ -6,8 +6,8 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (62): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, UREG, tl, tlc, lc, applyI18n, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, atHome, placeKey, statsUrl, placeQs, locToday, UTCd, addD, addY, monthsBack, span
-   NEEDS AT LOAD TIME (must already be loaded): none
+   DECLARES (64): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, unitsFor, U0, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, UREG, tl, tlc, lc, applyI18n, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, atHome, placeKey, statsUrl, placeQs, locToday, UTCd, addD, addY, monthsBack, span
+   NEEDS AT LOAD TIME (must already be loaded): i18n-early.js: LANG (first-visit units)
    USES AT RUN TIME (from other files):
       config.js: CFG, K, LOC
       i18n-early.js: I18N, LANG, LANGS
@@ -25,9 +25,15 @@ const set = (id, v) => {
 const num = (d, k) => { const v = parseFloat(d[K[k]]); return isNaN(v) ? null : v; };
 const str = (d, k) => d[K[k]] ?? '';
 const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch(e){} } };
-// First-time visitors: US browsers start in °F / mph / inHg, UK in °C / mph / hPa, everyone else °C / km/h / hPa. A saved choice always wins.
 const UREG = (String(navigator.language || '').match(/-([A-Za-z]{2})$/) || [])[1]?.toUpperCase() || '';
-const U = { t: store.get('ut') || (UREG === 'US' ? 'F' : 'C'), w: store.get('uw') || (UREG === 'US' || UREG === 'GB' ? 'mph' : 'km/h'), p: store.get('up') || (UREG === 'US' ? 'inHg' : 'hPa') };
+/* Units that go with a language (owner's rule, 2026-11-26): picking a language in the menu switches to these (app.js).
+   English follows the browser's region: US °F / mph / inHg, UK °C / mph / hPa, elsewhere °C / km/h / hPa.
+   Japanese, Chinese, Korean: °C / m/s / hPa (m/s is how JMA, CMA and KMA give wind). Other languages: °C / km/h / hPa. */
+const unitsFor = lang => lang === 'en' ? (UREG === 'US' ? { t:'F', w:'mph', p:'inHg' } : UREG === 'GB' ? { t:'C', w:'mph', p:'hPa' } : { t:'C', w:'km/h', p:'hPa' })
+  : { t:'C', w:['ja', 'zh', 'ko'].includes(lang) ? 'm/s' : 'km/h', p:'hPa' };
+// First-time visitors: a US or UK browser gets its country's units whatever the language; anyone else gets their language's units. A saved choice always wins.
+const U0 = UREG === 'US' || UREG === 'GB' ? unitsFor('en') : unitsFor(LANG);
+const U = { t: store.get('ut') || U0.t, w: store.get('uw') || U0.w, p: store.get('up') || U0.p };
 const OPTS = { t:['F','C'], w:['mph','km/h','m/s'], p:['inHg','hPa'] };
 
 /* Normalise anything the file reports into F / mph / inHg / in, then convert for display */

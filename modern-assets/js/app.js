@@ -25,7 +25,7 @@
       season-icon.js: setSeasonIcon
       i18n-early.js: LANG, LANGS, LANG_READY
    USES AT RUN TIME (from other files):
-      core.js: $, FL, OPTS, U, set, store, str, toMph, tzAb, tl, lc, applyI18n, atHome, placeKey, statsUrl, esc
+      core.js: $, FL, OPTS, U, set, store, unitsFor, str, toMph, tzAb, tl, lc, applyI18n, atHome, placeKey, statsUrl, esc
       config.js: CFG, K, MOCK, LOC
       widgets/wind-rose.js: ROSE, loadRose
       widgets/wind.js: WN
@@ -101,6 +101,7 @@ $('langopts').innerHTML = LANG_READY.map(l => `<button type="button" data-lang="
 $('langopts').addEventListener('click', e => {
   const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === LANG) return;
   store.set('lang', b.dataset.lang);
+  { const nu = unitsFor(b.dataset.lang); for (const k in nu) store.set('u' + k, nu[k]); }   // a new language also brings its country's units (still changeable afterwards)
   const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u);
 });
 
