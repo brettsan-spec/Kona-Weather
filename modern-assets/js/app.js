@@ -58,11 +58,11 @@ async function poll(force) {
     if (!poll.live) { poll.live = true; ROSE.todayAt = 0; }           // first real reading replaces the demo rose
     const lw = parseFloat(live[K.wlatest]); if (home && isFinite(lw) && tPoll >= WN.t) { WN.t = tPoll; WN.mph = toMph(lw, str(live, 'wUnit') || 'mph'); }
     render(live); FL.on = true;
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; set('livetxt', tl(home ? 'Live' : 'Estimated'));
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 livepulse'; set('livetxt', tl(home ? 'Live' : 'Estimated'));   // data arriving: the dot pulses
   } catch (e) {
     if (key !== placeKey()) return;
     if (home && last === MOCK && !poll.rendered) render(MOCK);
-    dot.className = 'w-2 h-2 rounded-full bg-amber-400'; set('livetxt', tl(home ? 'Demo data' : 'Unavailable'));
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; set('livetxt', tl(home ? 'Demo data' : 'Unavailable'));   // offline: same green, but still (owner's choice 2026-11-27)
   }
   poll.rendered = true;
 }

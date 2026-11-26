@@ -107,6 +107,10 @@
   .apfc{border-left:2px solid rgba(148,163,184,.35);padding-left:.6rem;line-height:1.45}
   /* Place picker (place-picker.js): header button #plbtn, its popup #plpop (a .qpop panel), and the preview note under the header */
   #plbtn{cursor:pointer}
+  /* Live chip (app.js poll): the green dot pulses while readings arrive and stands still when offline */
+  .livepulse{animation:livep 2s ease-out infinite}
+  @keyframes livep{0%{box-shadow:0 0 0 0 rgba(52,211,153,.75)}70%{box-shadow:0 0 0 .45rem rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+  @media (prefers-reduced-motion:reduce){ .livepulse{animation:none} }
   /* Header place row: the name (a button when the picker is on) and the accent "See your local weather" button */
   .plrow{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem}
   .plname{display:inline-flex;align-items:center;gap:.35rem;font:inherit;color:inherit;text-align:left;border-radius:.7rem;padding:.1rem .4rem;margin-left:-.4rem;cursor:default}
