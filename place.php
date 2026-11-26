@@ -28,7 +28,7 @@ $osm = function ($a, $fallback) {
   if ($p['region'] === $p['name']) $p['region'] = '';
   return $p;
 };
-$LANGS = ['en', 'ja', 'es', 'fr', 'de', 'zh', 'ko', 'it', 'pt', 'nl', 'ru'];
+$LANGS = ['en', 'ja', 'es', 'fr', 'de', 'zh', 'ko', 'el', 'it', 'pt', 'nl', 'ru'];
 $lang = isset($_GET['lang']) && in_array($_GET['lang'], $LANGS, true) ? $_GET['lang'] : 'en';
 require __DIR__ . '/lib/cache.php';
 

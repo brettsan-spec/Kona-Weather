@@ -23,7 +23,7 @@
    ============================================================================= */
 const PL = { on:!!CFG.places || new URLSearchParams(location.search).get('places') === '1', open:false, t:0, seq:0, res:[],
   // Place names come back in the visitor's browser language when place.php knows it (until the page itself is translated, step 7)
-  lang:['en', 'ja', 'es', 'fr', 'de', 'zh', 'ko', 'it', 'pt', 'nl', 'ru'].includes(LANG) ? LANG : 'en' };   // place names in the page language
+  lang:['en', 'ja', 'es', 'fr', 'de', 'zh', 'ko', 'el', 'it', 'pt', 'nl', 'ru'].includes(LANG) ? LANG : 'en' };   // place names in the page language
 
 const plKm = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
 // A place is only used if every part is sensible (the stored copy or a link could be old or edited by hand)

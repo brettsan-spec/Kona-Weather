@@ -9,8 +9,8 @@
    DECLARES (4): LANGS, LANG_READY, LANG, I18N
    ============================================================================= */
 const LANGS = { en:{ n:'English', tag:'en' }, ja:{ n:'日本語', tag:'ja-JP' }, es:{ n:'Español', tag:'es-ES' }, fr:{ n:'Français', tag:'fr-FR' },
-                de:{ n:'Deutsch', tag:'de-DE' }, zh:{ n:'中文', tag:'zh-CN' }, ko:{ n:'한국어', tag:'ko-KR' } };
-const LANG_READY = ['en', 'ja', 'es', 'fr', 'de', 'zh', 'ko'];   // languages with a pack in modern-assets/js/lang/ (English needs none)
+                de:{ n:'Deutsch', tag:'de-DE' }, zh:{ n:'中文', tag:'zh-CN' }, ko:{ n:'한국어', tag:'ko-KR' }, el:{ n:'Ελληνικά', tag:'el-GR' } };
+const LANG_READY = ['en', 'ja', 'es', 'fr', 'de', 'zh', 'ko', 'el'];   // languages with a pack in modern-assets/js/lang/ (English needs none)
 const I18N = {};
 let LANG = 'en';
 (() => {
