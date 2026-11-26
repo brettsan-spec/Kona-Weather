@@ -1,0 +1,298 @@
+# Weather Dashboard: User Manual
+
+This manual explains every feature of the weather dashboard and how to use it.
+
+The dashboard shows live weather from a home weather station in Fujisato, Akita, Japan. It can also show estimated weather for any other place in the world. Everything is on one page, divided into cards.
+
+> **Draft.** This manual describes the site as of November 2026. A separate guide for installing the dashboard on your own server will be added later.
+
+---
+
+## Contents
+
+1. [Getting around](#1-getting-around)
+2. [The header: settings and status](#2-the-header-settings-and-status)
+3. [Seeing the weather for another place](#3-seeing-the-weather-for-another-place)
+4. [Now: current conditions](#4-now-current-conditions)
+5. [Forecast and radar](#5-forecast-and-radar)
+6. [Wind](#6-wind)
+7. [Barometer](#7-barometer)
+8. [Rain and sunshine](#8-rain-and-sunshine)
+9. [UV and solar](#9-uv-and-solar)
+10. [Astronomy and space](#10-astronomy-and-space)
+11. [Last 24 hours](#11-last-24-hours)
+12. [Wind rose](#12-wind-rose)
+13. [Local airport information](#13-local-airport-information)
+14. [History and comparison](#14-history-and-comparison)
+15. [Totals, records and average year](#15-totals-records-and-average-year)
+16. [Footer: updates, credits and privacy](#16-footer-updates-credits-and-privacy)
+17. [Station data and estimated data](#17-station-data-and-estimated-data)
+18. [Questions and troubleshooting](#18-questions-and-troubleshooting)
+
+---
+
+## 1. Getting around
+
+- **The page updates itself.** You never need to refresh it. New readings arrive every few seconds, and other information (forecasts, warnings, earthquakes, airport reports) refreshes on its own schedule.
+- **Changed values flash.** When a reading changes, it briefly lights up and fades, so you can see what just changed.
+- **Hover or tap for more.** Many numbers, labels and icons show an explanation when you point at them with the mouse, or tap them on a phone or tablet.
+- **Keyboard friendly.** You can reach every control with the Tab key and open it with Enter. Esc closes any open popup.
+- **Phones and tablets.** On small screens the cards stack in one column. On wider screens they sit side by side.
+
+## 2. The header: settings and status
+
+The top of the page shows the place name and a row of small buttons, called "chips".
+
+### Status chips
+
+| Chip | What it shows |
+|---|---|
+| **Place** | Which place is shown. Click it to choose another (see [section 3](#3-seeing-the-weather-for-another-place)). |
+| **Davis / CumulusMX** | The weather station and software that supply the readings. Shown only for the home station. |
+| **Clock** | The current time at the place shown, with its time zone. Hover over or focus the clock to switch between 12-hour and 24-hour time. |
+| **Live** | Whether the data is up to date. **Live** means fresh station readings. **Estimated** means model data for another place. **Demo data** means no live data could be reached and sample values are shown. |
+| **Earthquakes** | The latest earthquake nearby (magnitude 2.5 or larger, within 500 km, in the last 14 days): its strength, distance and how long ago. Hover over it, tap it or press Enter to see the list of recent quakes. |
+
+### Settings chips
+
+Hover over a chip (or tap it, or Tab to it) to show its choices, then pick one. Your choices are remembered in your browser for your next visit.
+
+| Chip | Choices |
+|---|---|
+| **Temperature** | °F or °C. Rain follows this setting: °F shows inches, °C shows millimetres. |
+| **Wind** | mph, km/h or m/s. Distances follow this setting: mph shows miles, the others show kilometres. |
+| **Pressure** | inHg or hPa. |
+| **Theme** | Dark or light colours. |
+| **Language** | English, 日本語, Español, Français, Deutsch, 中文, 한국어, Ελληνικά. |
+
+**Languages and units.** Choosing a language also switches to the units normally used where that language is spoken:
+
+| Language | Temperature | Wind | Pressure |
+|---|---|---|---|
+| English, on a US browser | °F | mph | inHg |
+| English, on a UK browser | °C | mph | hPa |
+| English, any other browser | °C | km/h | hPa |
+| Japanese, Chinese, Korean | °C | m/s | hPa |
+| Spanish, French, German, Greek | °C | km/h | hPa |
+
+You can still change any unit afterwards. On your first visit, the page picks a language and units from your browser settings.
+
+**Translations.** Text that hasn't been translated yet stays in English. The Japanese text is being checked by a native speaker. The other translations are drafts awaiting review.
+
+## 3. Seeing the weather for another place
+
+You can show the dashboard for anywhere in the world.
+
+1. Click the **place** chip in the header.
+2. Choose how to find the place:
+   - **Search:** type a town or city name, in any language, and pick it from the list.
+   - **Use my location:** your browser asks for permission, then the page uses your position. Your exact position is never sent: it is rounded first (see [section 16](#16-footer-updates-credits-and-privacy)).
+   - **Back to Fujisato station:** return to the home station.
+   - **Copy link:** copy a web address that opens the dashboard for this place. Share it or bookmark it.
+
+**What changes for another place:**
+- The page remembers the place and opens there on your next visit.
+- An amber note under the header explains that the values are model estimates, not measurements.
+- A few station-only items disappear: the Davis chip, the 2-second wind reading, the station's own forecast sentence, the sunshine figure and the software version.
+
+Choosing any point within about 8 km of the station counts as the station itself. For how estimates differ from station readings, see [section 17](#17-station-data-and-estimated-data).
+
+## 4. Now: current conditions
+
+The large card at the top left shows the weather right now.
+
+- **Temperature:** large in the middle.
+- **Weather animation:** the card's background shows the current sky, such as sun, cloud, rain, snow, fog, haze, wind or a thunderstorm. It follows the real conditions and the time of day.
+  - **Preview the animations:** click the small **preview** button next to the title and pick a look, such as *Heavy rain* or *Blizzard*. A chip shows "(preview)" while one is playing. Choose **Live conditions** to return to the real weather.
+- **Condition and summary:** a short description, such as "Partly cloudy".
+- **Feels like:** how warm or cold it feels. It uses wind chill when it is cold and windy, and the heat index when it is hot and humid.
+- **Dew point and humidity.**
+- **High, Low and trend:** today's highest and lowest temperature, and how fast the temperature is changing per hour.
+
+### Warnings
+
+Official weather warnings and advisories appear as a strip under the temperature:
+- **Home station:** warnings come from the Japan Meteorological Agency (JMA).
+- **Another place:** warnings come from Xweather, for countries it covers. Where no feed exists, the strip says "No warning feed for this country".
+
+Hover over the strip for a quick summary. Click the button on it for the full details. Click outside or press Esc to close them.
+
+### Outlook chips
+
+A row of chips gives short-term outlooks. They only appear when there is something to show.
+
+| Chip | What it shows |
+|---|---|
+| **Rain** | Whether it is raining now, and whether rain or snow is expected in the next hour or the next few hours. A minute-by-minute forecast is used when rain is near. |
+| **Air quality** | The current air quality index and its category. |
+| **Lightning** | The closest lightning strike within 50 km in the last 5 minutes. It is only checked when thunder is possible. |
+| **Roads** | A road-surface forecast (dry, wet, snow, ice and so on). Home station only. |
+
+## 5. Forecast and radar
+
+- **Station forecast:** a sentence from the weather station's own forecast. Home station only.
+- **5-day forecast:** one tile per day, showing an icon, the high and low, and the chance of rain or snow.
+  - Hover over a tile for details: the weather in words, chance of precipitation, amounts and snowfall.
+  - **Click a day to see its hours.** An hour-by-hour view of that day opens over the radar. Click the day again, click the hourly view, or press Esc to close it.
+- **Radar:** a live, moving rain radar map (by Windy.com), centred on the place shown. You can drag and zoom it like any map.
+
+## 6. Wind
+
+The wind card has two compass styles. Hover over the **style** chip at the top of the card to choose **Modern** or **Simple**. Your choice is remembered.
+
+### Modern style
+
+- **Centre of the compass:** the current wind speed in large figures, coloured by strength, with the unit and the wind direction in degrees underneath.
+- **Triangle on the ring:** points the way the wind is blowing, from the edge towards the centre. It moves smoothly when the direction changes, and leaves a short fading trail.
+- **Under the compass:** **Gust**, **Average** and **Wind chill**.
+  - Wind chill shows how cold the air feels in the wind.
+  - It only appears when the air is 10 °C (50 °F) or colder and there is some wind (about 5 km/h / 3 mph or more), because that is the only time it means anything. Otherwise the box is hidden.
+
+### Simple style
+
+- A needle points to where the wind is coming from, with a dot on the ring.
+- Under the compass: **Now** (updated every 2 seconds at the home station), **Average** and **Gust**, plus the compass direction (e.g. "NW • 315°").
+
+### In both styles
+
+- **Colours:** wind speeds are coloured by strength: blue (light), green, yellow, orange, red (gale or stronger).
+- **Peak gust today:** the strongest gust since midnight and the time it happened.
+- **Wind run today:** how far the wind has "travelled" today (average speed × time).
+- **Beaufort:** the Beaufort force number and its name, such as "4 · Moderate breeze", based on the average wind.
+
+## 7. Barometer
+
+- **Air pressure:** the current pressure, with an arrow showing whether it is rising, falling or steady.
+- **Graph of the last 12 hours.**
+- **12 h low and 12 h high**, with a trend word: *Rising*, *Steady* or *Falling*.
+- **What it means:** falling pressure often means unsettled weather is coming, and rising pressure often means it is clearing.
+
+## 8. Rain and sunshine
+
+- **Today:** the rain since midnight.
+- **Rate:** how hard it is raining now, per hour.
+- **Peak rate today:** the heaviest rate today, and when.
+- **This month and this year:** rain totals.
+- **Sunshine hours today:** home station only.
+
+## 9. UV and solar
+
+- **UV index:** with a colour bar and a level (Low, Moderate, High, Very high, Extreme), plus today's peak.
+- **Solar radiation:** in W/m², with today's peak and the **theoretical maximum**. That is the most sunshine possible at this moment on a perfectly clear day. Comparing the two shows how much cloud is blocking the sun.
+
+## 10. Astronomy and space
+
+- **Sun path:** a curve showing the sun's position across today's sky.
+  - Sunrise and sunset times sit at either end. Hover over them for explanations.
+  - Day length is shown in the middle, with how it changed since yesterday. Hover over it for the time of solar noon.
+- **Moon:**
+  - **Picture:** the current phase, with its name and the percentage lit. For places in the southern hemisphere the picture is turned the way it looks there.
+  - **Times:** moonrise and moonset.
+  - **More:** hover over the moon for its age and what the phase means.
+- **Aurora chip:** the chance of seeing the northern or southern lights from the place shown, based on NOAA's space-weather activity (the Kp index, checked every 15 minutes). Hover over it for advice.
+- **Meteors chip:** which meteor showers are active or coming soon, and when they peak. Hover over it for details. The dates are approximate.
+
+## 11. Last 24 hours
+
+Line graphs of the last 24 hours. Use the tabs to switch between **Temp**, **Pressure**, **Wind** (gust and average), **Rain**, **Solar** and **Humidity**. Move the mouse (or your finger) along a graph to read the value at any time.
+
+## 12. Wind rose
+
+A wind rose shows **where the wind has blown from**, and how strongly.
+
+- **How to read it:** each spoke points to a direction. The longer the spoke, the more often the wind came from there. The colours show speed bands; see the legend underneath.
+- **Tabs:** **Today**, **7 days**, **30 days**, **12 months** and **Selected period**. Selected period lets you choose your own dates from a calendar.
+
+## 13. Local airport information
+
+This card shows aviation weather reports for an airport, explained in plain language. The home airport is **Odate–Noshiro (RJSR)**.
+
+- **METAR (current report) and TAF (forecast):**
+  - Both are shown as the original coded text and decoded into everyday words, with how old each report is.
+  - **Forecast in plain language** opens an easy-to-read version of the TAF.
+  - An airport that issues no TAF of its own uses one from the nearest airport that does.
+- **"Weather may cause delays":**
+  - An outlook of *Unlikely*, *Possible* or *Likely*, based only on the weather (fog, low cloud, strong crosswind, snow, ice, thunderstorms).
+  - It is not a report of actual flight delays.
+- **Estimated runway direction:** which way planes are probably landing and taking off, based on the wind. It is only an estimate; no public feed gives the runway in use.
+- **Other airports:**
+  - Type an ICAO code (e.g. *RJTT*), an IATA code (e.g. *HND*) or a name in the search box.
+  - The page remembers your choice. **Back to RJSR** returns to the home airport.
+  - When you view another place, the card opens on the nearest reporting airport.
+- **Night-time:**
+  - Small airports stop reporting overnight. The card then says the airport is closed overnight and when the next report is expected.
+  - If a report is overdue during normal hours, the card says so and offers the nearest airport that is still reporting.
+
+## 14. History and comparison
+
+Charts of the station's past weather.
+
+1. **Choose a period:** last 30 days, last 90 days, year to date, last 12 months, last 5 years, all time, or **Custom range…** with a calendar.
+2. **Choose a comparison:** none, the **same period last year** or the **previous period**. The comparison is drawn as a second, fainter line.
+3. **Choose what to show with the tabs:**
+   - **Temp range:** daily high and low
+   - **Rain**
+   - **Peak gust**
+   - **Sunshine:** home station only
+   - **Wind run**
+
+Summary tiles under the chart show the totals and extremes for the period.
+
+## 15. Totals, records and average year
+
+Tiles summarising the long-term record:
+
+- **Rain this month / this year.**
+- **Sunshine this month / this year:** home station only.
+- **Hottest day, coldest day, highest gust and wettest day**, each with its date.
+- **Average year:** the average temperature, rain, sunshine and number of wet days over every complete calendar year on record. It appears once at least one full year of data exists.
+- **For another place,** the records come from a historical weather model. The card says how far back they go ("records since …"). More past years are added over time.
+
+## 16. Footer: updates, credits and privacy
+
+- **Updated:** when the latest reading arrived, and the version of the station software.
+- **Data credits:** links to every data source used by the page:
+  - the Davis station and CumulusMX
+  - Xweather and Open-Meteo
+  - JMA and USGS
+  - aviationweather.gov and OurAirports
+  - NOAA SWPC, Windy.com and OpenStreetMap
+- **Privacy:**
+  - **No tracking:** the site sets no cookies and does no tracking.
+  - **Your settings stay in your browser:** your units, language, theme, compass style, chosen place and chosen airport are stored only in your own browser, never on the server.
+  - **Locations are rounded:** any location is rounded (to about 1–10 km) before a weather service is asked, so your exact position is never sent or stored.
+  - **Abuse protection:** to prevent abuse, a scrambled form of your internet address is kept for one day.
+  - **Windy:** the radar map is a separate service from Windy.com, with its own privacy policy.
+
+## 17. Station data and estimated data
+
+| | Home station (Fujisato) | Any other place |
+|---|---|---|
+| Current readings | Measured by a real weather station, every few seconds | Estimated by a weather model (Open-Meteo), updated about every 10 minutes |
+| 2-second "Now" wind | Yes (Simple compass) | No |
+| History and records | Station's own records | Historical model data (ERA5), smoother than real measurements |
+| Sunshine hours | Yes | Not shown (models overestimate it) |
+| Warnings | Japan Meteorological Agency | Xweather, where available |
+| Status chip | **Live** | **Estimated** |
+
+Model estimates describe an area of a few kilometres, not one exact spot. Hills, coasts and towns can make real conditions differ.
+
+## 18. Questions and troubleshooting
+
+**The page says "Demo data".**
+The live station data couldn't be reached, so sample values are shown. The page keeps trying and switches back to live data on its own.
+
+**A card shows "--".**
+That value isn't available right now. For example, a sensor isn't reporting, or an outside service didn't answer. The page tries again automatically.
+
+**The page looks out of date after an update to the site.**
+Do a full refresh: **Ctrl+F5** on Windows, **Cmd+Shift+R** on a Mac. On a phone, close the tab and open the page again.
+
+**"Use my location" doesn't work.**
+Check that your browser has permission to share your location with the site. You can always search for the place by name instead.
+
+**How do I reset all my settings?**
+Clear this site's stored data in your browser settings. The page then starts again as on a first visit.
+
+**Some text is still in English.**
+That text hasn't been translated yet. Translations are being added and checked over time.
