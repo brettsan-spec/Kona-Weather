@@ -112,7 +112,7 @@ The large card at the top left shows the weather right now.
 ### Warnings
 
 Official weather warnings and advisories appear as a strip under the temperature:
-- **Home station:** warnings come from the Japan Meteorological Agency (JMA).
+- **Home station:** warnings come from the Japan Meteorological Agency (JMA). (A station installed outside Japan uses Xweather instead.)
 - **Another place:** warnings come from Xweather, for countries it covers. Where no feed exists, the strip says "No warning feed for this country".
 
 Hover over the strip for a quick summary. Click the button on it for the full details. Click outside or press Esc to close them.

@@ -32,7 +32,7 @@ This guide explains how to install the weather dashboard on your own web server 
 | Item | Details |
 |---|---|
 | **A weather station with CumulusMX** | CumulusMX (version 4 or 5) is free software that reads your station and writes the live data files and the history database. The dashboard was built with a Davis Vantage Pro2 and CumulusMX 5.2. |
-| **A web server with PHP** | Apache with PHP 8.0 or newer. A Synology NAS with Web Station works well. PHP needs these features switched on: **PDO MySQL**, **OpenSSL** (for HTTPS calls), **zlib** and `allow_url_fopen`. Most PHP installations have them by default. |
+| **A web server with PHP** | Apache with PHP 8.0 or newer. A Synology NAS with Web Station works well. PHP needs these features switched on: **PDO MySQL**, **OpenSSL** (for HTTPS calls), **mbstring**, **zlib** and `allow_url_fopen`. Most PHP installations have them by default. |
 | **MySQL or MariaDB** | One database holds CumulusMX's weather history, and a second, small database is a cache. MariaDB on a Synology NAS is fine. |
 | **An Xweather account** | Xweather supplies the forecasts, air quality, lightning, rain-next-hour and alerts. Weather-station owners who share their data with Xweather can get a free "PWS contributor" plan (5,000 requests a day). |
 | **HTTPS (recommended)** | Browsers only allow "Use my location" on secure (https://) sites. |
@@ -180,9 +180,13 @@ These are the places where the Fujisato station is currently written into the fi
 
 ### Warnings
 
-The warnings for the home station come from the **Japan Meteorological Agency** and only work in Japan:
-- **In Japan:** in `config.js`, set `CFG.warnJma` to your prefecture's feed and `CFG.warnArea` to your municipality's JMA code. Change the same feed address in `warnings.php`.
-- **Outside Japan:** home-station warnings are not supported yet. Visitor places outside Japan already use Xweather alerts. Switching the home station to them is planned.
+Which source the home station's warnings come from depends on the country code `cc` in `LOC_HOME` (`config.js`):
+- **Outside Japan:** warnings come from Xweather automatically, for your station's position (the `place` in `xweather_config.php`). Nothing else to set up.
+  - Xweather carries official alerts for the US, Canada, Mexico, Brazil, most of Europe (including the UK), South Africa, India, South Korea, Japan and Australia.
+  - In other countries the warning strip says "No warning feed for this country".
+- **In Japan (`cc: 'JP'`):** warnings come straight from the Japan Meteorological Agency, which is more detailed.
+  - In `config.js`, set `CFG.warnJma` to your prefecture's feed and `CFG.warnArea` to your municipality's JMA code.
+  - Change the same feed address in `warnings.php`.
 
 ### Language files
 
