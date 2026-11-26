@@ -36,6 +36,7 @@
     </div>
     <div class="flex flex-wrap gap-2 mt-1.5 items-center">
       <span class="chip homeonly"><i data-lucide="radio-tower" class="w-3.5 h-3.5"></i>Davis Vantage Pro2 • CumulusMX</span>
+      <span class="chip" id="live"><span class="w-2 h-2 rounded-full bg-amber-400"></span><span id="livetxt">Demo data</span></span>
       <span class="chip relative group" id="clockchip" tabindex="0" aria-label="Current time in Japan. Hover or focus to switch between 12 and 24 hour display.">
         <i data-lucide="clock" class="w-3.5 h-3.5"></i>
         <span id="clock" class="inline-block text-left" style="width:7.2ch;font-variant-numeric:tabular-nums">--:--:--</span><span id="clockap" class="inline-block text-left" style="width:2.6ch;display:none"></span><span id="clocktz">JST</span>
@@ -45,7 +46,6 @@
           </span>
         </span>
       </span>
-      <span class="chip" id="live"><span class="w-2 h-2 rounded-full bg-amber-400"></span><span id="livetxt">Demo data</span></span>
       <!-- Latest earthquake (quake-chip.js). Hover, tap or press it for the list; the list itself is #qpop near the end of <body>. -->
       <button type="button" class="chip" id="qchip" aria-haspopup="dialog" aria-expanded="false" aria-controls="qpop"><i data-lucide="activity" class="w-3.5 h-3.5"></i><span id="qtxt">Quakes…</span></button>
     </div>
