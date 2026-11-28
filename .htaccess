@@ -9,7 +9,7 @@ RewriteRule (^|/)\.(?!well-known) - [F,L]
 </IfModule>
 
 # Cache/package JSON (incl. the gzipped airport list, served via airport.php) and the settings files are never fetched directly by the page.
-<FilesMatch "(\.json|\.json\.gz|^stats_config\.php|^station_config\.php|^cache_config(\.example)?\.php|^xweather_config(\.example)?\.php|^airport_config(\.example)?\.php)$">
+<FilesMatch "(\.json|\.json\.gz|^stats_config\.php|^station_config\.php|^cache_config(\.example)?\.php|^xweather_config(\.example)?\.php|^airport_config(\.example)?\.php|^windy_config(\.example)?\.php)$">
   Require all denied
 </FilesMatch>
 

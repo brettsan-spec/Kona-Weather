@@ -203,6 +203,7 @@ The translations in `modern-assets/js/lang/` contain a few phrases with the name
   1. Set `CFG.webcam` in `config.js` to your camera image's address, e.g. `'webcam.jpg'`.
   2. Remove the comment markers around the "WEB CAM" sections in `index.html` (they are labelled).
 - **Real flight delays:** prepared but not built. It would need a paid FlightAware AeroAPI key in `airport_config.php`.
+- **Nearby personal weather stations (planned):** a future version may fill the Now card for visitors' places from nearby Windy Open-data stations. If you want to prepare for it, copy `windy_config.example.php` to `windy_config.php` and paste your Windy Stations API key (from stations.windy.com). The site does not use it yet.
 
 ## Keeping it running
 

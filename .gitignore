@@ -32,6 +32,7 @@ stats_config.php
 cache_config.php
 airport_config.php
 xweather_config.php
+windy_config.php
 
 # ---- Runtime caches written by the PHP proxies ----
 aeris_cache_*.json
