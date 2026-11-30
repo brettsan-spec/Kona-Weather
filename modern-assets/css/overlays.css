@@ -107,6 +107,18 @@
   .apfc{border-left:2px solid rgba(148,163,184,.35);padding-left:.6rem;line-height:1.45}
   /* Place picker (place-picker.js): header button #plbtn, its popup #plpop (a .qpop panel), and the preview note under the header */
   #plbtn{cursor:pointer}
+  /* Astronomy sky chart (astronomy.js drawSky): darker band below the horizon; moon curve white in dark theme, slate in light theme
+     (a white line would vanish on the light card; the moon DOT stays white with an outline in both) */
+  .skyc{--skymoon:rgba(255,255,255,.85)}
+  html.light .skyc{--skymoon:#64748b}
+  .skybelow{fill:rgba(2,6,23,.28)}
+  html.light .skybelow{fill:rgba(15,23,42,.07)}
+  .skyc .skydn{opacity:.45}
+  /* Sun dot pulse while the sun is up: a ring that grows and fades every 2 s, same rhythm as the Live dot (.livepulse) */
+  #sunpulse{opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none}
+  #sunpulse.on{animation:sunp 2s ease-out infinite}
+  @keyframes sunp{0%{opacity:.75;transform:scale(1)}70%{opacity:0;transform:scale(2.1)}100%{opacity:0;transform:scale(2.1)}}
+  @media (prefers-reduced-motion:reduce){ #sunpulse.on{animation:none} }
   /* Last 24 hours zoom strip (history-24h.js strip24): miniature of the day, sky-blue window like the place button, dimmed outside it */
   .z24box{border-radius:.6rem;margin-top:-.35rem}
   .z24box:focus-visible{outline:2px solid #38bdf8;outline-offset:3px}

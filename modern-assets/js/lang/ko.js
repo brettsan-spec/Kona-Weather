@@ -747,4 +747,7 @@ Object.assign(I18N, {
   'Zoom: drag the window or its edges, tap to move it, or use the arrow keys': '확대: 창이나 가장자리를 끌거나, 탭하여 이동하거나, 화살표 키를 사용하세요',
   'No readings in this part of the day': '이 시간대에는 측정값이 없습니다',
   'No data in the last 24 h': '최근 24시간 데이터가 없습니다',
+  // sky chart (2026-11-30)
+  'Today\'s sky: yellow = sun, white = moon. Above the line they are up; below it (dashed) they are below the horizon. The dots show where they are now.': '오늘의 하늘: 노란색 = 해, 흰색 = 달. 선 위는 하늘에 떠 있는 때, 선 아래(점선)는 지평선 아래에 있는 때입니다. 점은 지금 위치를 나타냅니다.',
+  'Sun and moon height in the sky today': '오늘 하늘에서 해와 달의 높이',
 });

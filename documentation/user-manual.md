@@ -184,8 +184,13 @@ The wind card has two compass styles. Hover over the **style** chip at the top o
 
 ## 10. Astronomy and space
 
-- **Sun path:** a curve showing the sun's position across today's sky.
-  - Sunrise and sunset times sit at either end. Hover over them for explanations.
+- **Sky chart:** shows how high the sun and moon are in the sky across today, from midnight (left) to midnight (right).
+  - **Colours:** the **yellow** line is the sun and the **white** line is the moon.
+  - **Horizon:** the solid grey line across the middle is the horizon. Above it the sun or moon is up. Below it (dashed, on the darker band) it has set.
+  - **Now:** the dots show where each one is right now. A dot below the horizon is faded. While the sun is up, its dot gently pulses, like the Live dot; it stops after sunset. The moon's dot never pulses.
+  - **Seasons:** the sun's curve is low in winter and high in summer.
+  - **Help:** hover over or tap the chart for a reminder of what it shows.
+  - Sunrise and sunset times sit underneath, at either end. Hover over them for explanations.
   - Day length is shown in the middle, with how it changed since yesterday. Hover over it for the time of solar noon.
 - **Moon:**
   - **Picture:** the current phase, with its name and the percentage lit. For places in the southern hemisphere the picture is turned the way it looks there.

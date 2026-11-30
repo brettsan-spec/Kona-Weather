@@ -747,4 +747,7 @@ Object.assign(I18N, {
   'Zoom: drag the window or its edges, tap to move it, or use the arrow keys': 'Zoom: Fenster oder seine Ränder ziehen, tippen zum Verschieben, oder Pfeiltasten verwenden',
   'No readings in this part of the day': 'Keine Messwerte in diesem Tagesabschnitt',
   'No data in the last 24 h': 'Keine Daten der letzten 24 Std.',
+  // sky chart (2026-11-30)
+  'Today\'s sky: yellow = sun, white = moon. Above the line they are up; below it (dashed) they are below the horizon. The dots show where they are now.': 'Der Himmel heute: Gelb = Sonne, Weiß = Mond. Über der Linie stehen sie am Himmel, darunter (gestrichelt) unter dem Horizont. Die Punkte zeigen, wo sie jetzt sind.',
+  'Sun and moon height in the sky today': 'Höhe von Sonne und Mond am Himmel heute',
 });

@@ -5,12 +5,12 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (9): astro, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonSVG, loadAurora
+   DECLARES (14): astro, SKYC, skyX, skyY, sunAltAt, drawSky, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonSVG, loadAurora
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       config.js: CFG, LOC
       core.js: $, set, tzOff, wall, tzAb, atHome, tl, lc
-   DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moonill, moonname, moontip, mrise, mset, rise, set, sundot, sunpath, tipmrise, tipmset, tiprise, tipset
+   DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moondot, moonill, moonname, moontip, mrise, mset, rise, set, skycurves, skyticks, sundot, sunpulse, tipmrise, tipmset, tiprise, tipset
    ============================================================================= */
 /* ================= ASTRONOMY (computed locally, no API) ================= */
 function astro(off = 0) {
@@ -22,17 +22,39 @@ function astro(off = 0) {
   const H = Math.acos((Math.sin(-0.833*rad) - Math.sin(la)*Math.sin(dec)) / (Math.cos(la)*Math.cos(dec)))/rad;
   const noon = 720 - 4*LOC.lon - eot + tzOff(now.getTime()) / 6e4;          // minutes after local midnight
   const rise = noon - 4*H, set_ = noon + 4*H, cur = j.getUTCHours()*60 + j.getUTCMinutes() + j.getUTCSeconds()/60;
-  return { rise, set: set_, cur, night: cur < rise || cur > set_ };
+  return { rise, set: set_, cur, night: cur < rise || cur > set_, noon, dec };   // noon (minutes after local midnight) and dec feed the sky chart
+}
+/* Sky chart (owner's request 2026-11-30): today from local midnight to midnight, x = time, y = height in the sky. The horizon is the
+   middle line (y 70); y = 70 - 58·sin(altitude), so the top and bottom halves each hold 0-90° and low objects still get room.
+   Curves are worked out once per day and place (145 points each, every 10 min); the dots move every minute. */
+const SKYC = { key:'', sun:null, moon:null };
+const skyX = min => 12 + min / 1440 * 276, skyY = alt => 70 - 58 * Math.sin(Math.max(-90, Math.min(90, alt)) * Math.PI / 180);
+function sunAltAt(min, a) {   // sun's altitude (degrees) at a given minute of today, from astro()'s solar noon and declination
+  const rad = Math.PI / 180, la = LOC.lat * rad, H = (min - a.noon) / 4 * rad;
+  return Math.asin(Math.sin(la) * Math.sin(a.dec) + Math.cos(la) * Math.cos(a.dec) * Math.cos(H)) / rad;
+}
+function drawSky(a) {
+  const jn = wall(Date.now()), day0 = Date.UTC(jn.getUTCFullYear(), jn.getUTCMonth(), jn.getUTCDate()) - tzOff(), key = `${day0}|${LOC.lat}|${LOC.lon}`;
+  if (SKYC.key !== key) {
+    const path = f => { let d = ''; for (let m = 0; m <= 1440; m += 10) d += (m ? 'L' : 'M') + skyX(m).toFixed(1) + ' ' + skyY(f(m)).toFixed(1); return d; };
+    const sun = path(m => sunAltAt(m, a)), moon = path(m => moonAlt(day0 + m * 6e4));
+    const both = (d, c, w) => `<path d="${d}" clip-path="url(#skyup)" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" class="skyup"/>`
+      + `<path d="${d}" clip-path="url(#skydn)" fill="none" stroke="${c}" stroke-width="${w * .7}" stroke-dasharray="3 4" class="skydn"/>`;
+    $('skycurves').innerHTML = both(moon, 'var(--skymoon)', 2) + both(sun, '#fbbf24', 2.5);   // sun drawn last so it sits on top
+    $('skyticks').innerHTML = [6, 12, 18].map(h => `<line x1="${skyX(h * 60)}" x2="${skyX(h * 60)}" y1="6" y2="130" stroke="currentColor" stroke-opacity=".08"/>`
+      + `<text x="${skyX(h * 60)}" y="139" text-anchor="middle" font-size="8" fill="currentColor" opacity=".45">${hm(h * 60)}</text>`).join('');
+    SKYC.key = key;
+  }
+  const ms = moonAlt(Date.now()), ss = sunAltAt(a.cur, a), x = skyX(a.cur);
+  const dot = (id, alt) => { const e = $(id); e.setAttribute('cx', x.toFixed(1)); e.setAttribute('cy', skyY(alt).toFixed(1)); e.setAttribute('opacity', alt > -.833 ? 1 : .4); };
+  dot('moondot', ms); dot('sundot', ss); dot('sunpulse', ss);   // below the horizon the dots fade
+  $('sunpulse').classList.toggle('on', ss > -.833);   // the sun pulses while it is up, like the Live dot (owner's choice 2026-11-30); the moon never does
 }
 const hm = m => { const t = Math.round(m); return `${String(Math.floor(t/60) % 24).padStart(2,'0')}:${String(t % 60).padStart(2,'0')}`; };
 
 function drawAstro() {
-  const a = astro(), fr = Math.max(0, Math.min(1, (a.cur-a.rise)/(a.set-a.rise)));
-  const pt = x => [150-130*Math.cos(Math.PI*x), 100-80*Math.sin(Math.PI*x)];
-  const [x,y] = pt(fr), [x0,y0] = pt(0);
-  $('sundot').setAttribute('cx', x); $('sundot').setAttribute('cy', y);
-  $('sundot').setAttribute('opacity', a.night ? .25 : 1);
-  $('sunpath').setAttribute('d', a.night ? '' : `M${x0} ${y0} A130 80 0 0 1 ${x} ${y}`);
+  const a = astro();
+  drawSky(a);
   set('rise', hm(a.rise)); set('set', hm(a.set));
   const dl = a.set-a.rise; set('daylen', tl('{h}h {m}m of daylight', { h:Math.floor(dl/60), m:Math.round(dl%60) }));
   const tm = astro(1), trend = (tm.set - tm.rise) - dl, yd = astro(-1), chg = dl - (yd.set - yd.rise);

@@ -747,4 +747,7 @@ Object.assign(I18N, {
   'Zoom: drag the window or its edges, tap to move it, or use the arrow keys': '缩放：拖动窗口或其边缘，点击以移动，或使用方向键',
   'No readings in this part of the day': '这段时间没有读数',
   'No data in the last 24 h': '过去24小时没有数据',
+  // sky chart (2026-11-30)
+  'Today\'s sky: yellow = sun, white = moon. Above the line they are up; below it (dashed) they are below the horizon. The dots show where they are now.': '今天的天空：黄色＝太阳，白色＝月亮。线上方表示在天空中，线下方（虚线）表示在地平线以下。圆点表示它们现在的位置。',
+  'Sun and moon height in the sky today': '今天太阳和月亮在天空中的高度',
 });

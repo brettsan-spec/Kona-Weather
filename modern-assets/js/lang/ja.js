@@ -381,4 +381,7 @@ Object.assign(I18N, {
   'Zoom: drag the window or its edges, tap to move it, or use the arrow keys': 'ズーム：枠や枠の端をドラッグ、タップで移動、または矢印キーで操作',
   'No readings in this part of the day': 'この時間帯の記録はありません',
   'No data in the last 24 h': '過去24時間のデータがありません',
+  // sky chart (2026-11-30)
+  'Today\'s sky: yellow = sun, white = moon. Above the line they are up; below it (dashed) they are below the horizon. The dots show where they are now.': '今日の空：黄色＝太陽、白＝月。線より上は空に出ている時間、下（点線）は地平線の下にある時間です。点は今の位置を示します。',
+  'Sun and moon height in the sky today': '今日の太陽と月の高さ',
 });
