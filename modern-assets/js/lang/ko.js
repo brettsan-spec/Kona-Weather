@@ -739,4 +739,12 @@ Object.assign(I18N, {
   'You\'re viewing live weather from a weather station in {p}.': '{p} 기상 관측소의 실시간 날씨를 보고 있습니다.',
   'Search for your town': '내 지역 검색',
   'Close': '닫기',
+  // Last 24 hours zoom (2026-11-30)
+  'Whole day': '하루 전체',
+  '{n} h': '{n}시간',
+  '{n} min': '{n}분',
+  'Latest · {v}': '최신 · {v}',
+  'Zoom: drag the window or its edges, tap to move it, or use the arrow keys': '확대: 창이나 가장자리를 끌거나, 탭하여 이동하거나, 화살표 키를 사용하세요',
+  'No readings in this part of the day': '이 시간대에는 측정값이 없습니다',
+  'No data in the last 24 h': '최근 24시간 데이터가 없습니다',
 });

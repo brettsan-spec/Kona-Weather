@@ -739,4 +739,12 @@ Object.assign(I18N, {
   'You\'re viewing live weather from a weather station in {p}.': 'Sie sehen das Live-Wetter einer Wetterstation in {p}.',
   'Search for your town': 'Ihren Ort suchen',
   'Close': 'Schließen',
+  // Last 24 hours zoom (2026-11-30)
+  'Whole day': 'Ganzer Tag',
+  '{n} h': '{n} Std.',
+  '{n} min': '{n} Min.',
+  'Latest · {v}': 'Aktuell · {v}',
+  'Zoom: drag the window or its edges, tap to move it, or use the arrow keys': 'Zoom: Fenster oder seine Ränder ziehen, tippen zum Verschieben, oder Pfeiltasten verwenden',
+  'No readings in this part of the day': 'Keine Messwerte in diesem Tagesabschnitt',
+  'No data in the last 24 h': 'Keine Daten der letzten 24 Std.',
 });

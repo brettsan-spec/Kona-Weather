@@ -739,4 +739,12 @@ Object.assign(I18N, {
   'You\'re viewing live weather from a weather station in {p}.': 'Βλέπετε ζωντανά τον καιρό από μετεωρολογικό σταθμό: {p}.',
   'Search for your town': 'Αναζήτηση της περιοχής σας',
   'Close': 'Κλείσιμο',
+  // Last 24 hours zoom (2026-11-30)
+  'Whole day': 'Όλη η ημέρα',
+  '{n} h': '{n} ώ.',
+  '{n} min': '{n} λεπ.',
+  'Latest · {v}': 'Τελευταία · {v}',
+  'Zoom: drag the window or its edges, tap to move it, or use the arrow keys': 'Μεγέθυνση: σύρετε το παράθυρο ή τις άκρες του, πατήστε για μετακίνηση ή χρησιμοποιήστε τα βέλη',
+  'No readings in this part of the day': 'Δεν υπάρχουν μετρήσεις σε αυτό το τμήμα της ημέρας',
+  'No data in the last 24 h': 'Δεν υπάρχουν δεδομένα για τις τελευταίες 24 ώρες',
 });

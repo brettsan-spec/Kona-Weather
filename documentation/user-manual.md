@@ -198,6 +198,20 @@ The wind card has two compass styles. Hover over the **style** chip at the top o
 
 Line graphs of the last 24 hours. Use the tabs to switch between **Temp**, **Pressure**, **Wind** (gust and average), **Rain**, **Solar** and **Humidity**. Move the mouse (or your finger) along a graph to read the value at any time.
 
+**Zooming in for more detail.** The big graph can show just part of the day, and its scale adjusts so small changes become visible. When zoomed in to 6 hours or less, each logged reading is marked with a dot.
+
+- **Quick zoom:** tap **24 h**, **12 h**, **6 h**, **3 h** or **1 h** under the graph to see the latest hours. For another place, whose readings are hourly, the shortest is 6 h.
+- **Zoom strip:** the thin strip under the graph shows the whole day in miniature, with the part being shown highlighted in blue.
+  - Drag the blue window to move along the day.
+  - Drag its left or right edge to show more or less time.
+  - Tap anywhere on the strip to jump there.
+- **Keyboard:** click the strip, or Tab to it, then:
+  - ← and → move the window
+  - ↑ zooms in, ↓ zooms out
+  - Home goes to the start of the day, End to the latest reading
+- **Time label:** the label next to the buttons shows the times being displayed, or "Whole day".
+- **Live updates:** while the window includes the latest reading, it moves along as new readings arrive. If you have moved back in time, it stays where you put it.
+
 ## 12. Wind rose
 
 A wind rose shows **where the wind has blown from**, and how strongly.

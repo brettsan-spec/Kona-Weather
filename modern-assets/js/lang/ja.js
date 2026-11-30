@@ -373,4 +373,12 @@ Object.assign(I18N, {
   'You\'re viewing live weather from a weather station in {p}.': '{p}の気象観測所のリアルタイムの天気を表示しています。',
   'Search for your town': '地域を検索',
   'Close': '閉じる',
+  // Last 24 hours zoom (2026-11-30)
+  'Whole day': '1日全体',
+  '{n} h': '{n}時間',
+  '{n} min': '{n}分',
+  'Latest · {v}': '最新 · {v}',
+  'Zoom: drag the window or its edges, tap to move it, or use the arrow keys': 'ズーム：枠や枠の端をドラッグ、タップで移動、または矢印キーで操作',
+  'No readings in this part of the day': 'この時間帯の記録はありません',
+  'No data in the last 24 h': '過去24時間のデータがありません',
 });

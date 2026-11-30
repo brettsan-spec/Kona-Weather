@@ -739,4 +739,12 @@ Object.assign(I18N, {
   'You\'re viewing live weather from a weather station in {p}.': '您正在查看{p}气象站的实时天气。',
   'Search for your town': '搜索您所在的城镇',
   'Close': '关闭',
+  // Last 24 hours zoom (2026-11-30)
+  'Whole day': '全天',
+  '{n} h': '{n}小时',
+  '{n} min': '{n}分钟',
+  'Latest · {v}': '最新 · {v}',
+  'Zoom: drag the window or its edges, tap to move it, or use the arrow keys': '缩放：拖动窗口或其边缘，点击以移动，或使用方向键',
+  'No readings in this part of the day': '这段时间没有读数',
+  'No data in the last 24 h': '过去24小时没有数据',
 });

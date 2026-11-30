@@ -29,7 +29,7 @@ if ($a !== 'live') {
   if ($from > $to) $fail(400, 'bad range');
 }
 $dir = __DIR__ . '/stats_cache'; if (!is_dir($dir)) @mkdir($dir, 0755);
-$cache = "$dir/" . md5("v3|$a|$from|$to") . '.json';   // v3: 'live' gained avgYear (new key, so old cached answers are ignored)
+$cache = "$dir/" . md5("v4|$a|$from|$to") . '.json';   // v4: day24 in 5-minute steps (CumulusMX logs every 5 min since 2026-11-30, so the zoomed chart shows every reading); v3 added avgYear
 $ttl = ($a === 'live' || $to >= $today) ? 300 : 86400;
 if (is_file($cache) && time() - filemtime($cache) < $ttl) { readfile($cache); exit; }
 
@@ -64,7 +64,7 @@ try {
     $monthStart = date('Y-m-01'); $yearStart = date('Y-01-01');
     $day24 = $rnd($q("SELECT MIN(LogDateTime) AS LogDateTime, AVG(Temp) AS Temp, AVG(Humidity) AS Humidity, AVG(Pressure) AS Pressure,
         AVG(Windspeed) AS Windspeed, MAX(Windgust) AS Windgust, MAX(RainSinceMidnight) AS RainSinceMidnight, AVG(SolarRad) AS SolarRad, MAX(UVindex) AS UVindex
-      FROM Monthly WHERE LogDateTime >= ? GROUP BY FLOOR(UNIX_TIMESTAMP(LogDateTime)/600) ORDER BY LogDateTime", [date('Y-m-d H:i:s', time() - 86400)]));
+      FROM Monthly WHERE LogDateTime >= ? GROUP BY FLOOR(UNIX_TIMESTAMP(LogDateTime)/300) ORDER BY LogDateTime", [date('Y-m-d H:i:s', time() - 86400)]));
     $last = $q("SELECT LogDateTime, TodayRainSoFar, HrsSunShine FROM Monthly ORDER BY LogDateTime DESC LIMIT 1")[0] ?? [];
     $isToday = isset($last['LogDateTime']) && substr($last['LogDateTime'], 0, 10) === $today;
     $rainToday = $isToday ? (float)$last['TodayRainSoFar'] : 0; $sunToday = $isToday ? (float)$last['HrsSunShine'] : 0;

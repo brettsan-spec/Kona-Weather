@@ -99,17 +99,18 @@ Until this file can be reached, the page shows sample values and says **Demo dat
 
 The history charts, records, wind rose and "average year" read CumulusMX's own MySQL tables (`Dayfile` and `Monthly`).
 
-1. In CumulusMX's **MySQL settings**, enter your database details and turn on the **Dayfile** and **Monthly** tables (the default table names are fine), into a database such as `cumuluspws`.
-2. For an existing station, use CumulusMX's option to upload the existing log files, so earlier years appear. See the CumulusMX documentation for your version.
-3. In phpMyAdmin (or any MySQL tool), create a **read-only** user for the website. Replace `CHOOSE-A-PASSWORD` with your own password, typed only here:
+1. In CumulusMX, set the **logging interval** to **5 minutes** (recommended: the "Last 24 hours" zoom then shows every 5-minute reading; 10 or 15 minutes also work, with less detail).
+2. In CumulusMX's **MySQL settings**, enter your database details and turn on the **Dayfile** and **Monthly** tables (the default table names are fine), into a database such as `cumuluspws`.
+3. For an existing station, use CumulusMX's option to upload the existing log files, so earlier years appear. See the CumulusMX documentation for your version.
+4. In phpMyAdmin (or any MySQL tool), create a **read-only** user for the website. Replace `CHOOSE-A-PASSWORD` with your own password, typed only here:
 
    ```sql
    CREATE USER 'pws_read'@'localhost' IDENTIFIED BY 'CHOOSE-A-PASSWORD';
    GRANT SELECT ON cumuluspws.* TO 'pws_read'@'localhost';
    ```
 
-4. Copy `stats_config.example.php` to **`stats_config.php`** and fill in the database name, user and password.
-5. **Time zone:** set your station's time zone in `station_config.php` (`timezone`, e.g. `'Europe/London'` or `'America/Denver'`); see [Step 9](#step-9-make-it-your-own-station).
+5. Copy `stats_config.example.php` to **`stats_config.php`** and fill in the database name, user and password.
+6. **Time zone:** set your station's time zone in `station_config.php` (`timezone`, e.g. `'Europe/London'` or `'America/Denver'`); see [Step 9](#step-9-make-it-your-own-station).
 
 The website can only read this database, never change it.
 
