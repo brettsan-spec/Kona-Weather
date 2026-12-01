@@ -119,6 +119,13 @@
   #sunpulse.on{animation:sunp 2s ease-out infinite}
   @keyframes sunp{0%{opacity:.75;transform:scale(1)}70%{opacity:0;transform:scale(2.1)}100%{opacity:0;transform:scale(2.1)}}
   @media (prefers-reduced-motion:reduce){ #sunpulse.on{animation:none} }
+  /* Last 24 hours legend and wind-direction triangles (history-24h.js main24): white on the dark theme, dark slate on the light one */
+  .lg24{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.25rem .9rem;font-size:.7rem;opacity:.75;margin-bottom:.1rem}
+  .lg24 span{display:inline-flex;align-items:center;gap:.3rem}
+  .lg24 i{display:inline-block;width:.8rem;height:.2rem;border-radius:2px}
+  .lg24 i.a{height:.6rem;opacity:.55}
+  .w24dir{fill:rgba(255,255,255,.9);stroke:rgba(15,23,42,.45);stroke-width:.6}
+  html.light .w24dir{fill:#334155;stroke:none}
   /* Last 24 hours zoom strip (history-24h.js strip24): miniature of the day, sky-blue window like the place button, dimmed outside it */
   .z24box{border-radius:.6rem;margin-top:-.35rem}
   .z24box:focus-visible{outline:2px solid #38bdf8;outline-offset:3px}

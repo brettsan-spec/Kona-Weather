@@ -201,7 +201,11 @@ The wind card has two compass styles. Hover over the **style** chip at the top o
 
 ## 11. Last 24 hours
 
-Line graphs of the last 24 hours. Use the tabs to switch between **Temp**, **Pressure**, **Wind** (gust and average), **Rain**, **Solar** and **Humidity**. Move the mouse (or your finger) along a graph to read the value at any time.
+Line graphs of the last 24 hours. Use the tabs to switch between **Temp**, **Pressure**, **Wind**, **Rain**, **Solar / UV** and **Humidity**. Move the mouse (or your finger) along a graph to read the value at any time. Graphs with more than one line have a small key above them.
+
+- **Wind:** the gust (yellow) and average (blue) speeds. The small white arrows along the top show the main wind direction for each part of the graph, pointing the way the wind is blowing (an arrow pointing down-right means a north-west wind). There are never more than 12, however far you zoom in; calm spells get no arrow. The station records one direction, so the arrows apply to both lines. The readout also names the direction, for example "From NW".
+- **Rain:** the line is the rain so far today (it starts again at midnight); the shaded area is the **rain rate**, how hard it was raining, in mm/h or in/h, read on the scale on the right.
+- **Solar / UV:** the shaded area is the sunshine strength (W/m², left scale); the purple line is the **UV index** (right scale, whole numbers).
 
 **Zooming in for more detail.** The big graph can show just part of the day, and its scale adjusts so small changes become visible. When zoomed in to 6 hours or less, each logged reading is marked with a dot.
 

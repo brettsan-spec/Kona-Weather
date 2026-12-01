@@ -226,7 +226,8 @@ if ($a === 'live') {
     if ($r['ts'] <= $nowTs - 86400) continue;
     $day24[] = ['LogDateTime' => gmdate('Y-m-d\TH:i:s\Z', $r['ts']), 'Temp' => $r1($r['temperature_2m']), 'Humidity' => $r['relative_humidity_2m'],
                 'Pressure' => $r['pressure_msl'] === null ? null : $r2($r['pressure_msl'] / HPA_IN), 'Windspeed' => $r1($r['wind_speed_10m']),
-                'Windgust' => $r1($r['wind_gusts_10m']), 'RainSinceMidnight' => $r2($acc), 'SolarRad' => (int)round($r['shortwave_radiation'] ?? 0), 'UVindex' => $r1($r['uv_index'])];
+                'Windgust' => $r1($r['wind_gusts_10m']), 'RainSinceMidnight' => $r2($acc), 'SolarRad' => (int)round($r['shortwave_radiation'] ?? 0), 'UVindex' => $r1($r['uv_index']),
+                'RainRate' => $r2($r['precipitation'] ?? 0), 'Windbearing' => $r['wind_direction_10m']];   // rain rate = that hour's rain (in/h)
   }
   // Daily history: this year and last year (needed for the last 30 days in January), then older years a few per view
   [$rows, $have, $tried] = gather($Y - 1, $Y, $lat, $lon, HIST_PER_VIEW);

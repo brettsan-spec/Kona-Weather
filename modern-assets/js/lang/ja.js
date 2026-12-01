@@ -384,4 +384,9 @@ Object.assign(I18N, {
   // sky chart (2026-11-30)
   'Today\'s sky: yellow = sun, white = moon. Above the line they are up; below it (dashed) they are below the horizon. The dots show where they are now.': '今日の空：黄色＝太陽、白＝月。線より上は空に出ている時間、下（点線）は地平線の下にある時間です。点は今の位置を示します。',
   'Sun and moon height in the sky today': '今日の太陽と月の高さ',
+  // Last 24 hours: rain rate, Solar / UV, wind direction (2026-12-01)
+  'Rain today': '今日の雨量',
+  'From {d}': '{d}から',
+  'Wind direction (points where it blows)': '風向（風が吹いていく向きを指します）',
+  'Solar / UV': '日射 / UV',
 });

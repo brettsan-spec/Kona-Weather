@@ -750,4 +750,9 @@ Object.assign(I18N, {
   // sky chart (2026-11-30)
   'Today\'s sky: yellow = sun, white = moon. Above the line they are up; below it (dashed) they are below the horizon. The dots show where they are now.': '오늘의 하늘: 노란색 = 해, 흰색 = 달. 선 위는 하늘에 떠 있는 때, 선 아래(점선)는 지평선 아래에 있는 때입니다. 점은 지금 위치를 나타냅니다.',
   'Sun and moon height in the sky today': '오늘 하늘에서 해와 달의 높이',
+  // Last 24 hours: rain rate, Solar / UV, wind direction (2026-12-01)
+  'Rain today': '오늘 강수량',
+  'From {d}': '{d}에서',
+  'Wind direction (points where it blows)': '풍향 (바람이 불어 가는 쪽을 가리킴)',
+  'Solar / UV': '일사 / UV',
 });

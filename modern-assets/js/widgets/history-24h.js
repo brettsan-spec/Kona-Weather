@@ -10,6 +10,7 @@
       core.js: P, R, T, W, rainU
    USES AT RUN TIME (from other files):
       core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, placeKey, statsUrl, tl
+      widgets/wind-rose.js: DIRN (direction names in the Wind chart)
       config.js: CFG
       widgets/barometer.js: seedPress
       render.js: last, render
@@ -17,13 +18,18 @@
    ============================================================================= */
 /* ================= HISTORY (stats.php -> MySQL Monthly/Dayfile) ================= */
 let S = null, tab24 = 'temp', tab30 = 'temp';
-// Chart definitions: k = DB column(s), cv = unit converter, c = colour(s)
+// Chart definitions: k = DB column(s), cv = unit converter, c = colour(s), ln = legend names (charts with more than one line).
+// ax2 = the series from index `from` on use their own scale on the right (rain rate in in/h next to today's total; UV next to W/m²).
+// area = index of the series drawn as a soft filled area instead of a line (rain rate, solar), so two lines that rise and fall together stay apart.
+// dir = DB column with the wind direction: small arrows along the top (owner's request 2026-12-01).
 const D24 = {
   temp:  { n:'Temp',     k:['Temp'],                  cv:T, u:() => '°'+U.t, dp:1, c:['#f87171'] },
   press: { n:'Pressure', k:['Pressure'],              cv:P, u:() => U.p, dp:() => U.p==='hPa'?1:2, c:['#38bdf8'] },
-  wind:  { n:'Wind',     k:['Windgust','Windspeed'],  cv:W, u:() => U.w, dp:() => U.w==='m/s'?1:0, c:['#fbbf24','#38bdf8'] },
-  rain:  { n:'Rain',     k:['RainSinceMidnight'],     cv:R, u:rainU, dp:() => U.t==='C'?1:2, c:['#60a5fa'], zero:1 },
-  solar: { n:'Solar',    k:['SolarRad'],              cv:v => v, u:() => 'W/m²', dp:0, c:['#facc15'], zero:1 },
+  wind:  { n:'Wind',     k:['Windgust','Windspeed'],  cv:W, u:() => U.w, dp:() => U.w==='m/s'?1:0, c:['#fbbf24','#38bdf8'], ln:['Gust','Average'], dir:'Windbearing' },
+  rain:  { n:'Rain',     k:['RainSinceMidnight','RainRate'], cv:R, u:rainU, dp:() => U.t==='C'?1:2, c:['#60a5fa','#2dd4bf'], zero:1, ln:['Rain today','Rate'], area:1,
+           ax2:{ from:1, cv:R, u:() => rainU()+'/h', dp:() => U.t==='C'?1:2, lab:'Rate' } },
+  solar: { n:'Solar / UV', k:['SolarRad','UVindex'],  cv:v => v, u:() => 'W/m²', dp:0, c:['#facc15','#c084fc'], zero:1, ln:['Solar','UV'], area:0,
+           ax2:{ from:1, cv:v => v, u:() => '', dp:1, lab:'UV', int:1 } },
   hum:   { n:'Humidity', k:['Humidity'],              cv:v => v, u:() => '%', dp:0, c:['#34d399'] }
 };
 /* Zoom (owner's request 2026-11-30): the big chart shows a window of the last 24 h, chosen with the strip under it (drag the window,
@@ -42,7 +48,7 @@ function line24() {
   const rows = S.day24, d = D24[tab24], el = $('ch24'), rd = $('hv24');
   const empty = msg => { el.innerHTML = `<p class="m text-sm py-8 text-center">${msg}</p>`; $('br24').innerHTML = ''; $('zc24').innerHTML = ''; set('rg24', ''); rd.classList.remove('hot'); set('hv24', ''); };
   if (!rows.length) return empty(tl('No data in the last 24 h'));
-  const sers = d.k.map(k => rows.map(r => r[k] == null || r[k] === '' || !isFinite(+r[k]) ? null : d.cv(+r[k])));
+  const sers = d.k.map((k, j) => rows.map(r => r[k] == null || r[k] === '' || !isFinite(+r[k]) ? null : (d.ax2 && j >= d.ax2.from ? d.ax2.cv : d.cv)(+r[k])));
   if (!sers.flat().some(v => v != null && isFinite(v))) return empty(`No ${d.n.toLowerCase()} readings in the last 24 h`);
   main24(rows, d, sers); strip24(rows, d, sers);
 }
@@ -53,33 +59,67 @@ function main24(rows, d, sers) {
   const vis = inW.length ? [Math.max(0, inW[0] - 1), ...inW, Math.min(rows.length - 1, inW[inW.length - 1] + 1)] : [];   // one beyond each side so lines reach the edges
   const inVals = sers.flatMap(s => inW.map(i => s[i])).filter(v => v != null && isFinite(v));
   if (!inVals.length) { el.innerHTML = `<p class="m text-sm py-8 text-center">${tl('No readings in this part of the day')}</p>`; set('hv24', ''); return; }
-  let lo = Math.min(...inVals), hi = Math.max(...inVals); if (hi - lo < 1e-6) hi = lo + 1;
-  const pad = (hi-lo)*.1; lo = d.zero ? 0 : lo - pad; hi += pad;
-  const X = ms => CL + (ms-w0)/((w1-w0)||1)*(CW-CL-CR), Y = v => CT + (1-(v-lo)/(hi-lo))*(CH-CT-CB);
-  let svg = yAxis(lo, hi, dp, Y);
+  const a2 = d.ax2 && sers.slice(d.ax2.from).some(s => inW.some(i => s[i] != null)) ? d.ax2 : null, j2 = a2 ? a2.from : (d.ax2 ? d.ax2.from : sers.length);   // no right scale when that sensor sent nothing
+  const range = (ss, zero) => { const v = ss.flatMap(s => inW.map(i => s[i])).filter(x => x != null && isFinite(x)); if (!v.length) return [0, 1];
+    let a = Math.min(...v), b = Math.max(...v); if (b - a < 1e-6) b = a + 1; const pd = (b-a)*.1; return [zero ? 0 : a - pd, b + pd]; };
+  const [lo, hi] = range(sers.slice(0, j2), d.zero); let [lo2, hi2] = a2 ? range(sers.slice(j2), 1) : [0, 1];
+  if (a2 && a2.int) hi2 = Math.max(3, 3 * Math.ceil((hi2 / 1.1) * 1.05 / 3));   // UV: 0-3, 0-6, 0-9 … so the scale shows whole numbers
+  const cr = a2 ? 34 : CR, top = CT + (d.dir ? 16 : 0);   // room for the right-hand scale / the row of direction triangles
+  const X = ms => CL + (ms-w0)/((w1-w0)||1)*(CW-CL-cr), Ys = (l, h) => v => top + (1-(v-l)/(h-l))*(CH-top-CB);
+  const Y = Ys(lo, hi), Y2 = Ys(lo2, hi2), YJ = j => j >= j2 ? Y2 : Y;
+  let svg = yAxis(lo, hi, dp, Y).split(`x2="${CW-CR}"`).join(`x2="${CW-cr}"`);
+  if (a2) { const dp2 = val(a2.dp); for (let i = 0; i <= 3; i++) { const v = lo2 + (hi2-lo2)*i/3;   // same 4 heights as the left scale, so they share its grid lines
+    svg += `<text x="${CW-cr+5}" y="${Y2(v)+4}" font-size="10" fill="${d.c[j2]}" opacity=".85">${v.toFixed(a2.int ? 0 : dp2)}</text>`; } }
   const span = w1 - w0, step = span > 12*36e5 ? 6*36e5 : span > 6*36e5 ? 3*36e5 : span > 3*36e5 ? 36e5 : span > 1.5*36e5 ? 18e5 : 9e5, off = tzOff(w1);   // tick labels on round local times
   for (let ms = Math.ceil((w0+off)/step)*step - off; ms <= w1; ms += step)
     svg += `<text x="${X(ms)}" y="${CH-6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".5">${locHM(ms)}</text>`;
-  svg += `<clipPath id="c24"><rect x="${CL}" y="0" width="${CW-CL-CR}" height="${CH}"/></clipPath><g clip-path="url(#c24)">`;
+  svg += `<clipPath id="c24"><rect x="${CL}" y="0" width="${CW-CL-cr}" height="${CH}"/></clipPath><g clip-path="url(#c24)"><!--A-->`;
   sers.forEach((s, j) => {
-    let p = '', prev = false; vis.forEach(i => { const v = s[i]; if (v == null) { prev = false; return; } p += (prev ? 'L' : 'M') + X(rows[i].t).toFixed(1) + ' ' + Y(v).toFixed(1); prev = true; });
-    svg += `<path d="${p}" fill="none" stroke="${d.c[j]}" stroke-width="2" stroke-linejoin="round" ${j ? 'opacity=".7"' : ''}/>`;
-    if (span <= 6*36e5) inW.forEach(i => { if (s[i] != null) svg += `<circle cx="${X(rows[i].t).toFixed(1)}" cy="${Y(s[i]).toFixed(1)}" r="1.8" fill="${d.c[j]}" ${j ? 'opacity=".7"' : ''}/>`; });   // zoomed in: mark each logged reading
+    if (j >= j2 && !a2) return;
+    const Yj = YJ(j), op = j && !a2 ? 'opacity=".7"' : '';
+    let p = '', prev = false, a = '', seg = []; const base = (CH-CB).toFixed(1);
+    const close = () => { if (seg.length) a += `M${seg[0][0]} ${base}` + seg.map(q => `L${q[0]} ${q[1]}`).join('') + `L${seg[seg.length-1][0]} ${base}Z`; seg = []; };
+    vis.forEach(i => { const v = s[i]; if (v == null) { prev = false; close(); return; } const x = X(rows[i].t).toFixed(1), y = Yj(v).toFixed(1); p += (prev ? 'L' : 'M') + x + ' ' + y; seg.push([x, y]); prev = true; });
+    close();
+    if (j === d.area) svg = svg.replace('<!--A-->', `<path d="${a}" fill="${d.c[j]}" fill-opacity=".22" stroke="none"/><path d="${p}" fill="none" stroke="${d.c[j]}" stroke-width="1.2" stroke-linejoin="round" opacity=".8"/>`);   // areas go under the lines
+    else svg += `<path d="${p}" fill="none" stroke="${d.c[j]}" stroke-width="2" stroke-linejoin="round" ${op}/>`;
+    if (span <= 6*36e5) inW.forEach(i => { if (s[i] != null) svg += `<circle cx="${X(rows[i].t).toFixed(1)}" cy="${Yj(s[i]).toFixed(1)}" r="1.8" fill="${d.c[j]}" ${op}/>`; });   // zoomed in: mark each logged reading
   });
   svg += '</g>';
+  /* Wind direction: the window is cut into at most 12 equal parts; each gets one small arrow (owner asked for triangles; an arrow with a tail cannot be read backwards) for its prevailing direction (speed-weighted average
+     of the logged directions), pointing the way the wind blows, like the Modern compass. One row serves both lines: CumulusMX logs one
+     direction, not a separate gust direction. Calm parts get no triangle. */
+  const dirAt = [];
+  if (d.dir) {
+    const nb = Math.min(12, Math.max(1, inW.length)), bw = (w1 - w0) / nb;
+    for (let b = 0; b < nb; b++) {
+      let sx = 0, sy = 0, n = 0;
+      inW.forEach(i => { const r = rows[i], dg = +r[d.dir], sp = +r.Windspeed; if (r.t < w0 + b*bw || r.t > w0 + (b+1)*bw || r[d.dir] == null || r[d.dir] === '' || !isFinite(dg)) return;
+        const wt = isFinite(sp) ? sp : 0; sx += Math.sin(dg*Math.PI/180)*wt; sy += Math.cos(dg*Math.PI/180)*wt; n++; });
+      if (!n || Math.hypot(sx, sy) / n < .5) continue;   // calm (average under ½ mph)
+      const dg = (Math.atan2(sx, sy)*180/Math.PI + 360) % 360, x = X(w0 + (b + .5)*bw);
+      dirAt.push([w0 + b*bw, w0 + (b+1)*bw, dg]);
+      svg += `<path d="M0 -6L4 -1H1.3V6H-1.3V-1H-4Z" transform="translate(${x.toFixed(1)} ${CT+5}) rotate(${((dg+180)%360).toFixed(0)})" class="w24dir"><title>${tl('From {d}', { d:DIRN[Math.round(dg/22.5)%16] })}</title></path>`;
+    }
+  }
   // White crosshair + a dot on every series that follow the pointer
-  svg += `<line id="hl" y1="${CT}" y2="${CH-CB}" stroke="currentColor" stroke-opacity=".9" stroke-width="1.5" style="display:none"/>`;
+  svg += `<line id="hl" y1="${top}" y2="${CH-CB}" stroke="currentColor" stroke-opacity=".9" stroke-width="1.5" style="display:none"/>`;
   sers.forEach((s, j) => { svg += `<circle class="hd" r="4.5" fill="${d.c[j]}" stroke="currentColor" stroke-width="1.5" style="display:none"/>`; });
-  el.innerHTML = `<svg viewBox="0 0 ${CW} ${CH}" class="w-full" style="touch-action:pan-y" role="img" aria-label="${d.n} over the last 24 hours">${svg}</svg>`;
-  const sv = el.firstChild, hl = sv.querySelector('#hl'), dots = [...sv.querySelectorAll('.hd')], unit = val(d.u), lastI = inW[inW.length - 1];
-  const show = i => `${locHM(rows[i].t)} · ` + sers.map(s => s[i] == null ? '--' : s[i].toFixed(dp)).join(' / ') + ' ' + unit;
+  // Legend (only for charts with more than one line): which colour is which, and what the triangles mean
+  const leg = d.ln ? `<div class="lg24">${d.ln.map((n, j) => j < j2 || a2 ? `<span><i style="background:${d.c[j]}"${j === d.area ? ' class="a"' : ''}></i>${tl(n)}</span>` : '').join('')}${d.dir ? `<span><svg viewBox="-6 -6 12 12" width="11" height="11" aria-hidden="true"><path d="M0 -6L4 -1H1.3V6H-1.3V-1H-4Z" class="w24dir"/></svg>${tl('Wind direction (points where it blows)')}</span>` : ''}</div>` : '';
+  el.innerHTML = leg + `<svg viewBox="0 0 ${CW} ${CH}" class="w-full" style="touch-action:pan-y" role="img" aria-label="${d.n} over the last 24 hours">${svg}</svg>`;
+  const sv = el.lastElementChild, hl = sv.querySelector('#hl'), dots = [...sv.querySelectorAll('.hd')], unit = val(d.u), lastI = inW[inW.length - 1];
+  const show = i => { const t = rows[i].t, dd = dirAt.find(b => t >= b[0] && t <= b[1]);
+    let s = `${locHM(t)} · ` + sers.slice(0, j2).map(s => s[i] == null ? '--' : s[i].toFixed(dp)).join(' / ') + (unit ? ' ' + unit : '');
+    if (a2) { const v = sers[j2][i], u2 = val(a2.u); s += ` · ${tl(a2.lab)} ` + (v == null ? '--' : v.toFixed(val(a2.dp))) + (u2 ? ' ' + u2 : ''); }
+    return s + (dd ? ' · ' + tl('From {d}', { d:DIRN[Math.round(dd[2]/22.5)%16] }) : ''); };
   const idle = () => { hl.style.display = 'none'; dots.forEach(c => c.style.display = 'none'); rd.classList.remove('hot');
     set('hv24', lastI === rows.length - 1 ? tl('Latest · {v}', { v:show(lastI) }) : show(lastI)); };
   const hover = e => {
-    const bb = sv.getBoundingClientRect(), ms = w0 + (((e.clientX-bb.left)/bb.width*CW) - CL)/(CW-CL-CR)*(w1-w0);
+    const bb = sv.getBoundingClientRect(), ms = w0 + (((e.clientX-bb.left)/bb.width*CW) - CL)/(CW-CL-cr)*(w1-w0);
     let i = inW[0], best = Infinity; inW.forEach(n => { const dd = Math.abs(rows[n].t-ms); if (dd < best) { best = dd; i = n; } });
     const x = X(rows[i].t); hl.setAttribute('x1', x); hl.setAttribute('x2', x); hl.style.display = '';
-    dots.forEach((c, j) => { const v = sers[j][i]; if (v == null) { c.style.display = 'none'; return; } c.setAttribute('cx', x); c.setAttribute('cy', Y(v)); c.style.display = ''; });
+    dots.forEach((c, j) => { const v = sers[j][i]; if (v == null || (j >= j2 && !a2)) { c.style.display = 'none'; return; } c.setAttribute('cx', x); c.setAttribute('cy', YJ(j)(v)); c.style.display = ''; });
     rd.classList.add('hot'); set('hv24', show(i));
   };
   sv.onpointermove = sv.onpointerdown = hover; sv.onpointerleave = sv.onpointercancel = idle;
@@ -195,7 +235,8 @@ function mockStats() {
   for (let i = 0; i < 288; i++) {
     const t = n - (287-i)*3e5, h = ((t + tzOff(t)) % 864e5)/36e5, s = Math.max(0, Math.sin((h-6)/12*Math.PI));
     day24.push({ t, Temp:40+8*Math.sin((h-9)/24*2*Math.PI)+Math.sin(i/2)*.3, Pressure:29.6+.12*Math.sin(i/80), Windspeed:6+4*Math.sin(i/18),
-      Windgust:12+8*Math.abs(Math.sin(i/14)), RainSinceMidnight:h>3&&h<14?Math.min(.26,(h-3)*.03):0, SolarRad:420*s*s, Humidity:70+15*Math.cos(h/24*2*Math.PI) });
+      Windgust:12+8*Math.abs(Math.sin(i/14)), RainSinceMidnight:h>3&&h<14?Math.min(.26,(h-3)*.03):0, RainRate:h>3&&h<11.7?.03+.05*Math.abs(Math.sin(i/9)):0,
+      SolarRad:420*s*s, UVindex:+(3.2*s*s).toFixed(1), Humidity:70+15*Math.cos(h/24*2*Math.PI), Windbearing:Math.round(290+40*Math.sin(i/40)) });
   }
   for (let i = 29; i >= 0; i--) {
     const x = i*1.7, dt = new Date(wall(n) - i*864e5).toISOString().slice(0, 10);

@@ -750,4 +750,9 @@ Object.assign(I18N, {
   // sky chart (2026-11-30)
   'Today\'s sky: yellow = sun, white = moon. Above the line they are up; below it (dashed) they are below the horizon. The dots show where they are now.': 'Ο σημερινός ουρανός: κίτρινο = ήλιος, λευκό = σελήνη. Πάνω από τη γραμμή βρίσκονται στον ουρανό· κάτω (διακεκομμένα) είναι κάτω από τον ορίζοντα. Οι κουκκίδες δείχνουν πού βρίσκονται τώρα.',
   'Sun and moon height in the sky today': 'Ύψος ήλιου και σελήνης στον ουρανό σήμερα',
+  // Last 24 hours: rain rate, Solar / UV, wind direction (2026-12-01)
+  'Rain today': 'Βροχή σήμερα',
+  'From {d}': 'Από {d}',
+  'Wind direction (points where it blows)': 'Κατεύθυνση ανέμου (δείχνει προς τα πού φυσά)',
+  'Solar / UV': 'Ακτινοβολία / UV',
 });

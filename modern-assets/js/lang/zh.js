@@ -750,4 +750,9 @@ Object.assign(I18N, {
   // sky chart (2026-11-30)
   'Today\'s sky: yellow = sun, white = moon. Above the line they are up; below it (dashed) they are below the horizon. The dots show where they are now.': '今天的天空：黄色＝太阳，白色＝月亮。线上方表示在天空中，线下方（虚线）表示在地平线以下。圆点表示它们现在的位置。',
   'Sun and moon height in the sky today': '今天太阳和月亮在天空中的高度',
+  // Last 24 hours: rain rate, Solar / UV, wind direction (2026-12-01)
+  'Rain today': '今日雨量',
+  'From {d}': '来自{d}',
+  'Wind direction (points where it blows)': '风向（指向风吹去的方向）',
+  'Solar / UV': '太阳辐射 / UV',
 });
