@@ -758,4 +758,9 @@ Object.assign(I18N, {
   // Now card: temperature trend tooltip (2026-12-01)
   'Temperature change over the last hour': '지난 1시간 동안의 기온 변화',
   'Average change per hour over the last 3 hours': '지난 3시간 동안의 시간당 평균 변화',
+  // Forecast: 5 days / 2 weeks (2026-12-02)
+  '5 days': '5일',
+  '2 weeks': '2주',
+  'Week 2 · less certain': '2주차 · 정확도 낮음',
+  'Forecast length': '예보 기간',
 });

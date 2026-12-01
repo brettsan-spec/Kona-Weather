@@ -13,7 +13,8 @@
 // Uses astro() from widgets/astronomy.js (at run time) to decide day or night.
 function icon(t, nightOv) {
   t = t.toLowerCase(); const night = nightOv != null ? nightOv : astro().night;
-  if (/snow|sleet/.test(t)) return 'cloud-snow';
+  if (/snow|sleet|wintry|mix/.test(t)) return 'cloud-snow';   // Xweather's "Wintry Mix" used to fall through to the sun (2026-12-02)
+  if (/freezing|ice/.test(t)) return 'cloud-hail';
   if (/thunder|storm/.test(t)) return 'cloud-lightning';
   if (/hail/.test(t)) return 'cloud-hail';
   if (/drizzle/.test(t)) return 'cloud-drizzle';

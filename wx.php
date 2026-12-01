@@ -133,7 +133,7 @@ function dir16(float $deg): int { return (int)floor(fmod($deg + 11.25 + 360, 360
 // aq     : same shape as xweather.php?a=aq (US AQI scale, Xweather's category names and colours) + dust, for the outlook chip and the
 //          hero's haze/dust looks; replaces Xweather's air quality for visitor places (5 accesses per call there, free here). 1 h.
 // hourly : same as extdata.php?a=hourly (Open-Meteo's own JSON), the hourly fallback when Xweather can't answer. 30 min.
-// daily  : Xweather-shaped ({success, response:[{periods:[…]}]}) 5-day forecast, used when the Xweather visitor share is used up. 1 h.
+// daily  : Xweather-shaped ({success, response:[{periods:[…]}]}) 14-day forecast (not 16: over 14 days Open-Meteo counts an extra call), used when the Xweather visitor share is used up. 1 h.
 if (in_array($a, ['aq', 'hourly', 'daily'], true)) {
   $la = sprintf('%.1f', round($lat, 1)); $lo = sprintf('%.1f', round($lon, 1));
   $got = cache_remember("om:$a:$la,$lo", 'openmeteo', function () use ($a, $la, $lo) {
@@ -153,7 +153,7 @@ if (in_array($a, ['aq', 'hourly', 'daily'], true)) {
       $j = om_get("https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo&forecast_days=4&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m" . UNITS);
       return $j && !empty($j['hourly']['time']) ? [json_encode($j), 1800, 1] : null;
     }
-    $j = om_get("https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo&forecast_days=5&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum" . UNITS);
+    $j = om_get("https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo&forecast_days=14&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum" . UNITS);
     $d = $j['daily'] ?? null;
     if (!$d || empty($d['time'])) return null;
     $off = (int)($j['utc_offset_seconds'] ?? 0); $tz = sprintf('%s%02d:%02d', $off < 0 ? '-' : '+', intdiv(abs($off), 3600), intdiv(abs($off) % 3600, 60));

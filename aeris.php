@@ -14,10 +14,10 @@ $PLACE         = $cfg['place'] ?? STATION_PLACE;   // station_config.php unless 
 $CACHE_SECONDS = 1800;             // 30 min: keeps you well inside API limits
 
 // Only these two requests are allowed, so the proxy still can't be used as an open relay.
-//   (no parameters)          -> 5 daily periods   (what the 5-day cards use)
+//   (no parameters)          -> 14 daily periods  (the 5-day cards use the first 5, the 2-week view all 14; still 1 access)
 //   ?filter=1hr&limit=96     -> hourly periods    (what the hourly breakdown uses)
 $filter = (($_GET['filter'] ?? 'day') === '1hr') ? '1hr' : 'day';
-$limit  = $filter === '1hr' ? max(1, min(96, (int)($_GET['limit'] ?? 96))) : 5;
+$limit  = $filter === '1hr' ? max(1, min(96, (int)($_GET['limit'] ?? 96))) : 14;
 // Visitor places (place picker): &lat=&lon=, checked and rounded to 0.1° (~10 km, so neighbours share one saved copy and exact
 // positions are never sent on). Counted against the visitors' share of the Xweather allowance (CACHE_LIMITS in lib/cache.php),
 // limited per visitor, and kept longer (daily 2 h, hourly 1 h; 1 access each). Hourly is always the full 96 hours for a place.

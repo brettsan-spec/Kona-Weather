@@ -758,4 +758,9 @@ Object.assign(I18N, {
   // Now card: temperature trend tooltip (2026-12-01)
   'Temperature change over the last hour': 'Cambio de temperatura en la última hora',
   'Average change per hour over the last 3 hours': 'Cambio medio por hora en las últimas 3 horas',
+  // Forecast: 5 days / 2 weeks (2026-12-02)
+  '5 days': '5 días',
+  '2 weeks': '2 semanas',
+  'Week 2 · less certain': 'Semana 2 · menos fiable',
+  'Forecast length': 'Duración del pronóstico',
 });

@@ -758,4 +758,9 @@ Object.assign(I18N, {
   // Now card: temperature trend tooltip (2026-12-01)
   'Temperature change over the last hour': '过去一小时的气温变化',
   'Average change per hour over the last 3 hours': '过去3小时每小时的平均变化',
+  // Forecast: 5 days / 2 weeks (2026-12-02)
+  '5 days': '5天',
+  '2 weeks': '2周',
+  'Week 2 · less certain': '第2周 · 准确度较低',
+  'Forecast length': '预报时长',
 });

@@ -392,4 +392,9 @@ Object.assign(I18N, {
   // Now card: temperature trend tooltip (2026-12-01)
   'Temperature change over the last hour': 'この1時間の気温の変化',
   'Average change per hour over the last 3 hours': '過去3時間の1時間あたりの平均変化',
+  // Forecast: 5 days / 2 weeks (2026-12-02)
+  '5 days': '5日間',
+  '2 weeks': '2週間',
+  'Week 2 · less certain': '2週目 · 予報の確度は低め',
+  'Forecast length': '予報の期間',
 });

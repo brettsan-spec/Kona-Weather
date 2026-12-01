@@ -758,4 +758,9 @@ Object.assign(I18N, {
   // Now card: temperature trend tooltip (2026-12-01)
   'Temperature change over the last hour': 'Μεταβολή θερμοκρασίας την τελευταία ώρα',
   'Average change per hour over the last 3 hours': 'Μέση μεταβολή ανά ώρα τις τελευταίες 3 ώρες',
+  // Forecast: 5 days / 2 weeks (2026-12-02)
+  '5 days': '5 ημέρες',
+  '2 weeks': '2 εβδομάδες',
+  'Week 2 · less certain': '2η εβδομάδα · λιγότερο βέβαιη',
+  'Forecast length': 'Διάρκεια πρόγνωσης',
 });

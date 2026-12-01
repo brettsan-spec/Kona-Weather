@@ -1,20 +1,20 @@
 /* =============================================================================
    modern-assets/js/widgets/forecast.js
    LOAD ORDER: 11 of 21   (after widgets/astronomy.js)
-   PURPOSE: Forecast & radar card: Aeris 5-day forecast cards and the hourly overlay (Aeris, with Open-Meteo fallback).
+   PURPOSE: Forecast & radar card: Aeris forecast cards (5 days or 2 weeks, switch #fcsw) and the hourly overlay (Aeris, with Open-Meteo fallback).
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (15): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, loadAeris, wmo, loadHourly, aClosedH, renderForecastText, wxShow, renderAeris
+   DECLARES (17): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, loadAeris, wmo, loadHourly, aClosedH, renderForecastText, wxShow, renderAeris, fc14
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      core.js: $, R, T, U, UTCd, W, esc, f, rainU, locToday, atHome, placeKey, placeQs, tl, lc, I18N, LANG
+      core.js: $, R, T, U, UTCd, W, esc, f, rainU, locToday, atHome, placeKey, placeQs, tl, lc, I18N, LANG, mkTabs, store
       config.js: CFG
       app.js: clock12
       shared/weather-icon.js: icon
       widgets/astronomy.js: astro
-   DOM IDs TOUCHED: aeris, aerish, forecast, radarwrap
+   DOM IDs TOUCHED: aeris, aerish, fchead, fcrow, fcsw, forecast, radarwrap
    ============================================================================= */
 /* ================= AERISWEATHER 5-DAY FORECAST + HOURLY BREAKDOWN =================
    The first three day cards (today and the next two days) are buttons: click one to open its hours, click again to close.
@@ -22,6 +22,9 @@
    (it returns daily periods again), the page falls back to Open-Meteo's free hourly forecast. */
 let aerisData = null, hourly = null, aSel = -1, aShown = -1, aKey = '', aStamp = 0, hStamp = 0;
 const AH = 3;
+/* Forecast length (owner's request 2026-12-02): 'd5' = the 5 tiles as before, 'd14' = 2 weeks. aeris.php / wx.php?a=daily now send 14 days
+   for the same single request. Remembered per visitor (localStorage fclen). */
+let FCLEN = store.get('fclen') === 'd14' ? 'd14' : 'd5';
 async function loadAeris() {
   const el = $('aeris');
   if (!CFG.aeris) { el.className = 'm text-xs'; el.textContent = 'Aeris forecast: set CFG.aeris to your proxy URL.'; return; }
@@ -90,26 +93,39 @@ function wxShow(txt, code) {
 }
 function renderAeris() {
   if (!aerisData) return;
-  const key = [U.t, U.w, aStamp, hStamp, aSel, clock12].join('|');
+  const key = [U.t, U.w, aStamp, hStamp, aSel, clock12, FCLEN, atHome()].join('|');
   if (key === aKey) return; aKey = key;                          // render() runs every poll; only rebuild when something changed
-  const el = $('aeris'); el.className = 'grid grid-cols-5 gap-2 text-center text-sm';
-  el.innerHTML = aerisData.map((p, i) => {
+  // The switch: only when there are more than a week of days; beside the station's forecast sentence at home, on the title line for a place
+  const sw = $('fcsw'); sw.hidden = aerisData.length <= 7; (atHome() ? $('fcrow') : $('fchead')).appendChild(sw);
+  mkTabs('fcsw', { d5:{ n:'5 days' }, d14:{ n:'2 weeks' } }, FCLEN, k => { FCLEN = k; store.set('fclen', k); aSel = -1; renderAeris(); });
+  sw.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === FCLEN));
+  const el = $('aeris'), long = FCLEN === 'd14' && aerisData.length > 7;
+  if (long) fc14(el);
+  else { el.className = 'grid grid-cols-5 gap-2 text-center text-sm';
+  el.innerHTML = aerisData.slice(0, 5).map((p, i) => {
     const day = UTCd(p.dateTimeISO.slice(0, 10)).toLocaleDateString(lc('en-US'), { weekday:'short', timeZone:'UTC' });   // the forecast's own local date, so no time-zone shift
     const pop = p.pop == null ? '--' : p.pop + '%', open = aSel === i, can = i < AH;
     const snowTxt = p.snowIN > 0.04 ? (U.t === 'C' ? (p.snowIN * 2.54).toFixed(1) + ' cm' : p.snowIN.toFixed(1) + ' in') : '';   // snowfall shows only on days with snow
     const rainTxt = !snowTxt && p.precipIN >= 0.01 ? `${f(R(p.precipIN), U.t === 'C' ? 1 : 2)} ${rainU()}` : '';   // rain amount shows on rain days; on snow days the model's figure is the snow's water content, so only snowfall is shown
     const tip = esc((wxShow(p.weatherPrimary, p.weatherPrimaryCoded) || tl('Forecast')) + '\n' + tl('Chance of precipitation: {v}', { v:pop }) + (snowTxt ? '\n' + tl('Snowfall: {v}', { v:snowTxt }) : '') + (p.precipIN ? '\n' + tl('Precipitation: {v}', { v:`${f(R(p.precipIN), U.t === 'C' ? 1 : 2)} ${rainU()}` }) : '') + (can ? '\n' + tl('Click for the hourly breakdown') : ''));
-    const sm = aSel >= 0, py = sm ? 'py-1' : 'py-2';        // while an hourly sheet is open the cards shrink to day, icon and high/low, and the sheet gets the room
+    const sm = aSel >= 0, py = sm ? 'py-1' : 'py-2';   // (5-day view only; the 2-week tiles are already compact)        // while an hourly sheet is open the cards shrink to day, icon and high/low, and the sheet gets the room
     const body = `<div class="m text-xs">${day}</div><i data-lucide="${icon(p.weatherPrimary || '', false)}" class="w-6 h-6 mx-auto my-1.5"></i><div><b>${Math.round(T(p.maxTempF))}°</b> <span class="m">${Math.round(T(p.minTempF))}°</span></div>` + (sm ? '' : `<div class="text-xs text-sky-400">${pop}</div>`) + (!sm && snowTxt ? `<div class="text-xs text-sky-400"><i data-lucide="snowflake" class="w-3.5 h-3.5 inline-block align-middle"></i> ${snowTxt}</div>` : '') + (!sm && rainTxt ? `<div class="text-xs text-sky-400"><i data-lucide="droplet" class="w-3.5 h-3.5 inline-block align-middle"></i> ${rainTxt}</div>` : '') + (can && !sm ? `<i data-lucide="chevron-down" class="w-3.5 h-3.5 mx-auto m"></i>` : '');
     return can ? `<button type="button" data-i="${i}" aria-expanded="${open}" title="${tip}" class="rounded-2xl border ${py} transition cursor-pointer ${open ? 'border-sky-400/60 bg-sky-500/20' : 'border-white/10 bg-white/5 hover:bg-white/10'}">${body}</button>`
                : `<div title="${tip}" class="rounded-2xl border border-white/10 bg-white/5 ${py}">${body}</div>`;
-  }).join('');
+  }).join(''); }
 
   /* The radar box is 16 rem tall. When the cards shrink, the box grows by exactly the height they gave up, so the page height stays the same. */
-  const wrap = $('radarwrap'), ael = $('aeris');
-  if (aSel < 0) { wrap.style.height = ''; aClosedH = ael.offsetHeight; }
-  else if (aClosedH) wrap.style.height = `calc(16rem + ${Math.max(0, aClosedH - ael.offsetHeight)}px)`;
-  const hp = $('aerish');
+  /* 2 weeks (owner's choice 2026-12-02): the radar is hidden (it shows now, not two weeks ahead) and the tiles grow into its space, so the card keeps
+     the 5-day height and the Now card beside it doesn't jump. --fch = 5-day tiles (measured, else ~136 px) + the 12 px gap + the 16 rem radar.
+     The hourly sheet then lives in the card itself and covers week 2, so the day you tapped stays in view. */
+  const wrap = $('radarwrap'), ael = $('aeris'), hp = $('aerish'), sec = ael.closest('section');
+  sec.classList.toggle('fc2w', long); wrap.hidden = long;
+  if (long) { if (hp.parentNode !== sec) sec.appendChild(hp); wrap.style.height = ''; ael.style.setProperty('--fch', ((aClosedH || 136) + 12 + 256) + 'px'); }
+  else {
+    if (hp.parentNode !== wrap) { wrap.appendChild(hp); ['top', 'left', 'right', 'bottom'].forEach(k => hp.style[k] = ''); }
+    if (aSel < 0) wrap.style.height = '';   // aClosedH is measured at the end, once the icons have their size
+    else if (aClosedH) wrap.style.height = `calc(16rem + ${Math.max(0, aClosedH - ael.offsetHeight)}px)`;
+  }
   if (aSel < 0 || !aerisData[aSel]) { hp.hidden = true; hp.innerHTML = ''; aShown = -1; }
   else {
     const p = aerisData[aSel], date = p.dateTimeISO.slice(0, 10), rows = hourly ? hourly.rows.filter(r => r.date === date) : [];
@@ -143,8 +159,37 @@ function renderAeris() {
     hp.hidden = false;
     hp.innerHTML = `<div class="sheet${aShown !== aSel ? ' sheet-in' : ''} h-full rounded-2xl border border-white/10 p-3 flex flex-col gap-2 min-w-0"><div class="flex justify-between items-center gap-2"><span class="text-sm font-semibold">${tl('{d} · hourly', { d:title })}</span><span class="flex items-center gap-2"><span class="m text-xs">${hourly && hourly.src !== 'unavailable' ? hourly.src : ''}</span><button type="button" class="btn !px-2" data-close aria-label="${tl('Close hourly forecast')}">✕</button></span></div>${body}</div>`;
     aShown = aSel;
+    if (long) {   // wide screens: under the compact week-1 row; phones: over the week-2 rows of the list (never shorter than 15 rem)
+      const sb = sec.getBoundingClientRect(), g = sec.querySelector('.fc14g'), lb = sec.querySelector('.fc14l .fcwk'), pad = 20;
+      const top = g && g.offsetParent ? g.getBoundingClientRect().bottom - sb.top + 10 : Math.max(0, Math.min(lb ? lb.getBoundingClientRect().top - sb.top : 0, sb.height - pad - 240));
+      Object.assign(hp.style, { top:top + 'px', left:pad + 'px', right:pad + 'px', bottom:pad + 'px' });
+    }
   }
   lucide.createIcons();
+  if (!long && aSel < 0 && aerisData.length) aClosedH = ael.offsetHeight;   // 5-day tiles, closed, icons drawn: the 2-week view and the open sheet size themselves from this
+}
+addEventListener('resize', () => { if (aSel >= 0 && FCLEN === 'd14') { aKey = ''; renderAeris(); } });   // keep the sheet over week 2 when the layout changes
+/* 2 weeks: compact tiles in two rows of 7 on wider screens (.fc14g) and a one-line-per-day list with a low-to-high temperature bar on phones
+   (.fc14l; 7 tiles across a phone would be unreadable). CSS shows one of the two. Week 2 is faded under a "less certain" label: forecasts
+   8-14 days out change a lot. Days with hourly data (the first AH) still open the hourly sheet; the others are plain, with no arrow. */
+function fc14(el) {
+  const ds = aerisData.slice(0, 14), lo0 = Math.min(...ds.map(p => T(p.minTempF))), hi0 = Math.max(...ds.map(p => T(p.maxTempF))), sp = (hi0 - lo0) || 1;
+  const wk = `<div class="fcwk m text-xs">${tl('Week 2 · less certain')}</div>`;
+  const one = (p, i, list) => {
+    const day = UTCd(p.dateTimeISO.slice(0, 10)).toLocaleDateString(lc('en-GB'), { weekday:'short', day:'numeric', timeZone:'UTC' });   // en-GB: "Wed 3" (en-US writes "3 Wed")
+    const pop = p.pop == null ? '--' : p.pop + '%', can = i < AH, open = aSel === i, hi = Math.round(T(p.maxTempF)), lo = Math.round(T(p.minTempF));
+    const snow = p.snowIN > 0.04, amt = snow ? `<i data-lucide="snowflake" class="w-3 h-3 inline-block align-middle"></i> ${U.t === 'C' ? (p.snowIN * 2.54).toFixed(1) + ' cm' : p.snowIN.toFixed(1) + ' in'}`
+      : p.precipIN >= 0.01 ? `<i data-lucide="droplet" class="w-3 h-3 inline-block align-middle"></i> ${f(R(p.precipIN), U.t === 'C' ? 1 : 2)} ${rainU()}` : '';   // same rules as the 5-day tiles
+    const tip = esc((wxShow(p.weatherPrimary, p.weatherPrimaryCoded) || tl('Forecast')) + '\n' + tl('Chance of precipitation: {v}', { v:pop }) + (p.precipIN ? '\n' + tl('Precipitation: {v}', { v:`${f(R(p.precipIN), U.t === 'C' ? 1 : 2)} ${rainU()}` }) : '') + (can ? '\n' + tl('Click for the hourly breakdown') : ''));
+    const ic = `<i data-lucide="${icon(p.weatherPrimary || '', false)}" class="w-5 h-5${list ? '' : ' mx-auto my-1'}"></i>`, chev = can ? `<i data-lucide="chevron-down" class="w-3.5 h-3.5${list ? '' : ' mx-auto'} m"></i>` : (list ? '<span></span>' : '');
+    const body = list
+      ? `<span class="m text-xs">${day}</span>${ic}<span class="text-xs text-sky-400">${pop}</span><span class="m text-right">${lo}°</span><span class="fcbar"><i style="left:${((T(p.minTempF) - lo0) / sp * 100).toFixed(1)}%;right:${((hi0 - T(p.maxTempF)) / sp * 100).toFixed(1)}%"></i></span><b>${hi}°</b>${chev}`
+      : `<div class="m text-xs">${day}</div>${ic}<div><b>${hi}°</b> <span class="m">${lo}°</span></div><div class="fcw">${esc(wxShow(p.weatherPrimary, p.weatherPrimaryCoded))}</div><div class="text-xs text-sky-400">${pop}</div>${amt ? `<div class="text-xs text-sky-400">${amt}</div>` : ''}${chev}`;
+    const cls = `${list ? 'fcrw' : 'rounded-2xl py-1.5'} border ${i >= 7 ? 'fcl ' : ''}${open ? 'border-sky-400/60 bg-sky-500/20' : 'border-white/10 bg-white/5'}`;
+    return (i === 7 ? wk : '') + (can ? `<button type="button" data-i="${i}" aria-expanded="${open}" title="${tip}" class="${cls} transition cursor-pointer${open ? '' : ' hover:bg-white/10'}">${body}</button>` : `<div title="${tip}" class="${cls}">${body}</div>`);
+  };
+  el.className = 'text-sm' + (aSel >= 0 ? ' fcopen' : '');   // hourly sheet open: on wide screens week 2 folds away and week 1 goes compact, as the 5-day tiles do
+  el.innerHTML = `<div class="fc14g text-center">${ds.map((p, i) => one(p, i, false)).join('')}</div><div class="fc14l">${ds.map((p, i) => one(p, i, true)).join('')}</div>`;
 }
 /* Tap (or click) an hour to read all its values on the legend line; tap it again to go back to the legend. Updates the DOM in place so the sideways scroll position is kept. */
 $('aerish').addEventListener('click', e => {
