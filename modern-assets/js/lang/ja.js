@@ -389,4 +389,7 @@ Object.assign(I18N, {
   'From {d}': '{d}から',
   'Wind direction (points where it blows)': '風向（風が吹いていく向きを指します）',
   'Solar / UV': '日射 / UV',
+  // Now card: temperature trend tooltip (2026-12-01)
+  'Temperature change over the last hour': 'この1時間の気温の変化',
+  'Average change per hour over the last 3 hours': '過去3時間の1時間あたりの平均変化',
 });

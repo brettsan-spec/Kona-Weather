@@ -755,4 +755,7 @@ Object.assign(I18N, {
   'From {d}': 'Aus {d}',
   'Wind direction (points where it blows)': 'Windrichtung (zeigt, wohin er weht)',
   'Solar / UV': 'Strahlung / UV',
+  // Now card: temperature trend tooltip (2026-12-01)
+  'Temperature change over the last hour': 'Temperaturänderung in der letzten Stunde',
+  'Average change per hour over the last 3 hours': 'Durchschnittliche Änderung pro Stunde in den letzten 3 Stunden',
 });

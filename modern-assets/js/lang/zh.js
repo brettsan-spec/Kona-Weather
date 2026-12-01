@@ -755,4 +755,7 @@ Object.assign(I18N, {
   'From {d}': '来自{d}',
   'Wind direction (points where it blows)': '风向（指向风吹去的方向）',
   'Solar / UV': '太阳辐射 / UV',
+  // Now card: temperature trend tooltip (2026-12-01)
+  'Temperature change over the last hour': '过去一小时的气温变化',
+  'Average change per hour over the last 3 hours': '过去3小时每小时的平均变化',
 });

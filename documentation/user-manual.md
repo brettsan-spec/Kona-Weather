@@ -105,11 +105,11 @@ The large card at the top left shows the weather right now.
 
 - **Temperature:** large in the middle.
 - **Weather animation:** the card's background shows the current sky, such as sun, cloud, rain, snow, fog, haze, wind or a thunderstorm. It follows the real conditions and the time of day.
-  - **Preview the animations:** click the small **preview** button next to the title and pick a look, such as *Heavy rain* or *Blizzard*. A chip shows "(preview)" while one is playing. Choose **Live conditions** to return to the real weather.
-- **Condition and summary:** a short description, such as "Partly cloudy".
+  - **Preview the animations:** click the small **preview** button next to the title and pick a look, such as *Heavy rain* or *Blizzard*. The line under the temperature says "(preview)" while one is playing. Choose **Live conditions** to return to the real weather.
+- **Conditions now:** a short description of what is happening right now, worked out from the readings, such as "Partly sunny · Windy" or "Light rain · 0.05 in/h". It describes the present, not the forecast; the station's forecast sentence is in **Forecast and radar**.
 - **Feels like:** how warm or cold it feels. It uses wind chill when it is cold and windy, and the heat index when it is hot and humid.
 - **Dew point and humidity.**
-- **High, Low and trend:** today's highest and lowest temperature, and how fast the temperature is changing per hour.
+- **High, Low and trend:** today's highest and lowest temperature, and how much the temperature changed **in the last hour** (for example −3.0°/h after a sudden drop). Hover over or tap the trend for this explanation. For a moment after the page opens, before the history has loaded, it shows the station's average change per hour over the last 3 hours instead; the tooltip then says so.
 
 ### Warnings
 

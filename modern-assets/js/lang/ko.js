@@ -755,4 +755,7 @@ Object.assign(I18N, {
   'From {d}': '{d}에서',
   'Wind direction (points where it blows)': '풍향 (바람이 불어 가는 쪽을 가리킴)',
   'Solar / UV': '일사 / UV',
+  // Now card: temperature trend tooltip (2026-12-01)
+  'Temperature change over the last hour': '지난 1시간 동안의 기온 변화',
+  'Average change per hour over the last 3 hours': '지난 3시간 동안의 시간당 평균 변화',
 });

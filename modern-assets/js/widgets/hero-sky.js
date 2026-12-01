@@ -15,7 +15,7 @@
       widgets/astronomy.js: astro
       core.js: $, FL, R, U, num, rainU, set, str, atHome, placeKey, placeQs, tl
       render.js: last, render
-   DOM IDs TOUCHED: cond, hero, pnow, pv, pvl, pvsheet
+   DOM IDs TOUCHED: cond, hero, pv, pvl, pvsheet, summary
    ============================================================================= */
 /* ================= SKY & WEATHER ANIMATION (hero card) ================= */
 const PV_GROUPS = [
@@ -120,7 +120,9 @@ function precipUpdate(o) {
   let label = level ? pn + (m ? '' : ' · ' + o.rateShown.toFixed(U.t === 'C' ? 1 : 2) + ' ' + rainU() + '/h') : skyN;
   if (wind && !blz && !(type === 'snow' && level)) label += wind === 2 ? ' · Very windy' : ' · Windy';
   if (m) label += ' (preview)';
-  const chip = $('pnow'); chip.style.display = ''; chip.textContent = label.replace(/ \(preview\)$/, '').split(' · ').map(x => tl(x)).join(' · ') + (m ? ' ' + tl('(preview)') : '');
+  // The Now card's headline (owner's choice 2026-12-01): what is happening now, worked out from the sensors. It replaced the first sentence of
+  // the CumulusMX forecast (that is a forecast, and the Forecast card already shows it) and the small chip that used to sit by the title.
+  set('summary', label.replace(/ \(preview\)$/, '').split(' · ').map(x => tl(x)).join(' · ') + (m ? ' ' + tl('(preview)') : ''));
   const hero = $('hero'); hero.dataset.sky = kind + (night ? '-night' : ''); hero.dataset.fog = fog; hero.dataset.ptype = type; hero.dataset.storm = storm; hero.dataset.haze = haze; hero.dataset.hot = hot; hero.dataset.cold = cold;
   hero.classList.toggle('wet', level > 0); set('pvl', tl(PV_LABEL[pvI]));
   const ic = level ? (storm ? 'cloud-lightning' : type === 'snow' || type === 'sleet' ? 'cloud-snow' : type === 'frz' || type === 'hail' ? 'cloud-hail' : fine ? 'cloud-drizzle' : 'cloud-rain')
@@ -146,4 +148,5 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') pvClose(); }
 function renderHeroSky(d, c, b) {
   const { t, w, r } = c;
   precipUpdate({ rate:r('rate') ?? 0, rateShown:R(r('rate') ?? 0), tF:t('temp') ?? 50, mph:w('wavg') ?? 0, gust:w('wgust') ?? 0, bearing:b, solar:num(d,'solar'), theory:num(d,'solarTheory'), fc:str(d,'forecast'), hum:num(d,'hum'), dewF:t('dew'), hint:condHint(str(d,'forecast')) });
+  if (t('temp') == null) set('summary', '—');   // no reading yet (page start, switching place): don't guess a sky
 }

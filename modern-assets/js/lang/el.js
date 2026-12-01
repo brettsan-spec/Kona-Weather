@@ -755,4 +755,7 @@ Object.assign(I18N, {
   'From {d}': 'Από {d}',
   'Wind direction (points where it blows)': 'Κατεύθυνση ανέμου (δείχνει προς τα πού φυσά)',
   'Solar / UV': 'Ακτινοβολία / UV',
+  // Now card: temperature trend tooltip (2026-12-01)
+  'Temperature change over the last hour': 'Μεταβολή θερμοκρασίας την τελευταία ώρα',
+  'Average change per hour over the last 3 hours': 'Μέση μεταβολή ανά ώρα τις τελευταίες 3 ώρες',
 });
