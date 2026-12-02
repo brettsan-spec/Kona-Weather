@@ -151,7 +151,7 @@ function renderAeris() {
 }
 addEventListener('resize', () => { if ((aSel >= 0 && FCLEN === 'd14') || FCLEN === 'hr') { aKey = ''; renderAeris(); } });   // keep the sheet over week 2 / the hourly chart's size when the layout changes   // keep the sheet over week 2 when the layout changes
 /* Hourly view (owner's requests 2026-12-02, redesigned the same day after a UI/UX review): the next 48 hours in the radar's space.
-   A: the columns fit the screen (24 hours on a computer, 8 on a phone), with ‹ › and Today / Tomorrow / … buttons to jump; the day button
+   A: the columns fit the screen (24 hours on a computer, 8 on a phone), with Today / Tomorrow / … buttons to jump; the day button
       of the hours in view stays highlighted, so the day is always shown. B: temperature gets the top half (line + soft area), the chance of
       rain or snow a middle band (only where it is above 0), wind and gusts the bottom band with direction arrows every 3 h (pointing where
       the wind blows, like the Last 24 hours chart). C: the short colour key and the crosshair + readout in the header, as in Last 24 hours;
@@ -181,8 +181,7 @@ function hvPanel(host, rows, o) {
   const key = `<div class="lg24 hvkey"><span><i style="background:#fb923c"></i>${tl('Temperature')}</span><span><i class="a" style="background:#38bdf8"></i>${tl('Chance of rain or snow')}</span>`
     + `<span><i style="background:#94a3b8"></i>${tl('Wind')}</span><span><i class="dash"></i>${tl('Gusts')}</span>`
     + `<span class="lgopt"><svg viewBox="-6 -6 12 12" width="11" height="11" aria-hidden="true"><path d="${arrow}" class="w24dir"/></svg>${tl('Wind direction (points where it blows)')}</span><span class="lgopt"><i class="a" style="background:rgba(100,116,139,.45)"></i>${tl('Night')}</span></div>`;
-  const left = o.multi ? `<div class="flex flex-wrap items-center gap-1.5"><button type="button" class="btn !px-2" data-hv="-1" aria-label="${esc(tl('Earlier hours'))}">‹</button>`
-      + days.map(d => `<button type="button" class="btn" data-hd="${d}">${esc(dn(d))}</button>`).join('') + `<button type="button" class="btn !px-2" data-hv="1" aria-label="${esc(tl('Later hours'))}">›</button></div>`
+  const left = o.multi ? `<div class="flex flex-wrap items-center gap-1.5">` + days.map(d => `<button type="button" class="btn" data-hd="${d}">${esc(dn(d))}</button>`).join('') + `</div>`   // ‹ › dropped (owner, 2026-12-02): the 2-3 day buttons already reach every hour
     : `<span class="text-sm font-semibold">${o.title}</span>`;
   const head = `<div class="flex flex-wrap items-center justify-between gap-2">${left}<span class="flex items-center gap-2"><span class="hvsrc m text-xs">${esc(srcName)}</span>${close}</span></div>`;
   host.innerHTML = head + `<div class="hvinfo">${key}<div class="hvread text-xs" aria-live="polite"></div></div>`
@@ -246,11 +245,11 @@ function hvPanel(host, rows, o) {
     if (k === 'ArrowRight') i = Math.min(n - 1, i + 1); else if (k === 'ArrowLeft') i = Math.max(0, i - 1); else if (k === 'Home') i = 0; else if (k === 'End') i = n - 1; else if (k === 'Escape') i = -1; else return;
     e.preventDefault(); if (k === 'Escape' && st.sel >= 0) e.stopPropagation();   // Esc clears the hour first; a second Esc closes the sheet
     st.pin = i >= 0; show(i); if (i >= 0) { const x = i * COL; if (x < sc.scrollLeft || x + COL > sc.scrollLeft + sc.clientWidth) sc.scrollTo({ left:x - sc.clientWidth / 2, behavior:'smooth' }); } };
-  // A: ‹ › move a screenful; the day buttons jump to that day; the day of the hours in view stays highlighted
-  const mark = () => { st.sx = sc.scrollLeft; const d = rows[Math.min(n - 1, Math.floor((sc.scrollLeft + COL * .5) / COL))].date;
+  // A: the day buttons jump to that day; the day of the hours in view stays highlighted (the last day once scrolled to the end)
+  const mark = () => { st.sx = sc.scrollLeft; const end = sc.scrollLeft >= sc.scrollWidth - sc.clientWidth - 2;   // at the right end the LAST day is highlighted: its first hour can never reach the left edge
+    const d = end ? rows[n - 1].date : rows[Math.min(n - 1, Math.floor((sc.scrollLeft + COL * .5) / COL))].date;
     host.querySelectorAll('[data-hd]').forEach(b => { const on = b.dataset.hd === d; b.classList.toggle('!bg-sky-500/30', on); b.setAttribute('aria-pressed', on); }); };
   sc.onscroll = mark;
-  host.querySelectorAll('[data-hv]').forEach(b => b.onclick = () => sc.scrollBy({ left:+b.dataset.hv * COL * (vis - 2), behavior:'smooth' }));
   host.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { const i = rows.findIndex(r => r.date === b.dataset.hd); sc.scrollTo({ left:i <= 0 ? 0 : i * COL, behavior:'smooth' }); });
   sc.scrollLeft = st.sx; mark(); if (st.sel >= 0 && st.sel < n && st.pin) show(st.sel); else st.sel = -1;
 }

@@ -781,8 +781,6 @@ Object.assign(I18N, {
   'Chance of rain or snow': '降水概率',
   'Gusts': '阵风',
   'Night': '夜间',
-  'Earlier hours': '更早的时段',
-  'Later hours': '之后的时段',
   'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': '未来48小时逐小时预报。使用方向键查看每小时。',
   'Hourly forecast for this day. Use the arrow keys to read each hour.': '当天逐小时预报。使用方向键查看每小时。',
 });

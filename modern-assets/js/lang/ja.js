@@ -417,8 +417,6 @@ Object.assign(I18N, {
   'Chance of rain or snow': '降水確率',
   'Gusts': '突風',
   'Night': '夜間',
-  'Earlier hours': '前の時間',
-  'Later hours': '後の時間',
   'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': '今後48時間の1時間ごとの予報。矢印キーで各時間を読み上げます。',
   'Hourly forecast for this day. Use the arrow keys to read each hour.': 'この日の1時間ごとの予報。矢印キーで各時間を読み上げます。',
 });
