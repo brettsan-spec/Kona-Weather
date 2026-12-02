@@ -23,7 +23,7 @@
    (it returns daily periods again), the page falls back to Open-Meteo's free hourly forecast. */
 let aerisData = null, hourly = null, aSel = -1, aShown = -1, aKey = '', aStamp = 0, hStamp = 0;
 const AH = 3;
-/* Forecast view (owner's requests 2026-12-02): 'hr' = hourly (next 48 h), 'd5' = the 5 tiles, 'd14' = 2 weeks (aeris.php / wx.php?a=daily send
+/* Forecast view (owner's requests 2026-12-02): 'hr' = hourly (rest of today + 2 days), 'd5' = the 5 tiles, 'd14' = 2 weeks (aeris.php / wx.php?a=daily send
    14 days for the same single request). The page always opens on 5 days and the choice is NOT remembered (owner's choice). */
 let FCLEN = 'd5';
 store.set('fclen', '');   // forget the choice older versions saved
@@ -95,7 +95,12 @@ function wxShow(txt, code) {
 }
 function renderAeris() {
   if (!aerisData) return;
-  const key = [U.t, U.w, aStamp, hStamp, aSel, clock12, FCLEN, atHome()].join('|');
+  // After midnight (owner's report 2026-12-03): the forecast is only reloaded every hour, so yesterday's period can still be first; drop it
+  const td = locToday();
+  if (aerisData.length > 1 && aerisData[0].dateTimeISO.slice(0, 10) < td && aerisData.some(p => p.dateTimeISO.slice(0, 10) >= td)) { aerisData = aerisData.filter(p => p.dateTimeISO.slice(0, 10) >= td); aSel = -1; }
+  // The place's clock hour is part of the key, so the card redraws on the hour even without new data: past hours drop off the Hourly
+  // view and Today / Tomorrow move on at midnight (they used to stay on yesterday's names until the next hourly reload)
+  const key = [U.t, U.w, aStamp, hStamp, aSel, clock12, FCLEN, atHome(), wall(Date.now()).toISOString().slice(0, 13)].join('|');
   if (key === aKey) return; aKey = key;                          // render() runs every poll; only rebuild when something changed
   // The switch: beside the station's forecast sentence at home, on the title line for a place; "2 weeks" only when more than a week came back
   const sw = $('fcsw'); sw.hidden = false; (atHome() ? $('fcrow') : $('fchead')).appendChild(sw);
@@ -150,7 +155,7 @@ function renderAeris() {
   if (!noRadar && aSel < 0 && aerisData.length) aClosedH = ael.offsetHeight;   // 5-day tiles, closed, icons drawn: the 2-week view and the open sheet size themselves from this
 }
 addEventListener('resize', () => { if ((aSel >= 0 && FCLEN === 'd14') || FCLEN === 'hr') { aKey = ''; renderAeris(); } });   // keep the sheet over week 2 / the hourly chart's size when the layout changes   // keep the sheet over week 2 when the layout changes
-/* Hourly view (owner's requests 2026-12-02, redesigned the same day after a UI/UX review): the next 48 hours in the radar's space.
+/* Hourly view (owner's requests 2026-12-02, redesigned the same day after a UI/UX review): the rest of today and the next two days in the radar's space.
    A: the columns fit the screen (24 hours on a computer, 8 on a phone), with Today / Tomorrow / … buttons to jump; the day button
       of the hours in view stays highlighted, so the day is always shown. B: temperature gets the top half (line + soft area), the chance of
       rain or snow a middle band (only where it is above 0), wind and gusts the bottom band with direction arrows every 3 h (pointing where
@@ -159,13 +164,16 @@ addEventListener('resize', () => { if ((aSel >= 0 && FCLEN === 'd14') || FCLEN =
       sunset are marked at their exact times. Drawn in two passes: the empty panel first, so the chart can be sized to the space it gets. */
 const HV = { sel:-1, sx:0, pin:false }, HS = { sel:-1, sx:0, pin:false };   // Hourly view / day sheet: picked hour, scroll position, pinned by a tap
 function fcHourly(el) {
-  const now = Date.now(), rows = hourly ? hourly.rows.filter(r => r.ts + 36e5 > now).slice(0, 48) : [];
+  // The rest of today plus the next two whole days (owner's report 2026-12-03): a fixed 48 hours started at 00:xx covered exactly today and
+  // tomorrow, so the third day button was missing after midnight, and later in the day the third day was a stub of a few hours.
+  // Between 49 and 72 hours; aeris.php sends 96 and the Open-Meteo fallback 4 days, so the last day is always complete.
+  const now = Date.now(), end = addD(locToday(), 2), rows = hourly ? hourly.rows.filter(r => r.ts + 36e5 > now && r.date <= end) : [];
   el.className = 'text-sm fchr';
   const sec = el.closest('section'); sec.classList.add('fc2w'); $('radarwrap').hidden = true; el.style.setProperty('--fch', ((aClosedH || 136) + 12 + 256) + 'px');   // the card's size must be set BEFORE measuring (renderAeris sets it again afterwards)
   el.innerHTML = '<div class="hvp rounded-2xl border border-white/10 bg-white/5 p-3 flex flex-col gap-2 min-w-0 h-full"></div>';
   hvPanel(el.firstChild, rows, { multi:true, st:HV, fixed:innerWidth >= 640 });
 }
-/* The hourly chart, shared by the Hourly view (o.multi: up to 48 h, day buttons, ‹ ›) and the day breakdown sheet (one day, its name as the
+/* The hourly chart, shared by the Hourly view (o.multi: rest of today + 2 days, day buttons) and the day breakdown sheet (one day, its name as the
    title and a ✕; owner's request 2026-12-02 to give it the same style). o.st keeps the picked hour and scroll position through redraws;
    o.fixed = the panel already has its final height, so the chart is sized to fill it. The hover / tap readout takes the place of the colour key
    in a row of fixed height, so reading an hour never changes the card's size (owner's report 2026-12-02: the card used to grow on hover). */
@@ -227,7 +235,7 @@ function hvPanel(host, rows, o) {
     : `<span class="text-sm font-semibold">${o.title}</span>`;
   const head = `<div class="flex flex-wrap items-center justify-between gap-2">${left}<span class="flex items-center gap-2"><span class="hvsrc m text-xs">${esc(srcName)}</span>${close}</span></div>`;
   host.innerHTML = head + `<div class="hvinfo">${key}<div class="hvread text-xs" aria-live="polite"></div></div>`
-    + `<div class="hvscroll" tabindex="0" role="group" aria-label="${esc(tl(o.multi ? 'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.' : 'Hourly forecast for this day. Use the arrow keys to read each hour.'))}"></div>`;
+    + `<div class="hvscroll" tabindex="0" role="group" aria-label="${esc(tl(o.multi ? 'Hourly forecast for today and the next two days. Use the arrow keys to read each hour.' : 'Hourly forecast for this day. Use the arrow keys to read each hour.'))}"></div>`;
   const info = host.querySelector('.hvinfo'); info.style.height = info.firstChild.offsetHeight + 'px';   // fixed: the readout swaps with the key without moving anything
   const sc = host.querySelector('.hvscroll'), wide = innerWidth >= 640, vis = o.multi ? (wide ? 24 : 8) : (wide ? Math.max(6, n) : 8);
   const COL = Math.min(90, Math.max(24, sc.clientWidth / vis)), WD = n * COL, H = o.fixed ? Math.max(96, sc.clientHeight - 52) : 170;

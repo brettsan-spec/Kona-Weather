@@ -417,7 +417,7 @@ Object.assign(I18N, {
   'Chance of rain or snow': '降水確率',
   'Gusts': '突風',
   'Night': '夜間',
-  'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': '今後48時間の1時間ごとの予報。矢印キーで各時間を読み上げます。',
+  'Hourly forecast for today and the next two days. Use the arrow keys to read each hour.': '今日から明後日までの1時間ごとの予報。矢印キーで各時間を読み上げます。',
   'Hourly forecast for this day. Use the arrow keys to read each hour.': 'この日の1時間ごとの予報。矢印キーで各時間を読み上げます。',
   // Hourly bars: precipitation type and intensity (2026-12-02)
   'Bars: chance of rain or snow': '棒：降水確率',

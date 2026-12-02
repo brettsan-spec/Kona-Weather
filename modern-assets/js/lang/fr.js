@@ -781,7 +781,7 @@ Object.assign(I18N, {
   'Chance of rain or snow': 'Risque de pluie ou de neige',
   'Gusts': 'Rafales',
   'Night': 'Nuit',
-  'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': 'Prévisions heure par heure des 48 prochaines heures. Utilisez les flèches pour lire chaque heure.',
+  'Hourly forecast for today and the next two days. Use the arrow keys to read each hour.': 'Prévisions heure par heure pour aujourd\'hui et les deux jours suivants. Utilisez les flèches pour lire chaque heure.',
   'Hourly forecast for this day. Use the arrow keys to read each hour.': 'Prévisions heure par heure de ce jour. Utilisez les flèches pour lire chaque heure.',
   // Hourly bars: precipitation type and intensity (2026-12-02)
   'Bars: chance of rain or snow': 'Barres : risque de pluie ou de neige',
