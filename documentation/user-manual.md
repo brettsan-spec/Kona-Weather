@@ -136,7 +136,7 @@ A row of chips gives short-term outlooks. They only appear when there is somethi
 - **Station forecast:** a sentence from the weather station's own forecast. Home station only.
 - **Hourly / 5 days / 2 weeks:** the switch at the top right (beside the station's forecast sentence, or on the title line for another place) chooses the view. The page always opens on **5 days**.
 - **Hourly:** the next 48 hours as one chart, a day at a time on a computer (about 8 hours at a time on a phone). The radar is hidden in this view and the chart uses its space.
-  - **Top:** the temperature line. **Middle:** blue bars for the chance of rain (lilac for snow), only when there is a chance. **Bottom:** wind (solid) and gusts (dashed), with small arrows every 3 hours pointing the way the wind blows.
+  - **Top:** the temperature line. **Middle:** blue bars for the chance of rain (lilac for snow), only when there is a chance. **Bottom:** wind (solid) and gusts (dashed), with the wind speed and its unit (for example "10 mph") and a small arrow every 3 hours pointing the way the wind blows.
   - Night is shaded, and sunrise and sunset are marked with their times. The first hour is labelled **Now**.
   - **Moving around:** **Today / Tomorrow / …** jump to a day, and the day you are looking at stays highlighted. You can also swipe or scroll sideways.
   - **Reading an hour:** hover over it (or tap it on a phone) and its weather, temperature, chance of rain, amount and wind appear at the top right. Tap again to let go. With the keyboard: click the chart, then use ← → (Home / End for the first and last hour, Esc to clear).

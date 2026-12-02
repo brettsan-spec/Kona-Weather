@@ -221,7 +221,7 @@ function hvPanel(host, rows, o) {
   if (wl) svg += `<path d="${wl}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/>`;
   svg += rows.map((r, i) => { const v = ws[i]; if (v == null || r.h % 3) return '';
     return (r.dir == null ? `<circle cx="${cx(i).toFixed(1)}" cy="${wy(v).toFixed(1)}" r="2" fill="#94a3b8"/>` : `<path d="${arrow}" transform="translate(${cx(i).toFixed(1)} ${(wy(v) - 9).toFixed(1)}) rotate(${((r.dir + 180) % 360).toFixed(0)})" class="w24dir"/>`)
-      + `<text x="${cx(i).toFixed(1)}" y="${(wy(v) + 11).toFixed(1)}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".8">${f(v, wd)}</text>`; }).join('');
+      + `<text x="${cx(i).toFixed(1)}" y="${(wy(v) + 11).toFixed(1)}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".8">${f(v, wd)}<tspan font-size="8" opacity=".7"> ${U.w}</tspan></text>`; }).join('');   // unit on every label (owner, 2026-12-02): the first one scrolls out of view
   // midnight lines, crosshair and the hit areas
   svg += rows.map((r, i) => r.h === 0 && i ? `<line x1="${(i * COL).toFixed(1)}" x2="${(i * COL).toFixed(1)}" y1="0" y2="${H}" stroke="currentColor" stroke-opacity=".22" stroke-dasharray="2 3"/>` : '').join('');
   svg += sun;   // sunrise / sunset marks on top
