@@ -784,4 +784,5 @@ Object.assign(I18N, {
   'Earlier hours': '이전 시간',
   'Later hours': '이후 시간',
   'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': '향후 48시간 시간별 예보. 화살표 키로 각 시간을 확인하세요.',
+  'Hourly forecast for this day. Use the arrow keys to read each hour.': '이날의 시간별 예보. 화살표 키로 각 시간을 확인하세요.',
 });

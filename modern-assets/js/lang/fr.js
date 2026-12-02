@@ -784,4 +784,5 @@ Object.assign(I18N, {
   'Earlier hours': 'Heures précédentes',
   'Later hours': 'Heures suivantes',
   'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': 'Prévisions heure par heure des 48 prochaines heures. Utilisez les flèches pour lire chaque heure.',
+  'Hourly forecast for this day. Use the arrow keys to read each hour.': 'Prévisions heure par heure de ce jour. Utilisez les flèches pour lire chaque heure.',
 });

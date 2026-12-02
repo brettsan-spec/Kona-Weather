@@ -784,4 +784,5 @@ Object.assign(I18N, {
   'Earlier hours': 'Προηγούμενες ώρες',
   'Later hours': 'Επόμενες ώρες',
   'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': 'Ωριαία πρόγνωση για τις επόμενες 48 ώρες. Χρησιμοποιήστε τα βέλη για κάθε ώρα.',
+  'Hourly forecast for this day. Use the arrow keys to read each hour.': 'Ωριαία πρόγνωση για αυτή την ημέρα. Χρησιμοποιήστε τα βέλη για κάθε ώρα.',
 });
