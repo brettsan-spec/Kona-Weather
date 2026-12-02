@@ -2,7 +2,7 @@
 
 This guide explains how to install the weather dashboard on your own web server and connect it to your own weather station. For how to use the finished page, see the [User Manual](user-manual.md).
 
-> **Draft (November 2026).** The dashboard was built for one station in Fujisato, Japan. It works for other stations, but some settings are still written directly in the files. [Step 9](#step-9-make-it-your-own-station) lists every place you need to change.
+> The dashboard was built for one station in Fujisato, Japan, and works for any CumulusMX station. To make it yours, you only edit two settings files; [Step 9](#step-9-make-it-your-own-station) lists them. See also the [README](../README.md) and the [licence](../LICENSE) (MIT).
 
 ---
 
@@ -166,15 +166,14 @@ Without this list, airport search and the "nearest airport" fallback don't work,
 
 ## Step 9: Make it your own station
 
-These are the places where the Fujisato station is currently written into the files. Change each one to your own station.
+Everything about the Fujisato station lives in two settings files. Change them to your own station, and the page title, headings, buttons and messages follow automatically.
 
 ### Required
 
 | File | What to change |
 |---|---|
 | `station_config.php` | Settings for the server side, all in one file: `lat` and `lon` (your position: north and east positive, south and west negative), `timezone` (e.g. `'Europe/Paris'`), `user_agent` (a short name for your site that outside services see, e.g. `'smithville-weather'`) and, in Japan only, `jma_feed` (see Warnings below). |
-| `modern-assets/js/config.js` | Settings for the page. `CFG.lat`, `CFG.lon`: your position, the same as in `station_config.php`. `LOC_HOME`: your time zone (`tz`, e.g. `'Europe/Paris'`), optional short name (`tzAbbr`), town (`name`), region, country and two-letter country code (`cc`). `CFG.airport`: your nearest airport's 4-letter ICAO code. `CFG.radar`: change `lat=` and `lon=` in the address to your position. |
-| `index.html` | The page title (`<title>…</title>`), the heading `Fujisato, Akita, Japan` and the text `Now in Fujisato`. They are replaced by the place name as soon as the page runs, but search engines and the first flash of the page show them. |
+| `modern-assets/js/config.js` | Settings for the page:<br>• `CFG.lat`, `CFG.lon`: your position, the same as in `station_config.php`.<br>• `LOC_HOME`: your time zone (`tz`, e.g. `'Europe/Paris'`), optional short name (`tzAbbr`), town (`name`), region, country and two-letter country code (`cc`). The page title, heading, "Now in …", "Back to … station" and the warning messages are built from these.<br>• `LOC_HOME.horizon` (optional): what hides the real sunrise at your station, e.g. `'The hills to the east'`. Leave it out and the sunrise tip says "Hills or buildings".<br>• `CFG.stationModel`: your station's make and model, e.g. `'Ecowitt WS90'`. It is shown in the header chip and the footer.<br>• `CFG.airport`: your nearest airport's 4-letter ICAO code.<br>• `CFG.radar`: change `lat=` and `lon=` in the address to your position. |
 
 ### Warnings
 
@@ -188,13 +187,12 @@ Which source the home station's warnings come from depends on the country code `
 
 ### Language files
 
-The translations in `modern-assets/js/lang/` contain a few phrases with the name **Fujisato**, such as "Back to Fujisato station". Search each file for `Fujisato` and replace it with your town's name, written in that language.
+Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional:** to show the name in another language (for example your town in Japanese script on the Japanese page), add a line such as `'Smithville': 'スミスビル',` to that language's file in `modern-assets/js/lang/`. Do the same for your region, country and `horizon` text if you like. The existing `Fujisato`, `Akita` and `The mountains around Fujisato` lines are for the original station; they do no harm and can stay.
 
 ### Nice to have
 
-- **Aurora advice:** for the home station it has Japan-specific wording, in `modern-assets/js/widgets/astronomy.js`. Visitor places get advice worked out from their latitude.
+- **Aurora advice:** automatic. A station in Japan (`cc: 'JP'`) gets Japan-specific wording; anywhere else, the advice is worked out from your latitude, as it is for visitor places.
 - **Favicon:** the browser-tab icons in `modern-assets/icons/` show a sun and cloud over mountains. Replace them with your own if you like.
-- **Footer:** `index.html` names a Davis Vantage Pro2. Change it to your station model.
 - **Road conditions chip:** set an optional `roadPlace` in `xweather_config.php` (a point on a road you care about) or leave it out.
 - **Place picker:** to show only your own station, set `CFG.places` in `config.js` to `false`.
 

@@ -79,7 +79,7 @@ Object.assign(I18N, {
   'Totals, records & average year': '合計・記録・平年', 'Totals and records': '合計と記録', 'Recent earthquakes': '最近の地震',
 
   // ---- footer ----
-  'Updated': '更新', 'Data:': 'データ：', 'Davis Vantage Pro2 station (CumulusMX) ·': 'Davis Vantage Pro2 観測所（CumulusMX）·',
+  'Updated': '更新', 'Data:': 'データ：',
   '; history from Copernicus ERA5': '；過去データ：Copernicus ERA5', '· Radar by': '· レーダー：', '· Place names': '· 地名：',
   'Privacy: this site sets no cookies and does no tracking. Your settings and any place you choose are kept only in your own browser; locations are rounded (to about 1 to 10 km) before any weather service is asked, and to prevent abuse a scrambled form of your internet address is kept for one day. The embedded Windy radar map is a separate service with its own privacy policy.':
     'プライバシー：このサイトはクッキーを使わず、追跡も行いません。設定と選んだ場所はお使いのブラウザー内にのみ保存されます。位置は気象サービスに問い合わせる前に約1〜10kmに丸められ、不正利用を防ぐため、IPアドレスを変換した値を1日だけ保存します。埋め込みのWindyレーダー地図は別のサービスで、独自のプライバシーポリシーがあります。',
@@ -278,7 +278,7 @@ Object.assign(I18N, {
   "Official weather warnings for this country are not available from this site's data provider. Please check your national weather service.": 'この国の公式な気象警報は、このサイトのデータ提供元からは取得できません。お住まいの国の気象機関でご確認ください。',
   'The warning feed could not be loaded. It will retry every 5 minutes.': '警報情報を読み込めませんでした。5分ごとに再試行します。',
   'You can also check JMA directly using the link below.': '下のリンクから気象庁のページを直接確認することもできます。',
-  'No warnings or advisories in effect': '発表中の警報・注意報はありません', 'JMA has nothing issued for Fujisato right now.': '現在、気象庁から藤里町への発表はありません。',
+  'No warnings or advisories in effect': '発表中の警報・注意報はありません',
   'No official alerts are in force for {p} right now.': '現在、{p}に発表中の公式な警報はありません。',
   'Level {n} · {name}': 'レベル{n} · {name}', 'Advisory': '注意報', 'Warning': '警報', 'Dangerous warning': '危険警報', 'Emergency warning': '特別警報',
   'sev|Extreme': '極めて危険', 'sev|Severe': '重大', 'sev|Warning': '警報', 'sev|Moderate': '注意', 'sev|Watch': '注意', 'sev|Advisory': '注意報',
@@ -404,4 +404,8 @@ Object.assign(I18N, {
   'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': '気温と湿度は近くの個人気象観測所（Windy.com）の観測値です。ほかのカードは数値予報モデルによる推定値です。',
   'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': '{p}の気温・湿度・今日の最高／最低は近くの個人気象観測所の観測値です。そのほかの値は数値予報モデル（Open-Meteo）による推定値です。',
   '; nearby station readings from Windy.com Open data': '；近くの観測所のデータ：Windy.com オープンデータ',
+  // Distribution prep: station name / model from config.js (2026-12-02)
+  'JMA has nothing issued for {p} right now.': '現在、気象庁から{p}への発表はありません。',
+  '{m} station (CumulusMX) ·': '{m} 観測所（CumulusMX）·',
+  'Weather station': '気象観測所',
 });

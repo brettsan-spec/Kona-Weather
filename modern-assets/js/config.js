@@ -29,6 +29,7 @@ const CFG = {
   places: true,                    // "See your local weather" picker (place-picker.js); false hides it again (?places=1 still previews it)
   quakes: 'quakes.php',            // USGS earthquake proxy for the header chip (fixed search, cached 10 min; see quakes.php)
   webcam: '',                      // e.g. 'webcam.jpg'  (refreshed each time the viewer opens)
+  stationModel: 'Davis Vantage Pro2',   // your weather station's make and model, shown in the header chip and the footer (with "CumulusMX")
   radar: 'https://embed.windy.com/embed2.html?lat=40.3&lon=140.3&zoom=7&level=surface&overlay=radar&menu=&message=&marker=true&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default',
                                    // swap for your METAR/radar embed; leave '' for a placeholder
 };
@@ -37,7 +38,11 @@ const CFG = {
    LOC_HOME is the station. Every time, date and place name on the page reads LOC (never a fixed "Japan time"), so a visitor
    place can be swapped in later (go-global plan, step 3: mode 'place'). tz is an IANA time-zone name; core.js works out its
    offset, daylight saving included. tzAbbr is optional: browsers call Asia/Tokyo "GMT+9", so the station keeps "JST". */
-const LOC_HOME = { mode:'home', lat:CFG.lat, lon:CFG.lon, tz:'Asia/Tokyo', tzAbbr:'JST', name:'Fujisato', region:'Akita', country:'Japan', cc:'JP' };
+const LOC_HOME = { mode:'home', lat:CFG.lat, lon:CFG.lon, tz:'Asia/Tokyo', tzAbbr:'JST', name:'Fujisato', region:'Akita', country:'Japan', cc:'JP',
+  horizon:'The mountains around Fujisato' };   // optional: what hides the real sunrise at your station (sunrise tooltip); leave it out for "Hills or buildings"
+/* The page title, the heading, "Now in …", the "Back to … station" button and the warning texts are all built from name / region /
+   country above (distribution prep 2026-12-02), so a new station only edits this file and station_config.php. To show your town's
+   name in another language, add a line such as  'Fujisato': '藤里町',  to that language's file in modern-assets/js/lang/. */
 let LOC = LOC_HOME;
 
 /* ===== JSON KEY MAPPING — left: name used below, right: key in realtimegauges.txt =====

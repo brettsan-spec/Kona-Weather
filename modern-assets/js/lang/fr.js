@@ -181,7 +181,6 @@ Object.assign(I18N, {
   'Recent earthquakes': 'Séismes récents',
   'Updated': 'Mis à jour',
   'Data:': 'Données :',
-  'Davis Vantage Pro2 station (CumulusMX) ·': 'Station Davis Vantage Pro2 (CumulusMX) ·',
   '; history from Copernicus ERA5': '; historique : Copernicus ERA5',
   '· Radar by': '· Radar :',
   '· Place names': '· Noms de lieux',
@@ -549,7 +548,6 @@ Object.assign(I18N, {
   'The warning feed could not be loaded. It will retry every 5 minutes.': 'Les alertes n\'ont pas pu être chargées. Nouvel essai toutes les 5 minutes.',
   'You can also check JMA directly using the link below.': 'Vous pouvez aussi consulter directement la JMA via le lien ci-dessous.',
   'No warnings or advisories in effect': 'Aucune alerte ni vigilance en cours',
-  'JMA has nothing issued for Fujisato right now.': 'La JMA n\'a rien émis pour Fujisato pour le moment.',
   'No official alerts are in force for {p} right now.': 'Aucune alerte officielle en cours pour {p} pour le moment.',
   'Level {n} · {name}': 'Niveau {n} · {name}',
   'Advisory': 'Vigilance',
@@ -770,4 +768,8 @@ Object.assign(I18N, {
   'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': 'La température et l’humidité sont mesurées par une station météo personnelle proche (Windy.com) ; les autres cartes sont estimées par des modèles météo.',
   'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': 'La température, l’humidité et les extrêmes du jour pour {p} viennent d’une station météo personnelle proche ; les autres valeurs sont estimées par des modèles météo (Open-Meteo).',
   '; nearby station readings from Windy.com Open data': ' ; relevés des stations proches : données ouvertes Windy.com',
+  // Distribution prep: station name / model from config.js (2026-12-02)
+  'JMA has nothing issued for {p} right now.': 'La JMA n’a rien émis pour {p} en ce moment.',
+  '{m} station (CumulusMX) ·': 'Station {m} (CumulusMX) ·',
+  'Weather station': 'Station météo',
 });

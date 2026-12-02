@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fujisato Weather</title>
+<title>Weather</title>
 <!-- Apply the saved light/dark theme before anything is drawn (prevents a dark flash for light-mode visitors). Keep it first. -->
-<script src="modern-assets/js/theme-early.js?v=20261202d"></script>
+<script src="modern-assets/js/theme-early.js?v=20261202e"></script>
 <!-- Page language: picks it and loads only that language's pack (modern-assets/js/lang/), before the dashboard scripts. -->
-<script src="modern-assets/js/i18n-early.js?v=20261202d"></script>
+<script src="modern-assets/js/i18n-early.js?v=20261202e"></script>
 <!-- Site icon: season-icon.js swaps in the spring/summer/autumn/winter SVG from modern-assets/icons/ (summer is the default).
      favicon.ico (summer, 16/32/48/256 px) is the fallback for old browsers and bookmarks. Relative paths so it works under /pws/. -->
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 256x256">
 <link rel="icon" id="favicon" href="modern-assets/icons/favicon-summer.svg" type="image/svg+xml">
-<script src="modern-assets/js/season-icon.js?v=20261202d"></script><script src="modern-assets/js/vendor/lucide.min.js?v=20261202d"></script>
+<script src="modern-assets/js/season-icon.js?v=20261202e"></script><script src="modern-assets/js/vendor/lucide.min.js?v=20261202e"></script>
 <!-- ?v=… on every local CSS/JS file: change it (same value everywhere, the date of the change) whenever any of these files changes,
      so browsers fetch the new copy at once instead of mixing old and new files. i18n-early.js passes it on to the language pack. -->
-<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261202d">
+<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261202e">
 <!-- Stage A: the second <style> block now lives in three contiguous files; keep this order. -->
-<link rel="stylesheet" href="modern-assets/css/base.css?v=20261202d">
-<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261202d">
-<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261202d">
+<link rel="stylesheet" href="modern-assets/css/base.css?v=20261202e">
+<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261202e">
+<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261202e">
 <!-- Local Tailwind build (replaces the cdn.tailwindcss.com script and the inline text/tailwindcss block). Keep it LAST so the cascade matches the CDN. -->
-<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261202d">
+<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261202e">
 </head>
 <body class="p-3 sm:p-6">
 <div class="max-w-7xl mx-auto flex flex-col gap-4">
@@ -33,11 +33,11 @@
          (most weather apps change place by tapping the name), and #plbtn is a filled accent button beside it (under it on phones).
          Both open #plpop near the end of <body>. With the picker off, #plname is plain text and #plbtn stays hidden. -->
     <div class="plrow">
-      <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight"><button type="button" id="plname" class="plname" tabindex="-1" aria-haspopup="dialog" aria-expanded="false" aria-controls="plpop"><i data-lucide="map-pin" class="plpin"></i><span id="station">Fujisato, Akita, Japan</span><i data-lucide="chevron-down" class="plchev"></i></button></h1>
+      <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight"><button type="button" id="plname" class="plname" tabindex="-1" aria-haspopup="dialog" aria-expanded="false" aria-controls="plpop"><i data-lucide="map-pin" class="plpin"></i><span id="station">Weather station</span><i data-lucide="chevron-down" class="plchev"></i></button></h1>
       <button type="button" class="plact" id="plbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="plpop" hidden><i data-lucide="locate-fixed" class="w-4 h-4"></i><span id="pltxt">See your local weather</span></button>
     </div>
     <div class="flex flex-wrap gap-2 mt-1.5 items-center">
-      <span class="chip homeonly"><i data-lucide="radio-tower" class="w-3.5 h-3.5"></i>Davis Vantage Pro2 • CumulusMX</span>
+      <span class="chip homeonly"><i data-lucide="radio-tower" class="w-3.5 h-3.5"></i><span id="stmodel">CumulusMX</span></span>
       <span class="chip" id="live"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span id="livetxt">Demo data</span></span>
       <span class="chip relative group" id="clockchip" tabindex="0" aria-label="Current time in Japan. Hover or focus to switch between 12 and 24 hour display.">
         <i data-lucide="clock" class="w-3.5 h-3.5"></i>
@@ -87,7 +87,7 @@
        gets z-index:1 from hero.css, so without this the later #outlook row draws on top of the popover. -->
   <div class="flex justify-between items-start" style="z-index:5">
     <div>
-      <div class="t flex-wrap"><i data-lucide="map-pin" class="w-4 h-4"></i><span id="nowtitle">Now in Fujisato</span><button id="pv" class="btn !py-0.5" title="Preview weather animations (click to choose)"><i data-lucide="cloud-drizzle" class="w-3.5 h-3.5"></i><span id="pvl">Live</span></button></div>
+      <div class="t flex-wrap"><i data-lucide="map-pin" class="w-4 h-4"></i><span id="nowtitle">Now</span><button id="pv" class="btn !py-0.5" title="Preview weather animations (click to choose)"><i data-lucide="cloud-drizzle" class="w-3.5 h-3.5"></i><span id="pvl">Live</span></button></div>
       <div class="flex items-start mt-4"><span id="tempbox" class="inline-flex items-start"><span id="temp" class="big text-8xl sm:text-9xl">--</span><span id="tunit" class="text-3xl font-light mt-2 opacity-60"></span></span></div>
       <div id="wstrip" class="mt-3 min-h-[2rem] relative w-fit"></div>
     </div>
@@ -265,7 +265,7 @@
 <footer class="m text-xs text-center pb-4 flex flex-col gap-1 foot">
   <div>Updated <span id="upd">--</span><span class="homeonly"> • CumulusMX <span id="ver">--</span></span></div>
   <!-- Credits: Open-Meteo (CC BY 4.0) and OpenStreetMap (ODbL) require a visible credit; the others are named as good practice -->
-  <div>Data: <span class="homeonly">Davis Vantage Pro2 station (CumulusMX) · </span><a href="https://www.xweather.com/" target="_blank" rel="noopener">Xweather</a> ·
+  <div>Data: <span class="homeonly" id="ftmodel">CumulusMX · </span><a href="https://www.xweather.com/" target="_blank" rel="noopener">Xweather</a> ·
     <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><span class="placeonly">; history from Copernicus ERA5</span>) ·
     <a href="https://www.jma.go.jp/" target="_blank" rel="noopener">JMA</a> · <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener">USGS</a> ·
     <a href="https://aviationweather.gov/" target="_blank" rel="noopener">aviationweather.gov</a> · <a href="https://ourairports.com/" target="_blank" rel="noopener">OurAirports</a> ·
@@ -290,29 +290,29 @@
 <div id="plpop" class="qpop" popover="manual" role="dialog" aria-label="Choose a place" hidden></div>
 
 <!-- Stage A: the single inline script now lives in these files. ORDER MATTERS - do not reorder. -->
-<script src="modern-assets/js/config.js?v=20261202d"></script>
-<script src="modern-assets/js/core.js?v=20261202d"></script>
-<script src="modern-assets/js/shared/range-picker.js?v=20261202d"></script>
-<script src="modern-assets/js/shared/weather-icon.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/wind.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/hero-now.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/rain-sunshine.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/uv-solar.js?v=20261202d"></script>
-<script src="modern-assets/js/render.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/astronomy.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/forecast.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/outlook.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/history-24h.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/hero-sky.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/barometer.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/wind-rose.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/history-period.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/quake-chip.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/airport.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/hero-warnings.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/place-picker.js?v=20261202d"></script>
-<script src="modern-assets/js/widgets/pws.js?v=20261202d"></script>
-<script src="modern-assets/js/app.js?v=20261202d"></script>
+<script src="modern-assets/js/config.js?v=20261202e"></script>
+<script src="modern-assets/js/core.js?v=20261202e"></script>
+<script src="modern-assets/js/shared/range-picker.js?v=20261202e"></script>
+<script src="modern-assets/js/shared/weather-icon.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/wind.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/hero-now.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/rain-sunshine.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/uv-solar.js?v=20261202e"></script>
+<script src="modern-assets/js/render.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/astronomy.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/forecast.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/outlook.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/history-24h.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/hero-sky.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/barometer.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/wind-rose.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/history-period.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/quake-chip.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/airport.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/hero-warnings.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/place-picker.js?v=20261202e"></script>
+<script src="modern-assets/js/widgets/pws.js?v=20261202e"></script>
+<script src="modern-assets/js/app.js?v=20261202e"></script>
 </body>
 </html>

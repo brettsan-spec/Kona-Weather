@@ -151,6 +151,7 @@ function showPlace() {
   document.title = tl('{p} Weather', { p:nm });
   $('station').textContent = [LOC.name, LOC.region, LOC.country].filter(Boolean).map(x => tl(x)).join(tl(', '));
   $('nowtitle').textContent = tl('Now in {p}', { p:nm });
+  if (CFG.stationModel) { $('stmodel').textContent = `${CFG.stationModel} • CumulusMX`; $('ftmodel').textContent = tl('{m} station (CumulusMX) ·', { m:CFG.stationModel }) + ' '; }   // config.js, not written into the page
   $('clocktz').textContent = tzAb();
   $('clockchip').setAttribute('aria-label', tl('Current time in {p}. Hover or focus to switch between 12 and 24 hour display.', { p:nm }));
   clockF = null;   // the clock formatter is tied to the old time zone

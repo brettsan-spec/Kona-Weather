@@ -61,7 +61,7 @@ function drawAstro() {
   { const c = $('dlchg');
     c.textContent = Math.abs(chg) < .05 ? tl('Same as yesterday') : tl(chg > 0 ? '▲ {n} min longer than yesterday' : '▼ {n} min shorter than yesterday', { n:Math.abs(chg).toFixed(1) });
     c.className = 'text-xs ' + (Math.abs(chg) < .05 ? 'm' : chg > 0 ? 'text-emerald-400' : 'text-amber-400'); }
-  $('tiprise').dataset.tip = tl('Sunrise, {t}', { t:`${hm(a.rise)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge appears on a flat horizon. {x} can delay when you actually see it.", { x:tl(LOC.mode === 'home' ? 'The mountains around Fujisato' : 'Hills or buildings') });
+  $('tiprise').dataset.tip = tl('Sunrise, {t}', { t:`${hm(a.rise)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge appears on a flat horizon. {x} can delay when you actually see it.", { x:tl(LOC.mode === 'home' && LOC_HOME.horizon || 'Hills or buildings') });   // LOC_HOME.horizon (config.js) names the station's own skyline
   $('tipset').dataset.tip = tl('Sunset, {t}', { t:`${hm(a.set)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge disappears below a flat horizon. Afterglow and twilight last roughly another 30 minutes.");
   $('daylen').dataset.tip = tl('Daylight: {h} h {m} min between sunrise and sunset.', { h:Math.floor(dl/60), m:Math.round(dl%60) }) + '\n' + tl('Solar noon, when the sun is highest, is at {t}.', { t:`${hm((a.rise + a.set) / 2)} ${tzAb()}` }) + '\n' + tl(trend < 0 ? 'Days are getting shorter by about {n} min per day.' : 'Days are getting longer by about {n} min per day.', { n:Math.abs(trend).toFixed(1) });
 
@@ -198,8 +198,8 @@ async function loadAurora() {
       [3, 'Unsettled', 'A minor disturbance. Aurora stays near the poles.'],
       [0, 'Quiet', 'Calm geomagnetic conditions. No aurora expected.']];
     const lv = LV.find(x => kp >= x[0]);
-    if (!atHome()) {
-      // Visitor place: how far from the poles aurora reaches depends on GEOMAGNETIC latitude (dipole pole ~80.8°N 72.7°W, IGRF 2025).
+    if (!atHome() || LOC_HOME.cc !== 'JP') {   // the fixed texts below are written for a station in Japan; anywhere else uses the latitude rule
+      // Visitor place (or a station outside Japan): how far from the poles aurora reaches depends on GEOMAGNETIC latitude (dipole pole ~80.8°N 72.7°W, IGRF 2025).
       // Rough rule: the visible edge sits near 66° − 2.5 × Kp. Beyond it the glow can still show low on the horizon (mostly in photos):
       // about 4° normally, widening in extreme storms (Kp 9 ≈ 11.5°: May 2024's red aurora was photographed from Akita, ~32° magnetic).
       const r = Math.PI / 180, g = Math.abs(Math.asin(Math.sin(LOC.lat * r) * Math.sin(80.8 * r) + Math.cos(LOC.lat * r) * Math.cos(80.8 * r) * Math.cos((LOC.lon + 72.7) * r)) / r);

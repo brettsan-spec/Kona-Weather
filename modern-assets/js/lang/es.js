@@ -181,7 +181,6 @@ Object.assign(I18N, {
   'Recent earthquakes': 'Terremotos recientes',
   'Updated': 'Actualizado',
   'Data:': 'Datos:',
-  'Davis Vantage Pro2 station (CumulusMX) ·': 'Estación Davis Vantage Pro2 (CumulusMX) ·',
   '; history from Copernicus ERA5': '; historial de Copernicus ERA5',
   '· Radar by': '· Radar de',
   '· Place names': '· Nombres de lugares',
@@ -549,7 +548,6 @@ Object.assign(I18N, {
   'The warning feed could not be loaded. It will retry every 5 minutes.': 'No se pudieron cargar los avisos. Se reintentará cada 5 minutos.',
   'You can also check JMA directly using the link below.': 'También puedes consultar la JMA directamente con el enlace de abajo.',
   'No warnings or advisories in effect': 'No hay avisos ni advertencias en vigor',
-  'JMA has nothing issued for Fujisato right now.': 'La JMA no ha emitido nada para Fujisato en este momento.',
   'No official alerts are in force for {p} right now.': 'No hay avisos oficiales en vigor para {p} en este momento.',
   'Level {n} · {name}': 'Nivel {n} · {name}',
   'Advisory': 'Advertencia',
@@ -770,4 +768,8 @@ Object.assign(I18N, {
   'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': 'La temperatura y la humedad las mide una estación meteorológica personal cercana (Windy.com); las demás tarjetas son estimaciones de modelos meteorológicos.',
   'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': 'La temperatura, la humedad y la máxima y mínima de hoy en {p} provienen de una estación meteorológica personal cercana; los demás valores son estimaciones de modelos meteorológicos (Open-Meteo).',
   '; nearby station readings from Windy.com Open data': '; lecturas de estaciones cercanas: datos abiertos de Windy.com',
+  // Distribution prep: station name / model from config.js (2026-12-02)
+  'JMA has nothing issued for {p} right now.': 'La JMA no ha emitido nada para {p} en este momento.',
+  '{m} station (CumulusMX) ·': 'Estación {m} (CumulusMX) ·',
+  'Weather station': 'Estación meteorológica',
 });

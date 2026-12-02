@@ -1,0 +1,58 @@
+# Weather Station Dashboard
+
+A web dashboard for a personal weather station that runs [CumulusMX](https://github.com/cumulusmx/CumulusMX). It shows your station's live readings, history and records, together with forecasts, warnings, radar, astronomy, earthquakes and airport weather. Visitors can also look up the weather for their own town, anywhere in the world.
+
+It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for any CumulusMX station.
+
+## Features
+
+- **Now:** temperature, feels like, dew point, humidity, high/low, the last-hour change, a live description of conditions, and a background that animates the real sky (rain, snow, fog, wind, thunder and more).
+- **Forecast:** 5 days or 2 weeks, with an hour-by-hour view, plus a live radar map.
+- **Station cards:** wind (two compass styles), barometer, rain and sunshine, UV and solar.
+- **Astronomy:** sunrise and sunset, a sun-and-moon sky chart, moon phase, aurora outlook and meteor showers.
+- **History:** a zoomable last-24-hours chart, history and comparison charts, a wind rose, records and the "average year".
+- **Warnings and alerts:** from the Japan Meteorological Agency (stations in Japan) or Xweather (elsewhere).
+- **Extras:** an earthquake chip and a local airport card, with METAR and TAF reports, a delay outlook and a runway estimate.
+- **Other places:** visitors can pick any town. The page then uses free model data, plus real readings from a nearby public weather station (Windy Open data) when there is one.
+- **Languages and units:** 8 languages (English, Japanese, Spanish, French, German, Chinese, Korean and Greek); °C/°F, km/h, m/s or mph, and hPa or inHg; light and dark themes; works on phones.
+
+## What you need
+
+- A weather station with **CumulusMX** (version 4 or 5).
+- A web server with **PHP 8** and **MySQL or MariaDB**. A Synology NAS with Web Station works well.
+- A free **Xweather** "PWS contributor" account, which you get by sharing your station's data with Xweather.
+- Optional: a **Windy Stations** API key, for nearby-station readings for visitors' places.
+
+There is no build step: the dashboard is plain HTML, JavaScript and PHP files.
+
+## Getting started
+
+1. Download the files and copy them to your web server.
+2. Follow the **[Installation Guide](documentation/installation-guide.md)**. It covers:
+   - connecting CumulusMX and the history database
+   - the cache database
+   - your keys
+   - the scheduled tasks
+   - **Step 9: making it your own station.** You only edit two settings files, `modern-assets/js/config.js` and `station_config.php`.
+3. The **[User Manual](documentation/user-manual.md)** explains every part of the page.
+
+Your keys and passwords go only into the settings files (`*_config.php`). These are blocked from the web and kept out of Git by the included `.htaccess` and `.gitignore`. Copy each `*.example.php` file to make your own.
+
+## Data sources and their terms
+
+The code is under the MIT licence, but the data is not: each service has its own terms. Keep the credits in the page footer.
+
+| Service | Used for | Terms |
+|---|---|---|
+| [Xweather](https://www.xweather.com/) | Forecasts, air quality, lightning, rain next hour, alerts | Needs your own account and key |
+| [Open-Meteo](https://open-meteo.com/) | Weather for other places, history, fallback forecasts | Free for non-commercial use, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the credit must stay visible |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) (Nominatim) | Place search and names | "© OpenStreetMap contributors" credit required; at most 1 request per second |
+| [Windy](https://www.windy.com/) | Radar map; nearby-station readings (optional) | Station readings need your own key. Show them only on your own site, with a credit and an "Add your own station" link, and remove a station's data if its operator asks. The [Installation Guide](documentation/installation-guide.md) explains how. |
+| [Japan Meteorological Agency](https://www.jma.go.jp/) | Warnings for stations in Japan | Public data |
+| [USGS](https://earthquake.usgs.gov/) | Earthquakes | Public domain |
+| [aviationweather.gov](https://aviationweather.gov/) and [OurAirports](https://ourairports.com/) | Airport reports and the airport list | Public data; aviationweather.gov asks for a custom User-Agent |
+| [NOAA SWPC](https://www.swpc.noaa.gov/) | Aurora (Kp index) | Public domain |
+
+## Licence
+
+[MIT](LICENSE). You are free to use, change and share this dashboard; please keep the copyright notice. The included Lucide icons (ISC) and the Tailwind CSS build (MIT) keep their own licences.

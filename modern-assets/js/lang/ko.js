@@ -181,7 +181,6 @@ Object.assign(I18N, {
   'Recent earthquakes': '최근 지진',
   'Updated': '업데이트',
   'Data:': '데이터:',
-  'Davis Vantage Pro2 station (CumulusMX) ·': 'Davis Vantage Pro2 관측소(CumulusMX) ·',
   '; history from Copernicus ERA5': '; 과거 데이터: Copernicus ERA5',
   '· Radar by': '· 레이더:',
   '· Place names': '· 지명:',
@@ -549,7 +548,6 @@ Object.assign(I18N, {
   'The warning feed could not be loaded. It will retry every 5 minutes.': '특보를 불러오지 못했습니다. 5분마다 다시 시도합니다.',
   'You can also check JMA directly using the link below.': '아래 링크로 일본 기상청을 직접 확인할 수도 있습니다.',
   'No warnings or advisories in effect': '발효 중인 경보나 주의보가 없습니다',
-  'JMA has nothing issued for Fujisato right now.': '현재 일본 기상청이 후지사토에 발표한 것이 없습니다.',
   'No official alerts are in force for {p} right now.': '현재 {p}에 발효 중인 공식 특보가 없습니다.',
   'Level {n} · {name}': '레벨 {n} · {name}',
   'Advisory': '주의보',
@@ -770,4 +768,8 @@ Object.assign(I18N, {
   'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': '기온과 습도는 근처 개인 기상 관측소(Windy.com)의 측정값이며, 다른 카드는 기상 모델의 추정값입니다.',
   'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': '{p}의 기온, 습도, 오늘의 최고·최저 기온은 근처 개인 기상 관측소의 측정값이며, 나머지 값은 기상 모델(Open-Meteo)의 추정값입니다.',
   '; nearby station readings from Windy.com Open data': '; 근처 관측소 데이터: Windy.com 오픈 데이터',
+  // Distribution prep: station name / model from config.js (2026-12-02)
+  'JMA has nothing issued for {p} right now.': '현재 일본 기상청이 {p}에 발표한 것이 없습니다.',
+  '{m} station (CumulusMX) ·': '{m} 관측소(CumulusMX) ·',
+  'Weather station': '기상 관측소',
 });

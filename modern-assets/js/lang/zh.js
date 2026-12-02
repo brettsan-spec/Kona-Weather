@@ -181,7 +181,6 @@ Object.assign(I18N, {
   'Recent earthquakes': '近期地震',
   'Updated': '更新于',
   'Data:': '数据：',
-  'Davis Vantage Pro2 station (CumulusMX) ·': 'Davis Vantage Pro2 气象站（CumulusMX）·',
   '; history from Copernicus ERA5': '；历史数据来自 Copernicus ERA5',
   '· Radar by': '· 雷达：',
   '· Place names': '· 地名：',
@@ -549,7 +548,6 @@ Object.assign(I18N, {
   'The warning feed could not be loaded. It will retry every 5 minutes.': '无法加载预警。将每5分钟重试一次。',
   'You can also check JMA directly using the link below.': '你也可以通过下方链接直接查看日本气象厅。',
   'No warnings or advisories in effect': '没有生效的警报或注意报',
-  'JMA has nothing issued for Fujisato right now.': '日本气象厅目前未对藤里町发布任何信息。',
   'No official alerts are in force for {p} right now.': '{p}目前没有生效的官方预警。',
   'Level {n} · {name}': '等级{n} · {name}',
   'Advisory': '注意报',
@@ -770,4 +768,8 @@ Object.assign(I18N, {
   'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': '气温和湿度由附近的个人气象站（Windy.com）测得；其他卡片为数值天气模式的估算值。',
   'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': '{p}的气温、湿度及今日最高/最低气温来自附近的个人气象站；其他数值为数值天气模式（Open-Meteo）的估算值。',
   '; nearby station readings from Windy.com Open data': '；附近气象站数据：Windy.com 开放数据',
+  // Distribution prep: station name / model from config.js (2026-12-02)
+  'JMA has nothing issued for {p} right now.': '日本气象厅目前未对{p}发布任何信息。',
+  '{m} station (CumulusMX) ·': '{m} 气象站（CumulusMX）·',
+  'Weather station': '气象站',
 });
