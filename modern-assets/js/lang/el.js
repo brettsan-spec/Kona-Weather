@@ -772,4 +772,8 @@ Object.assign(I18N, {
   'JMA has nothing issued for {p} right now.': 'Η JMA δεν έχει εκδώσει τίποτα για {p} αυτή τη στιγμή.',
   '{m} station (CumulusMX) ·': 'Σταθμός {m} (CumulusMX) ·',
   'Weather station': 'Μετεωρολογικός σταθμός',
+  // Forecast: Hourly view (2026-12-02)
+  'Hourly': 'Ωριαία',
+  'Next 48 hours · hourly': 'Επόμενες 48 ώρες · ωριαία',
+  'No hourly forecast available.': 'Δεν υπάρχει ωριαία πρόγνωση.',
 });

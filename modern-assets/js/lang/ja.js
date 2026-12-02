@@ -408,4 +408,8 @@ Object.assign(I18N, {
   'JMA has nothing issued for {p} right now.': '現在、気象庁から{p}への発表はありません。',
   '{m} station (CumulusMX) ·': '{m} 観測所（CumulusMX）·',
   'Weather station': '気象観測所',
+  // Forecast: Hourly view (2026-12-02)
+  'Hourly': '1時間ごと',
+  'Next 48 hours · hourly': '今後48時間 · 1時間ごと',
+  'No hourly forecast available.': '1時間ごとの予報はありません。',
 });

@@ -772,4 +772,8 @@ Object.assign(I18N, {
   'JMA has nothing issued for {p} right now.': 'Die JMA hat für {p} derzeit nichts herausgegeben.',
   '{m} station (CumulusMX) ·': 'Station {m} (CumulusMX) ·',
   'Weather station': 'Wetterstation',
+  // Forecast: Hourly view (2026-12-02)
+  'Hourly': 'Stündlich',
+  'Next 48 hours · hourly': 'Nächste 48 Stunden · stündlich',
+  'No hourly forecast available.': 'Keine stündliche Vorhersage verfügbar.',
 });

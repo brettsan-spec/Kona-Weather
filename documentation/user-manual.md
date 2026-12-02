@@ -134,7 +134,8 @@ A row of chips gives short-term outlooks. They only appear when there is somethi
 ## 5. Forecast and radar
 
 - **Station forecast:** a sentence from the weather station's own forecast. Home station only.
-- **5 days / 2 weeks:** the switch at the top right (beside the station's forecast sentence, or on the title line for another place) chooses how far ahead to look. The page remembers your choice.
+- **Hourly / 5 days / 2 weeks:** the switch at the top right (beside the station's forecast sentence, or on the title line for another place) chooses the view. The page always opens on **5 days**.
+- **Hourly:** the next 48 hours as one chart: temperature, chance of rain or snow, expected amounts, wind and gusts, with each day's name over its first hour. Swipe or scroll sideways to see more; tap or hover an hour for all its values. The radar is hidden in this view and the chart uses its space.
 - **5-day forecast:** one tile per day, showing an icon, the high and low, and the chance of rain or snow.
 - **2-week forecast:** 14 tiles in two rows of seven, one week per row, with the day and date, icon, high and low, the weather in words, the chance of rain or snow, and the expected amount. The radar is hidden in this view (it shows what is happening now, not in two weeks; switch back to **5 days** to see it), and the tiles use its space, so the card keeps the same size. When you open a day's hours here, week 2 folds away until you close them. On a phone it becomes a list, one line per day, with a coloured bar from the day's low to its high, so you can compare days at a glance. The second week is shown slightly faded under "Week 2 · less certain": forecasts that far ahead often change.
   - Hover over a tile for details: the weather in words, chance of precipitation, amounts and snowfall.

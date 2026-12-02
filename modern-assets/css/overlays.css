@@ -142,7 +142,10 @@
     .fc14g>[title]{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.1rem;padding-top:.7rem} .fc14g>[title]>:last-child.lucide-chevron-down{margin-top:auto}
     .fcopen .fc14g{flex:0 0 auto;grid-template-rows:auto} .fcopen .fc14g>.fcwk,.fcopen .fc14g>.fcl{display:none} .fcopen .fc14g>[title]{padding:.3rem 0}
     .fcopen .fc14g .fcw,.fcopen .fc14g .text-sky-400,.fcopen .fc14g .lucide-chevron-down{display:none} }   /* 2 weeks: tiles fill the radar's space; top-aligned so the day names line up */
-  .fc2w #aerish .sheet{background:var(--pbg)}   /* solid: the tiles under it must not show through */   /* 2 weeks: the tiles fill the radar's space */
+  .fc2w #aerish .sheet{background:var(--pbg)}
+  .fchr>div{flex:1}
+  #aeris .overflow-x-auto,#aerish .overflow-x-auto{scrollbar-color:rgba(148,163,184,.45) transparent}   /* the hourly chart's sideways scrollbar: no bright white track on the dark theme */   /* Hourly view (forecast.js fcHourly): the panel fills the card's 5-day height on wide screens */
+  .hrday{box-shadow:inset 1px 0 0 rgba(148,163,184,.35)}   /* first hour of a new day in the Hourly view */   /* solid: the tiles under it must not show through */   /* 2 weeks: the tiles fill the radar's space */
   @media (max-width:639px){ .fc14g{display:none} .fc14l{display:flex;flex-direction:column;gap:.3rem} #fcrow{flex-wrap:wrap} #fcrow #forecast{flex-basis:100%} }   /* phones: the sentence keeps the full width, the switch sits under it on the right */
   .fcrw{display:grid;grid-template-columns:3.6rem 1.25rem 2.4rem 2rem 1fr 2rem .9rem;align-items:center;gap:.45rem;padding:.4rem .7rem;border-radius:.9rem;text-align:left;width:100%}
   html.light #aeris .border-white\/10{border-color:rgba(15,23,42,.1)} html.light #aeris .bg-white\/5{background:rgba(255,255,255,.55)}   /* light theme: forecast tiles had no visible edge on the white card */
