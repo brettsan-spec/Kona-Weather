@@ -783,4 +783,12 @@ Object.assign(I18N, {
   'Night': '야간',
   'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': '향후 48시간 시간별 예보. 화살표 키로 각 시간을 확인하세요.',
   'Hourly forecast for this day. Use the arrow keys to read each hour.': '이날의 시간별 예보. 화살표 키로 각 시간을 확인하세요.',
+  // Hourly bars: precipitation type and intensity (2026-12-02)
+  'Bars: chance of rain or snow': '막대: 강수 확률',
+  'Sleet or wintry mix': '진눈깨비',
+  'Paler = light, darker = heavy': '옅을수록 약함, 짙을수록 강함',
+  '{t}, {i}': '{t}({i})',
+  'pint|light': '약함',
+  'pint|moderate': '보통',
+  'pint|heavy': '강함',
 });

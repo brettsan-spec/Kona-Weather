@@ -783,4 +783,12 @@ Object.assign(I18N, {
   'Night': 'Nuit',
   'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': 'Prévisions heure par heure des 48 prochaines heures. Utilisez les flèches pour lire chaque heure.',
   'Hourly forecast for this day. Use the arrow keys to read each hour.': 'Prévisions heure par heure de ce jour. Utilisez les flèches pour lire chaque heure.',
+  // Hourly bars: precipitation type and intensity (2026-12-02)
+  'Bars: chance of rain or snow': 'Barres : risque de pluie ou de neige',
+  'Sleet or wintry mix': 'Grésil ou mélange hivernal',
+  'Paler = light, darker = heavy': 'Plus clair = faible, plus foncé = fort',
+  '{t}, {i}': '{t}, {i}',
+  'pint|light': 'faible',
+  'pint|moderate': 'modérée',
+  'pint|heavy': 'forte',
 });

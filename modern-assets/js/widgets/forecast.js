@@ -5,11 +5,11 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (21): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, HV, HS, loadAeris, wmo, loadHourly, aClosedH, renderForecastText, wxShow, renderAeris, fc14, fcHourly, hvPanel
+   DECLARES (27): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, HV, HS, PTYPES, PSHADE, ptype, pint, pdefs, loadAeris, wmo, loadHourly, aClosedH, renderForecastText, wxShow, renderAeris, fc14, fcHourly, hvPanel
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      core.js: $, R, T, U, UTCd, W, esc, f, rainU, locToday, atHome, placeKey, placeQs, tl, lc, I18N, LANG, mkTabs, store
+      core.js: $, R, T, U, UTCd, W, esc, f, rainU, locToday, atHome, placeKey, placeQs, tl, tlc, lc, I18N, LANG, mkTabs, store
       config.js: CFG
       app.js: clock12
       shared/weather-icon.js: icon
@@ -169,6 +169,44 @@ function fcHourly(el) {
    title and a ✕; owner's request 2026-12-02 to give it the same style). o.st keeps the picked hour and scroll position through redraws;
    o.fixed = the panel already has its final height, so the chart is sized to fill it. The hover / tap readout takes the place of the colour key
    in a row of fixed height, so reading an hour never changes the card's size (owner's report 2026-12-02: the card used to grow on hover). */
+/* Precipitation TYPE and INTENSITY in the hourly bars (owner's idea 2026-12-02, "make this site different"): the bar's height stays the chance;
+   its texture shows the type and its depth of colour how much is expected. Type comes from Xweather's coded weather ("cov:int:WX", e.g.
+   "C:L:R"), else the words (Open-Meteo), else snow when there is snowfall or it is freezing. Intensity from the code's L/VL/H/VH, else from
+   the hourly amount (liquid: < 0.1 in/h light, < 0.3 moderate; snow: < 0.4 in/h light, < 1.2 moderate). Textures (not colour alone) keep
+   the types apart for colour-blind visitors. */
+const PTYPES = { rain:['Rain', '#38bdf8'], drizzle:['Drizzle', '#7dd3fc'], snow:['Snow', '#a5b4fc'], mix:['Sleet or wintry mix', '#38bdf8'],
+                 frz:['Freezing rain', '#67e8f9'], thunder:['Thunderstorm', '#38bdf8'], hail:['Hail', '#93c5fd'] };
+function ptype(r) {
+  const wx = typeof r.code === 'string' ? (r.code.split(':')[2] || '') : '', t = (r.txt || '').toLowerCase();
+  if (/^T/.test(wx) || /thunder/.test(t)) return /hail/.test(t) || wx === 'A' ? 'hail' : 'thunder';
+  if (wx === 'A' || /hail/.test(t)) return 'hail';
+  if (/^Z/.test(wx) || /freez/.test(t)) return 'frz';
+  if (/^(IP|RS|SI|WM)$/.test(wx) || /sleet|wintry|mix/.test(t)) return 'mix';
+  if (/^(S|SW|BS|SN)$/.test(wx) || /snow|flurr/.test(t)) return 'snow';
+  if (wx === 'L' || /drizzle/.test(t)) return 'drizzle';
+  if (/^(R|RW)$/.test(wx) || /rain|shower/.test(t)) return 'rain';
+  return r.snowIN > 0.04 || (r.tF != null && r.tF <= 32) ? 'snow' : 'rain';
+}
+function pint(r, ty) {   // 0 light, 1 moderate, 2 heavy
+  const i = typeof r.code === 'string' ? (r.code.split(':')[1] || '') : '';
+  if (/^V?L$/.test(i)) return 0; if (/^V?H$/.test(i)) return 2;
+  const sn = ty === 'snow' ? r.snowIN : null, liq = r.rainIn;
+  if (sn != null && sn > 0) return sn < .4 ? 0 : sn < 1.2 ? 1 : 2;
+  if (liq != null && liq > 0) return liq < .1 ? 0 : liq < .3 ? 1 : 2;
+  return i === '' && typeof r.code === 'string' && /:/.test(r.code) && !/^C/.test(r.code) ? 1 : 0;   // a coded hour with no intensity letter is moderate; a mere chance stays light
+}
+// SVG patterns, one set per panel (id prefix): rain solid, drizzle dots, snow flakes, mix stripes, freezing rain icy hatch, hail pellets
+function pdefs(id) {
+  const P = (k, w, body, tr = '') => `<pattern id="${id}-${k}" width="${w}" height="${w}" patternUnits="userSpaceOnUse"${tr}>${body}</pattern>`;
+  return `<defs>${P('rain', 4, `<rect width="4" height="4" fill="#38bdf8"/>`)}`
+    + P('drizzle', 4, `<rect width="4" height="4" fill="#7dd3fc"/><circle cx="2" cy="2" r=".9" fill="#0369a1" opacity=".55"/>`)
+    + P('snow', 7, `<rect width="7" height="7" fill="#a5b4fc"/><path d="M3.5 1.5V5.5M1.5 3.5H5.5M2.1 2.1L4.9 4.9M4.9 2.1L2.1 4.9" stroke="#fff" stroke-width=".7" opacity=".9"/>`)
+    + P('mix', 6, `<rect width="6" height="6" fill="#38bdf8"/><rect width="3" height="6" fill="#a5b4fc"/>`, ' patternTransform="rotate(45)"')
+    + P('frz', 4, `<rect width="4" height="4" fill="#67e8f9"/><path d="M0 4L4 0" stroke="#ecfeff" stroke-width=".8"/>`)
+    + P('thunder', 4, `<rect width="4" height="4" fill="#38bdf8"/>`)
+    + P('hail', 6, `<rect width="6" height="6" fill="#93c5fd"/><circle cx="3" cy="3" r="1.4" fill="#fff" opacity=".85"/>`) + `</defs>`;
+}
+const PSHADE = [.38, .65, .95];   // light, moderate, heavy
 function hvPanel(host, rows, o) {
   const st = o.st, close = o.close ? `<button type="button" class="btn !px-2" data-close aria-label="${esc(tl('Close hourly forecast'))}">✕</button>` : '';
   const srcName = hourly && hourly.src !== 'unavailable' ? hourly.src : '';
@@ -178,7 +216,11 @@ function hvPanel(host, rows, o) {
   const dn = d => { const k = Math.round((UTCd(d) - today) / 864e5); return k === 0 ? tl('Today') : k === 1 ? tl('Tomorrow') : UTCd(d).toLocaleDateString(lc('en-GB'), { weekday:'short', day:'numeric', timeZone:'UTC' }); };
   const lab = h => clock12 ? tl(h < 12 ? '{h} AM' : '{h} PM', { h:h % 12 || 12 }) : String(h).padStart(2, '0') + ':00';
   const arrow = 'M0 -6L4 -1H1.3V6H-1.3V-1H-4Z';   // same arrow as the Last 24 hours wind chart
-  const key = `<div class="lg24 hvkey"><span><i style="background:#fb923c"></i>${tl('Temperature')}</span><span><i class="a" style="background:#38bdf8"></i>${tl('Chance of rain or snow')}</span>`
+  const pid = o.multi ? 'hvp' : 'hsp', types = [...new Set(rows.filter(r => r.pop > 0).map(ptype))];
+  const sw = k => `<svg width="12" height="10" aria-hidden="true"><rect width="12" height="10" rx="2" fill="url(#${pid}-${k})"/>${k === 'frz' ? '<rect x=".5" y=".5" width="11" height="9" rx="2" fill="none" stroke="#ecfeff"/>' : ''}${k === 'thunder' ? '<path d="M7 1L3.5 5.5H6L5 9L8.5 4.5H6Z" fill="#fbbf24"/>' : ''}</svg>`;
+  const key = `<div class="lg24 hvkey"><span><i style="background:#fb923c"></i>${tl('Temperature')}</span>`
+    + (types.length ? `<span>${tl('Bars: chance of rain or snow')}</span>` + types.map(k => `<span>${sw(k)}${tl(PTYPES[k][0])}</span>`).join('')
+      + `<span class="lgopt"><svg width="24" height="10" aria-hidden="true">${PSHADE.map((a, j) => `<rect x="${j * 8}" width="8" height="10" fill="#38bdf8" opacity="${a}"/>`).join('')}</svg>${tl('Paler = light, darker = heavy')}</span>` : '')
     + `<span><i style="background:#94a3b8"></i>${tl('Wind')}</span><span><i class="dash"></i>${tl('Gusts')}</span>`
     + `<span class="lgopt"><svg viewBox="-6 -6 12 12" width="11" height="11" aria-hidden="true"><path d="${arrow}" class="w24dir"/></svg>${tl('Wind direction (points where it blows)')}</span><span class="lgopt"><i class="a" style="background:rgba(100,116,139,.45)"></i>${tl('Night')}</span></div>`;
   const left = o.multi ? `<div class="flex flex-wrap items-center gap-1.5">` + days.map(d => `<button type="button" class="btn" data-hd="${d}">${esc(dn(d))}</button>`).join('') + `</div>`   // ‹ › dropped (owner, 2026-12-02): the 2-3 day buttons already reach every hour
@@ -211,8 +253,11 @@ function hvPanel(host, rows, o) {
     + vs.map((v, i) => `<circle cx="${cx(i).toFixed(1)}" cy="${ty(v).toFixed(1)}" r="2.5" fill="#fb923c"/>` + (i % step === 0 || i === iHi || i === iLo ? `<text x="${cx(i).toFixed(1)}" y="${(ty(v) - 7).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">${Math.round(v)}°</text>` : '')).join('');
   // B/D: chance of rain or snow, only where it is above 0 (snow in lilac)
   const bw = Math.min(18, COL * .55);
-  svg += rows.map((r, i) => !r.pop ? '' : `<rect x="${(cx(i) - bw / 2).toFixed(1)}" y="${(pBot - r.pop / 100 * (pBot - pTop)).toFixed(1)}" width="${bw.toFixed(1)}" height="${(r.pop / 100 * (pBot - pTop)).toFixed(1)}" rx="3" fill="${r.snowIN > 0.04 ? '#a5b4fc' : '#38bdf8'}" opacity=".55"/>`
-    + (i % step === 0 || r.pop >= 50 ? `<text x="${cx(i).toFixed(1)}" y="${(pBot - r.pop / 100 * (pBot - pTop) - 3).toFixed(1)}" text-anchor="middle" font-size="9" fill="#38bdf8">${r.pop}%</text>` : '')).join('');
+  svg += pdefs(pid) + rows.map((r, i) => { if (!r.pop) return '';
+    const ty = ptype(r), sh = PSHADE[pint(r, ty)], h = r.pop / 100 * (pBot - pTop), y = pBot - h, x = cx(i) - bw / 2, zap = ty === 'thunder';
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="url(#${pid}-${ty})" fill-opacity="${sh}"${ty === 'frz' ? ' stroke="#ecfeff" stroke-width=".8" stroke-opacity=".9"' : ''}/>`
+      + (zap ? `<path d="M${(cx(i) + 1.5).toFixed(1)} ${(y - 11).toFixed(1)}l-4 5.5h2.6l-1.2 4.5 4.2-5.6h-2.6z" fill="#fbbf24" stroke="rgba(15,23,42,.5)" stroke-width=".5"/>` : '')   // lightning flash on top
+      + (i % step === 0 || r.pop >= 50 ? `<text x="${cx(i).toFixed(1)}" y="${(y - (zap ? 13 : 3)).toFixed(1)}" text-anchor="middle" font-size="9" fill="#38bdf8">${r.pop}%</text>` : ''); }).join('');
   svg += `<line x1="0" x2="${WD}" y1="${pBot.toFixed(1)}" y2="${pBot.toFixed(1)}" stroke="currentColor" stroke-opacity=".1"/>`;
   // B: wind and gusts, with direction arrows and speeds every 3 hours
   const path = a => { let d = '', pen = false; a.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + cx(i).toFixed(1) + ' ' + wy(v).toFixed(1); pen = true; }); return d; };
@@ -232,7 +277,7 @@ function hvPanel(host, rows, o) {
   sc.innerHTML = `<div style="width:${WD.toFixed(1)}px"><div class="flex">${cols}</div><svg width="${WD.toFixed(1)}" height="${H.toFixed(0)}" viewBox="0 0 ${WD.toFixed(1)} ${H.toFixed(0)}" role="img" aria-label="${esc(tl('Hourly temperature, chance of precipitation and wind'))}">${svg}</svg></div>`;
   // C: crosshair + readout in the header (hover with a mouse, tap on a touch screen, arrow keys)
   const rdEl = host.querySelector('.hvread'), selR = sc.querySelector('.hvsel'), dirN = d => d == null ? '' : ` (${DIRN[Math.round(d / 22.5) % 16]})`;
-  const read = r => `${o.multi ? dn(r.date) + ' ' : ''}${lab(r.h)} · ${wxShow(r.txt, r.code)} · ${Math.round(T(r.tF))}°${U.t} · ${r.pop == null ? '--' : r.pop + '%'}` + (r.snowIN > 0.04 ? tl(' · snow {v}', { v:U.t === 'C' ? (r.snowIN * 2.54).toFixed(1) + ' cm' : r.snowIN.toFixed(1) + ' in' }) : r.rainIn > 0 ? ` · ${f(R(r.rainIn), rd)} ${rainU()}` : '')
+  const read = r => `${o.multi ? dn(r.date) + ' ' : ''}${lab(r.h)} · ${wxShow(r.txt, r.code)} · ${Math.round(T(r.tF))}°${U.t} · ${r.pop == null ? '--' : r.pop + '%'}` + (r.pop > 0 ? ' ' + tl('{t}, {i}', { t:tl(PTYPES[ptype(r)][0]).toLowerCase(), i:tlc('pint', ['light', 'moderate', 'heavy'][pint(r, ptype(r))]) }) : '') + (r.snowIN > 0.04 ? tl(' · snow {v}', { v:U.t === 'C' ? (r.snowIN * 2.54).toFixed(1) + ' cm' : r.snowIN.toFixed(1) + ' in' }) : r.rainIn > 0 ? ` · ${f(R(r.rainIn), rd)} ${rainU()}` : '')
     + (r.mph == null ? '' : tl(' · wind {v}', { v:`${f(W(r.mph), wd)} ${U.w}` }) + dirN(r.dir)) + (r.gust == null ? '' : tl(', gust {v}', { v:f(W(r.gust), wd) }));
   const show = i => { st.sel = i;
     if (i < 0) { selR.style.display = 'none'; rdEl.textContent = ''; info.classList.remove('hot'); return; }

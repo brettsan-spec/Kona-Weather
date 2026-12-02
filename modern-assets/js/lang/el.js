@@ -783,4 +783,12 @@ Object.assign(I18N, {
   'Night': 'Νύχτα',
   'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': 'Ωριαία πρόγνωση για τις επόμενες 48 ώρες. Χρησιμοποιήστε τα βέλη για κάθε ώρα.',
   'Hourly forecast for this day. Use the arrow keys to read each hour.': 'Ωριαία πρόγνωση για αυτή την ημέρα. Χρησιμοποιήστε τα βέλη για κάθε ώρα.',
+  // Hourly bars: precipitation type and intensity (2026-12-02)
+  'Bars: chance of rain or snow': 'Μπάρες: πιθανότητα βροχής ή χιονιού',
+  'Sleet or wintry mix': 'Χιονόνερο',
+  'Paler = light, darker = heavy': 'Πιο ανοιχτό = ασθενής, πιο σκούρο = ισχυρός',
+  '{t}, {i}': '{t}, {i}',
+  'pint|light': 'ασθενής',
+  'pint|moderate': 'μέτρια',
+  'pint|heavy': 'ισχυρή',
 });

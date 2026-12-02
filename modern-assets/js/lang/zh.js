@@ -783,4 +783,12 @@ Object.assign(I18N, {
   'Night': '夜间',
   'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': '未来48小时逐小时预报。使用方向键查看每小时。',
   'Hourly forecast for this day. Use the arrow keys to read each hour.': '当天逐小时预报。使用方向键查看每小时。',
+  // Hourly bars: precipitation type and intensity (2026-12-02)
+  'Bars: chance of rain or snow': '柱：降水概率',
+  'Sleet or wintry mix': '雨夹雪',
+  'Paler = light, darker = heavy': '浅＝弱，深＝强',
+  '{t}, {i}': '{t}（{i}）',
+  'pint|light': '弱',
+  'pint|moderate': '中等',
+  'pint|heavy': '强',
 });
