@@ -119,6 +119,7 @@
   #sunpulse.on{animation:sunp 2s ease-out infinite}
   @keyframes sunp{0%{opacity:.75;transform:scale(1)}70%{opacity:0;transform:scale(2.1)}100%{opacity:0;transform:scale(2.1)}}
   @media (prefers-reduced-motion:reduce){ #sunpulse.on{animation:none} }
+  .pwsnote a{text-decoration:underline;text-underline-offset:2px}   /* nearby-station credit under the Now numbers (pws.js) */
   /* Forecast card (forecast.js): 5 days / 2 weeks switch on the forecast-sentence line (or the title line for a place); 2-week tiles in two
      rows of 7, and on phones a list with a low-to-high temperature bar instead (7 tiles across a phone are too cramped). Week 2 faded. */
   #fchead{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}

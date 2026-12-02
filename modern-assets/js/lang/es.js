@@ -763,4 +763,11 @@ Object.assign(I18N, {
   '2 weeks': '2 semanas',
   'Week 2 · less certain': 'Semana 2 · menos fiable',
   'Forecast length': 'Duración del pronóstico',
+  // Nearby personal weather station (Windy), 2026-12-02
+  'Measured by {s}, {d} away': 'Medido por {s}, a {d}',
+  'operated by {o}': 'gestionada por {o}',
+  'Add your own station': 'Añade tu propia estación',
+  'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': 'La temperatura y la humedad las mide una estación meteorológica personal cercana (Windy.com); las demás tarjetas son estimaciones de modelos meteorológicos.',
+  'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': 'La temperatura, la humedad y la máxima y mínima de hoy en {p} provienen de una estación meteorológica personal cercana; los demás valores son estimaciones de modelos meteorológicos (Open-Meteo).',
+  '; nearby station readings from Windy.com Open data': '; lecturas de estaciones cercanas: datos abiertos de Windy.com',
 });

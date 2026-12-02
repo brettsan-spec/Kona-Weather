@@ -19,7 +19,8 @@ if (!defined('CACHE_API')) define('CACHE_API', true);
 // Open-Meteo's free tier: 10,000 calls/day, 600/min. Nominatim (OpenStreetMap's free place naming) asks for at most 1 per second.
 const CACHE_LIMITS = ['xweather'  => ['day' => 5000,  'min' => 95,  'visitors' => 3500],
                       'openmeteo' => ['day' => 10000, 'min' => 500, 'visitors' => 9000],
-                      'nominatim' => ['day' => 3000,  'min' => 30,  'visitors' => 3000]];
+                      'nominatim' => ['day' => 3000,  'min' => 30,  'visitors' => 3000],
+                      'windy'     => ['day' => 3000,  'min' => 60,  'visitors' => 3000]];   // Windy publishes no limit; a modest ceiling for nearby-station readings (pws.php)
 
 function cache_db(): ?PDO {
   static $db = false;

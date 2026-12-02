@@ -24,7 +24,8 @@ function renderHero(d, c) {
   /* Trend (owner's request 2026-12-01): the real change over the LAST HOUR = live temperature minus the logged reading closest to an hour ago
      (stats.php 5-minute log at home, hourly model rows for a place). CumulusMX's own temptrend is the 3-hour change ÷ 3, which hid a sharp
      drop in the last hour; it is only the fallback while the history hasn't loaded. */
-  const h1 = hourAgo(t('temp')), tt = h1 ?? num(d,'tempTrend') ?? 0, ttd = U.t === 'C' ? tt*5/9 : tt;
+  const pt = parseFloat(d.pwsTrend), h1 = isFinite(pt) ? pt : d.pws ? null : hourAgo(t('temp'));   // a nearby station's own last-hour change (pws.js); never station-now minus model-then
+  const tt = h1 ?? num(d,'tempTrend') ?? 0, ttd = U.t === 'C' ? tt*5/9 : tt;
   set('ttrend', (ttd>0?'+':'')+ttd.toFixed(1)+'°');
   $('ttrendi').setAttribute('data-lucide', tt>0.2?'trending-up':tt<-0.2?'trending-down':'minus');
   $('ttrendbox').dataset.tip = h1 != null ? tl('Temperature change over the last hour') : tl('Average change per hour over the last 3 hours');

@@ -397,4 +397,11 @@ Object.assign(I18N, {
   '2 weeks': '2週間',
   'Week 2 · less certain': '2週目 · 予報の確度は低め',
   'Forecast length': '予報の期間',
+  // Nearby personal weather station (Windy), 2026-12-02
+  'Measured by {s}, {d} away': '{d}先の{s}で観測',
+  'operated by {o}': '運営：{o}',
+  'Add your own station': '自分の観測所を追加',
+  'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': '気温と湿度は近くの個人気象観測所（Windy.com）の観測値です。ほかのカードは数値予報モデルによる推定値です。',
+  'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': '{p}の気温・湿度・今日の最高／最低は近くの個人気象観測所の観測値です。そのほかの値は数値予報モデル（Open-Meteo）による推定値です。',
+  '; nearby station readings from Windy.com Open data': '；近くの観測所のデータ：Windy.com オープンデータ',
 });

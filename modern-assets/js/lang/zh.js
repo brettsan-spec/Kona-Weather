@@ -763,4 +763,11 @@ Object.assign(I18N, {
   '2 weeks': '2周',
   'Week 2 · less certain': '第2周 · 准确度较低',
   'Forecast length': '预报时长',
+  // Nearby personal weather station (Windy), 2026-12-02
+  'Measured by {s}, {d} away': '由{d}外的{s}测得',
+  'operated by {o}': '运营者：{o}',
+  'Add your own station': '添加你自己的气象站',
+  'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': '气温和湿度由附近的个人气象站（Windy.com）测得；其他卡片为数值天气模式的估算值。',
+  'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': '{p}的气温、湿度及今日最高/最低气温来自附近的个人气象站；其他数值为数值天气模式（Open-Meteo）的估算值。',
+  '; nearby station readings from Windy.com Open data': '；附近气象站数据：Windy.com 开放数据',
 });

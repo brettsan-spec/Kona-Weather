@@ -763,4 +763,11 @@ Object.assign(I18N, {
   '2 weeks': '2 εβδομάδες',
   'Week 2 · less certain': '2η εβδομάδα · λιγότερο βέβαιη',
   'Forecast length': 'Διάρκεια πρόγνωσης',
+  // Nearby personal weather station (Windy), 2026-12-02
+  'Measured by {s}, {d} away': 'Μετρήθηκε από {s}, σε απόσταση {d}',
+  'operated by {o}': 'λειτουργεί από {o}',
+  'Add your own station': 'Προσθέστε τον δικό σας σταθμό',
+  'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': 'Η θερμοκρασία και η υγρασία μετρώνται από κοντινό ιδιωτικό μετεωρολογικό σταθμό (Windy.com)· οι άλλες κάρτες είναι εκτιμήσεις από μετεωρολογικά μοντέλα.',
+  'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': 'Η θερμοκρασία, η υγρασία και η μέγιστη/ελάχιστη σήμερα για {p} προέρχονται από κοντινό ιδιωτικό μετεωρολογικό σταθμό· οι υπόλοιπες τιμές είναι εκτιμήσεις από μετεωρολογικά μοντέλα (Open-Meteo).',
+  '; nearby station readings from Windy.com Open data': '· μετρήσεις κοντινών σταθμών: ανοικτά δεδομένα Windy.com',
 });

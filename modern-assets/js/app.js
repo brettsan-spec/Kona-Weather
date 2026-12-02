@@ -1,6 +1,6 @@
 /* =============================================================================
    modern-assets/js/app.js
-   LOAD ORDER: 21 of 21   (after widgets/place-picker.js)
+   LOAD ORDER: 21 of 21   (after widgets/pws.js)
    PURPOSE: Start-up and glue, loaded last: realtime poll loop, unit/theme/clock toggles, radar embed, first render and all
             timers.
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
@@ -25,6 +25,7 @@
       season-icon.js: setSeasonIcon
       i18n-early.js: LANG, LANGS, LANG_READY
    USES AT RUN TIME (from other files):
+      widgets/pws.js: pwsApply, pwsLoad, pwsReset
       core.js: $, FL, OPTS, U, set, store, unitsFor, str, toMph, tzAb, tl, lc, applyI18n, atHome, placeKey, statsUrl, esc
       config.js: CFG, K, MOCK, LOC
       widgets/wind-rose.js: ROSE, loadRose
@@ -57,8 +58,11 @@ async function poll(force) {
     if (!home && !live.date) throw 0;
     if (!poll.live) { poll.live = true; ROSE.todayAt = 0; }           // first real reading replaces the demo rose
     const lw = parseFloat(live[K.wlatest]); if (home && isFinite(lw) && tPoll >= WN.t) { WN.t = tPoll; WN.mph = toMph(lw, str(live, 'wUnit') || 'mph'); }
-    render(live); FL.on = true;
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 livepulse'; set('livetxt', tl(home ? 'Live' : 'Estimated'));   // data arriving: the dot pulses
+    poll.model = home ? null : live;                                  // a place: keep the model reading so pws.js can redraw it with station values
+    const shown = home ? live : pwsApply(live);                       // nearby personal weather station (pws.js) for the Now card, when one is known
+    render(shown); FL.on = true;
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 livepulse'; set('livetxt', tl(home || shown.pws ? 'Live' : 'Estimated'));   // data arriving: the dot pulses
+    if (!home) pwsLoad();
   } catch (e) {
     if (key !== placeKey()) return;
     if (home && last === MOCK && !poll.rendered) render(MOCK);
@@ -69,7 +73,7 @@ async function poll(force) {
 /* Called by place-picker.js after LOC changes: blank the cards (so the old place's numbers never show under the new name),
    forget the old place's history, and load the new place's data. */
 function reloadForPlace() {
-  S = null; pbuf = []; ROSE.today = null; ROSE.todayAt = 0; WN.mph = null;
+  S = null; pbuf = []; ROSE.today = null; ROSE.todayAt = 0; WN.mph = null; poll.model = null; pwsReset();
   FL.quiet = 1; render({}); FL.quiet = 0;
   poll(true); loadStats(); loadHist(); if (ROSE.mode !== 'today') loadRose();
   // Forecast, outlook chips, air quality, quakes, airport and radar for the new place (each drops answers for an old place)

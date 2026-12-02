@@ -763,4 +763,11 @@ Object.assign(I18N, {
   '2 weeks': '2주',
   'Week 2 · less certain': '2주차 · 정확도 낮음',
   'Forecast length': '예보 기간',
+  // Nearby personal weather station (Windy), 2026-12-02
+  'Measured by {s}, {d} away': '{d} 떨어진 {s}에서 측정',
+  'operated by {o}': '운영: {o}',
+  'Add your own station': '내 관측소 추가',
+  'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': '기온과 습도는 근처 개인 기상 관측소(Windy.com)의 측정값이며, 다른 카드는 기상 모델의 추정값입니다.',
+  'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': '{p}의 기온, 습도, 오늘의 최고·최저 기온은 근처 개인 기상 관측소의 측정값이며, 나머지 값은 기상 모델(Open-Meteo)의 추정값입니다.',
+  '; nearby station readings from Windy.com Open data': '; 근처 관측소 데이터: Windy.com 오픈 데이터',
 });

@@ -95,6 +95,7 @@ You can show the dashboard for anywhere in the world.
 **What changes for another place:**
 - The page remembers the place and opens there on your next visit.
 - An amber note under the header explains that the values are model estimates, not measurements.
+- **Nearby weather station:** if someone runs a public weather station (shared openly on Windy.com) within 5 km of the place, at a similar height (no more than 150 m higher or lower), with a reading from the last 30 minutes, the Now card uses its **real measurements** for temperature, feels like, dew point, humidity, today's high and low (when the station has reported since midnight) and the last-hour change. The status chip then says **Live**, and a line under the numbers names the station (linked to its page on Windy.com), its operator, and how far away it is, with a link to add your own station. The other cards stay on model estimates. Where there is no such station, everything stays estimated: this is a bonus, not something the page relies on.
 - A few station-only items disappear: the Davis chip, the 2-second wind reading, the station's own forecast sentence, the sunshine figure and the software version.
 
 Choosing any point within about 8 km of the station counts as the station itself. For how estimates differ from station readings, see [section 17](#17-station-data-and-estimated-data).
@@ -300,7 +301,8 @@ Tiles summarising the long-term record:
 | History and records | Station's own records | Historical model data (ERA5), smoother than real measurements |
 | Sunshine hours | Yes | Not shown (models overestimate it) |
 | Warnings | Japan Meteorological Agency | Xweather, where available |
-| Status chip | **Live** | **Estimated** |
+| Now card temperature and humidity | Measured by the station | From a nearby public weather station when one is close enough (section 3), otherwise estimated |
+| Status chip | **Live** | **Live** with a nearby station, otherwise **Estimated** |
 
 Model estimates describe an area of a few kilometres, not one exact spot. Hills, coasts and towns can make real conditions differ.
 

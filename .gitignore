@@ -57,3 +57,4 @@ CLAUDE.md
 # Claude Code: marker written by the documentation check hook (.claude/hooks/docs-check.sh)
 .claude/docs-checked
 .claude/settings.local.json
+windy_data/

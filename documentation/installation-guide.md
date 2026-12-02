@@ -204,7 +204,12 @@ The translations in `modern-assets/js/lang/` contain a few phrases with the name
   1. Set `CFG.webcam` in `config.js` to your camera image's address, e.g. `'webcam.jpg'`.
   2. Remove the comment markers around the "WEB CAM" sections in `index.html` (they are labelled).
 - **Real flight delays:** prepared but not built. It would need a paid FlightAware AeroAPI key in `airport_config.php`.
-- **Nearby personal weather stations (planned):** a future version may fill the Now card for visitors' places from nearby Windy Open-data stations. If you want to prepare for it, copy `windy_config.example.php` to `windy_config.php` and paste your Windy Stations API key (from stations.windy.com). The site does not use it yet.
+- **Nearby personal weather stations (Windy):** for visitors' places, the Now card can use real readings from a nearby Windy "Open" station instead of model estimates (within 5 km, at most 150 m height difference, reading no older than 30 minutes). Without this setup the page simply keeps the estimates. To switch it on:
+  1. Get a Windy Stations API key at stations.windy.com, copy `windy_config.example.php` to `windy_config.php` and paste the key. It is blocked from the web and not part of the download, like the other settings files.
+  2. Build the station list once by hand: `php /path/to/your/site/tools/build_windy.php` (about a minute; creates `windy_data/stations.json`).
+  3. **Run it daily:** **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**, run as `root`, daily, with the same command. Windy asks sites to keep this list and reuse it rather than download it all the time.
+
+  **Windy's conditions** (from their permission email, 2026-12-02): show the readings only on your own site; the page credits each station (its name linked to its Windy page, the operator, and an "Add your own station" link), so leave that line in place. **If a station operator asks to be removed:** add the station's id (the part after `pws-` in its Windy address) to `'exclude'` in `windy_config.php`, then run `php /path/to/your/site/tools/windy_purge.php <id>` to delete everything the site has saved from it.
 
 ## Keeping it running
 
@@ -213,6 +218,7 @@ The translations in `modern-assets/js/lang/` contain a few phrases with the name
   - `stats_config.php`
   - `cache_config.php`
   - `airport_config.php`
+  - `windy_config.php` (if you use nearby stations)
 
   They are not part of the download, so a normal update leaves them alone.
 
@@ -227,6 +233,7 @@ The translations in `modern-assets/js/lang/` contain a few phrases with the name
 
 - **Cleaning up:** old cache rows delete themselves; nothing needs doing.
 - **Airport list:** refreshed monthly by the scheduled task (Step 7).
+- **Windy station list** (if you use nearby stations): refreshed daily by its scheduled task (Optional extras).
 
 ## Security checklist
 
