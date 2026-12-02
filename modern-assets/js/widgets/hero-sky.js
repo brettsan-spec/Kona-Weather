@@ -15,7 +15,7 @@
       widgets/astronomy.js: astro
       core.js: $, FL, R, U, num, rainU, set, str, atHome, placeKey, placeQs, tl
       render.js: last, render
-   DOM IDs TOUCHED: cond, hero, pv, pvl, pvsheet, summary
+   DOM IDs TOUCHED: hero, pv, pvl, pvsheet, summary
    ============================================================================= */
 /* ================= SKY & WEATHER ANIMATION (hero card) ================= */
 const PV_GROUPS = [
@@ -125,9 +125,7 @@ function precipUpdate(o) {
   set('summary', label.replace(/ \(preview\)$/, '').split(' · ').map(x => tl(x)).join(' · ') + (m ? ' ' + tl('(preview)') : ''));
   const hero = $('hero'); hero.dataset.sky = kind + (night ? '-night' : ''); hero.dataset.fog = fog; hero.dataset.ptype = type; hero.dataset.storm = storm; hero.dataset.haze = haze; hero.dataset.hot = hot; hero.dataset.cold = cold;
   hero.classList.toggle('wet', level > 0); set('pvl', tl(PV_LABEL[pvI]));
-  const ic = level ? (storm ? 'cloud-lightning' : type === 'snow' || type === 'sleet' ? 'cloud-snow' : type === 'frz' || type === 'hail' ? 'cloud-hail' : fine ? 'cloud-drizzle' : 'cloud-rain')
-    : fog ? 'cloud-fog' : haze ? 'haze' : hot ? 'thermometer-sun' : cold ? 'snowflake' : kind === 'overcast' ? 'cloud' : kind === 'partly' ? (night ? 'cloud-moon' : 'cloud-sun') : (night ? 'moon' : 'sun');
-  $('cond').innerHTML = `<i data-lucide="${ic}" class="w-20 h-20" stroke-width="1.2"></i>`;
+  // No condition icon any more (owner's choice 2026-12-02): the sky animation and the headline above already say it.
 }
 /* Preview menu: a sheet over the card listing every look; pick one to try it, pick "Live conditions" to go back */
 function pvClose() { const s = $('pvsheet'); s.hidden = true; s.innerHTML = ''; }

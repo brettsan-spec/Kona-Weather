@@ -2,18 +2,17 @@
    modern-assets/js/widgets/hero-now.js
    LOAD ORDER: 6 of 21   (after widgets/wind.js)
    PURPOSE: "Now in Fujisato" numbers: renderHero() paints temperature, feels like, dew point, humidity, high/low, trend, summary
-            and condition icon.
+            (no condition icon since 2026-12-02).
    STAGE B (new file): body of renderHero() is the "// Hero" block of the old render(), verbatim. Added: the function
    header and one destructuring line.
    DECLARES (2): renderHero, hourAgo
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      core.js: $, T, U, f, num, set, str, tl, atHome
+      core.js: $, T, U, f, num, set, tl, atHome
       widgets/history-24h.js: S (temperature an hour ago, for the trend)
-      shared/weather-icon.js: icon
-   DOM IDs TOUCHED: cond, dew, feels, hi, hum, lo, temp, ttrend, ttrendbox, ttrendi, tunit
+   DOM IDs TOUCHED: dew, feels, hi, hum, lo, temp, ttrend, ttrendbox, ttrendi, tunit
    ============================================================================= */
-// "Now in Fujisato" numbers: temperature, feels like, dew point, humidity, high/low, hourly trend, summary line, condition icon.
+// "Now in Fujisato" numbers: temperature, feels like, dew point, humidity, high/low, hourly trend.
 // Called by render(). c = the unit-converting helpers built in render() (t = reading in F, deg = degree label).
 function renderHero(d, c) {
   const { t, deg } = c;
@@ -29,8 +28,8 @@ function renderHero(d, c) {
   set('ttrend', (ttd>0?'+':'')+ttd.toFixed(1)+'°');
   $('ttrendi').setAttribute('data-lucide', tt>0.2?'trending-up':tt<-0.2?'trending-down':'minus');
   $('ttrendbox').dataset.tip = h1 != null ? tl('Temperature change over the last hour') : tl('Average change per hour over the last 3 hours');
-  const fc = str(d,'forecast');   // the summary line is now written by precipUpdate() (hero-sky.js): what is happening now, not the forecast
-  $('cond').innerHTML = `<i data-lucide="${icon(fc)}" class="w-20 h-20" stroke-width="1.2"></i>`;
+  // The summary line is written by precipUpdate() (hero-sky.js). The big white condition icon in the top-right corner was removed
+  // (owner's choice 2026-12-02): the animated sky and the headline text already show the condition.
 }
 // Change in °F since about an hour ago, from the history rows (S.day24); null when there is no reading close enough to an hour ago
 function hourAgo(nowF) {
