@@ -150,7 +150,7 @@ if (in_array($a, ['aq', 'hourly', 'daily'], true)) {
         'dust' => $c['dust'] ?? null, 'src' => 'Open-Meteo']), 3600, 1];
     }
     if ($a === 'hourly') {
-      $j = om_get("https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo&forecast_days=4&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m" . UNITS);
+      $j = om_get("https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo&forecast_days=4&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m" . UNITS);
       return $j && !empty($j['hourly']['time']) ? [json_encode($j), 1800, 1] : null;
     }
     $j = om_get("https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo&forecast_days=14&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum" . UNITS);

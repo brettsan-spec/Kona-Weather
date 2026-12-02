@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (20): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, loadAeris, wmo, loadHourly, aClosedH, renderForecastText, wxShow, renderAeris, fc14, hrBody, fcHourly, hrTap
+   DECLARES (21): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, HV, loadAeris, wmo, loadHourly, aClosedH, renderForecastText, wxShow, renderAeris, fc14, hrBody, fcHourly, hrTap
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
@@ -14,6 +14,7 @@
       app.js: clock12
       shared/weather-icon.js: icon
       widgets/astronomy.js: astro
+      widgets/wind-rose.js: DIRN (direction names in the Hourly view readout)
    DOM IDs TOUCHED: aeris, aerish, fchead, fcrow, fcsw, forecast, radarwrap
    ============================================================================= */
 /* ================= AERISWEATHER 5-DAY FORECAST + HOURLY BREAKDOWN =================
@@ -53,8 +54,8 @@ async function loadHourly() {
       const u = CFG.aeris + (CFG.aeris.includes('?') ? '&' : '?') + 'filter=1hr&limit=96' + placeQs();
       const j = await (await fetch(u)).json(), ps = j.success && j.response && j.response[0] && j.response[0].periods;
       if (ps && ps.length > 24 && Date.parse(ps[1].dateTimeISO) - Date.parse(ps[0].dateTimeISO) <= 36e5 * 1.5) {
-        rows = ps.map(p => ({ ts:Date.parse(p.dateTimeISO), date:p.dateTimeISO.slice(0, 10), h:+p.dateTimeISO.slice(11, 13), tF:p.tempF, pop:p.pop, txt:p.weatherPrimary || '', code:p.weatherPrimaryCoded || '', mph:p.windSpeedMPH, gust:p.windGustMPH, rainIn:p.precipIN, snowIN:p.snowIN }));
-        src = 'AerisWeather';
+        rows = ps.map(p => ({ ts:Date.parse(p.dateTimeISO), date:p.dateTimeISO.slice(0, 10), h:+p.dateTimeISO.slice(11, 13), tF:p.tempF, pop:p.pop, txt:p.weatherPrimary || '', code:p.weatherPrimaryCoded || '', mph:p.windSpeedMPH, gust:p.windGustMPH, dir:p.windDirDEG ?? null, rainIn:p.precipIN, snowIN:p.snowIN }));
+        src = 'Xweather';
       }
     } catch (e) { /* fall through to Open-Meteo */ }
   }
@@ -62,7 +63,7 @@ async function loadHourly() {
     try {
       const u = atHome() ? CFG.ext + '?a=hourly' : `${CFG.wx}?a=hourly${placeQs()}`;   // Open-Meteo (extdata.php for the station, wx.php for a place)
       const oj = await (await fetch(u)).json(), h = oj.hourly, oOff = (oj.utc_offset_seconds || 0) * 1000;   // its times are local wall clock without a zone
-      rows = h.time.map((t, i) => ({ ts:Date.parse(t + ':00Z') - oOff, date:t.slice(0, 10), h:+t.slice(11, 13), tF:h.temperature_2m[i], pop:h.precipitation_probability ? h.precipitation_probability[i] : null, txt:wmo(h.weather_code[i]), mph:h.wind_speed_10m[i], gust:h.wind_gusts_10m ? h.wind_gusts_10m[i] : null, rainIn:h.precipitation[i] }));
+      rows = h.time.map((t, i) => ({ ts:Date.parse(t + ':00Z') - oOff, date:t.slice(0, 10), h:+t.slice(11, 13), tF:h.temperature_2m[i], pop:h.precipitation_probability ? h.precipitation_probability[i] : null, txt:wmo(h.weather_code[i]), mph:h.wind_speed_10m[i], gust:h.wind_gusts_10m ? h.wind_gusts_10m[i] : null, dir:h.wind_direction_10m ? h.wind_direction_10m[i] : null, rainIn:h.precipitation[i] }));
       src = 'Open-Meteo';
     } catch (e) { rows = []; src = 'unavailable'; }
   }
@@ -99,7 +100,7 @@ function renderAeris() {
   // The switch: beside the station's forecast sentence at home, on the title line for a place; "2 weeks" only when more than a week came back
   const sw = $('fcsw'); sw.hidden = false; (atHome() ? $('fcrow') : $('fchead')).appendChild(sw);
   if (FCLEN === 'd14' && aerisData.length <= 7) FCLEN = 'd5';
-  mkTabs('fcsw', Object.assign({ hr:{ n:'Hourly' }, d5:{ n:'5 days' } }, aerisData.length > 7 ? { d14:{ n:'2 weeks' } } : {}), FCLEN, k => { FCLEN = k; aSel = -1; renderAeris(); });
+  mkTabs('fcsw', Object.assign({ hr:{ n:'Hourly' }, d5:{ n:'5 days' } }, aerisData.length > 7 ? { d14:{ n:'2 weeks' } } : {}), FCLEN, k => { FCLEN = k; aSel = -1; Object.assign(HV, { sel:-1, sx:0, pin:false }); renderAeris(); });
   sw.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === FCLEN));
   const el = $('aeris'), long = FCLEN === 'd14', hrv = FCLEN === 'hr', noRadar = long || hrv;
   if (hrv) { aSel = -1; fcHourly(el); }
@@ -181,13 +182,95 @@ function hrBody(rows, H, days) {
   }
   return body;
 }
-/* Hourly view: the next 48 hours in the radar's space (the radar is hidden, as for 2 weeks). On wide screens the panel fills the 5-day card
-   height (--fch), so the chart grows into it; on phones it keeps its own height. */
+/* Hourly view (owner's requests 2026-12-02, redesigned the same day after a UI/UX review): the next 48 hours in the radar's space.
+   A: the columns fit the screen (24 hours on a computer, 8 on a phone), with ‹ › and Today / Tomorrow / … buttons to jump; the day button
+      of the hours in view stays highlighted, so the day is always shown. B: temperature gets the top half (line + soft area), the chance of
+      rain or snow a middle band (only where it is above 0), wind and gusts the bottom band with direction arrows every 3 h (pointing where
+      the wind blows, like the Last 24 hours chart). C: the short colour key and the crosshair + readout in the header, as in Last 24 hours;
+      ←/→/Home/End/Esc on the keyboard. D: "Now" on the first hour, no 0 % labels, the source as the title. E: night is shaded and sunrise /
+      sunset are marked at their exact times. Drawn in two passes: the empty panel first, so the chart can be sized to the space it gets. */
+const HV = { sel:-1, sx:0, pin:false };
 function fcHourly(el) {
   const now = Date.now(), rows = hourly ? hourly.rows.filter(r => r.ts + 36e5 > now).slice(0, 48) : [];
-  const wide = innerWidth >= 640, H = wide ? Math.max(86, (aClosedH || 136) + 12 + 256 - 208) : 130;   // 208 = the panel's title, hour labels, % row, legend and padding
   el.className = 'text-sm fchr';
-  el.innerHTML = `<div class="rounded-2xl border border-white/10 bg-white/5 p-3 flex flex-col gap-2 min-w-0 h-full"><div class="flex justify-between items-center gap-2"><span class="text-sm font-semibold">${tl('Next 48 hours · hourly')}</span><span class="m text-xs">${hourly && hourly.src !== 'unavailable' ? hourly.src : ''}</span></div>${hrBody(rows, H, true)}</div>`;
+  const box = c => `<div class="hvp rounded-2xl border border-white/10 bg-white/5 p-3 flex flex-col gap-2 min-w-0 h-full">${c}</div>`;
+  if (!rows.length) { el.innerHTML = box(`<div class="m text-sm flex-1 flex items-center justify-center text-center py-8">${tl(!hourly ? 'Loading hourly forecast…' : hourly.src === 'unavailable' ? 'Hourly forecast unavailable right now.' : 'No hourly forecast available.')}</div>`); return; }
+  const old = el.querySelector('.hvscroll'); if (old) HV.sx = old.scrollLeft;
+  const n = rows.length, days = [...new Set(rows.map(r => r.date))], today = UTCd(locToday());
+  const dn = d => { const k = Math.round((UTCd(d) - today) / 864e5); return k === 0 ? tl('Today') : k === 1 ? tl('Tomorrow') : UTCd(d).toLocaleDateString(lc('en-GB'), { weekday:'short', day:'numeric', timeZone:'UTC' }); };
+  const lab = h => clock12 ? tl(h < 12 ? '{h} AM' : '{h} PM', { h:h % 12 || 12 }) : String(h).padStart(2, '0') + ':00';
+  const arrow = 'M0 -6L4 -1H1.3V6H-1.3V-1H-4Z';   // same arrow as the Last 24 hours wind chart
+  const key = `<div class="lg24 hvkey"><span><i style="background:#fb923c"></i>${tl('Temperature')}</span><span><i class="a" style="background:#38bdf8"></i>${tl('Chance of rain or snow')}</span>`
+    + `<span><i style="background:#94a3b8"></i>${tl('Wind')}</span><span><i class="dash"></i>${tl('Gusts')}</span>`
+    + `<span class="lgopt"><svg viewBox="-6 -6 12 12" width="11" height="11" aria-hidden="true"><path d="${arrow}" class="w24dir"/></svg>${tl('Wind direction (points where it blows)')}</span><span class="lgopt"><i class="a" style="background:rgba(100,116,139,.45)"></i>${tl('Night')}</span></div>`;
+  const head = `<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><button type="button" class="btn !px-2" data-hv="-1" aria-label="${esc(tl('Earlier hours'))}">‹</button>`
+    + days.map(d => `<button type="button" class="btn" data-hd="${d}">${esc(dn(d))}</button>`).join('') + `<button type="button" class="btn !px-2" data-hv="1" aria-label="${esc(tl('Later hours'))}">›</button></div>`
+    + `<span class="hvread m text-xs" aria-live="polite">${esc(hourly.src)}</span></div>`;
+  const sec = el.closest('section'); sec.classList.add('fc2w'); $('radarwrap').hidden = true; el.style.setProperty('--fch', ((aClosedH || 136) + 12 + 256) + 'px');   // the card's size must be set BEFORE measuring (renderAeris sets it again afterwards)
+  el.innerHTML = box(head + key + `<div class="hvscroll" tabindex="0" role="group" aria-label="${esc(tl('Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.'))}"></div>`);
+  const sc = el.querySelector('.hvscroll'), wide = innerWidth >= 640, vis = wide ? 24 : 8;
+  const COL = Math.max(24, sc.clientWidth / vis), WD = n * COL, H = Math.max(150, wide ? sc.clientHeight - 52 : 170);
+  const X = ms => (ms - rows[0].ts) / 36e5 * COL, cx = i => (i + .5) * COL;   // a row's time is the start of its hour; its value is drawn mid-column
+  const tTop = 30, tBot = H * .56, pTop = H * .6, pBot = H * .76, wTop = H * .8, wBot = H - 6;
+  const vs = rows.map(r => T(r.tF)), lo = Math.min(...vs), hi = Math.max(...vs), sp = (hi - lo) || 1, ty = v => tTop + 8 + (1 - (v - lo) / sp) * (tBot - tTop - 8);
+  const ws = rows.map(r => r.mph == null ? null : W(r.mph)), gs = rows.map(r => r.gust == null ? null : W(r.gust));
+  const wmax = Math.max(1e-9, ...ws.filter(v => v != null), ...gs.filter(v => v != null)), wy = v => wTop + (1 - v / wmax) * (wBot - wTop - 10);
+  const step = COL >= 44 ? 1 : COL >= 30 ? 2 : 3, wd = U.w === 'm/s' ? 1 : 0, rd = U.t === 'C' ? 1 : 2;   // label every hour, 2nd or 3rd hour as the columns narrow
+  // E: night shading and sunrise / sunset markers, from the same sun maths as the Astronomy card
+  let night = '', sun = '';
+  const dayMs = d => +UTCd(d) - tzOff(+UTCd(d)), ext = [...new Set([addD(days[0], -1), ...days, addD(days[days.length - 1], 1)])];
+  const sunOf = d => { const a = astro(Math.round((UTCd(d) - today) / 864e5)); return [dayMs(d) + a.rise * 6e4, dayMs(d) + a.set * 6e4]; };
+  ext.forEach((d, i) => { if (i === ext.length - 1) return; const [, set] = sunOf(d), [rise] = sunOf(ext[i + 1]); const x1 = Math.max(0, X(set)), x2 = Math.min(WD, X(rise));
+    if (x2 > x1) night += `<rect x="${x1.toFixed(1)}" y="0" width="${(x2 - x1).toFixed(1)}" height="${H}" class="hvnight"/>`; });
+  days.forEach(d => sunOf(d).forEach((ms, j) => { const x = X(ms); if (x < 4 || x > WD - 4) return;
+    sun += `<g transform="translate(${x.toFixed(1)} 11)" class="hvsun"><path d="M-6 2H6M-4 2A4 4 0 0 1 4 2"/><path d="${j ? 'M0 -7V-3M-2 -5L0 -3L2 -5' : 'M0 -3V-7M-2 -5L0 -7L2 -5'}"/></g>`
+      + `<text x="${(x + 9).toFixed(1)}" y="14" font-size="9" fill="currentColor" opacity=".7">${locHM(ms)}</text>`; }));
+  // B: temperature line + soft area, labels every hour (or every 2nd when narrow) and always on the highest and lowest
+  const iHi = vs.indexOf(hi), iLo = vs.indexOf(lo);
+  const line = vs.map((v, i) => (i ? 'L' : 'M') + cx(i).toFixed(1) + ' ' + ty(v).toFixed(1)).join('');
+  let svg = night + `<path d="${line}L${cx(n - 1).toFixed(1)} ${tBot.toFixed(1)}L${cx(0).toFixed(1)} ${tBot.toFixed(1)}Z" class="hvarea"/><path d="${line}" fill="none" stroke="#fb923c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
+    + vs.map((v, i) => `<circle cx="${cx(i).toFixed(1)}" cy="${ty(v).toFixed(1)}" r="2.5" fill="#fb923c"/>` + (i % step === 0 || i === iHi || i === iLo ? `<text x="${cx(i).toFixed(1)}" y="${(ty(v) - 7).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">${Math.round(v)}°</text>` : '')).join('');
+  // B/D: chance of rain or snow, only where it is above 0 (snow in lilac)
+  const bw = Math.min(18, COL * .55);
+  svg += rows.map((r, i) => !r.pop ? '' : `<rect x="${(cx(i) - bw / 2).toFixed(1)}" y="${(pBot - r.pop / 100 * (pBot - pTop)).toFixed(1)}" width="${bw.toFixed(1)}" height="${(r.pop / 100 * (pBot - pTop)).toFixed(1)}" rx="3" fill="${r.snowIN > 0.04 ? '#a5b4fc' : '#38bdf8'}" opacity=".55"/>`
+    + (i % step === 0 || r.pop >= 50 ? `<text x="${cx(i).toFixed(1)}" y="${(pBot - r.pop / 100 * (pBot - pTop) - 3).toFixed(1)}" text-anchor="middle" font-size="9" fill="#38bdf8">${r.pop}%</text>` : '')).join('');
+  svg += `<line x1="0" x2="${WD}" y1="${pBot.toFixed(1)}" y2="${pBot.toFixed(1)}" stroke="currentColor" stroke-opacity=".1"/>`;
+  // B: wind and gusts, with direction arrows and speeds every 3 hours
+  const path = a => { let d = '', pen = false; a.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + cx(i).toFixed(1) + ' ' + wy(v).toFixed(1); pen = true; }); return d; };
+  const gd = path(gs), wl = path(ws);
+  if (gd) svg += `<path d="${gd}" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>`;
+  if (wl) svg += `<path d="${wl}" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/>`;
+  svg += rows.map((r, i) => { const v = ws[i]; if (v == null || r.h % 3) return '';
+    return (r.dir == null ? `<circle cx="${cx(i).toFixed(1)}" cy="${wy(v).toFixed(1)}" r="2" fill="#94a3b8"/>` : `<path d="${arrow}" transform="translate(${cx(i).toFixed(1)} ${(wy(v) - 9).toFixed(1)}) rotate(${((r.dir + 180) % 360).toFixed(0)})" class="w24dir"/>`)
+      + `<text x="${cx(i).toFixed(1)}" y="${(wy(v) + 11).toFixed(1)}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".8">${f(v, wd)}</text>`; }).join('');
+  // midnight lines, crosshair and the hit areas
+  svg += rows.map((r, i) => r.h === 0 && i ? `<line x1="${(i * COL).toFixed(1)}" x2="${(i * COL).toFixed(1)}" y1="0" y2="${H}" stroke="currentColor" stroke-opacity=".22" stroke-dasharray="2 3"/>` : '').join('');
+  svg += sun;   // sunrise / sunset marks on top
+  svg += `<rect class="hvsel" y="0" width="${COL.toFixed(1)}" height="${H}" rx="6" style="display:none"/>`;
+  const cols = rows.map((r, i) => { const nt = (() => { const [rise, set] = sunOf(r.date), mid = r.ts + 18e5; return mid < rise || mid > set; })();
+    return `<div class="hvcol${i === 0 ? ' hvnow' : ''}" style="width:${COL.toFixed(2)}px"><div class="m text-xs">${i === 0 ? tl('Now') : i % step === 0 ? lab(r.h) : '&nbsp;'}</div><i data-lucide="${icon(r.txt, nt)}" class="w-5 h-5 mx-auto mt-1"></i></div>`; }).join('');
+  sc.innerHTML = `<div style="width:${WD.toFixed(1)}px"><div class="flex">${cols}</div><svg width="${WD.toFixed(1)}" height="${H.toFixed(0)}" viewBox="0 0 ${WD.toFixed(1)} ${H.toFixed(0)}" role="img" aria-label="${esc(tl('Hourly temperature, chance of precipitation and wind'))}">${svg}</svg></div>`;
+  // C: crosshair + readout in the header (hover with a mouse, tap on a touch screen, arrow keys)
+  const rdEl = el.querySelector('.hvread'), selR = sc.querySelector('.hvsel'), dirN = d => d == null ? '' : ` (${DIRN[Math.round(d / 22.5) % 16]})`;
+  const read = r => `${dn(r.date)} ${lab(r.h)} · ${wxShow(r.txt, r.code)} · ${Math.round(T(r.tF))}°${U.t} · ${r.pop == null ? '--' : r.pop + '%'}` + (r.snowIN > 0.04 ? tl(' · snow {v}', { v:U.t === 'C' ? (r.snowIN * 2.54).toFixed(1) + ' cm' : r.snowIN.toFixed(1) + ' in' }) : r.rainIn > 0 ? ` · ${f(R(r.rainIn), rd)} ${rainU()}` : '')
+    + (r.mph == null ? '' : tl(' · wind {v}', { v:`${f(W(r.mph), wd)} ${U.w}` }) + dirN(r.dir)) + (r.gust == null ? '' : tl(', gust {v}', { v:f(W(r.gust), wd) }));
+  const show = i => { HV.sel = i;
+    if (i < 0) { selR.style.display = 'none'; rdEl.textContent = hourly.src; rdEl.classList.remove('hot'); return; }
+    selR.setAttribute('x', (i * COL).toFixed(1)); selR.style.display = ''; rdEl.textContent = read(rows[i]); rdEl.classList.add('hot'); };
+  const at = e => Math.max(0, Math.min(n - 1, Math.floor((e.clientX - sc.firstChild.getBoundingClientRect().left) / COL)));
+  sc.onpointermove = e => { if (e.pointerType === 'mouse' && !HV.pin) show(at(e)); };
+  sc.onpointerleave = e => { if (e.pointerType === 'mouse' && !HV.pin) show(-1); };
+  sc.onclick = e => { const i = at(e); HV.pin = !(HV.pin && HV.sel === i); show(HV.pin ? i : -1); };   // tap / click pins an hour; again to let go
+  sc.onkeydown = e => { const k = e.key; let i = HV.sel < 0 ? -1 : HV.sel;
+    if (k === 'ArrowRight') i = Math.min(n - 1, i + 1); else if (k === 'ArrowLeft') i = Math.max(0, i - 1); else if (k === 'Home') i = 0; else if (k === 'End') i = n - 1; else if (k === 'Escape') i = -1; else return;
+    e.preventDefault(); HV.pin = i >= 0; show(i); if (i >= 0) { const x = i * COL; if (x < sc.scrollLeft || x + COL > sc.scrollLeft + sc.clientWidth) sc.scrollTo({ left:x - sc.clientWidth / 2, behavior:'smooth' }); } };
+  // A: ‹ › move a screenful; the day buttons jump to that day; the day of the hours in view stays highlighted
+  const mark = () => { HV.sx = sc.scrollLeft; const d = rows[Math.min(n - 1, Math.floor((sc.scrollLeft + COL * .5) / COL))].date;
+    el.querySelectorAll('[data-hd]').forEach(b => { const on = b.dataset.hd === d; b.classList.toggle('!bg-sky-500/30', on); b.setAttribute('aria-pressed', on); }); };
+  sc.onscroll = mark;
+  el.querySelectorAll('[data-hv]').forEach(b => b.onclick = () => sc.scrollBy({ left:+b.dataset.hv * COL * (vis - 2), behavior:'smooth' }));
+  el.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { const i = rows.findIndex(r => r.date === b.dataset.hd); sc.scrollTo({ left:i <= 0 ? 0 : i * COL, behavior:'smooth' }); });
+  sc.scrollLeft = HV.sx; mark(); if (HV.sel >= 0 && HV.sel < n && HV.pin) show(HV.sel); else HV.sel = -1;
 }
 /* 2 weeks: compact tiles in two rows of 7 on wider screens (.fc14g) and a one-line-per-day list with a low-to-high temperature bar on phones
    (.fc14l; 7 tiles across a phone would be unreadable). CSS shows one of the two. Week 2 is faded under a "less certain" label: forecasts

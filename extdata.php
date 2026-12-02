@@ -10,7 +10,7 @@ require_once __DIR__ . '/lib/station.php';   // station position, time zone, Use
 $LAT = STATION_LAT; $LON = STATION_LON;                         // station (station_config.php)
 $REQ = [
   'aq'     => ["https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$LAT&longitude=$LON&current=pm2_5,dust", 1800],
-  'hourly' => ["https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=Asia%2FTokyo&forecast_days=4", 1800],
+  'hourly' => ["https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=Asia%2FTokyo&forecast_days=4", 1800],
   'kp'     => ['https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json', 900],
 ];
 

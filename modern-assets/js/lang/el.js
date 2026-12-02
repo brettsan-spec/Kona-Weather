@@ -774,6 +774,14 @@ Object.assign(I18N, {
   'Weather station': 'Μετεωρολογικός σταθμός',
   // Forecast: Hourly view (2026-12-02)
   'Hourly': 'Ωριαία',
-  'Next 48 hours · hourly': 'Επόμενες 48 ώρες · ωριαία',
   'No hourly forecast available.': 'Δεν υπάρχει ωριαία πρόγνωση.',
+  // Forecast: Hourly view redesign (2026-12-02)
+  'Tomorrow': 'Αύριο',
+  'Temperature': 'Θερμοκρασία',
+  'Chance of rain or snow': 'Πιθανότητα βροχής ή χιονιού',
+  'Gusts': 'Ριπές',
+  'Night': 'Νύχτα',
+  'Earlier hours': 'Προηγούμενες ώρες',
+  'Later hours': 'Επόμενες ώρες',
+  'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': 'Ωριαία πρόγνωση για τις επόμενες 48 ώρες. Χρησιμοποιήστε τα βέλη για κάθε ώρα.',
 });

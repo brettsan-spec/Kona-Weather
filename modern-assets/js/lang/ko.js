@@ -774,6 +774,14 @@ Object.assign(I18N, {
   'Weather station': '기상 관측소',
   // Forecast: Hourly view (2026-12-02)
   'Hourly': '시간별',
-  'Next 48 hours · hourly': '향후 48시간 · 시간별',
   'No hourly forecast available.': '시간별 예보가 없습니다.',
+  // Forecast: Hourly view redesign (2026-12-02)
+  'Tomorrow': '내일',
+  'Temperature': '기온',
+  'Chance of rain or snow': '강수 확률',
+  'Gusts': '돌풍',
+  'Night': '야간',
+  'Earlier hours': '이전 시간',
+  'Later hours': '이후 시간',
+  'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': '향후 48시간 시간별 예보. 화살표 키로 각 시간을 확인하세요.',
 });

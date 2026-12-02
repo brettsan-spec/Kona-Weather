@@ -145,7 +145,22 @@
   .fc2w #aerish .sheet{background:var(--pbg)}
   .fchr>div{flex:1}
   #aeris .overflow-x-auto,#aerish .overflow-x-auto{scrollbar-color:rgba(148,163,184,.45) transparent}   /* the hourly chart's sideways scrollbar: no bright white track on the dark theme */   /* Hourly view (forecast.js fcHourly): the panel fills the card's 5-day height on wide screens */
-  .hrday{box-shadow:inset 1px 0 0 rgba(148,163,184,.35)}   /* first hour of a new day in the Hourly view */   /* solid: the tiles under it must not show through */   /* 2 weeks: the tiles fill the radar's space */
+  .hrday{box-shadow:inset 1px 0 0 rgba(148,163,184,.35)}
+  /* Hourly view (forecast.js fcHourly): chart area fills the panel; night shading, sunrise/sunset marks, soft temperature area, crosshair */
+  .hvscroll{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.45) transparent;border-radius:.6rem;outline:none}
+  .hvscroll:focus-visible{box-shadow:0 0 0 2px #38bdf8}
+  .hvscroll svg{display:block;cursor:crosshair;touch-action:pan-x}
+  .hvcol{text-align:center;flex-shrink:0}
+  .hvnow{border-radius:.5rem;background:rgba(56,189,248,.12)}
+  .hvnight{fill:rgba(100,116,139,.16)} html.light .hvnight{fill:rgba(100,116,139,.12)}
+  .hvarea{fill:#fb923c;fill-opacity:.12}
+  .hvsel{fill:currentColor;fill-opacity:.09}
+  .hvsun path{fill:none;stroke:#fbbf24;stroke-width:1.4;stroke-linecap:round}
+  .hvread{max-width:60%;text-align:right;font-variant-numeric:tabular-nums}
+  .hvread.hot{color:var(--fg);opacity:1}
+  .hvkey{justify-content:flex-start}
+  .lg24 i.dash{background:repeating-linear-gradient(90deg,#94a3b8 0 3px,transparent 3px 6px);opacity:.8}
+  @media (max-width:639px){ .hvread{max-width:100%;text-align:left;flex-basis:100%} .hvread:not(.hot){display:none} .hvkey .lgopt{display:none} }   /* phones: a 4-item key; the readout line only while an hour is picked */   /* first hour of a new day in the Hourly view */   /* solid: the tiles under it must not show through */   /* 2 weeks: the tiles fill the radar's space */
   @media (max-width:639px){ .fc14g{display:none} .fc14l{display:flex;flex-direction:column;gap:.3rem} #fcrow{flex-wrap:wrap} #fcrow #forecast{flex-basis:100%} }   /* phones: the sentence keeps the full width, the switch sits under it on the right */
   .fcrw{display:grid;grid-template-columns:3.6rem 1.25rem 2.4rem 2rem 1fr 2rem .9rem;align-items:center;gap:.45rem;padding:.4rem .7rem;border-radius:.9rem;text-align:left;width:100%}
   html.light #aeris .border-white\/10{border-color:rgba(15,23,42,.1)} html.light #aeris .bg-white\/5{background:rgba(255,255,255,.55)}   /* light theme: forecast tiles had no visible edge on the white card */

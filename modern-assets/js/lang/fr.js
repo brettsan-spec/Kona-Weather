@@ -774,6 +774,14 @@ Object.assign(I18N, {
   'Weather station': 'Station météo',
   // Forecast: Hourly view (2026-12-02)
   'Hourly': 'Par heure',
-  'Next 48 hours · hourly': '48 prochaines heures · par heure',
   'No hourly forecast available.': 'Aucune prévision horaire disponible.',
+  // Forecast: Hourly view redesign (2026-12-02)
+  'Tomorrow': 'Demain',
+  'Temperature': 'Température',
+  'Chance of rain or snow': 'Risque de pluie ou de neige',
+  'Gusts': 'Rafales',
+  'Night': 'Nuit',
+  'Earlier hours': 'Heures précédentes',
+  'Later hours': 'Heures suivantes',
+  'Hourly forecast for the next 48 hours. Use the arrow keys to read each hour.': 'Prévisions heure par heure des 48 prochaines heures. Utilisez les flèches pour lire chaque heure.',
 });
