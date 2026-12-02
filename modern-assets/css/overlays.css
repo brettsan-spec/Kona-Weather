@@ -119,6 +119,10 @@
   #sunpulse.on{animation:sunp 2s ease-out infinite}
   @keyframes sunp{0%{opacity:.75;transform:scale(1)}70%{opacity:0;transform:scale(2.1)}100%{opacity:0;transform:scale(2.1)}}
   @media (prefers-reduced-motion:reduce){ #sunpulse.on{animation:none} }
+  /* Now card High | Low | trend chips: one line each. In narrow columns the flex text used to wrap per character (Japanese 最高 stacked as
+     最 / 高); on small phones the chips also get tighter padding so "Tiefst 25.5°" still fits a third of the card. */
+  #hilo .chip{white-space:nowrap;min-width:0}
+  @media (max-width:479px){ #hilo .chip{padding-left:.4rem;padding-right:.4rem;gap:.25rem} }
   .pwsnote a{text-decoration:underline;text-underline-offset:2px}   /* nearby-station credit under the Now numbers (pws.js) */
   /* Forecast card (forecast.js): 5 days / 2 weeks switch on the forecast-sentence line (or the title line for a place); 2-week tiles in two
      rows of 7, and on phones a list with a low-to-high temperature bar instead (7 tiles across a phone are too cramped). Week 2 faded. */
