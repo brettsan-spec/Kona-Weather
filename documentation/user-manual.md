@@ -273,12 +273,13 @@ Summary tiles under the chart show the totals and extremes for the period.
 
 ## 15. Totals, records and average year
 
-Tiles summarising the long-term record:
+Three panels summarising the long-term record. The title says "Totals & records" until an average year exists, then "Totals, records & average year".
 
-- **Rain this month / this year.**
-- **Sunshine this month / this year:** home station only.
-- **Hottest day, coldest day, highest gust and wettest day**, each with its date.
-- **Average year:** the average temperature, rain, sunshine and number of wet days over every complete calendar year on record. It appears once at least one full year of data exists.
+- **Rain:** rain this month and this year. Once an average year exists, a blue bar shows this year's rain so far as a share of an average year's (for example "80% of an average year's rain"). The small white mark on the bar shows how much of the year has passed: a bar reaching past the mark means wetter than usual so far, a bar short of it drier. Point at or tap the bar for this explanation. Below it: the average year's rain and its number of wet days.
+- **Sunshine:** the same for sunshine hours, with a yellow bar (home station only).
+- **Records:** hottest day, coldest day, highest gust and wettest day, each with its date (the year is added when it isn't this year), plus the average temperature of an average year. The line at the bottom says when the records start ("Records since …") and which years the averages cover.
+- **Average year:** the averages come from every complete calendar year on record. Until there is one, the panel says "Averages appear after the first full calendar year of records."
+- On a phone the three panels sit one under the other. For another place (no sunshine data), the Rain and Records panels share the width.
 - **For another place,** the records come from a historical weather model. The card says how far back they go ("records since …"). More past years are added over time.
 
 ## 16. Footer: updates, credits and privacy

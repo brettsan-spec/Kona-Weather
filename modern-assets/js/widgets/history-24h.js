@@ -5,16 +5,17 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (17): S, tab24, tab30, D24, Z24, z24Step, z24Min, z24Span, z24Win, line24, main24, strip24, recs, avgTiles, drawHist, loadStats, histNote, mockStats
+   DECLARES (17): S, tab24, tab30, D24, Z24, z24Step, z24Min, z24Span, z24Win, line24, main24, strip24, RECK, recs, drawHist, loadStats, histNote, mockStats
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: P, R, T, W, rainU
    USES AT RUN TIME (from other files):
-      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, placeKey, statsUrl, tl
+      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, placeKey, statsUrl, tl, lc, locToday, UTCd, LANG
+      lucide (icons in the panel titles)
       widgets/wind-rose.js: DIRN (direction names in the Wind chart)
       config.js: CFG
       widgets/barometer.js: seedPress
       render.js: last, render
-   DOM IDs TOUCHED: br24, ch24, histnote, hv24, recs, rg24, zc24
+   DOM IDs TOUCHED: br24, ch24, histnote, hv24, recs, rectitle, rg24, zc24 (+ the panels' rc… and sc… ids built inside #recs)
    ============================================================================= */
 /* ================= HISTORY (stats.php -> MySQL Monthly/Dayfile) ================= */
 let S = null, tab24 = 'temp', tab30 = 'temp';
@@ -183,25 +184,55 @@ function strip24(rows, d, sers) {
   }
   paint(); if (!Z24.drag) chips();
 }
+/* Totals, records & average year (owner's request 2026-12-03, replaced 8–12 one-number tiles): three panels in the Rain & sunshine
+   card's list style. Rain: this month, this year, a bar "this year so far as % of an average year" with a white mark for how much of the
+   year has passed (bar past the mark = more than usual so far), the average year and its wet days. Sunshine: the same (left out for
+   places: model sunshine is sent as null). Records: hottest / coldest / highest gust / wettest day with readable dates, the average
+   temperature (of the average year), "Records since …" (stats.php `since` = first Dayfile day). The panels are rebuilt only when their shape changes
+   (sunshine / average present, units, language); values then go through set() so they flash (FLASH). */
+let RECK = '';
 function recs() {
-  const t = S.totals, r = S.records || {}, tile = (label, v, unit, dp, sub = '') =>
-    `<div class="rounded-2xl border border-white/10 bg-white/5 p-3"><div class="m text-xs">${tl(label)}</div><div class="text-2xl font-light">${v == null || !isFinite(v) ? '--' : v.toFixed(dp)}<span class="text-sm m"> ${unit === 'days' ? tl('days') : unit}</span></div><div class="m text-xs">${sub || '&nbsp;'}</div></div>`;
-  const g = (k, cv) => r[k] ? [cv(r[k].v), r[k].d] : [null, ''];
-  const hot = g('maxTemp', T), cold = g('minTemp', T), gust = g('gust', W), wet = g('rain', R);
-  $('recs').innerHTML = [
-    tile('Rain this month', R(t.rainMonth), rainU(), 1), tile('Rain this year', R(t.rainYear), rainU(), 0),
-    ...(t.sunMonth == null ? [] : [tile('Sunshine this month', t.sunMonth, 'h', 1), tile('Sunshine this year', t.sunYear, 'h', 0)]),   // none for model data
-    tile('Hottest day', hot[0], '°'+U.t, 1, hot[1]), tile('Coldest day', cold[0], '°'+U.t, 1, cold[1]),
-    tile('Highest gust', gust[0], U.w, 0, gust[1]), tile('Wettest day', wet[0], rainU(), U.t==='C'?1:2, wet[1]),
-    ...avgTiles(S.avgYear, tile)
-  ].join('');
-}
-/* "Average year" row: mean of the complete past calendar years in the MySQL history (stats.php avgYear; hidden until one exists) */
-function avgTiles(a, tile) {
-  if (!a) return [];
-  const span = a.years > 1 ? tl('{a}–{b}, {n} years', { a:a.from, b:a.to, n:a.years }) : tl('{a} only', { a:a.from });
-  return [tile('Average year: temperature', T(a.temp), '°'+U.t, 1, span), tile('Average year: rain', R(a.rain), rainU(), U.t==='C'?0:1, span),
-          ...(a.sun == null ? [] : [tile('Average year: sunshine', a.sun, 'h', 0, span)]), tile('Average year: wet days', a.wetDays, 'days', 0, tl('{n} dry days · {s}', { n:a.dryDays, s:span }))];
+  const t = S.totals || {}, r = S.records || {}, a = S.avgYear, sun = t.sunMonth != null, sunA = !!(a && a.sun != null && sun), ru = rainU();
+  const k = [sun, !!a, sunA, U.t, U.w, LANG].join('|'), el = $('recs');
+  const row = (label, id, unit, date) => `<div class="m">${tl(label)}</div><div class="text-right"><span id="${id}">--</span> <span class="m">${unit === 'days' ? tl('days') : unit}</span>${date ? ` <span id="${id}d" class="m text-xs rcdt"></span>` : ''}</div>`;
+  const bar = id => `<div class="rcbar tip" tabindex="0" id="${id}box" data-tip=""><div class="rctrk trk"><div id="${id}bar" class="bar" style="width:0"></div><i id="${id}mk"></i></div><div class="m text-xs mt-1" id="${id}">--</div></div>`;
+  const head = (ic, cls, n) => `<div class="rchd"><i data-lucide="${ic}" class="w-4 h-4 ${cls}"></i>${tl(n)}</div>`;
+  if (k !== RECK || !el.querySelector('#rcm')) {
+    RECK = k;
+    el.className = 'rcg' + (sun ? '' : ' rc2');
+    el.innerHTML = `<div class="rcp rcrain">${head('cloud-rain', 'text-sky-400', 'Rain')}<div class="rcl">${row('This month', 'rcm', ru)}${row('This year', 'rcy', ru)}</div>`
+        + (a ? bar('rcp') + `<div class="rcl">${row('Average year', 'rca', ru)}${row('Wet days in an average year', 'rcwet', 'days')}</div>` : '') + `</div>`
+      + (sun ? `<div class="rcp rcsun">${head('sun', 'text-amber-400', 'Sunshine')}<div class="rcl">${row('This month', 'scm', 'h')}${row('This year', 'scy', 'h')}</div>`
+        + (sunA ? bar('scp') + `<div class="rcl">${row('Average year', 'sca', 'h')}</div>` : '') + `</div>` : '')
+      + `<div class="rcp">${head('trophy', 'text-amber-400', 'Records')}<div class="rcl">`
+        + row('Hottest day', 'rch', '°' + U.t, 1) + row('Coldest day', 'rcc', '°' + U.t, 1) + row('Highest gust', 'rcg', U.w, 1) + row('Wettest day', 'rcw', ru, 1)
+        + (a ? row('Average temperature', 'rcat', '°' + U.t) : '') + `</div><div class="m text-xs rcfoot" id="rcsince"></div></div>`;
+    lucide.createIcons();
+  }
+  const fx = (v, dp) => v == null || !isFinite(v) ? '--' : v.toFixed(dp), td = locToday(), yr = td.slice(0, 4);
+  const dt = d => d ? UTCd(d.slice(0, 10)).toLocaleDateString(lc('en-GB'), Object.assign({ day:'numeric', month:'short', timeZone:'UTC' }, d.slice(0, 4) === yr ? {} : { year:'numeric' })) : '';
+  set('rcm', fx(R(t.rainMonth), 1)); set('rcy', fx(R(t.rainYear), U.t === 'C' ? 0 : 1));
+  if (sun) { set('scm', fx(t.sunMonth, 1)); set('scy', fx(t.sunYear, 0)); }
+  const g = (id, rec, cv, dp) => { set(id, rec ? fx(cv(rec.v), dp) : '--'); $(id + 'd').textContent = rec ? dt(rec.d) : ''; };
+  g('rch', r.maxTemp, T, 1); g('rcc', r.minTemp, T, 1); g('rcg', r.gust, W, 0); g('rcw', r.rain, R, U.t === 'C' ? 1 : 2);
+  // How much of the year has passed (the place's calendar), for the white mark on the bars
+  const y0 = UTCd(yr + '-01-01'), gone = Math.min(1, ((UTCd(td) - y0) / 864e5 + 1) / ((UTCd((+yr + 1) + '-01-01') - y0) / 864e5));
+  const pct = (id, now, avg, what) => {
+    if (!(avg > 0) || now == null) return;
+    const p = Math.round(now / avg * 100);
+    set(id, tl(what, { n:p }));
+    $(id + 'bar').style.width = Math.min(100, p) + '%'; $(id + 'mk').style.left = (gone * 100).toFixed(1) + '%';
+    $(id + 'box').dataset.tip = tl('The white mark shows how much of the year has passed ({n}%). A bar past the mark means more than usual so far.', { n:Math.round(gone * 100) });
+  };
+  const since = S.since ? tl('Records since {d}', { d:UTCd(S.since.slice(0, 10)).toLocaleDateString(lc('en-GB'), { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' }) }) : '';
+  if (a) {
+    const span = a.years > 1 ? tl('{a}–{b}, {n} years', { a:a.from, b:a.to, n:a.years }) : tl('{a} only', { a:a.from });
+    set('rca', fx(R(a.rain), U.t === 'C' ? 0 : 1)); set('rcwet', fx(a.wetDays, 0)); set('rcat', fx(T(a.temp), 1));
+    pct('rcp', t.rainYear, a.rain, '{n}% of an average year’s rain');
+    if (sunA) { set('sca', fx(a.sun, 0)); pct('scp', t.sunYear, a.sun, '{n}% of an average year’s sunshine'); }
+    $('rcsince').textContent = [since, tl('Averages: {s}', { s:span })].filter(Boolean).join(' · ');
+  } else $('rcsince').textContent = [since, atHome() ? tl('Averages appear after the first full calendar year of records.') : ''].filter(Boolean).join(' · ');
+  set('rectitle', tl(a ? 'Totals, records & average year' : 'Totals & records'));   // the title follows the data: "average year" only once there is one
 }
 function drawHist() {
   if (!S) return;
@@ -243,7 +274,7 @@ function mockStats() {
     days30.push({ LogDate:dt, MaxTemp:52-i*.45+6*Math.sin(x), MinTemp:38-i*.4+4*Math.sin(x+1), TotRainFall:Math.max(0,.4*Math.sin(x*1.3)), HighWindGust:15+14*Math.abs(Math.sin(x)), HoursSun:Math.max(0,6*Math.sin(x+2)+2) });
   }
   return { day24, days30, totals:{ rainToday:.26, sunToday:3.2, rainMonth:3.1, rainYear:54.5, sunMonth:61.2, sunYear:1432 },
-    records:{ maxTemp:{v:97.2,d:'2026-08-06'}, minTemp:{v:-2.1,d:'2026-02-09'}, gust:{v:58,d:'2026-04-03'}, rain:{v:3.8,d:'2026-07-28'} },
+    since:'2023-01-01', records:{ maxTemp:{v:97.2,d:'2026-08-06'}, minTemp:{v:-2.1,d:'2026-02-09'}, gust:{v:58,d:'2026-04-03'}, rain:{v:3.8,d:'2026-07-28'} },
     avgYear:{ years:3, from:2023, to:2025, temp:51.8, rain:68.4, sun:1580, wetDays:182, dryDays:183 } };
 }
 

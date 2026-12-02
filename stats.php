@@ -29,7 +29,7 @@ if ($a !== 'live') {
   if ($from > $to) $fail(400, 'bad range');
 }
 $dir = __DIR__ . '/stats_cache'; if (!is_dir($dir)) @mkdir($dir, 0755);
-$cache = "$dir/" . md5("v5|$a|$from|$to") . '.json';   // v5: day24 adds RainRate and Windbearing (2026-12-01); v4: day24 in 5-minute steps (CumulusMX logs every 5 min since 2026-11-30, so the zoomed chart shows every reading); v3 added avgYear
+$cache = "$dir/" . md5("v6|$a|$from|$to") . '.json';   // v6: live adds since (first Dayfile day, for "Records since …", 2026-12-03); v5: day24 adds RainRate and Windbearing (2026-12-01); v4: day24 in 5-minute steps (CumulusMX logs every 5 min since 2026-11-30, so the zoomed chart shows every reading); v3 added avgYear
 $ttl = ($a === 'live' || $to >= $today) ? 300 : 86400;
 if (is_file($cache) && time() - filemtime($cache) < $ttl) { readfile($cache); exit; }
 
@@ -86,7 +86,8 @@ try {
     $avg = fn($k) => round(array_sum(array_map(fn($r) => (float)$r[$k], $yrs)) / count($yrs), 2);
     $avgYear = $yrs ? ['years' => count($yrs), 'from' => (int)$yrs[0]['y'], 'to' => (int)end($yrs)['y'], 'temp' => $avg('t'), 'rain' => $avg('r'),
                        'sun' => $avg('s'), 'wetDays' => round($avg('wet')), 'dryDays' => round(array_sum(array_map(fn($r) => $r['n'] - $r['wet'], $yrs)) / count($yrs))] : null;
-    $out = json_encode(['generated' => date('c'), 'day24' => $day24, 'days30' => $days30, 'totals' => $totals, 'records' => $records, 'avgYear' => $avgYear]);
+    $since = $q("SELECT MIN(LogDate) AS d FROM Dayfile")[0]['d'] ?? null;   // first day on record: the records card says "Records since …"
+    $out = json_encode(['generated' => date('c'), 'day24' => $day24, 'days30' => $days30, 'totals' => $totals, 'records' => $records, 'avgYear' => $avgYear, 'since' => $since]);
   }
   file_put_contents($cache, $out, LOCK_EX);
   foreach (glob("$dir/*.json") ?: [] as $f) if (time() - filemtime($f) > 172800) @unlink($f);   // prune old cache files
