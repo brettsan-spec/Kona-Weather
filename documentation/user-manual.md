@@ -261,15 +261,17 @@ This card shows aviation weather reports for an airport, explained in plain lang
 Charts of the station's past weather.
 
 1. **Choose a period:** last 30 days, last 90 days, year to date, last 12 months, last 5 years, all time, or **Custom range…** with a calendar.
-2. **Choose a comparison:** none, the **same period last year** or the **previous period**. The comparison is drawn as a second, fainter line.
+2. **Choose a comparison:** none, the **same period last year** or the **previous period**.
 3. **Choose what to show with the tabs:**
-   - **Temp range:** daily high and low
-   - **Rain**
-   - **Peak gust**
-   - **Sunshine:** home station only
-   - **Wind run**
+   - **Temp range:** each day's (or month's) low to high as a bar. The comparison is the hollow outlined bar behind it, so you can see at a glance whether this period ran warmer or colder.
+   - **Rain:** each day's (or month's) rain as a bar, with the comparison's same day as the outlined bar behind it. Two lines show the **running totals** through the period on the right-hand scale ("Total"): solid (a lighter shade of the bars' colour) for this period, dashed grey for the comparison. Where the solid line is above the dashed one, it has been wetter so far.
+   - **Peak gust:** each day's strongest gust, the same way.
+   - **Sunshine** (home station only) and **Wind run:** the same way as rain, bars and running totals.
+4. **Read any day:** point at the chart, tap it, or click it and use the arrow keys (Home and End jump to the ends, Esc clears). The line above the chart shows that day's values and the comparison's, for example "Wed 18 Nov · 31.8–50.0 °F · last year 31.0–49.2 °F". For long periods each bar is a month.
 
-Summary tiles under the chart show the totals and extremes for the period.
+The key under the chart says which dates each colour or line covers. The scale shows round numbers with the unit at the top.
+
+**Summary:** a list under the chart gives the period's average temperature, highest, lowest, rain total, sunshine and peak gust, each with a plain comparison such as "1.9° warmer", "27% drier" or "About the same" (orange = warmer, blue = colder or wetter, amber = drier).
 
 ## 15. Totals, records and average year
 

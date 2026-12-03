@@ -265,3 +265,17 @@
   .rctrk i{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--fg);opacity:.85}
   .rcfoot{margin-top:auto;padding-top:.25rem}
   @media (max-width:767px){.rcg{gap:.6rem}.rcp{gap:.4rem;padding:.7rem .85rem}.rcl{row-gap:.2rem}}   /* phones: the panels stack, keep them tight */
+  /* History & comparison (history-period.js, 2026-12-03): chart drawn at real size, crosshair, key and the summary list */
+  .hsvg{display:block;cursor:crosshair;outline-offset:3px;border-radius:.5rem}
+  .hleg span{display:inline-flex;align-items:center;gap:.4rem}
+  #hread{min-height:1.6rem;display:inline-flex;align-items:center}
+  .hsl{border-radius:1rem;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);padding:.8rem 1rem}
+  html.light .hsl{border-color:rgba(15,23,42,.12);background:rgba(255,255,255,.55)}
+  .hsvs{margin-bottom:.5rem}
+  .hsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:.45rem 2.5rem;font-size:.875rem}
+  .hsi{display:grid;grid-template-columns:1fr auto 7.5rem;gap:.75rem;align-items:baseline}
+  .hsv{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+  .hsd{font-size:.75rem;text-align:right;white-space:nowrap}
+  .hwarm{color:#fb923c}.hcold{color:#60a5fa}.hwet{color:#60a5fa}.hdry{color:#f59e0b}.hsunny{color:#facc15}.hdull{color:#94a3b8}
+  html.light .hwarm{color:#c2410c}html.light .hcold,html.light .hwet{color:#1d4ed8}html.light .hdry{color:#b45309}html.light .hsunny{color:#a16207}html.light .hdull{color:#475569}
+  @media (max-width:420px){.hsi{grid-template-columns:1fr auto;row-gap:0}.hsi .hsd{grid-column:2}}
