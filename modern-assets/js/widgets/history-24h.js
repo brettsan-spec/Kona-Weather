@@ -194,7 +194,10 @@ let RECK = '';
 function recs() {
   const t = S.totals || {}, r = S.records || {}, a = S.avgYear, sun = t.sunMonth != null, sunA = !!(a && a.sun != null && sun), ru = rainU();
   const k = [sun, !!a, sunA, U.t, U.w, LANG].join('|'), el = $('recs');
-  const row = (label, id, unit, date) => `<div class="m">${tl(label)}</div><div class="text-right"><span id="${id}">--</span> <span class="m">${unit === 'days' ? tl('days') : unit}</span>${date ? ` <span id="${id}d" class="m text-xs rcdt"></span>` : ''}</div>`;
+  // Records rows (owner's report 2026-12-03: value + unit + "2 Sept 2025" squeezed the right-hand side): the date gets its own aligned middle
+  // column (.rc3; the name cell is display:contents there), and goes under the name when the panel is narrow (container query in overlays.css).
+  // date: 1 = this row has a date, 2 = an empty date slot so the 3 columns stay aligned
+  const row = (label, id, unit, date) => `<div class="rcn"><span class="m">${tl(label)}</span>${date ? `<span${date === 1 ? ` id="${id}d"` : ''} class="rcdt"></span>` : ''}</div><div class="rcv"><span id="${id}">--</span> <span class="m">${unit === 'days' ? tl('days') : unit}</span></div>`;
   const bar = id => `<div class="rcbar tip" tabindex="0" id="${id}box" data-tip=""><div class="rctrk trk"><div id="${id}bar" class="bar" style="width:0"></div><i id="${id}mk"></i></div><div class="m text-xs mt-1" id="${id}">--</div></div>`;
   const head = (ic, cls, n) => `<div class="rchd"><i data-lucide="${ic}" class="w-4 h-4 ${cls}"></i>${tl(n)}</div>`;
   if (k !== RECK || !el.querySelector('#rcm')) {
@@ -204,9 +207,9 @@ function recs() {
         + (a ? bar('rcp') + `<div class="rcl">${row('Average year', 'rca', ru)}${row('Wet days in an average year', 'rcwet', 'days')}</div>` : '') + `</div>`
       + (sun ? `<div class="rcp rcsun">${head('sun', 'text-amber-400', 'Sunshine')}<div class="rcl">${row('This month', 'scm', 'h')}${row('This year', 'scy', 'h')}</div>`
         + (sunA ? bar('scp') + `<div class="rcl">${row('Average year', 'sca', 'h')}</div>` : '') + `</div>` : '')
-      + `<div class="rcp">${head('trophy', 'text-amber-400', 'Records')}<div class="rcl">`
+      + `<div class="rcp">${head('trophy', 'text-amber-400', 'Records')}<div class="rcl rc3">`
         + row('Hottest day', 'rch', '°' + U.t, 1) + row('Coldest day', 'rcc', '°' + U.t, 1) + row('Highest gust', 'rcg', U.w, 1) + row('Wettest day', 'rcw', ru, 1)
-        + (a ? row('Average temperature', 'rcat', '°' + U.t) : '') + `</div><div class="m text-xs rcfoot" id="rcsince"></div></div>`;
+        + (a ? row('Average temperature', 'rcat', '°' + U.t, 2) : '') + `</div><div class="m text-xs rcfoot" id="rcsince"></div></div>`;
     lucide.createIcons();
   }
   const fx = (v, dp) => v == null || !isFinite(v) ? '--' : v.toFixed(dp), td = locToday(), yr = td.slice(0, 4);
