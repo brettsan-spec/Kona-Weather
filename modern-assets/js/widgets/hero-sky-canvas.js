@@ -156,12 +156,17 @@
     const fa = now - flashT;
     if (fa < 520 && stormA > .3) {
       const pulse = q => q < 0 ? 0 : Math.max(0, 1 - q / 380), a = Math.max(pulse(fa), .7 * pulse(fa - 140)) * stormA;
-      cx.fillStyle = `rgba(${light ? '255,255,255' : '205,220,255'},${(.34 * a).toFixed(3)})`; cx.fillRect(0, 0, w, h);
+      cx.fillStyle = `rgba(${light ? '255,255,255' : '255,248,225'},${(.34 * a).toFixed(3)})`; cx.fillRect(0, 0, w, h);   // sheet lightning: a warm white flash
       if (bolt) {
-        cx.save(); cx.shadowColor = light ? 'rgba(70,80,210,1)' : 'rgba(190,210,255,1)'; cx.shadowBlur = 14; cx.lineJoin = 'round';
-        cx.strokeStyle = `rgba(${light ? '70,80,210' : '245,248,255'},${Math.min(1, a * 1.4).toFixed(3)})`;
-        const trace = pts => { cx.beginPath(); pts.forEach((q, i) => { if (i) cx.lineTo(q[0], q[1]); else cx.moveTo(q[0], q[1]); }); cx.stroke(); };
-        cx.lineWidth = 2.2; trace(bolt.pts); cx.lineWidth = 1.2; bolt.br.forEach(trace); cx.restore();
+        /* The bolt (owner, 2026-12-03: blue looked odd): a yellow-white core with a warm amber glow in both themes; in the light theme a dark
+           amber edge under the core keeps it standing out on the pale violet storm sky. Drawn twice: the edge / glow, then the core. */
+        const al = Math.min(1, a * 1.4).toFixed(3), trace = pts => { cx.beginPath(); pts.forEach((q, i) => { if (i) cx.lineTo(q[0], q[1]); else cx.moveTo(q[0], q[1]); }); cx.stroke(); };
+        cx.save(); cx.lineJoin = 'round'; cx.lineCap = 'round';
+        cx.shadowColor = light ? 'rgba(245,158,11,.9)' : 'rgba(251,191,36,1)'; cx.shadowBlur = light ? 12 : 16;
+        cx.strokeStyle = light ? `rgba(146,64,14,${al})` : `rgba(251,191,36,${(al * .9).toFixed(3)})`;
+        cx.lineWidth = light ? 4.2 : 4; trace(bolt.pts); cx.lineWidth = light ? 2.6 : 2.4; bolt.br.forEach(trace);
+        cx.shadowBlur = 0; cx.strokeStyle = `rgba(${light ? '254,240,138' : '255,251,235'},${al})`;
+        cx.lineWidth = 1.8; trace(bolt.pts); cx.lineWidth = 1; bolt.br.forEach(trace); cx.restore();
       }
     }
     // Freezing rain: icy blue frost creeping in from the edges, and little sparkles where the glaze catches the light
