@@ -53,13 +53,15 @@ const distU = () => U.w === 'mph' ? 'mi' : 'km';
 function placePop(p, a, maxW) {
   const r = a.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight, gap = 8, edge = 8;   // client sizes leave out scrollbars
   if (r.bottom < 0 || r.top > vh) return false;
-  const w = Math.min(maxW, vw - 2 * edge); p.style.width = w + 'px'; p.style.maxHeight = 'none';
+  // measuring with max-height 'none' resets the popup's own scroll position, and scrolling inside a popup fires the page's scroll
+  // listeners that call this: keep it, or a long popup jumps back to the top while being scrolled (found 2026-12-03, strike map)
+  const st = p.scrollTop, w = Math.min(maxW, vw - 2 * edge); p.style.width = w + 'px'; p.style.maxHeight = 'none';
   const h = p.offsetHeight, below = vh - r.bottom - gap - edge, above = r.top - gap - edge, down = h <= below || below >= above;
   const room = Math.max(120, down ? below : above), hh = Math.min(h, room);
   p.style.maxHeight = room + 'px';
   p.style.left = Math.max(edge, Math.min(r.left, vw - w - edge)) + 'px';
   p.style.top = Math.max(edge, down ? r.bottom + gap : r.top - gap - hh) + 'px';
-  return true;
+  p.scrollTop = st; return true;
 }
 /* "just now" / "12 min ago" / "3 h ago" / "2 d ago" for a past time in ms */
 const ago = ms => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? tl('just now') : m < 60 ? tl('{n} min ago', { n:m }) : m < 2880 ? tl('{n} h ago', { n:Math.round(m/60) }) : tl('{n} d ago', { n:Math.round(m/1440) }); };

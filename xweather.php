@@ -5,6 +5,7 @@ require_once __DIR__ . '/lib/station.php';   // station position, time zone, Use
 //   ?a=lightning   lightning within 50 km in the last 5 min: closest strike + how many (up to 1000; standard access, cost x10, cached 4 min).
 //                  At the station every strike is also saved (lib/lightning.php) and the answer adds 'tally' (last hour / today).
 //   ?a=lttally     the station's saved lightning totals only (database, no Xweather call; nothing for visitor places)
+//   ?a=ltday       today's saved strikes for the strike map popup + the totals (database, no Xweather call; station only)
 //   ?a=nowcast     minute-by-minute rain for the next 60 minutes     (1 access per hour of data, cached 9 min)
 //   ?a=alerts      official weather alerts in force at a visitor place (&lat=&lon=), or at the station when it is outside Japan
 //                  (no lat/lon: the fixed station place; a station in Japan uses JMA via warnings.php instead).
@@ -27,12 +28,14 @@ $place = $cfg['place'] ?? STATION_PLACE;             // station_config.php unles
 $base  = rtrim($cfg['base'] ?? 'https://data.api.xweather.com', '/');
 $a = $_GET['a'] ?? '';
 $roadPlace = $cfg['roadPlace'] ?? '40.20118,140.14220';   // the road to follow (the station itself is not near a mapped road); xweather_config.php can override it with a 'roadPlace' => 'lat,lon' line
-if (!in_array($a, ['aq', 'lightning', 'nowcast', 'roads', 'alerts', 'lttally'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
+if (!in_array($a, ['aq', 'lightning', 'nowcast', 'roads', 'alerts', 'lttally', 'ltday'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
 $home = !isset($_GET['lat']) && !isset($_GET['lon']);
-if ($a === 'lttally') {                                   // read-only totals from our own database: no outside call, station only
+if ($a === 'lttally' || $a === 'ltday') {                // read-only totals / today's strikes from our own database: no outside call, station only
   if (!$home) $out(['ok' => false, 'reason' => 'bad request'], 400);
   require_once __DIR__ . '/lib/cache.php'; require_once __DIR__ . '/lib/lightning.php';
-  $t = lt_tally(); $out($t ? ['ok' => true] + $t : ['ok' => false, 'reason' => 'no log']);
+  $t = lt_tally(); if (!$t) $out(['ok' => false, 'reason' => 'no log']);
+  if ($a === 'ltday') { $d = lt_day(); if ($d === null) $out(['ok' => false, 'reason' => 'no log']); $t['s'] = $d; }
+  $out(['ok' => true] + $t);
 }
 if (!$home) {
   $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);

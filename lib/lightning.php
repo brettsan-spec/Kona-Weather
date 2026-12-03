@@ -42,6 +42,19 @@ function lt_tally(): ?array {
   } catch (Throwable $e) { return null; }
 }
 
+// Today's strikes (since local midnight) for the strike map popup (lightning-map.js): [[ts, km, bearing, cg 1/0], ...] oldest first.
+// At most 20,000 (the newest; a very big storm day), so the answer stays small enough for a phone (~25 bytes a strike).
+function lt_day(): ?array {
+  if (!($db = cache_db())) return null;
+  try {
+    $mid = (new DateTime('today', new DateTimeZone(STATION_TZ)))->getTimestamp();
+    $s = $db->prepare('SELECT ts, km, bearing, type FROM lightning_strike WHERE ts >= ? AND km IS NOT NULL AND bearing IS NOT NULL ORDER BY ts DESC LIMIT 20000');
+    $s->execute([$mid]); $out = [];
+    foreach ($s->fetchAll(PDO::FETCH_NUM) as $r) $out[] = [(int)$r[0], round((float)$r[1], 1), (int)$r[2], $r[3] === 'cg' ? 1 : 0];
+    return array_reverse($out);
+  } catch (Throwable $e) { return null; }
+}
+
 // Strikes saved in the last $sec seconds (the NAS task keeps watching for 30 min after the last one)
 function lt_recent(int $sec): int {
   if (!($db = cache_db())) return 0;

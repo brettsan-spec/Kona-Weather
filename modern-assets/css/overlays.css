@@ -111,6 +111,30 @@
   .tphd{position:sticky;top:-.85rem;z-index:1;justify-content:space-between;margin:-.85rem -1rem .3rem;padding:.7rem 1rem .5rem;background:var(--pbg);border-bottom:1px solid rgba(148,163,184,.18)}
   .apfcs{display:flex;flex-direction:column;gap:.45rem;margin-top:.45rem}
   .apfc{border-left:2px solid rgba(148,163,184,.35);padding-left:.6rem;line-height:1.45}
+  /* Lightning strike map popup (#ltpop, lightning-map.js; owner's request 2026-12-03). Age = size + colour (never opacity), the site's
+     amber warning family: dark #fbbf24 / #fb923c / #94a3b8, light #b45309 / #c2410c / #64748b, all >= 3:1 on the popup in both themes.
+     Rings and labels use the text colour (rings at half strength, labels .75 / .82: text stays >= 4.5:1). */
+  #ltchip{cursor:pointer}
+  .lmsvg{display:block;width:100%;max-width:340px;margin:.35rem auto 0;outline-offset:2px;touch-action:manipulation}
+  .lmhrs{display:block;width:100%;margin-top:.1rem}
+  .lmring{fill:none;stroke:currentColor;stroke-opacity:.5;stroke-width:1}
+  .lmlab{fill:currentColor;opacity:.75;font-size:10px}
+  html.light .lmlab{opacity:.82}
+  .lmhalo2{stroke:var(--pbg);stroke-width:3px;stroke-linejoin:round;paint-order:stroke}
+  .lmcmp{fill:currentColor;font-size:12px;font-weight:700;text-anchor:middle}
+  .lmst{fill:currentColor}
+  .lmsel{fill:none;stroke:currentColor;stroke-width:2}
+  .lmdot.ltq,.lmhalo{fill:#fbbf24;stroke:#fbbf24}.lmdot.lth{fill:#fb923c;stroke:#fb923c}.lmdot.ltd{fill:#94a3b8;stroke:#94a3b8}
+  html.light .lmdot.ltq,html.light .lmhalo{fill:#b45309;stroke:#b45309}html.light .lmdot.lth{fill:#c2410c;stroke:#c2410c}html.light .lmdot.ltd{fill:#64748b;stroke:#64748b}
+  .lmhalo{fill:none!important;stroke-width:1.2}
+  .lmdot.lmic{fill:none!important;stroke-width:1.3}
+  .lmbar{fill:#fbbf24}
+  html.light .lmbar{fill:#b45309}
+  .lmread{min-height:1.4em;margin:.2rem 0 .4rem;text-align:center;font-weight:600}
+  .lmcap{margin-top:.2rem}
+  .lmleg{display:flex;flex-wrap:wrap;gap:.25rem .9rem;margin:.5rem 0;font-size:.75rem}
+  .lmleg span{display:inline-flex;align-items:center;gap:.3rem}
+  .lmsum{display:flex;flex-direction:column;gap:.2rem;margin:.3rem 0 0}
   /* Place picker (place-picker.js): header button #plbtn, its popup #plpop (a .qpop panel), and the preview note under the header */
   #plbtn{cursor:pointer}
   /* Astronomy sky chart (astronomy.js drawSky): darker band below the horizon; moon curve white in dark theme, slate in light theme

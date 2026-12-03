@@ -6,8 +6,8 @@
             come from xweather.php (see that file for costs).
    DECLARES: XW, LT_IDS, XW_AQ, hl, ltSlots, ltText, thunderGate, ncGate, roadGate, roadChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
-   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, placeKey, placeQs, tl, tlc), i18n-early.js (LANG), config.js (CFG), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last)
-   DOM IDs TOUCHED: outlook, ltn5, lthr, ltday
+   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, placeKey, placeQs, tl, tlc), i18n-early.js (LANG), config.js (CFG), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last), lightning-map.js (LM, lmPlace, lmRender)
+   DOM IDs TOUCHED: outlook, ltn5, lthr, ltday, ltchip
    ============================================================================= */
 const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, ty:null, tyAt:0, tyTry:0, html:'' };
 const LT_IDS = ['ltn5', 'lthr', 'ltday'];   // lightning counts inside the chips: written with set() so they flash (kept across chip rebuilds)
@@ -128,10 +128,11 @@ function renderOutlook(d) {
   const Y = XW.ty;
   if (atHome() && !XW.ltOff && Y && Y.ok && Y.today > 0 && Date.now() - XW.tyAt < 15 * 60e3) {
     const tip = tl('Lightning within {r} counted from Xweather checks every 4–5 minutes while thunder is possible (first check today at {t}). Strikes at other times are not counted, so the real total may be higher.', { r:rTxt, t:Y.from ? locHM(Y.from * 1000) : '?' })
-      + ' ' + tl('Cloud-to-ground today: {c}.', { c:Y.cg });
+      + ' ' + tl('Cloud-to-ground today: {c}.', { c:Y.cg }) + ' ' + tl('Click or tap for a map of the strikes.');
     const txt = Y.hour > 0 ? ltSlots('Lightning: {h} in the last hour · {d} today', { h:'lthr', d:'ltday' })
       : ltSlots('Lightning today: {d} · last at {t}', { d:'ltday' }).replace('{t}', esc(Y.last ? locHM(Y.last * 1000) : '?'));
-    chips.push(`<span class="chip" title="${esc(tip)}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${ltText(txt)}</span>`);
+    // a button: it opens the strike map popup (lightning-map.js); aria-expanded is set after the build so opening never rebuilds (and unfocuses) it
+    chips.push(`<button type="button" class="chip" id="ltchip" aria-haspopup="dialog" aria-controls="ltpop" title="${esc(tip)}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${ltText(txt)}<i data-lucide="chevron-down" class="w-3 h-3"></i></button>`);
     vals.ltday = String(Y.today); if (Y.hour > 0) vals.lthr = String(Y.hour);
   }
   const html = chips.join('');
@@ -140,8 +141,11 @@ function renderOutlook(d) {
     XW.html = html; el.innerHTML = html; el.style.display = html ? '' : 'none';
     for (const id in keep) { const e = $(id); if (e) e.textContent = keep[id]; }
     lucide.createIcons();
+    if ($('ltchip')) $('ltchip').setAttribute('aria-expanded', String(LM.open));
+    if (LM.open) lmPlace();                                                  // follows the rebuilt chip, or closes when it is gone (midnight)
   }
   for (const id in vals) set(id, vals[id]);
+  if (LM.open && LM.u !== U.w) lmRender();                                   // units switched: rings and distances in mi / km
 }
 
 // After a place switch: forget the old place's chips so they are fetched again for the new one
