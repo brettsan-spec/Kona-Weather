@@ -116,6 +116,7 @@
      Rings and labels use the text colour (rings at half strength, labels .75 / .82: text stays >= 4.5:1). */
   #ltchip{cursor:pointer}
   .lmsvg{display:block;width:100%;max-width:340px;margin:.35rem auto 0;outline-offset:2px;touch-action:manipulation}
+  .lmsvg:focus{outline:none}.lmsvg:focus-visible{outline:2px solid #38bdf8;border-radius:.5rem}html.light .lmsvg:focus-visible{outline-color:#0369a1}   /* keyboard focus only, in the site's accent */
   .lmhrs{display:block;width:100%;margin-top:.1rem}
   .lmring{fill:none;stroke:currentColor;stroke-opacity:.5;stroke-width:1}
   .lmlab{fill:currentColor;opacity:.75;font-size:10px}

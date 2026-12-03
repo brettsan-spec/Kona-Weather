@@ -9,13 +9,13 @@
             summary in words. Hover / tap a dot (or ←/→/Home/End on the focused map) for "15:42 · 6 km SE · cloud-to-ground".
             Data: xweather.php?a=ltday (our own database, no Xweather cost), refreshed every 5 min while open; dot ages every minute.
             Home station only (only it has a log). No map underneath: tiles would mean an outside service and hide the dots.
-   DECLARES: LM, LM_C, LM_R, lmDist, lmXY, lmMapSvg, lmHoursSvg, lmHtml, lmRender, lmFit, lmSel, lmLoad, lmOpen, lmClose, lmPlace
+   DECLARES: LM, LM_C, LM_R, lmDist, lmXY, lmMapSvg, lmHoursSvg, lmHtml, lmRender, lmSel, lmLoad, lmOpen, lmClose, lmPlace
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
    USES AT RUN TIME: core.js (D, distU, esc, tl, locHM, wall, placePop, U), quake-chip.js (hasPopover), outlook.js (hl, XW),
                      wind-rose.js (DIRN)
    DOM IDs TOUCHED: ltpop, ltchip, lmsvg, lmsel, lmread
    ============================================================================= */
-const LM = { open:false, data:null, at:0, busy:false, sel:null, pin:false, fit:false, u:'' };   // sel = the picked strike [ts, km, bearing, cg]
+const LM = { open:false, data:null, at:0, busy:false, sel:null, pin:false, u:'' };   // sel = the picked strike [ts, km, bearing, cg]
 const LM_C = 150, LM_R = 124;                                                          // centre and 50 km radius in the 300 × 300 map
 const lmDist = km => { const v = D(km); return v < 1 ? tl('under {d}', { d:'1 ' + distU() }) : Math.round(v) + ' ' + distU(); };
 const lmXY = s => { const r = Math.min(s[1], 50) / 50 * LM_R, b = s[2] * Math.PI / 180; return [LM_C + r * Math.sin(b), LM_C - r * Math.cos(b)]; };
@@ -76,17 +76,6 @@ function lmRender() {
   LM.u = U.w; p.innerHTML = lmHtml();
   if (LM.sel && LM.data && !(LM.data.s || []).some(s => s[0] === LM.sel[0] && s[1] === LM.sel[1])) LM.sel = null;
   lmSel(); lmPlace(); p.scrollTop = st; if (mapFocus && $('lmsvg')) $('lmsvg').focus({ preventScroll:true });
-  if (LM.data) lmFit();
-}
-/* Once per opening: the popup is taller than the room under (or over) the chip, so its key and summary were cut off at the bottom of
-   the screen (owner's report 2026-12-03). Scroll the page just enough for all of it to fit (as far as the chip can move); placePop
-   then follows through the scroll listener. A phone screen shorter than the popup still scrolls inside it. */
-function lmFit() {
-  const p = $('ltpop'), c = $('ltchip'); if (!LM.open || !c || LM.fit) return; LM.fit = true;
-  const need = p.scrollHeight - p.clientHeight; if (need <= 2) return;
-  const cr = c.getBoundingClientRect(), up = p.getBoundingClientRect().top < cr.top, vh = document.documentElement.clientHeight;
-  const dy = up ? -Math.min(need, vh - cr.bottom - 12, scrollY) : Math.min(need, cr.top - 12);
-  if (Math.abs(dy) > 8) scrollBy({ top:dy, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 function lmSel() {
   const ring = $('lmsel'), rd = $('lmread'); if (!ring || !rd) return; const s = LM.sel;
@@ -104,7 +93,7 @@ async function lmLoad() {
    layer, no card can cover or clip it), placed by placePop next to the chip. Click / tap / Enter opens it (not hover: it is big);
    ✕, Esc, a click outside or tabbing out closes it. The chip is rebuilt by outlook.js, so it is looked up by id each time. ---- */
 function lmOpen(kbd) {
-  if (LM.open) return; LM.open = true; LM.sel = null; LM.pin = false; LM.fit = false;
+  if (LM.open) return; LM.open = true; LM.sel = null; LM.pin = false;
   const p = $('ltpop'); p.hidden = false; p.scrollTop = 0; if (hasPopover) try { p.showPopover(); } catch (e) {}
   const c = $('ltchip'); if (c) c.setAttribute('aria-expanded', 'true');
   lmRender(); if (!LM.data || Date.now() - LM.at > 60e3) lmLoad();
@@ -115,7 +104,17 @@ function lmClose(refocus) {
   const p = $('ltpop'); if (hasPopover) try { p.hidePopover(); } catch (e) {} p.hidden = true;
   const c = $('ltchip'); if (c) { c.setAttribute('aria-expanded', 'false'); if (refocus) c.focus(); }
 }
-function lmPlace() { if (!LM.open) return; const c = $('ltchip'); if (!c || !placePop($('ltpop'), c, 400)) lmClose(); }
+/* placePop puts it under (or over) the chip, but the popup is taller than the room there, so its key and summary were cut off at the
+   bottom; scrolling the page to make room felt jumpy (owner, 2026-12-03). So when it would run off the screen it moves up instead,
+   over whatever is above it (as far as the top edge); only a screen shorter than the popup still scrolls inside it. */
+function lmPlace() {
+  if (!LM.open) return; const c = $('ltchip'), p = $('ltpop'); if (!c || !placePop(p, c, 400)) { lmClose(); return; }
+  const vh = document.documentElement.clientHeight, edge = 8, st = p.scrollTop, h = Math.min(p.scrollHeight + 2, vh - 2 * edge);
+  if (p.getBoundingClientRect().top + h > vh - edge || p.clientHeight < p.scrollHeight) {
+    p.style.maxHeight = h + 'px'; p.style.top = Math.max(edge, Math.min(parseFloat(p.style.top), vh - edge - h)) + 'px'; p.scrollTop = st;
+  }
+  p.style.overflowY = p.scrollHeight > p.clientHeight + 1 ? '' : 'hidden';   // no empty scroll bar when everything fits
+}
 
 (() => {
   const pop = $('ltpop'); if (!pop) return;
@@ -128,6 +127,7 @@ function lmPlace() { if (!LM.open) return; const c = $('ltchip'); if (!c || !pla
     for (const s of LM.data.s || []) { const [sx, sy] = lmXY(s), d = (sx - x) ** 2 + (sy - y) ** 2; if (d <= bd) { bd = d; best = s; } }
     return best;
   };
+  pop.addEventListener('pointerdown', e => { if (e.target.closest('#lmsvg')) e.preventDefault(); });   // no focus (black box, page scroll) on click / tap; Tab still focuses the map
   pop.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || LM.pin || !e.target.closest('#lmsvg')) return; LM.sel = pick(e); lmSel(); });
   pop.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !LM.pin && LM.sel) { LM.sel = null; lmSel(); } });
   pop.addEventListener('click', e => { if (!e.target.closest('#lmsvg')) return; const s = pick(e); LM.sel = s; LM.pin = !!s; lmSel(); });
