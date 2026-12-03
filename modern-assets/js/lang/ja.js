@@ -174,7 +174,9 @@ Object.assign(I18N, {
   'Air quality (modelled, {s}): AQI {n}': '大気質（モデル推定、{s}）：AQI {n}', ', ozone {n} ppb': '、オゾン {n} ppb', 'Air quality {n} · {c}': '大気質 {n} · {c}',
   'Closest lightning strike in the last 5 minutes within 50 km (Xweather)': '過去5分間・50km以内で最も近い落雷（Xweather）',
   'Lightning {d} {dir}': '落雷 {d} {dir}', 'Thunder is possible, so lightning is being watched (checked every 5 minutes)': '雷の可能性があるため落雷を監視しています（5分ごとに確認）',
+  'under {d}': '{d}未満',
   'No lightning within {d}': '{d}以内に落雷なし',
+  'No lightning within about {d}': '約{d}以内に落雷なし',
 
   // ---- history, records, wind rose, date picker ----
   'Temp': '気温', 'Pressure': '気圧', 'Solar': '日射', 'Humidity': '湿度', 'Temp range': '気温の幅', 'Peak gust': '最大瞬間風速', 'Sunshine': '日照',

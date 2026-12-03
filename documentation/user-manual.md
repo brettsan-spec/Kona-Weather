@@ -128,7 +128,7 @@ A row of chips gives short-term outlooks. They only appear when there is somethi
 |---|---|
 | **Rain** | Whether it is raining now, and whether rain or snow is expected in the next hour or the next few hours. A minute-by-minute forecast is used when rain is near. |
 | **Air quality** | The current air quality index and its category. |
-| **Lightning** | The closest lightning strike within 50 km in the last 5 minutes. It is only checked when thunder is possible. |
+| **Lightning** | The closest lightning strike within 50 km (about 30 miles) in the last 5 minutes. A strike's distance is shown in whole miles or kilometres with its direction, for example "Lightning 13 mi NE"; closer than 1 mile (or 1 km) it says "Lightning under 1 mi" (or "under 1 km"). When there is none, the chip says "No lightning within 50 km", or "within about 30 mi" with miles selected. It is only checked when thunder is possible. |
 | **Roads** | A road-surface forecast (dry, wet, snow, ice and so on). Home station only. |
 
 ## 5. Forecast and radar

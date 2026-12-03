@@ -104,9 +104,10 @@ function renderOutlook(d) {
   if (!XW.ltOff && L && L.ok && Date.now() - XW.ltAt < 15 * 60e3) {
     const km = U.w === 'mph' ? 'mi' : 'km';
     if (L.count > 0 && L.nearest) {
-      const dist = U.w === 'mph' ? L.nearest.mi : L.nearest.km;
-      chips.push(`<span class="chip" style="color:#facc15" title="${esc(tl('Closest lightning strike in the last 5 minutes within 50 km (Xweather)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(tl('Lightning {d} {dir}', { d:dist == null ? '' : Math.round(dist) + ' ' + km, dir:L.nearest.dir || '' }))}</span>`);
-    } else if (thunderGate()) chips.push(`<span class="chip" title="${esc(tl('Thunder is possible, so lightning is being watched (checked every 5 minutes)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(tl('No lightning within {d}', { d:U.w === 'mph' ? '31 mi' : '50 km' }))}</span>`);
+      const dist = U.w === 'mph' ? L.nearest.mi : L.nearest.km;   // Xweather's own miles / km, rounded to whole units (strikes are located to a few hundred metres); under 1 reads "under 1 mi" / "under 1 km", not "0 mi" (owner, 2026-12-03)
+      chips.push(`<span class="chip" style="color:#facc15" title="${esc(tl('Closest lightning strike in the last 5 minutes within 50 km (Xweather)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(tl('Lightning {d} {dir}', { d:dist == null ? '' : dist < 1 ? tl('under {d}', { d:'1 ' + km }) : Math.round(dist) + ' ' + km, dir:L.nearest.dir || '' }))}</span>`);
+    // The search is 50 km (xweather.php); in miles that is 31.07, shown as "about 30 mi" because "31 mi" read as an odd choice (owner, 2026-12-03)
+    } else if (thunderGate()) chips.push(`<span class="chip" title="${esc(tl('Thunder is possible, so lightning is being watched (checked every 5 minutes)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(U.w === 'mph' ? tl('No lightning within about {d}', { d:'30 mi' }) : tl('No lightning within {d}', { d:'50 km' }))}</span>`);
   }
   const html = chips.join('');
   if (html === XW.html) return;
