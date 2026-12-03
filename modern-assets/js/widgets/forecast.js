@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (27): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, HV, HS, PTYPES, PSHADE, ptype, pint, pdefs, loadAeris, wmo, loadHourly, aClosedH, renderForecastText, wxShow, renderAeris, fc14, fcHourly, hvPanel
+   DECLARES (29): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, HV, HS, PTYPES, PSHADE, ptype, pint, pdefs, loadAeris, wmo, loadHourly, aClosedH, DAVIS_FC, fcTranslate, renderForecastText, wxShow, renderAeris, fc14, fcHourly, hvPanel
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
@@ -75,7 +75,72 @@ async function loadHourly() {
 let aClosedH = 0;
 // The Forecast card's text line (the station's own forecast sentence). Called by render(); it used to be written inside renderHero.
 // The station's CumulusMX forecast: translated sentence by sentence (the pack lists the Davis forecast sentences; others stay English)
-function renderForecastText(d) { set('forecast', LANG === 'en' ? str(d, 'forecast') : str(d, 'forecast').split(/(?<=\.)\s+/).map(s => tl(s)).join(LANG === 'ja' || LANG === 'zh' ? '' : ' ')); }
+/* Every sentence a Davis console can send (CumulusMX Lang.cs DavisForecast1/2/3; the forecast is one from each group joined, 2026-12-03:
+   18 were missing from the packs, e.g. "Precipitation possible and windy within 6 hours."). Known sentences are matched first, longest first,
+   because "FORECAST REQUIRES 3 HRS. OF RECENT DATA" has a full stop inside; anything else is split on full stops as before. */
+const DAVIS_FC = [
+  'FORECAST REQUIRES 3 HRS. OF RECENT DATA',
+  'Mostly cloudy with little temperature change.',
+  'Mostly cloudy and cooler.',
+  'Clearing, cooler and windy.',
+  'Clearing and cooler.',
+  'Increasing clouds and cooler.',
+  'Increasing clouds with little temperature change.',
+  'Increasing clouds and warmer.',
+  'Mostly clear for 12 to 24 hours with little temperature change.',
+  'Mostly clear for 6 to 12 hours with little temperature change.',
+  'Mostly clear and warmer.',
+  'Mostly clear for 12 to 24 hours and cooler.',
+  'Mostly clear for 12 hours with little temperature change.',
+  'Mostly clear with little temperature change.',
+  'Mostly clear and cooler.',
+  'Partially cloudy, Rain and/or snow possible or continuing.',
+  'Partially cloudy, Snow possible or continuing.',
+  'Partially cloudy, Rain possible or continuing.',
+  'Mostly cloudy, Rain and/or snow possible or continuing.',
+  'Mostly cloudy, Snow possible or continuing.',
+  'Mostly cloudy, Rain possible or continuing.',
+  'Mostly cloudy.',
+  'Partially cloudy.',
+  'Mostly clear.',
+  'Partly cloudy with little temperature change.',
+  'Partly cloudy and cooler.',
+  'Unknown forecast rule.',
+  'Precipitation possible within 48 hours.',
+  'Precipitation possible within 24 to 48 hours.',
+  'Precipitation possible within 24 hours.',
+  'Precipitation possible within 12 to 24 hours.',
+  'Precipitation possible within 12 hours, possibly heavy at times.',
+  'Precipitation possible within 12 hours.',
+  'Precipitation possible within 6 to 12 hours.',
+  'Precipitation possible within 6 to 12 hours, possibly heavy at times.',
+  'Precipitation possible and windy within 6 hours.',
+  'Precipitation possible within 6 hours.',
+  'Precipitation ending in 12 to 24 hours.',
+  'Precipitation possibly heavy at times and ending within 12 hours.',
+  'Precipitation ending within 12 hours.',
+  'Precipitation ending within 6 hours.',
+  'Precipitation likely, possibly heavy at times.',
+  'Precipitation likely.',
+  'Precipitation continuing, possibly heavy at times.',
+  'Precipitation continuing.',
+  'Windy with possible wind shift to the W, SW, or S.',
+  'Possible wind shift to the W, SW, or S.',
+  'Windy with possible wind shift to the W, NW, or N.',
+  'Possible wind shift to the W, NW, or N.',
+  'Windy.',
+  'Increasing winds.'
+].sort((a, b) => b.length - a.length);
+function fcTranslate(s) {
+  const out = []; let r = (s || '').trim();
+  while (r) {
+    const k = DAVIS_FC.find(x => r.startsWith(x));
+    const seg = k || (r.match(/^.*?\.(?=\s|$)/) || [r])[0];
+    out.push(tl(seg.trim())); r = r.slice(seg.length).trim();
+  }
+  return out.join(LANG === 'ja' || LANG === 'zh' ? '' : ' ');
+}
+function renderForecastText(d) { set('forecast', LANG === 'en' ? str(d, 'forecast') : fcTranslate(str(d, 'forecast'))); }
 /* Xweather's weather wording, translated from its CODE (periods[].weatherPrimaryCoded, "coverage:intensity:weather", e.g. "C:L:RW" =
    chance of light rain showers, "::BK" = mostly cloudy) with the pack's wxw| (weather), wxi| (intensity), wxv| (coverage, a pattern
    with {w}) and wxc| (cloud) entries. English keeps Xweather's own text; anything the pack can't build stays as Xweather wrote it. */
