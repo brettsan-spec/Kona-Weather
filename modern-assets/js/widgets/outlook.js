@@ -4,7 +4,7 @@
    PURPOSE: "Outlook" strip in the Now widget: a rain line (station rain sensor + the hourly forecast), air quality and, only
             while thunder is plausible, lightning, and on cold or wintry days the road surface forecast for the user's road. Air quality, lightning and roads
             come from xweather.php (see that file for costs).
-   DECLARES: XW, LT_IDS, XW_AQ, hl, ltSlots, thunderGate, ncGate, roadGate, roadChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
+   DECLARES: XW, LT_IDS, XW_AQ, hl, ltSlots, ltText, thunderGate, ncGate, roadGate, roadChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
    USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, placeKey, placeQs, tl, tlc), i18n-early.js (LANG), config.js (CFG), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last)
    DOM IDs TOUCHED: outlook, ltn5, lthr, ltday
@@ -20,6 +20,9 @@ function ltSlots(s, ids) {
   const vars = {}; Object.keys(ids).forEach((k, i) => { vars[k] = '\u0001' + i + '\u0002'; });
   return esc(tl(s, vars)).replace(/\u0001(\d+)\u0002/g, (m, i) => `<span id="${Object.values(ids)[i]}"></span>`);
 }
+// .chip is a flex box with a gap, so loose text and number spans became separate items with wide gaps around the numbers (owner's
+// screenshot 2026-12-03): the chip's whole text goes in one span
+function ltText(html) { return `<span>${html}</span>`; }
 
 /* Lightning is only polled while thunder is plausible (every call costs 10 accesses): thunder in the next 3 hourly periods,
    a JMA thunderstorm advisory (code 14), or strikes seen in the last 30 minutes. */
@@ -115,7 +118,7 @@ function renderOutlook(d) {
       const dist = U.w === 'mph' ? L.nearest.mi : L.nearest.km;   // Xweather's own miles / km, rounded to whole units (strikes are located to a few hundred metres); under 1 reads "under 1 mi" / "under 1 km", not "0 mi" (owner, 2026-12-03)
       // + how many in those 5 minutes (owner's request 2026-12-03; one answer holds at most 1000, shown "1000+")
       const tip = tl('Closest lightning strike in the last 5 minutes within 50 km (Xweather)') + '. ' + tl('{n} strikes in the last 5 minutes, {c} of them cloud-to-ground.', { n:L.more ? '1000+' : L.count, c:L.cg ?? '?' });
-      chips.push(`<span class="chip chipw" title="${esc(tip)}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(tl('Lightning {d} {dir}', { d:dist == null ? '' : dist < 1 ? tl('under {d}', { d:'1 ' + km }) : Math.round(dist) + ' ' + km, dir:L.nearest.dir || '' }))} · ${ltSlots('{n} in 5 min', { n:'ltn5' })}</span>`);
+      chips.push(`<span class="chip chipw" title="${esc(tip)}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${ltText(esc(tl('Lightning {d} {dir}', { d:dist == null ? '' : dist < 1 ? tl('under {d}', { d:'1 ' + km }) : Math.round(dist) + ' ' + km, dir:L.nearest.dir || '' })) + ' · ' + ltSlots('{n} in 5 min', { n:'ltn5' }))}</span>`);
       vals.ltn5 = L.more ? '1000+' : String(L.count);
     // The search is 50 km (xweather.php); in miles that is 31.07, shown as "about 30 mi" because "31 mi" read as an odd choice (owner, 2026-12-03)
     } else if (thunderGate()) chips.push(`<span class="chip" title="${esc(tl('Thunder is possible, so lightning is being watched (checked every 5 minutes)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(U.w === 'mph' ? tl('No lightning within about {d}', { d:'30 mi' }) : tl('No lightning within {d}', { d:'50 km' }))}</span>`);
@@ -128,7 +131,7 @@ function renderOutlook(d) {
       + ' ' + tl('Cloud-to-ground today: {c}.', { c:Y.cg });
     const txt = Y.hour > 0 ? ltSlots('Lightning: {h} in the last hour · {d} today', { h:'lthr', d:'ltday' })
       : ltSlots('Lightning today: {d} · last at {t}', { d:'ltday' }).replace('{t}', esc(Y.last ? locHM(Y.last * 1000) : '?'));
-    chips.push(`<span class="chip" title="${esc(tip)}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${txt}</span>`);
+    chips.push(`<span class="chip" title="${esc(tip)}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${ltText(txt)}</span>`);
     vals.ltday = String(Y.today); if (Y.hour > 0) vals.lthr = String(Y.hour);
   }
   const html = chips.join('');
