@@ -4,7 +4,9 @@
 // possible; this task does the same from the NAS. Run it EVERY MINUTE from Synology DSM > Control Panel > Task Scheduler > Create >
 // Scheduled Task > User-defined script (Schedule: daily, Frequency every minute; if your DSM only offers every 5 minutes that also
 // works, with a little less overlap between checks), e.g.:
-//   php /volume1/web/pws/tools/lightning_watch.php
+//   /usr/local/bin/php82 /volume1/web/pws/tools/lightning_watch.php
+// It needs a PHP with the MySQL driver (pdo_mysql): on the owner's NAS the plain "php" (/usr/bin/php 8.1, DSM's own) has none, so the
+// task uses Web Station's PHP 8.2 by its full path (found 2026-12-03). -v prints the PHP and the driver when the database can't be reached.
 // Most minutes it does nothing and makes no outside call. It only checks for lightning while thunder is possible:
 //   - strikes were logged in the last 30 minutes, or
 //   - the Xweather hourly forecast (the page's own saved copy; refreshed here at most once an hour, 1 access) shows thunder in the next 3 hours, or
@@ -19,9 +21,27 @@ if (!is_file("$root/xweather_config.php")) exit(0);
 $cfg = require "$root/xweather_config.php";
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) exit(0);
-if (!cache_db()) { fwrite(STDERR, "lightning_watch: pws_cache database not reachable\n"); exit(1); }
-$place = $cfg['place'] ?? STATION_PLACE;
 $v = in_array('-v', $argv, true);   // php lightning_watch.php -v  prints why it did or didn't check (for testing by hand)
+if ($v) ob_start();                 // hold the printed lines until the end, so xweather.php can still set its headers (no "headers already sent" warnings)
+if (!cache_db()) {
+  fwrite(STDERR, "lightning_watch: pws_cache database not reachable\n");
+  // -v: say why. The NAS often has several PHPs; the one called "php" on the command line may lack the MySQL driver (pdo_mysql)
+  // that the website's PHP has. The error text names the user at most, never the password.
+  if ($v) {
+    echo 'PHP ' . PHP_VERSION . ' (' . PHP_BINARY . "), ini: " . (php_ini_loaded_file() ?: 'none') . "\n";
+    echo 'pdo_mysql driver: ' . (extension_loaded('pdo_mysql') ? 'loaded' : 'MISSING') . "\n";
+    $f = "$root/cache_config.php";
+    if (!is_file($f)) echo "cache_config.php not found\n";
+    elseif (!is_readable($f)) echo "cache_config.php exists but this user can't read it (run the task as root)\n";
+    elseif (extension_loaded('pdo_mysql')) {
+      $c = require $f; echo 'dsn: ' . preg_replace('/password=[^;]*/i', 'password=***', (string)($c['dsn'] ?? '')) . "\n";
+      try { new PDO($c['dsn'], $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 2]); echo "direct connection: OK (an earlier failure within the last minute paused it; try again in a minute)\n"; }
+      catch (Throwable $e) { echo 'connection error: ' . $e->getMessage() . "\n"; }
+    }
+  }
+  exit(1);
+}
+$place = $cfg['place'] ?? STATION_PLACE;
 
 $why = '';
 if (lt_recent(1800) > 0) $why = 'strikes in the last 30 min';
