@@ -434,6 +434,8 @@ Object.assign(I18N, {
   'last year': '작년',
   'previous period': '이전 기간',
   'Outline: {r}': '윤곽선: {r}',
+  'Compare with the previous {n} days': '이전 {n}일과 비교',
+  'the previous {n} days': '이전 {n}일',
   'Total ({u})': '합계({u})',
   'total {v}': '누적 {v}',
   'Running total (right scale): {v}': '누적(오른쪽 눈금): {v}',

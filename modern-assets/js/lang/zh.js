@@ -434,6 +434,8 @@ Object.assign(I18N, {
   'last year': '去年',
   'previous period': '前一时段',
   'Outline: {r}': '轮廓：{r}',
+  'Compare with the previous {n} days': '与之前{n}天比较',
+  'the previous {n} days': '之前{n}天',
   'Total ({u})': '累计（{u}）',
   'total {v}': '累计 {v}',
   'Running total (right scale): {v}': '累计（右侧刻度）：{v}',

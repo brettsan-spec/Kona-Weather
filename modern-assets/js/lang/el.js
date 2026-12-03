@@ -434,6 +434,8 @@ Object.assign(I18N, {
   'last year': 'πέρσι',
   'previous period': 'προηγούμενη περίοδος',
   'Outline: {r}': 'Περίγραμμα: {r}',
+  'Compare with the previous {n} days': 'Σύγκριση με τις προηγούμενες {n} ημέρες',
+  'the previous {n} days': 'οι προηγούμενες {n} ημέρες',
   'Total ({u})': 'Σύνολο ({u})',
   'total {v}': 'σύνολο {v}',
   'Running total (right scale): {v}': 'Αθροιστικά (δεξιά κλίμακα): {v}',

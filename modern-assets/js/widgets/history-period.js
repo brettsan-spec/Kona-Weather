@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (18): H, HM, histPk, hRange, cRange, dailyMock, mockPeriod, loadHist, HSEL, niceScale, hDate, hSpan, histChart, fmtV, hstats, histSummary, drawPeriod, initHist
+   DECLARES (19): H, HM, histPk, hRange, cRange, dailyMock, mockPeriod, loadHist, HSEL, niceScale, hDate, hSpan, hPair, histChart, fmtV, hstats, histSummary, drawPeriod, initHist
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: R, T, W, rainU
       shared/range-picker.js: rangePicker
@@ -48,6 +48,7 @@ function mockPeriod(f, t, k) {
 }
 async function loadHist() {
   const [f, t] = hRange(), c = cRange(f, t); H.ranges = { f, t, c };
+  const po = $('hc').querySelector('option[value=prev]'); if (po) po.textContent = tl('Compare with the previous {n} days', { n:span(f, t) });   // was the vague "previous period"
   const key = placeKey(), get = (a, b) => fetchJ(statsUrl(`a=period&from=${a}&to=${b}`)).then(j => { if (!j.rows) throw 0; return j; });
   try {
     const [x, y] = await Promise.all([get(f, t), c ? get(...c) : null]); if (key !== placeKey()) return;
@@ -81,12 +82,31 @@ function hSpan(f, t) {   // "4 Nov – 3 Dec 2026" (the year once when both ends
   try { return new Intl.DateTimeFormat(lc('en-GB'), { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' }).formatRange(UTCd(f), UTCd(t)); }
   catch (e) { return hDate(f, { day:'numeric', month:'short', year:'numeric' }) + ' – ' + hDate(t, { day:'numeric', month:'short', year:'numeric' }); }
 }
+/* Each day (month) of the period paired with its comparison day BY DATE (owner's report 2026-12-03: bars were paired by position and nothing
+   said which date an outline belonged to; the 80 °F outline behind 12 Nov was really 13 Oct). Slots run from the first day with data to the
+   end of the range, leaving out TODAY, whose daily summary is only written at midnight (it left an outline without a partner). Comparison
+   date = the same date last year, or that many days (months) earlier for "the previous N days". H.slots = [{d, a, bd, b}]. */
+function hPair() {
+  const A = H.cur.rows, B = H.prev ? H.prev.rows : [], month = H.cur.gran === 'month', rg = H.ranges, td = locToday();
+  const key = s => month ? s.slice(0, 7) : s.slice(0, 10);
+  const ma = new Map(A.map(r => [key(r.LogDate), r])), mb = new Map(B.map(r => [key(r.LogDate), r]));
+  const shM = (s, k) => { let y = +s.slice(0, 4), m = +s.slice(5, 7) - 1 - k; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return `${y}-${String(m + 1).padStart(2, '0')}-01`; };
+  const mo = s => +s.slice(0, 4) * 12 + +s.slice(5, 7);
+  const back = !rg.c ? null : H.cmp === 'year' ? (s => addY(s, -1)) : month ? (k => s => shM(s, k))(mo(rg.f) - mo(rg.c[0])) : (n => s => addD(s, -n))(span(rg.f, rg.t));
+  const slots = [];
+  if (A.length) {
+    const first = A.map(r => r.LogDate.slice(0, 10)).sort()[0];
+    if (month) { for (let s = first.slice(0, 7) + '-01'; s <= rg.t; s = shM(s, -1)) slots.push(s); }
+    else { const end = rg.t >= td ? addD(td, -1) : rg.t; for (let s = first; s <= end; s = addD(s, 1)) slots.push(s); }
+  }
+  H.slots = slots.map(s => { const bd = back ? back(s) : null; return { d:s, a:ma.get(key(s)) || null, bd, b:bd ? mb.get(key(bd)) || null : null }; });
+}
 function histChart() {
-  const d = HM[H.metric], el = $('cH'), rd = $('hread'), A = H.cur.rows, B = H.prev ? H.prev.rows : [];
-  if (!A.length) { el.innerHTML = `<p class="m text-sm py-8 text-center">${tl('No data for this period')}</p>`; $('hleg').innerHTML = ''; rd.textContent = ''; rd.classList.remove('hot'); return; }
-  const dp = val(d.dp), u = val(d.u), month = H.cur.gran === 'month', cmpN = H.cmp === 'year' ? tl('last year') : tl('previous period');
+  const d = HM[H.metric], el = $('cH'), rd = $('hread'), SL = H.slots || [];
+  if (!SL.some(x => x.a)) { el.innerHTML = `<p class="m text-sm py-8 text-center">${tl('No data for this period')}</p>`; $('hleg').innerHTML = ''; rd.textContent = ''; rd.classList.remove('hot'); return; }
+  const dp = val(d.dp), u = val(d.u), month = H.cur.gran === 'month', cmpN = H.cmp === 'year' ? tl('last year') : tl('the previous {n} days', { n:span(H.ranges.f, H.ranges.t) });
   const cv = (r, k) => r && r[k] != null && r[k] !== '' ? d.cv(+r[k]) : null;
-  const cur = A.map(r => ({ d:r.LogDate, hi:cv(r, d.hi), lo:d.lo ? cv(r, d.lo) : null })), prv = B.map(r => ({ d:r.LogDate, hi:cv(r, d.hi), lo:d.lo ? cv(r, d.lo) : null }));
+  const cur = SL.map(x => ({ d:x.d, hi:cv(x.a, d.hi), lo:d.lo ? cv(x.a, d.lo) : null })), prv = H.prev ? SL.map(x => ({ d:x.bd, hi:cv(x.b, d.hi), lo:d.lo ? cv(x.b, d.lo) : null })) : [];
   // Rain / sunshine / wind run (HM.sum): running totals too (owner's choice 2026-12-03, on top of the paired bars), on a RIGHT-hand scale
   const run = sr => { let t = 0, any = false; return sr.map(x => { if (x.hi != null) { t += x.hi; any = true; } return any ? t : null; }); };
   const ca = d.sum ? run(cur) : null, cb = d.sum && prv.length ? run(prv) : null;
@@ -133,16 +153,19 @@ function histChart() {
   // Key in words
   const rg = H.ranges, gran = tl(month ? 'monthly' : 'daily');
   const sw = (st) => `<svg width="22" height="10" aria-hidden="true">${st}</svg>`;
-  $('hleg').innerHTML = `<span>${sw(`<rect x="6" y="0" width="10" height="10" rx="2" fill="${d.c}"/>`)}${esc(hSpan(rg.f, rg.t))} (${gran}, ${esc(u)})</span>`
-    + (H.prev ? `<span>${sw('<rect x="3.5" y=".5" width="15" height="9" rx="2" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".6"/>')}${esc(tl('Outline: {r}', { r:hSpan(rg.c[0], rg.c[1]) }))}</span>` : '')
+  const sp = (a, b) => month ? hSpan(a, b) : hSpan(a, b), last = cur.length - 1;
+  $('hleg').innerHTML = `<span>${sw(`<rect x="6" y="0" width="10" height="10" rx="2" fill="${d.c}"/>`)}${esc(month ? hSpan(rg.f, rg.t) : sp(cur[0].d, cur[last].d))} (${gran}, ${esc(u)})</span>`
+    + (H.prev ? `<span>${sw('<rect x="3.5" y=".5" width="15" height="9" rx="2" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".6"/>')}${esc(tl('Outline: {r}', { r:month ? hSpan(rg.c[0], rg.c[1]) : sp(prv[0].d, prv[last].d) }))}</span>` : '')
     + (d.sum ? `<span>${sw(`<line x1="1" y1="5" x2="21" y2="5" stroke="${lcol}" stroke-width="2.6"/>`)}${esc(tl('Running total (right scale): {v}', { v:fmtV(ca[ca.length - 1], dp, u) }))}</span>`
       + (cb ? `<span>${sw('<line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/>')}${esc(tl('Running total, {c}: {v}', { c:cmpN, v:fmtV(cb[Math.min(cb.length, cur.length) - 1], dp, u) }))}</span>` : '') : '');
   // Crosshair + readout
   const sv = el.firstChild, hx = sv.querySelector('#hxl'), da = sv.querySelector('#hxa'), db = sv.querySelector('#hxb'), yr = locToday().slice(0, 4);
   const dLab = i => month ? hDate(cur[i].d, { month:'long', year:'numeric' }) : hDate(cur[i].d, Object.assign({ weekday:'short', day:'numeric', month:'short' }, cur[i].d.slice(0, 4) === yr ? {} : { year:'numeric' }));
   const one = x => !x || x.hi == null ? '--' : d.lo && x.lo != null ? `${x.lo.toFixed(dp)}–${x.hi.toFixed(dp)} ${u}` : fmtV(x.hi, dp, u);
-  const show = i => `${dLab(i)} · ${one(cur[i])}` + (prv[i] ? ` · ${cmpN} ${one(prv[i])}` : '')
-    + (d.sum && ca[i] != null ? ` · ${tl('total {v}', { v:fmtV(ca[i], dp, u) })}` + (cb && cb[i] != null ? ` (${cmpN} ${fmtV(cb[i], dp, u)})` : '') : '');
+  const cLab = i => { const s = prv[i].d; return month ? hDate(s, { month:'short', year:'numeric' })
+    : hDate(s, Object.assign({ day:'numeric', month:'short' }, H.cmp === 'year' || s.slice(0, 4) !== cur[i].d.slice(0, 4) ? { year:'numeric' } : {})); };
+  const show = i => `${dLab(i)} · ${one(cur[i])}` + (prv[i] && prv[i].d ? ` · ${cLab(i)}: ${one(prv[i])}` : '')   // e.g. "Thu 12 Nov · 32.1–50.5 °F · 13 Oct: 48.7–80.0 °F"
+    + (d.sum && ca[i] != null ? ` · ${tl('total {v}', { v:fmtV(ca[i], dp, u) })}` + (cb && cb[i] != null ? ` (${cLab(i)}: ${fmtV(cb[i], dp, u)})` : '') : '');
   const dot = (c, v, x) => { if (!c) return; if (v == null) { c.style.display = 'none'; return; } c.setAttribute('cx', x); c.setAttribute('cy', Y2(v)); c.style.display = ''; };
   const pick = i => {
     i = Math.max(0, Math.min(cur.length - 1, i)); HSEL.i = i; const x = X(i).toFixed(1);
@@ -172,7 +195,7 @@ function hstats(rows) {
 /* E: the summary as one compact list in plain words ("1.9° warmer", "27% drier"), coloured warm / cold / wet / dry, saying what it is
    compared with; percentage changes only where they mean something (rain, sunshine), the gust as a difference in its own unit. */
 function histSummary() {
-  const a = hstats(H.cur.rows), b = H.prev ? hstats(H.prev.rows) : null, k = U.t === 'C' ? 5 / 9 : 1, c = (fn, x) => x == null ? null : fn(x);
+  const SL = H.slots || [], a = hstats(SL.map(x => x.a).filter(Boolean)), b = H.prev ? hstats(SL.map(x => x.b).filter(Boolean)) : null, k = U.t === 'C' ? 5 / 9 : 1, c = (fn, x) => x == null ? null : fn(x);
   const same = `<span class="hsd m">${tl('About the same')}</span>`;
   const dT = (x, y, up, dn) => { if (!b || x == null || y == null) return ''; const v = (x - y) * k; if (Math.abs(v) < .05) return same;
     return `<span class="hsd ${v > 0 ? 'hwarm' : 'hcold'}">${tl(v > 0 ? up : dn, { v:Math.abs(v).toFixed(1) + '°' })}</span>`; };
@@ -200,7 +223,7 @@ function drawPeriod() {
   if (!tabs[H.metric]) H.metric = 'temp';
   if (!tabs[H.metric]) H.metric = 'temp';                      // wind run is only offered when stats.php returns it
   mkTabs('tabsH', tabs, H.metric, k => { H.metric = k; HSEL.i = -1; drawPeriod(); });
-  histChart(); histSummary();
+  hPair(); histChart(); histSummary();
 }
 function initHist() {
   $('hp').onchange = e => {

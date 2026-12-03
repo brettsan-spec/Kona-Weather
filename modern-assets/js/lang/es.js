@@ -434,6 +434,8 @@ Object.assign(I18N, {
   'last year': 'el año pasado',
   'previous period': 'periodo anterior',
   'Outline: {r}': 'Contorno: {r}',
+  'Compare with the previous {n} days': 'Comparar con los {n} días anteriores',
+  'the previous {n} days': 'los {n} días anteriores',
   'Total ({u})': 'Total ({u})',
   'total {v}': 'total {v}',
   'Running total (right scale): {v}': 'Total acumulado (escala derecha): {v}',

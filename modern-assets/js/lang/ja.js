@@ -218,6 +218,8 @@ Object.assign(I18N, {
   'last year': '昨年',
   'previous period': '前の期間',
   'Outline: {r}': '枠：{r}',
+  'Compare with the previous {n} days': '直前の{n}日間と比較',
+  'the previous {n} days': '直前の{n}日間',
   'Total ({u})': '合計（{u}）',
   'total {v}': '累計 {v}',
   'Running total (right scale): {v}': '累計（右の目盛り）：{v}',

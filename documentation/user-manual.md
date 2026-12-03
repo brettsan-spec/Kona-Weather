@@ -261,13 +261,13 @@ This card shows aviation weather reports for an airport, explained in plain lang
 Charts of the station's past weather.
 
 1. **Choose a period:** last 30 days, last 90 days, year to date, last 12 months, last 5 years, all time, or **Custom range…** with a calendar.
-2. **Choose a comparison:** none, the **same period last year** or the **previous period**.
+2. **Choose a comparison:** none, the **same period last year**, or the **previous N days** (the same number of days just before the period: with "Last 30 days" from 4 Nov to 3 Dec, that is 5 Oct to 3 Nov). Each day is paired with its own comparison day: 12 Nov with 12 Nov last year, or with 13 Oct for the previous 30 days. Note that comparing with the days just before is affected by the season (November is naturally colder than October); "same period last year" compares like with like. Today is left out until its daily summary is saved at midnight.
 3. **Choose what to show with the tabs:**
    - **Temp range:** each day's (or month's) low to high as a bar. The comparison is the hollow outlined bar behind it, so you can see at a glance whether this period ran warmer or colder.
    - **Rain:** each day's (or month's) rain as a bar, with the comparison's same day as the outlined bar behind it. Two lines show the **running totals** through the period on the right-hand scale ("Total"): solid (a lighter shade of the bars' colour) for this period, dashed grey for the comparison. Where the solid line is above the dashed one, it has been wetter so far.
    - **Peak gust:** each day's strongest gust, the same way.
    - **Sunshine** (home station only) and **Wind run:** the same way as rain, bars and running totals.
-4. **Read any day:** point at the chart, tap it, or click it and use the arrow keys (Home and End jump to the ends, Esc clears). The line above the chart shows that day's values and the comparison's, for example "Wed 18 Nov · 31.8–50.0 °F · last year 31.0–49.2 °F". For long periods each bar is a month.
+4. **Read any day:** point at the chart, tap it, or click it and use the arrow keys (Home and End jump to the ends, Esc clears). The line above the chart shows that day's values and the comparison day's, named by its own date, for example "Thu 12 Nov · 32.1–50.5 °F · 12 Nov 2025: 36.7–54.0 °F" or "… · 13 Oct: 48.7–80.0 °F". For long periods each bar is a month.
 
 The key under the chart says which dates each colour or line covers. The scale shows round numbers with the unit at the top.
 
