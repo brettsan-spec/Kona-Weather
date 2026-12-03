@@ -4,14 +4,22 @@
    PURPOSE: "Outlook" strip in the Now widget: a rain line (station rain sensor + the hourly forecast), air quality and, only
             while thunder is plausible, lightning, and on cold or wintry days the road surface forecast for the user's road. Air quality, lightning and roads
             come from xweather.php (see that file for costs).
-   DECLARES: XW, XW_AQ, hl, thunderGate, ncGate, roadGate, roadChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
+   DECLARES: XW, LT_IDS, XW_AQ, hl, ltSlots, thunderGate, ncGate, roadGate, roadChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
-   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, wall, atHome, placeKey, placeQs, tl, tlc), i18n-early.js (LANG), config.js (CFG), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last)
-   DOM IDs TOUCHED: outlook
+   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, placeKey, placeQs, tl, tlc), i18n-early.js (LANG), config.js (CFG), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last)
+   DOM IDs TOUCHED: outlook, ltn5, lthr, ltday
    ============================================================================= */
-const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, html:'' };
+const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, ty:null, tyAt:0, tyTry:0, html:'' };
+const LT_IDS = ['ltn5', 'lthr', 'ltday'];   // lightning counts inside the chips: written with set() so they flash (kept across chip rebuilds)
 const XW_AQ = { good:'Good', moderate:'Moderate', usg:'Unhealthy for sensitive groups', unhealthy:'Unhealthy', 'very unhealthy':'Very unhealthy', hazardous:'Hazardous' };
 const hl = h => clock12 ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : String(h).padStart(2, '0') + ':00';
+
+/* A translated sentence with live numbers in it: each {slot} named in ids becomes an empty <span id> that set() fills afterwards,
+   so the numbers flash when they change and word order can still differ per language. */
+function ltSlots(s, ids) {
+  const vars = {}; Object.keys(ids).forEach((k, i) => { vars[k] = '\u0001' + i + '\u0002'; });
+  return esc(tl(s, vars)).replace(/\u0001(\d+)\u0002/g, (m, i) => `<span id="${Object.values(ids)[i]}"></span>`);
+}
 
 /* Lightning is only polled while thunder is plausible (every call costs 10 accesses): thunder in the next 3 hourly periods,
    a JMA thunderstorm advisory (code 14), or strikes seen in the last 30 minutes. */
@@ -100,22 +108,41 @@ function renderOutlook(d) {
     const tip = tl('Air quality (modelled, {s}): AQI {n}', { s:a.src || 'Xweather', n:a.aqi }) + (a.pm25 != null ? `, PM2.5 ${Math.round(a.pm25)} µg/m³` : '') + (a.pm10 != null ? `, PM10 ${Math.round(a.pm10)} µg/m³` : '') + (a.o3 != null ? tl(', ozone {n} ppb', { n:Math.round(a.o3) }) : '');
     chips.push(`<span class="chip" title="${esc(tip)}"><span class="w-2 h-2 rounded-full" style="background:#${esc(a.color || '9ca3af')}"></span>${esc(tl('Air quality {n} · {c}', { n:a.aqi, c:cat }))}</span>`);
   }
-  const L = XW.lt;
+  const L = XW.lt, vals = {}, rTxt = U.w === 'mph' ? tl('about {d}', { d:'30 mi' }) : '50 km';
   if (!XW.ltOff && L && L.ok && Date.now() - XW.ltAt < 15 * 60e3) {
     const km = U.w === 'mph' ? 'mi' : 'km';
     if (L.count > 0 && L.nearest) {
       const dist = U.w === 'mph' ? L.nearest.mi : L.nearest.km;   // Xweather's own miles / km, rounded to whole units (strikes are located to a few hundred metres); under 1 reads "under 1 mi" / "under 1 km", not "0 mi" (owner, 2026-12-03)
-      chips.push(`<span class="chip chipw" title="${esc(tl('Closest lightning strike in the last 5 minutes within 50 km (Xweather)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(tl('Lightning {d} {dir}', { d:dist == null ? '' : dist < 1 ? tl('under {d}', { d:'1 ' + km }) : Math.round(dist) + ' ' + km, dir:L.nearest.dir || '' }))}</span>`);
+      // + how many in those 5 minutes (owner's request 2026-12-03; one answer holds at most 1000, shown "1000+")
+      const tip = tl('Closest lightning strike in the last 5 minutes within 50 km (Xweather)') + '. ' + tl('{n} strikes in the last 5 minutes, {c} of them cloud-to-ground.', { n:L.more ? '1000+' : L.count, c:L.cg ?? '?' });
+      chips.push(`<span class="chip chipw" title="${esc(tip)}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(tl('Lightning {d} {dir}', { d:dist == null ? '' : dist < 1 ? tl('under {d}', { d:'1 ' + km }) : Math.round(dist) + ' ' + km, dir:L.nearest.dir || '' }))} · ${ltSlots('{n} in 5 min', { n:'ltn5' })}</span>`);
+      vals.ltn5 = L.more ? '1000+' : String(L.count);
     // The search is 50 km (xweather.php); in miles that is 31.07, shown as "about 30 mi" because "31 mi" read as an odd choice (owner, 2026-12-03)
     } else if (thunderGate()) chips.push(`<span class="chip" title="${esc(tl('Thunder is possible, so lightning is being watched (checked every 5 minutes)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(U.w === 'mph' ? tl('No lightning within about {d}', { d:'30 mi' }) : tl('No lightning within {d}', { d:'50 km' }))}</span>`);
   }
+  // Station only: running totals from the lightning log (xweather.php tally / lttally, lib/lightning.php), shown from the first strike
+  // of the day until midnight. Counted only while someone checked (the page or the NAS task), which the tooltip says plainly.
+  const Y = XW.ty;
+  if (atHome() && !XW.ltOff && Y && Y.ok && Y.today > 0 && Date.now() - XW.tyAt < 15 * 60e3) {
+    const tip = tl('Lightning within {r} counted from Xweather checks every 4–5 minutes while thunder is possible (first check today at {t}). Strikes at other times are not counted, so the real total may be higher.', { r:rTxt, t:Y.from ? locHM(Y.from * 1000) : '?' })
+      + ' ' + tl('Cloud-to-ground today: {c}.', { c:Y.cg });
+    const txt = Y.hour > 0 ? ltSlots('Lightning: {h} in the last hour · {d} today', { h:'lthr', d:'ltday' })
+      : ltSlots('Lightning today: {d} · last at {t}', { d:'ltday' }).replace('{t}', esc(Y.last ? locHM(Y.last * 1000) : '?'));
+    chips.push(`<span class="chip" title="${esc(tip)}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${txt}</span>`);
+    vals.ltday = String(Y.today); if (Y.hour > 0) vals.lthr = String(Y.hour);
+  }
   const html = chips.join('');
-  if (html === XW.html) return;
-  XW.html = html; el.innerHTML = html; el.style.display = html ? '' : 'none'; lucide.createIcons();
+  if (html !== XW.html) {
+    const keep = {}; LT_IDS.forEach(id => { const e = $(id); if (e) keep[id] = e.textContent; });   // so a rebuilt chip still flashes a changed count
+    XW.html = html; el.innerHTML = html; el.style.display = html ? '' : 'none';
+    for (const id in keep) { const e = $(id); if (e) e.textContent = keep[id]; }
+    lucide.createIcons();
+  }
+  for (const id in vals) set(id, vals[id]);
 }
 
 // After a place switch: forget the old place's chips so they are fetched again for the new one
-function outlookReset() { Object.assign(XW, { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, html:'' }); }
+function outlookReset() { Object.assign(XW, { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ty:null, tyAt:0, tyTry:0, html:'' }); }
 async function xwLoad(a) {
   try {
     // Visitor place: air quality from Open-Meteo (wx.php, free), nowcast and lightning from Xweather for the place
@@ -127,7 +154,8 @@ async function xwLoad(a) {
     if (a === 'aq') { if (j.ok) { XW.aq = j; XW.aqAt = Date.now(); } }
     else if (a === 'nowcast') { if (j.ok) { XW.nc = j; XW.ncAt = Date.now(); } }
     else if (a === 'roads') { if (j.ok) { XW.rd = j; XW.rdAt = Date.now(); } }
-    else { XW.lt = j; if (j.ok) { XW.ltAt = Date.now(); if (j.count > 0) XW.ltSeen = Date.now(); } else if (j.reason === 'denied') XW.ltOff = true; }   // plan has no lightning: stop asking
+    else if (a === 'lttally') { if (j.ok) { XW.ty = j; XW.tyAt = Date.now(); } }
+    else { XW.lt = j; if (j.ok) { XW.ltAt = Date.now(); if (j.count > 0) XW.ltSeen = Date.now(); if (j.tally) { XW.ty = Object.assign({ ok:true }, j.tally); XW.tyAt = Date.now(); } } else if (j.reason === 'denied') XW.ltOff = true; }   // plan has no lightning: stop asking
   } catch (e) { /* proxy missing or unreachable: the strip simply omits this chip */ }
   renderOutlook(last);
 }
@@ -138,5 +166,7 @@ function xwTick() {
   if (ncGate() && now - XW.ncTry > 600e3) { XW.ncTry = now; xwLoad('nowcast'); }
   if (roadGate() && now - XW.rdTry > 3600e3) { XW.rdTry = now; xwLoad('roads'); }
   if (!XW.ltOff && thunderGate() && now - XW.ltTry > 300e3) { XW.ltTry = now; xwLoad('lightning'); }
+  // Station: today's lightning totals straight from our own log (no Xweather cost), every 5 min unless a lightning answer just brought them
+  if (atHome() && !XW.ltOff && now - XW.tyTry > 300e3 && now - XW.ltAt > 300e3) { XW.tyTry = now; xwLoad('lttally'); }
 }
 setTimeout(xwTick, 3000); setInterval(xwTick, 60000);

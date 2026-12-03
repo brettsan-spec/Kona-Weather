@@ -2,7 +2,9 @@
 require_once __DIR__ . '/lib/station.php';   // station position, time zone, User-Agent (station_config.php)
 // Xweather proxy for the dashboard: fixed requests only, credentials stay on the server (xweather_config.php), results cached.
 //   ?a=aq          current air quality at the station                (1 access x5, cached 60 min)
-//   ?a=lightning   closest lightning strike within 50 km, last 5 min  (standard access, cost x10, cached 4 min)
+//   ?a=lightning   lightning within 50 km in the last 5 min: closest strike + how many (up to 1000; standard access, cost x10, cached 4 min).
+//                  At the station every strike is also saved (lib/lightning.php) and the answer adds 'tally' (last hour / today).
+//   ?a=lttally     the station's saved lightning totals only (database, no Xweather call; nothing for visitor places)
 //   ?a=nowcast     minute-by-minute rain for the next 60 minutes     (1 access per hour of data, cached 9 min)
 //   ?a=alerts      official weather alerts in force at a visitor place (&lat=&lon=), or at the station when it is outside Japan
 //                  (no lat/lon: the fixed station place; a station in Japan uses JMA via warnings.php instead).
@@ -25,8 +27,13 @@ $place = $cfg['place'] ?? STATION_PLACE;             // station_config.php unles
 $base  = rtrim($cfg['base'] ?? 'https://data.api.xweather.com', '/');
 $a = $_GET['a'] ?? '';
 $roadPlace = $cfg['roadPlace'] ?? '40.20118,140.14220';   // the road to follow (the station itself is not near a mapped road); xweather_config.php can override it with a 'roadPlace' => 'lat,lon' line
-if (!in_array($a, ['aq', 'lightning', 'nowcast', 'roads', 'alerts'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
+if (!in_array($a, ['aq', 'lightning', 'nowcast', 'roads', 'alerts', 'lttally'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
 $home = !isset($_GET['lat']) && !isset($_GET['lon']);
+if ($a === 'lttally') {                                   // read-only totals from our own database: no outside call, station only
+  if (!$home) $out(['ok' => false, 'reason' => 'bad request'], 400);
+  require_once __DIR__ . '/lib/cache.php'; require_once __DIR__ . '/lib/lightning.php';
+  $t = lt_tally(); $out($t ? ['ok' => true] + $t : ['ok' => false, 'reason' => 'no log']);
+}
 if (!$home) {
   $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
   if (!in_array($a, ['lightning', 'nowcast', 'alerts'], true) || $lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180)
@@ -38,20 +45,24 @@ if (!$home) {
 
 // Saved copies live in the pws_cache database (lib/cache.php); without it we need the xw_cache/ folder, and with neither we refuse
 // to call the API (every visit would cost accesses).
-require __DIR__ . '/lib/cache.php';
+require_once __DIR__ . '/lib/cache.php'; require_once __DIR__ . '/lib/lightning.php';
 if (!cache_db() && !cache_file('probe')) $out(['ok' => false, 'reason' => 'no cache: database and xw_cache folder both unavailable'], 500);
 $key = "xw:$a:" . ($a === 'roads' ? $roadPlace : $place);   // one saved copy per action and place (changing the road never serves the old answer)
 $q = '&client_id=' . rawurlencode($id) . '&client_secret=' . rawurlencode($secret);
 $url = $a === 'alerts' ? "$base/alerts/$place?limit=10$q"
      : ($a === 'aq' ? "$base/airquality/$place?format=json$q"
      : ($a === 'nowcast' ? "$base/conditions/$place?filter=minutelyprecip$q"
-     : ($a === 'roads' ? "$base/roadweather/conditions/$roadPlace?$q" : "$base/lightning/closest?p=" . rawurlencode($place) . "&radius=50km&limit=1$q")));
-$got = cache_remember($key, 'xweather', function () use ($url, $a) {
+     : ($a === 'roads' ? "$base/roadweather/conditions/$roadPlace?$q" : "$base/lightning/closest?p=" . rawurlencode($place) . "&radius=50km&limit=1000$q")));   // 1000 = the most one standard query returns; same cost as 1
+$got = cache_remember($key, 'xweather', function () use ($url, $a, $home) {
   $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true]]));
   $cost = cache_note_xweather($http_response_header ?? []);
   $j = is_string($res) ? json_decode($res, true) : null;
   if (!is_array($j)) return null;                                  // unreachable: serve the last copy (marked stale) if there is one
   [$arr, $ttl] = xw_reduce($a, $j);
+  if ($a === 'lightning' && $home && $arr['ok']) {                 // station: log the strikes (and this check), then add the totals
+    $r = $j['response'] ?? []; lt_record(is_array($r) && !isset($r['id']) ? $r : [$r], defined('LT_SRC') ? LT_SRC : 'web');   // LT_SRC 'nas' = tools/lightning_watch.php
+    if ($t = lt_tally()) $arr['tally'] = $t;
+  }
   return [json_encode($arr), $ttl, $cost];
 }, ['home' => $home, 'ipLimit' => !$home, 'failBody' => '{"ok":false,"reason":"unavailable"}']);
 if (!$got) $out(['ok' => false, 'reason' => 'unavailable']);
@@ -132,7 +143,9 @@ if ($a === 'roads') {
 // lightning: no strikes in the last 5 minutes is a normal answer ("warn_no_data" or an empty list)
 $s = $r[0] ?? null;
 if (!$s) return [['ok' => true, 'count' => 0, 'radiusKm' => 50], 240];
-return [['ok' => true, 'count' => count($r), 'radiusKm' => 50, 'nearest' => [
+// count = every strike in those 5 minutes (closest first; 1000 is the most one answer holds, then 'more' is set), cg = cloud-to-ground ones
+return [['ok' => true, 'count' => count($r), 'more' => count($r) >= 1000, 'cg' => count(array_filter($r, fn($x) => strtolower((string)($x['ob']['pulse']['type'] ?? '')) === 'cg')),
+  'radiusKm' => 50, 'nearest' => [
   'km' => $s['relativeTo']['distanceKM'] ?? null, 'mi' => $s['relativeTo']['distanceMI'] ?? null, 'dir' => $s['relativeTo']['bearingENG'] ?? '',
   'age' => $s['ob']['age'] ?? null, 'type' => $s['ob']['pulse']['type'] ?? '']], 240];
 }

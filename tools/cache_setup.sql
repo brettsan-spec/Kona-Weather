@@ -42,3 +42,28 @@ CREATE TABLE IF NOT EXISTS rate_ip (
   PRIMARY KEY (ip_hash, minute),
   KEY by_minute (minute)
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Lightning log for the home station (added 2026-12-03; lib/lightning.php, tools/lightning_watch.php). Already set up the
+-- tables above? Then paste only from here down. Kept for good (never cleaned up automatically): about 40 bytes a strike,
+-- so even a stormy year is only a few MB. Handy later for analysis: storm days per month, where storms come from, how close.
+CREATE TABLE IF NOT EXISTS lightning_strike (
+  id      VARCHAR(40)        NOT NULL PRIMARY KEY,  -- Xweather's own id for the strike (so a strike is never counted twice)
+  ts      INT UNSIGNED       NOT NULL,              -- when it happened (Unix seconds, UTC)
+  lat     DECIMAL(8,5)       NULL,
+  lon     DECIMAL(8,5)       NULL,
+  km      DECIMAL(5,1)       NULL,                  -- distance from the station
+  bearing SMALLINT UNSIGNED  NULL,                  -- direction from the station, degrees (0 = north)
+  type    CHAR(2)            NULL,                  -- 'cg' cloud-to-ground, 'ic' in-cloud
+  peak_a  INT                NULL,                  -- peak current in amps (sign = polarity)
+  sensors TINYINT UNSIGNED   NULL,                  -- how many network sensors detected it
+  KEY by_time (ts)
+) ENGINE=InnoDB;
+
+-- One row per lightning check (also when nothing was found): shows which minutes were watched, so totals and later
+-- analysis know when strikes could have been missed. src = 'web' (the page) or 'nas' (the Task Scheduler job).
+CREATE TABLE IF NOT EXISTS lightning_check (
+  ts    INT UNSIGNED      NOT NULL PRIMARY KEY,
+  found SMALLINT UNSIGNED NOT NULL,
+  src   VARCHAR(4)        NOT NULL
+) ENGINE=InnoDB;

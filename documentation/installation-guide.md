@@ -121,7 +121,8 @@ A small second database keeps saved copies of outside data and counts requests, 
 1. Open phpMyAdmin as the administrator (root) and go to the **SQL** tab.
 2. Paste the contents of `tools/cache_setup.sql`.
 3. **In the phpMyAdmin box only,** replace `CHANGE-ME` with a new strong password. Don't save it in the file.
-4. Press **Go**. This creates the database `pws_cache`, a user `pws_cache_rw` (allowed to read and write that database only) and three tables. It is safe to run twice.
+4. Press **Go**. This creates the database `pws_cache`, a user `pws_cache_rw` (allowed to read and write that database only) and five tables (three for saved copies and request counts, two for the lightning log, see Optional extras). It is safe to run twice.
+   - **Already set this up before December 2026?** Paste only the lightning part at the end of the file (from "Lightning log" down) to add the two new tables.
 5. Copy `cache_config.example.php` to **`cache_config.php`** and fill in:
    - **the password** you just chose;
    - **`salt`:** any long random text you make up. It scrambles visitors' internet addresses before they are stored.
@@ -172,7 +173,7 @@ Everything about the Fujisato station lives in two settings files. Change them t
 
 | File | What to change |
 |---|---|
-| `station_config.php` | Settings for the server side, all in one file: `lat` and `lon` (your position: north and east positive, south and west negative), `timezone` (e.g. `'Europe/Paris'`), `user_agent` (a short name for your site that outside services see, e.g. `'smithville-weather'`) and, in Japan only, `jma_feed` (see Warnings below). |
+| `station_config.php` | Settings for the server side, all in one file: `lat` and `lon` (your position: north and east positive, south and west negative), `timezone` (e.g. `'Europe/Paris'`), `user_agent` (a short name for your site that outside services see, e.g. `'smithville-weather'`) and, in Japan only, `jma_feed` and `jma_area` (see Warnings below). |
 | `modern-assets/js/config.js` | Settings for the page:<br>• `CFG.lat`, `CFG.lon`: your position, the same as in `station_config.php`.<br>• `LOC_HOME`: your time zone (`tz`, e.g. `'Europe/Paris'`), optional short name (`tzAbbr`), town (`name`), region, country and two-letter country code (`cc`). The page title, heading, "Now in …", "Back to … station" and the warning messages are built from these.<br>• `LOC_HOME.horizon` (optional): what hides the real sunrise at your station, e.g. `'The hills to the east'`. Leave it out and the sunrise tip says "Hills or buildings".<br>• `CFG.stationModel`: your station's make and model, e.g. `'Ecowitt WS90'`. It is shown in the header chip and the footer.<br>• `CFG.airport`: your nearest airport's 4-letter ICAO code.<br>• `CFG.radar`: change `lat=` and `lon=` in the address to your position. |
 
 ### Warnings
@@ -183,7 +184,7 @@ Which source the home station's warnings come from depends on the country code `
   - In other countries the warning strip says "No warning feed for this country".
 - **In Japan (`cc: 'JP'`):** warnings come straight from the Japan Meteorological Agency, which is more detailed.
   - In `config.js`, set `CFG.warnJma` to your prefecture's feed and `CFG.warnArea` to your municipality's JMA code.
-  - Put the same feed address in `station_config.php` (`jma_feed`).
+  - Put the same feed address in `station_config.php` (`jma_feed`) and the same municipality code (`jma_area`; the lightning task uses it to see a thunderstorm advisory).
 
 ### Language files
 
@@ -202,6 +203,11 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
   1. Set `CFG.webcam` in `config.js` to your camera image's address, e.g. `'webcam.jpg'`.
   2. Remove the comment markers around the "WEB CAM" sections in `index.html` (they are labelled).
 - **Real flight delays:** prepared but not built. It would need a paid FlightAware AeroAPI key in `airport_config.php`.
+- **Lightning log (complete lightning counts):** at your station the Now card counts lightning strikes within 50 km ("Lightning: 140 in the last hour · 312 today") and keeps every strike in the cache database (tables `lightning_strike` and `lightning_check`, Step 5) for later analysis. Xweather only shows the last 5 minutes, so strikes are only counted while something checks. The page checks while thunder is possible, but only while someone has it open. To count while nobody is looking:
+  1. **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**, run as `root`, daily, **repeating every minute** (if your DSM only offers every 5 minutes, that also works), with the command `php /path/to/your/site/tools/lightning_watch.php`.
+  2. Most minutes it does nothing. It only checks while thunder is possible: thunder in the Xweather hourly forecast for the next 3 hours, a JMA thunderstorm advisory (Japan), or strikes in the last 30 minutes.
+  3. **Cost:** about 130–150 Xweather requests an hour while thunder is possible, plus at most 24 a day to keep the forecast fresh. The page and the task share one saved answer, so they never pay twice.
+  4. To test by hand: `php /path/to/your/site/tools/lightning_watch.php -v` says whether it checked and why.
 - **Nearby personal weather stations (Windy):** for visitors' places, the Now card can use real readings from a nearby Windy "Open" station instead of model estimates (within 5 km, at most 150 m height difference, reading no older than 30 minutes). Without this setup the page simply keeps the estimates. To switch it on:
   1. Get a Windy Stations API key at stations.windy.com, copy `windy_config.example.php` to `windy_config.php` and paste the key. It is blocked from the web and not part of the download, like the other settings files.
   2. Build the station list once by hand: `php /path/to/your/site/tools/build_windy.php` (about a minute; creates `windy_data/stations.json`).
