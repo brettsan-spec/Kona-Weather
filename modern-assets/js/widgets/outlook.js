@@ -93,7 +93,7 @@ function renderOutlook(d) {
   const chips = [], r = rainLine(d || last);
   if (r) chips.push(`<span class="chip" title="${esc(r.title)}"><i data-lucide="${r.icon}" class="w-3.5 h-3.5"></i>${esc(r.text)}</span>`);
   const rc = roadChip();
-  if (rc) chips.push(`<span class="chip"${rc.warn ? ' style="color:#facc15"' : ''} title="${esc(rc.title)}"><i data-lucide="${rc.icon}" class="w-3.5 h-3.5"></i>${esc(rc.text)}</span>`);
+  if (rc) chips.push(`<span class="chip${rc.warn ? ' chipw' : ''}" title="${esc(rc.title)}"><i data-lucide="${rc.icon}" class="w-3.5 h-3.5"></i>${esc(rc.text)}</span>`);
   const a = XW.aq;
   if (a && a.aqi != null && Date.now() - XW.aqAt < 4 * 3600e3) {
     const cat = tlc('aq', XW_AQ[String(a.category).toLowerCase()] || a.category);
@@ -105,7 +105,7 @@ function renderOutlook(d) {
     const km = U.w === 'mph' ? 'mi' : 'km';
     if (L.count > 0 && L.nearest) {
       const dist = U.w === 'mph' ? L.nearest.mi : L.nearest.km;   // Xweather's own miles / km, rounded to whole units (strikes are located to a few hundred metres); under 1 reads "under 1 mi" / "under 1 km", not "0 mi" (owner, 2026-12-03)
-      chips.push(`<span class="chip" style="color:#facc15" title="${esc(tl('Closest lightning strike in the last 5 minutes within 50 km (Xweather)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(tl('Lightning {d} {dir}', { d:dist == null ? '' : dist < 1 ? tl('under {d}', { d:'1 ' + km }) : Math.round(dist) + ' ' + km, dir:L.nearest.dir || '' }))}</span>`);
+      chips.push(`<span class="chip chipw" title="${esc(tl('Closest lightning strike in the last 5 minutes within 50 km (Xweather)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(tl('Lightning {d} {dir}', { d:dist == null ? '' : dist < 1 ? tl('under {d}', { d:'1 ' + km }) : Math.round(dist) + ' ' + km, dir:L.nearest.dir || '' }))}</span>`);
     // The search is 50 km (xweather.php); in miles that is 31.07, shown as "about 30 mi" because "31 mi" read as an odd choice (owner, 2026-12-03)
     } else if (thunderGate()) chips.push(`<span class="chip" title="${esc(tl('Thunder is possible, so lightning is being watched (checked every 5 minutes)'))}"><i data-lucide="zap" class="w-3.5 h-3.5"></i>${esc(U.w === 'mph' ? tl('No lightning within about {d}', { d:'30 mi' }) : tl('No lightning within {d}', { d:'50 km' }))}</span>`);
   }

@@ -287,7 +287,14 @@
   @media (max-width:420px){.hsi{grid-template-columns:1fr auto;row-gap:0}.hsi .hsd{grid-column:2}}
   /* Light theme chart colours (2026-12-03, owner asked for WCAG AA): the bright dark-theme colours as SVG stroke / fill attributes are swapped
      for deeper shades of the same hue, each ≥ 3:1 on white (WCAG 1.4.11 for graphics). CSS beats the presentation attributes. */
-  html.light svg [stroke="#f87171"]{stroke:#dc2626}html.light svg [stroke="#38bdf8"]{stroke:#0369a1}html.light svg [stroke="#fbbf24"]{stroke:#b45309}html.light svg [stroke="#60a5fa"]{stroke:#2563eb}html.light svg [stroke="#2dd4bf"]{stroke:#0f766e}html.light svg [stroke="#facc15"]{stroke:#a16207}html.light svg [stroke="#c084fc"]{stroke:#9333ea}html.light svg [stroke="#34d399"]{stroke:#047857}html.light svg [stroke="#94a3b8"]{stroke:#64748b}html.light svg [stroke="#fb923c"]{stroke:#ea580c}html.light svg [stroke="#a78bfa"]{stroke:#7c3aed}html.light svg [stroke="#4ade80"]{stroke:#15803d}
+  html.light svg [stroke="#f87171"]{stroke:#dc2626}html.light svg [stroke="#38bdf8"]{stroke:#0369a1}html.light svg [stroke="#fbbf24"]{stroke:#b45309}html.light svg [stroke="#60a5fa"]{stroke:#2563eb}html.light svg [stroke="#2dd4bf"]{stroke:#0f766e}html.light svg [stroke="#facc15"]{stroke:#d97706}html.light svg [stroke="#c084fc"]{stroke:#9333ea}html.light svg [stroke="#34d399"]{stroke:#047857}html.light svg [stroke="#94a3b8"]{stroke:#64748b}html.light svg [stroke="#fb923c"]{stroke:#ea580c}html.light svg [stroke="#a78bfa"]{stroke:#7c3aed}html.light svg [stroke="#4ade80"]{stroke:#15803d}
   html.light svg [fill="#f87171"]{fill:#dc2626}html.light svg [fill="#38bdf8"]{fill:#0369a1}html.light svg [fill="#fbbf24"]{fill:#b45309}html.light svg [fill="#60a5fa"]{fill:#2563eb}html.light svg [fill="#2dd4bf"]{fill:#0f766e}html.light svg [fill="#facc15"]{fill:#a16207}html.light svg [fill="#c084fc"]{fill:#9333ea}html.light svg [fill="#34d399"]{fill:#047857}html.light svg [fill="#94a3b8"]{fill:#64748b}html.light svg [fill="#fb923c"]{fill:#ea580c}html.light svg [fill="#a78bfa"]{fill:#7c3aed}html.light svg [fill="#4ade80"]{fill:#15803d}
   svg text tspan[opacity]{opacity:.9}   /* a dimmed unit inside an already dimmed chart label must not fade twice */
-  html.light .rctrk .bar{background:#0284c7}html.light .rcsun .rctrk .bar{background:#ca8a04}   /* progress bars: ≥ 3:1 against their track on white */
+  html.light .rctrk .bar{background:#0284c7}html.light .rcsun .rctrk .bar{background:#facc15;box-shadow:inset 0 0 0 1px #b45309}   /* progress bars: ≥ 3:1 against their track on white */
+  /* Warning chips (lightning strike nearby, slippery roads): a yellow chip that stays readable in both themes (owner found the lightning text
+     hard to read 2026-12-03; it used an inline #facc15, about 1.6:1 on white) */
+  .chip.chipw{color:#fde047;background:rgba(250,204,21,.14);border-color:rgba(250,204,21,.45)}
+  html.light .chip.chipw{color:#713f12;background:#fef08a;border-color:#eab308}
+  /* Sunshine bars, light theme (owner 2026-12-03: the deep gold read as brown): keep a sunny yellow fill and give it a thin amber edge, which
+     carries the 3:1 contrast against white that WCAG 1.4.11 asks of graphics; the sunshine running-total line is amber-orange (#d97706, 3.2:1) */
+  html.light svg rect[fill="#facc15"]{fill:#fcd34d;stroke:#b45309;stroke-width:1}

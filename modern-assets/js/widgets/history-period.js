@@ -21,7 +21,7 @@ const HM = {
   temp:{ n:'Temp range', hi:'MaxTemp', lo:'MinTemp', cv:T, u:() => '°' + U.t, dp:1, c:'#fb923c' },
   rain:{ n:'Rain',       hi:'TotRainFall',  sum:1, lc:['#bfdbfe', '#1d4ed8'], cv:R, u:rainU, dp:() => U.t === 'C' ? 1 : 2, c:'#60a5fa' },
   gust:{ n:'Peak gust',  hi:'HighWindGust', cv:W, u:() => U.w, dp:0, c:'#fbbf24' },
-  sun: { n:'Sunshine',   hi:'HoursSun',     sum:1, lc:['#fef08a', '#a16207'], cv:v => v, u:() => 'h', dp:1, c:'#facc15' },
+  sun: { n:'Sunshine',   hi:'HoursSun',     sum:1, lc:['#fef08a', '#d97706'], cv:v => v, u:() => 'h', dp:1, c:'#facc15' },
   run: { n:'Wind run',   hi:'WindRun',      sum:1, lc:['#ddd6fe', '#6d28d9'], cv:v => U.w === 'mph' ? v : v * 1.609344, u:() => U.w === 'mph' ? 'mi' : 'km', dp:0, c:'#a78bfa' }   // Dayfile TotWindRun, in miles (station mph); hidden when stats.php does not return it
 };
 const histPk = rangePicker('hpick', { get:() => H.custom || [addD(locToday(), -29), locToday()], apply:(f, t) => { H.custom = [f, t]; loadHist(); }, keep:['hp'] });

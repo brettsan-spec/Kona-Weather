@@ -105,7 +105,7 @@ Choosing any point within about 8 km of the station counts as the station itself
 The large card at the top left shows the weather right now.
 
 - **Temperature:** large in the middle.
-- **Weather animation:** the card's background shows the current sky, such as sun, cloud, rain, snow, fog, haze, wind or a thunderstorm. It follows the real conditions and the time of day.
+- **Weather animation:** the card's background shows the current sky, such as sun, cloud, rain, snow, fog, haze, wind or a thunderstorm. It follows the real conditions and the time of day. Each condition has its own colour, so you can tell them apart at a glance: gold sun on blue for sunny, grey for overcast, steel blue for rain, violet for a thunderstorm, teal for hail, lavender for snow, indigo for sleet, cyan for freezing rain, milky grey for fog, sand for haze, ochre for dust, orange for heat and indigo for clear nights. A soft shade behind the text side keeps the numbers readable whatever the sky is doing.
   - **Preview the animations:** click the small **preview** button next to the title and pick a look, such as *Heavy rain* or *Blizzard*. The line under the temperature says "(preview)" while one is playing. Choose **Live conditions** to return to the real weather.
 - **Conditions now:** a short description of what is happening right now, worked out from the readings, such as "Partly sunny · Windy" or "Light rain · 0.05 in/h". It describes the present, not the forecast; the station's forecast sentence is in **Forecast and radar**.
 - **Feels like:** how warm or cold it feels. It uses wind chill when it is cold and windy, and the heat index when it is hot and humid.

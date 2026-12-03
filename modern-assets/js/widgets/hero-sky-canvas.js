@@ -28,7 +28,7 @@
       r:hl ? rnd(1.6, 3.2) : rnd(.8, 2.6), o:(flake ? .4 : z ? .3 : fine ? .1 : hl ? .6 : .14) + Math.random() * .3, ph:rnd(0, TAU) };
   };
   const spawnCloud = mode => ({ x:mode === 'edge' ? (SKY.dir > 0 ? -rnd(120, 220) : w + rnd(120, 220)) : rnd(-.1 * w, 1.1 * w), y:rnd(.02 * h, .55 * h), s:rnd(.8, 1.6) * Math.max(.8, w / 560), v:rnd(5, 14) * (1 + SKY.wind * 1.6), a:mode === 'edge' ? 1 : 0, o:rnd(.55, 1), dying:false });
-  const spawnWind = init => ({ x:init ? rnd(0, w) : (SKY.dir > 0 ? -rnd(0, 120) : w + rnd(0, 120)), y:rnd(.08 * h, .92 * h), len:rnd(60, 160) * (SKY.wind === 2 ? 1.4 : 1), v:SKY.wind === 2 ? rnd(420, 720) : rnd(180, 320), amp:rnd(4, 12), ph:rnd(0, TAU), o:rnd(.15, .38) });
+  const spawnWind = init => ({ x:init ? rnd(0, w) : (SKY.dir > 0 ? -rnd(0, 120) : w + rnd(0, 120)), y:rnd(.08 * h, .92 * h), len:rnd(60, 160) * (SKY.wind === 2 ? 1.4 : 1), v:SKY.wind === 2 ? rnd(420, 720) : rnd(180, 320), amp:rnd(4, 12), ph:rnd(0, TAU), o:rnd(.3, .6) });   // stronger streaks so windy is recognisable (2026-12-03)
 
   function makeBolt() {                                      // a jagged bolt from the top of the card with a few forks
     let x = rnd(.15 * w, .85 * w), y = 0; const pts = [[x, y]], br = [], endY = rnd(.5, .85) * h;
@@ -57,10 +57,10 @@
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * (1 + .04 * Math.sin(now / 2500)));
       g.addColorStop(0, `rgba(255,214,102,${.5 * glow})`); g.addColorStop(.3, `rgba(255,190,80,${.2 * glow})`); g.addColorStop(1, 'rgba(255,170,60,0)');
       cx.fillStyle = g; cx.fillRect(0, 0, w, h);
-      cx.strokeStyle = `rgba(255,225,150,${.07 * glow})`; cx.lineWidth = 2;
+      cx.strokeStyle = light ? `rgba(234,179,8,${.22 * glow})` : `rgba(255,225,150,${.07 * glow})`; cx.lineWidth = 2;
       const rot = now / 70000 * TAU;
       for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6; cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 26, sy + Math.sin(a) * 26); cx.lineTo(sx + Math.cos(a) * R0 * .6, sy + Math.sin(a) * R0 * .6); cx.stroke(); }
-      cx.fillStyle = `rgba(255,238,175,${.55 * glow})`; cx.beginPath(); cx.arc(sx, sy, 15, 0, TAU); cx.fill();
+      cx.fillStyle = light ? `rgba(250,204,21,${.9 * glow})` : `rgba(255,238,175,${.55 * glow})`; cx.beginPath(); cx.arc(sx, sy, light ? 17 : 15, 0, TAU); cx.fill();   // light theme: a golden sun, not a pale disc
     }
     if (moon > .01) {
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * .5);
@@ -90,7 +90,7 @@
           const sh = cx.createRadialGradient(px, py + rr * .22, 0, px, py + rr * .22, rr);
           sh.addColorStop(0, `rgba(100,116,139,${Math.min(.3, base * 1.1)})`); sh.addColorStop(1, 'rgba(100,116,139,0)'); cx.fillStyle = sh; cx.fillRect(px - rr, py - rr * .78, rr * 2, rr * 2);
         }
-        const g = cx.createRadialGradient(px, py, 0, px, py, rr), col = lw ? '255,255,255' : light ? '80,92,112' : ccol, a = lw ? Math.min(.9, base * 4.6) : light ? Math.min(.36, base * 1.25) : base;   // light storm clouds: soft enough that the dark title text over them stays readable
+        const g = cx.createRadialGradient(px, py, 0, px, py, rr), col = lw ? '255,255,255' : light ? '80,92,112' : ccol, a = lw ? Math.min(.9, base * 4.6) : light ? Math.min(.26, base * 1) : base;   // light storm clouds: soft enough that the dark title text over them stays readable
         g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); cx.fillStyle = g; cx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
       }
     }
@@ -112,7 +112,7 @@
     }
     // Fog: a veil that pools toward the bottom plus slow drifting banks (fog = 7 banks, dense fog = 12 and a heavier veil)
     if (fogA > .01) {
-      const f1 = Math.min(1, fogA), f2 = Math.max(0, fogA - 1), fc = light ? '120,132,150' : '170,182,200';
+      const f1 = Math.min(1, fogA), f2 = Math.max(0, fogA - 1), fc = light ? '120,132,150' : '150,162,180';
       const g = cx.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, `rgba(${fc},${.04 * f1 + .08 * f2})`); g.addColorStop(1, `rgba(${fc},${.14 * f1 + .22 * f2})`);
       cx.fillStyle = g; cx.fillRect(0, 0, w, h);
@@ -121,7 +121,8 @@
         const wgt = i < 7 ? f1 : f2; if (wgt < .01) return;
         b.x += b.v * dt * SKY.dir * (1 + SKY.wind);
         if (SKY.dir > 0 && b.x - b.rx > w) b.x = -b.rx; else if (SKY.dir < 0 && b.x + b.rx < 0) b.x = w + b.rx;
-        const a = (i < 7 ? .16 : .2) * b.o * wgt, yy = b.y + Math.sin(now / 4000 + b.ph) * 6;
+        const a = (i < 7 ? .16 : .2) * b.o * wgt * (light ? 1 : i < 7 ? .6 : .45),   // dark theme: softer banks so the light text keeps ≥ 4.5:1 in dense fog (2026-12-03)
+        yy = b.y + Math.sin(now / 4000 + b.ph) * 6;
         cx.save(); cx.translate(b.x, yy); cx.scale(1, b.ry / b.rx);
         const gg = cx.createRadialGradient(0, 0, 0, 0, 0, b.rx); gg.addColorStop(0, `rgba(${fc},${a})`); gg.addColorStop(1, `rgba(${fc},0)`);
         cx.fillStyle = gg; cx.beginPath(); cx.arc(0, 0, b.rx, 0, TAU); cx.fill(); cx.restore();
@@ -129,14 +130,14 @@
     }
 
     // Wind streaks: curved, fading lines blowing the way the wind is going
-    const wt = Math.round([0, 7, 16][SKY.wind] * sc), wc = light ? '71,85,105' : '210,225,245';
+    const wt = Math.round([0, 7, 16][SKY.wind] * sc), wc = light ? '51,65,85' : '226,236,250';   // windy streaks were hard to see (owner, 2026-12-03)
     if (winds.length < wt && Math.random() < .3) winds.push(spawnWind(winds.length < 3));
     if (winds.length > wt) winds.splice(0, 1);
     winds.forEach((q, i) => {
       q.x += SKY.dir * q.v * dt;
       const hx = q.x, tx = hx - SKY.dir * q.len, wob = Math.sin(now / 700 + q.ph) * q.amp, g = cx.createLinearGradient(tx, 0, hx, 0);
       g.addColorStop(0, `rgba(${wc},0)`); g.addColorStop(1, `rgba(${wc},${q.o})`);
-      cx.strokeStyle = g; cx.lineWidth = 1.3; cx.beginPath(); cx.moveTo(tx, q.y + wob); cx.quadraticCurveTo((tx + hx) / 2, q.y - wob * 1.3, hx, q.y); cx.stroke();
+      cx.strokeStyle = g; cx.lineWidth = light ? 1.6 : 1.5; cx.beginPath(); cx.moveTo(tx, q.y + wob); cx.quadraticCurveTo((tx + hx) / 2, q.y - wob * 1.3, hx, q.y); cx.stroke();
       if ((SKY.dir > 0 && tx > w + 20) || (SKY.dir < 0 && tx < -20)) winds[i] = spawnWind(false);
     });
 
@@ -146,7 +147,7 @@
     if (ps.length > target) ps.splice(0, Math.min(3, ps.length - target));
     const sl = SKY.slant;
     ps.forEach((p, i) => {
-      if (p.s) { p.y += p.v * dt; p.x += Math.sin(now / 1000 * 1.2 + p.ph) * 14 * dt + sl * 40 * (1 + SKY.wind * 2.5) * dt; cx.fillStyle = `rgba(${light ? '90,120,175' : '255,255,255'},${light ? Math.min(1, p.o * 1.35) : p.o})`; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, TAU); cx.fill(); }
+      if (p.s) { p.y += p.v * dt; p.x += Math.sin(now / 1000 * 1.2 + p.ph) * 14 * dt + sl * 40 * (1 + SKY.wind * 2.5) * dt; cx.fillStyle = `rgba(255,255,255,${light ? Math.min(1, p.o * 1.6) : p.o})`; cx.beginPath(); cx.arc(p.x, p.y, p.r * (light ? 1.15 : 1), 0, TAU); cx.fill(); if (light) { cx.strokeStyle = `rgba(71,85,105,${Math.min(.7, p.o * .9)})`; cx.lineWidth = .8; cx.stroke(); } }
       else { p.x += sl * p.v * dt; p.y += p.v * dt; cx.strokeStyle = `rgba(${(p.z || p.h) ? (light ? '60,140,205' : '215,242,255') : (light ? '30,75,145' : '190,218,255')},${light ? Math.min(1, p.o * 1.35) : p.o})`; cx.lineWidth = (p.z || p.h) ? 1.5 : 1.1; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - sl * p.l, p.y - p.l); cx.stroke(); if (p.z || p.h) { cx.fillStyle = `rgba(${light ? '60,140,205' : '255,255,255'},${Math.min(1, p.o + .25)})`; cx.beginPath(); cx.arc(p.x, p.y, p.h ? p.r : 1.5, 0, TAU); cx.fill(); } }
       if (p.y > h + 20 || p.x > w + 80 || p.x < -80) ps[i] = spawnDrop(false);
     });

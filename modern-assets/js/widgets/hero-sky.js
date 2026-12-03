@@ -125,6 +125,11 @@ function precipUpdate(o) {
   set('summary', label.replace(/ \(preview\)$/, '').split(' · ').map(x => tl(x)).join(' · ') + (m ? ' ' + tl('(preview)') : ''));
   const hero = $('hero'); hero.dataset.sky = kind + (night ? '-night' : ''); hero.dataset.fog = fog; hero.dataset.ptype = type; hero.dataset.storm = storm; hero.dataset.haze = haze; hero.dataset.hot = hot; hero.dataset.cold = cold;
   hero.classList.toggle('wet', level > 0); set('pvl', tl(PV_LABEL[pvI]));
+  /* One look per condition (owner's request 2026-12-03: many conditions looked the same grey): the card's background colour family comes
+     from this single value (hero.css [data-look]), so each condition is recognisable even before the particles show. Priority: storm,
+     precipitation type, fog, dust/haze, heat, frost, then the sky (with its night version). Wind only strengthens the streaks. */
+  hero.dataset.look = storm ? 'storm' : level ? (type === 'hail' ? 'hail' : type === 'frz' ? 'frz' : type === 'sleet' ? 'sleet' : type === 'snow' ? (blz ? 'blizzard' : 'snow') : fine ? 'drizzle' : 'rain')
+    : fog ? (fog === 2 ? 'fogd' : 'fog') : haze ? (haze === 2 ? 'dust' : 'haze') : hot ? 'hot' : cold ? 'frost' : kind + (night ? '-night' : '');
   // No condition icon any more (owner's choice 2026-12-02): the sky animation and the headline above already say it.
 }
 /* Preview menu: a sheet over the card listing every look; pick one to try it, pick "Live conditions" to go back */
