@@ -247,7 +247,13 @@ if ($a === 'live') {
              'rainMonth' => $r2($sumFrom(substr($today, 0, 8) . '01', 'p') + $tr['p']), 'rainYear' => $r2($sumFrom("$Y-01-01", 'p') + $tr['p']),
              'sunMonth' => null, 'sunYear' => null];
   $rec = function ($k, $hi) use ($past) { $b = null; foreach ($past as $d => $r) if ($r[$k] !== null && ($b === null || ($hi ? $r[$k] > $b['v'] : $r[$k] < $b['v']))) $b = ['v' => round((float)$r[$k], 2), 'd' => $d]; return $b; };
-  $records = ['maxTemp' => $rec('tx', true), 'minTemp' => $rec('tn', false), 'gust' => $rec('g', true), 'rain' => $rec('p', true)];
+  $records = ['maxTemp' => $rec('tx', true), 'minTemp' => $rec('tn', false), 'gust' => $rec('g', true), 'rain' => $rec('p', true), 'sun' => null];
+  // Rain panel extras, as stats.php: wet days this year, the last day with rain (today counts), and this month so far against the same days last year
+  $totals['wetYear'] = count(array_filter($rows, fn($r, $d) => $d >= "$Y-01-01" && $d <= $today && ($r['p'] ?? 0) >= 0.01, ARRAY_FILTER_USE_BOTH));
+  $totals['lastRain'] = null; foreach (array_reverse($rows, true) as $d => $r) if ($d <= $today && ($r['p'] ?? 0) >= 0.01) { $totals['lastRain'] = ['d' => $d, 'v' => $r2($r['p'])]; break; }
+  $ly0 = new DateTime(($Y - 1) . substr($today, 4, 4) . '01'); $lyDays = min((int)substr($today, 8, 2), (int)$ly0->format('t'));
+  $lyN = 0; $lyR = 0.0; for ($i = 0; $i < $lyDays; $i++) { $d = (clone $ly0)->modify("+$i days")->format('Y-m-d'); if (isset($rows[$d])) { $lyN++; $lyR += (float)($rows[$d]['p'] ?? 0); } }
+  $totals['rainMonthLY'] = $lyN >= max(1, $lyDays - 1) ? $r2($lyR) : null; $totals['sunMonthLY'] = null;
   // Average year: every complete year in the unbroken run (wet day = 0.01 in or more, as for the station)
   $yrs = [];
   foreach ($past as $d => $r) { $y = (int)substr($d, 0, 4); if ($y >= $Y) continue; $yrs[$y][] = $r; }

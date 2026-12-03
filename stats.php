@@ -29,7 +29,7 @@ if ($a !== 'live') {
   if ($from > $to) $fail(400, 'bad range');
 }
 $dir = __DIR__ . '/stats_cache'; if (!is_dir($dir)) @mkdir($dir, 0755);
-$cache = "$dir/" . md5("v6|$a|$from|$to") . '.json';   // v6: live adds since (first Dayfile day, for "Records since …", 2026-12-03); v5: day24 adds RainRate and Windbearing (2026-12-01); v4: day24 in 5-minute steps (CumulusMX logs every 5 min since 2026-11-30, so the zoomed chart shows every reading); v3 added avgYear
+$cache = "$dir/" . md5("v7|$a|$from|$to") . '.json';   // v7: totals add wetYear, lastRain, rainMonthLY/sunMonthLY, records add sun (2026-12-03); v6: live adds since (first Dayfile day, for "Records since …", 2026-12-03); v5: day24 adds RainRate and Windbearing (2026-12-01); v4: day24 in 5-minute steps (CumulusMX logs every 5 min since 2026-11-30, so the zoomed chart shows every reading); v3 added avgYear
 $ttl = ($a === 'live' || $to >= $today) ? 300 : 86400;
 if (is_file($cache) && time() - filemtime($cache) < $ttl) { readfile($cache); exit; }
 
@@ -78,7 +78,18 @@ try {
     $totals = ['rainToday' => $rainToday, 'sunToday' => $sunToday, 'rainMonth' => round($m['r'] + $rainToday, 2), 'rainYear' => round($y['r'] + $rainToday, 2),
                'sunMonth' => round($m['s'] + $sunToday, 1), 'sunYear' => round($y['s'] + $sunToday, 1)];
     $rec = function ($col, $dir) use ($q) { $r = $q("SELECT LogDate, $col AS v FROM Dayfile WHERE $col IS NOT NULL ORDER BY $col $dir LIMIT 1")[0] ?? null; return $r ? ['v' => (float)$r['v'], 'd' => $r['LogDate']] : null; };
-    $records = ['maxTemp' => $rec('MaxTemp', 'DESC'), 'minTemp' => $rec('MinTemp', 'ASC'), 'gust' => $rec('HighWindGust', 'DESC'), 'rain' => $rec('TotRainFall', 'DESC')];
+    $records = ['maxTemp' => $rec('MaxTemp', 'DESC'), 'minTemp' => $rec('MinTemp', 'ASC'), 'gust' => $rec('HighWindGust', 'DESC'), 'rain' => $rec('TotRainFall', 'DESC'), 'sun' => $rec('HoursSun', 'DESC')];
+    /* Extra rows for the Rain and Sunshine panels (owner's request 2026-12-03). Wet day = 0.01 in or more (one tip of a Davis gauge), as for avgYear.
+       Last rain = the newest day with rain (today counts). "By this date last year" = the same month last year, day 1 to today's day of
+       the month; null unless last year has a row for (almost) every one of those days, so a half-logged month is never compared. */
+    $totals['wetYear'] = (int)($q("SELECT COALESCE(SUM(TotRainFall >= 0.01),0) AS n FROM Dayfile WHERE LogDate >= ? AND LogDate < ?", [$yearStart, $today])[0]['n'] ?? 0) + ($rainToday >= 0.01 ? 1 : 0);
+    $lr = $rainToday >= 0.01 ? ['LogDate' => $today, 'v' => $rainToday] : ($q("SELECT LogDate, TotRainFall AS v FROM Dayfile WHERE TotRainFall >= 0.01 AND LogDate < ? ORDER BY LogDate DESC LIMIT 1", [$today])[0] ?? null);
+    $totals['lastRain'] = $lr ? ['d' => $lr['LogDate'], 'v' => round((float)$lr['v'], 2)] : null;
+    $ly0 = new DateTime(date('Y-m-01', strtotime('-1 year', strtotime($monthStart))));
+    $lyDays = min((int)date('j'), (int)$ly0->format('t')); $ly1 = (clone $ly0)->modify('+' . ($lyDays - 1) . ' days');
+    $ly = $q("SELECT COUNT(*) AS n, SUM(TotRainFall) AS r, SUM(HoursSun) AS s FROM Dayfile WHERE LogDate BETWEEN ? AND ?", [$ly0->format('Y-m-d'), $ly1->format('Y-m-d')])[0] ?? null;
+    $lyOk = $ly && (int)$ly['n'] >= max(1, $lyDays - 1);
+    $totals['rainMonthLY'] = $lyOk ? round((float)$ly['r'], 2) : null; $totals['sunMonthLY'] = $lyOk && $ly['s'] !== null ? round((float)$ly['s'], 1) : null;
     // Average year: mean of every COMPLETE past calendar year (>= 360 days in Dayfile, the same rule as CumulusMX 5.2's
     // <#AllYears...Avg> tags). A wet day has >= 0.01 in of rain (one tip of a Davis gauge). null until a full year exists.
     $yrs = $q("SELECT YEAR(LogDate) AS y, COUNT(*) AS n, AVG(AvgTemp) AS t, SUM(TotRainFall) AS r, SUM(HoursSun) AS s, SUM(TotRainFall >= 0.01) AS wet

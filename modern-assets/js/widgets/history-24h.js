@@ -188,24 +188,31 @@ function strip24(rows, d, sers) {
    card's list style. Rain: this month, this year, a bar "this year so far as % of an average year" with a white mark for how much of the
    year has passed (bar past the mark = more than usual so far), the average year and its wet days. Sunshine: the same (left out for
    places: model sunshine is sent as null). Records: hottest / coldest / highest gust / wettest day with readable dates, the average
-   temperature (of the average year), "Records since …" (stats.php `since` = first Dayfile day). The panels are rebuilt only when their shape changes
+   temperature (of the average year), "Records since …" (stats.php `since` = first Dayfile day). Extra rows so Rain and Sunshine match the Records
+   panel (owner's request 2026-12-03): wet days this year, last rain ("Yesterday" + amount), daily sunshine average this month (completed days),
+   sunniest day (records.sun, with its date) and "By this date last year" (totals.rainMonthLY / sunMonthLY: the same days of last year's month;
+   null = not enough logged days, row left out). The panels are rebuilt only when their shape changes
    (sunshine / average present, units, language); values then go through set() so they flash (FLASH). */
 let RECK = '';
 function recs() {
   const t = S.totals || {}, r = S.records || {}, a = S.avgYear, sun = t.sunMonth != null, sunA = !!(a && a.sun != null && sun), ru = rainU();
-  const k = [sun, !!a, sunA, U.t, U.w, LANG].join('|'), el = $('recs');
+  const has = x => x != null, k = [sun, !!a, sunA, U.t, U.w, LANG, has(t.wetYear), has(t.lastRain), has(t.rainMonthLY), has(t.sunMonthLY), has(r.sun)].join('|'), el = $('recs');
   // Records rows (owner's report 2026-12-03: value + unit + "2 Sept 2025" squeezed the right-hand side): the date gets its own aligned middle
   // column (.rc3; the name cell is display:contents there), and goes under the name when the panel is narrow (container query in overlays.css).
   // date: 1 = this row has a date, 2 = an empty date slot so the 3 columns stay aligned
-  const row = (label, id, unit, date) => `<div class="rcn"><span class="m">${tl(label)}</span>${date ? `<span${date === 1 ? ` id="${id}d"` : ''} class="rcdt"></span>` : ''}</div><div class="rcv"><span id="${id}">--</span> <span class="m">${unit === 'days' ? tl('days') : unit}</span></div>`;
+  const row = (label, id, unit, date) => `<div class="rcn"><span class="m" id="${id}n">${tl(label)}</span>${date ? `<span${date === 1 ? ` id="${id}d"` : ''} class="rcdt"></span>` : ''}</div><div class="rcv"><span id="${id}">--</span> <span class="m">${unit === 'days' ? tl('days') : unit}</span></div>`;
   const bar = id => `<div class="rcbar tip" tabindex="0" id="${id}box" data-tip=""><div class="rctrk trk"><div id="${id}bar" class="bar" style="width:0"></div><i id="${id}mk"></i></div><div class="m text-xs mt-1" id="${id}">--</div></div>`;
   const head = (ic, cls, n) => `<div class="rchd"><i data-lucide="${ic}" class="w-4 h-4 ${cls}"></i>${tl(n)}</div>`;
   if (k !== RECK || !el.querySelector('#rcm')) {
     RECK = k;
     el.className = 'rcg' + (sun ? '' : ' rc2');
-    el.innerHTML = `<div class="rcp rcrain">${head('cloud-rain', 'text-sky-400', 'Rain')}<div class="rcl">${row('This month', 'rcm', ru)}${row('This year', 'rcy', ru)}</div>`
+    el.innerHTML = `<div class="rcp rcrain">${head('cloud-rain', 'text-sky-400', 'Rain')}<div class="rcl">${row('This month', 'rcm', ru)}${row('This year', 'rcy', ru)}`
+        + (has(t.wetYear) ? row('Wet days this year', 'rcwy', 'days') : '')
+        + (has(t.lastRain) ? `<div class="rcn"><span class="m">${tl('Last rain')}</span></div><div class="rcv"><span id="rclr">--</span> <span class="m" id="rclra"></span></div>` : '')
+        + (has(t.rainMonthLY) ? row('By this date last year', 'rcly', ru) : '') + `</div>`
         + (a ? bar('rcp') + `<div class="rcl">${row('Average year', 'rca', ru)}${row('Wet days in an average year', 'rcwet', 'days')}</div>` : '') + `</div>`
-      + (sun ? `<div class="rcp rcsun">${head('sun', 'text-amber-400', 'Sunshine')}<div class="rcl">${row('This month', 'scm', 'h')}${row('This year', 'scy', 'h')}</div>`
+      + (sun ? `<div class="rcp rcsun">${head('sun', 'text-amber-400', 'Sunshine')}<div class="rcl rc3">${row('This month', 'scm', 'h', 2)}${row('This year', 'scy', 'h', 2)}${row('Daily average this month', 'scda', 'h', 2)}`
+        + (has(r.sun) ? row('Sunniest day', 'scsd', 'h', 1) : '') + (has(t.sunMonthLY) ? row('By this date last year', 'scly', 'h', 2) : '') + `</div>`
         + (sunA ? bar('scp') + `<div class="rcl">${row('Average year', 'sca', 'h')}</div>` : '') + `</div>` : '')
       + `<div class="rcp">${head('trophy', 'text-amber-400', 'Records')}<div class="rcl rc3">`
         + row('Hottest day', 'rch', '°' + U.t, 1) + row('Coldest day', 'rcc', '°' + U.t, 1) + row('Highest gust', 'rcg', U.w, 1) + row('Wettest day', 'rcw', ru, 1)
@@ -215,7 +222,23 @@ function recs() {
   const fx = (v, dp) => v == null || !isFinite(v) ? '--' : v.toFixed(dp), td = locToday(), yr = td.slice(0, 4);
   const dt = d => d ? UTCd(d.slice(0, 10)).toLocaleDateString(lc('en-GB'), Object.assign({ day:'numeric', month:'short', timeZone:'UTC' }, d.slice(0, 4) === yr ? {} : { year:'numeric' })) : '';
   set('rcm', fx(R(t.rainMonth), 1)); set('rcy', fx(R(t.rainYear), U.t === 'C' ? 0 : 1));
-  if (sun) { set('scm', fx(t.sunMonth, 1)); set('scy', fx(t.sunYear, 0)); }
+  if (sun) {
+    set('scm', fx(t.sunMonth, 1)); set('scy', fx(t.sunYear, 0));
+    const dom = +td.slice(8); set('scda', fx(dom > 1 ? (t.sunMonth - (t.sunToday || 0)) / (dom - 1) : t.sunToday, 1));   // completed days only: this morning's few minutes would drag the average down
+    if (has(r.sun)) { set('scsd', fx(r.sun.v, 1)); $('scsdd').textContent = dt(r.sun.d); }
+    if (has(t.sunMonthLY)) set('scly', fx(t.sunMonthLY, 1));
+  }
+  if (has(t.wetYear)) set('rcwy', fx(t.wetYear, 0));
+  if (has(t.lastRain)) {   // "Today" / "Yesterday" / "12 days ago", with that day's amount
+    const n = Math.round((UTCd(td) - UTCd(t.lastRain.d.slice(0, 10))) / 864e5);
+    set('rclr', n <= 0 ? tl('Today') : n === 1 ? tl('Yesterday') : tl('{n} days ago', { n }));
+    $('rclra').textContent = fx(R(t.lastRain.v), U.t === 'C' ? 1 : 2) + ' ' + ru;
+  }
+  if (has(t.rainMonthLY)) set('rcly', fx(R(t.rainMonthLY), U.t === 'C' ? 1 : 2));
+  // Tooltip on "By this date last year": which days are compared
+  const dom1 = +td.slice(8), lyY = +yr - 1, lyM = td.slice(5, 7), lyLast = new Date(Date.UTC(lyY, +lyM, 0)).getUTCDate();
+  const lyTxt = d => UTCd(`${lyY}-${lyM}-${String(d).padStart(2, '0')}`).toLocaleDateString(lc('en-GB'), { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' });
+  ['rclyn', 'sclyn'].forEach(id => { const e = $(id); if (e) { e.classList.add('tip'); e.tabIndex = 0; e.dataset.tip = tl('{a} to {b}, to compare with this month so far.', { a:lyTxt(1), b:lyTxt(Math.min(dom1, lyLast)) }); } });
   const g = (id, rec, cv, dp) => { set(id, rec ? fx(cv(rec.v), dp) : '--'); $(id + 'd').textContent = rec ? dt(rec.d) : ''; };
   g('rch', r.maxTemp, T, 1); g('rcc', r.minTemp, T, 1); g('rcg', r.gust, W, 0); g('rcw', r.rain, R, U.t === 'C' ? 1 : 2);
   // How much of the year has passed (the place's calendar), for the white mark on the bars
@@ -276,8 +299,8 @@ function mockStats() {
     const x = i*1.7, dt = new Date(wall(n) - i*864e5).toISOString().slice(0, 10);
     days30.push({ LogDate:dt, MaxTemp:52-i*.45+6*Math.sin(x), MinTemp:38-i*.4+4*Math.sin(x+1), TotRainFall:Math.max(0,.4*Math.sin(x*1.3)), HighWindGust:15+14*Math.abs(Math.sin(x)), HoursSun:Math.max(0,6*Math.sin(x+2)+2) });
   }
-  return { day24, days30, totals:{ rainToday:.26, sunToday:3.2, rainMonth:3.1, rainYear:54.5, sunMonth:61.2, sunYear:1432 },
-    since:'2023-01-01', records:{ maxTemp:{v:97.2,d:'2026-08-06'}, minTemp:{v:-2.1,d:'2026-02-09'}, gust:{v:58,d:'2026-04-03'}, rain:{v:3.8,d:'2026-07-28'} },
+  return { day24, days30, totals:{ rainToday:.26, sunToday:3.2, rainMonth:3.1, rainYear:54.5, sunMonth:61.2, sunYear:1432, wetYear:142, lastRain:{ d:new Date(n).toISOString().slice(0, 10), v:.26 }, rainMonthLY:2.4, sunMonthLY:48 },
+    since:'2023-01-01', records:{ maxTemp:{v:97.2,d:'2026-08-06'}, minTemp:{v:-2.1,d:'2026-02-09'}, gust:{v:58,d:'2026-04-03'}, rain:{v:3.8,d:'2026-07-28'}, sun:{v:11.4,d:'2026-07-12'} },
     avgYear:{ years:3, from:2023, to:2025, temp:51.8, rain:68.4, sun:1580, wetDays:182, dryDays:183 } };
 }
 
