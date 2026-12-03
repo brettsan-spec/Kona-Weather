@@ -28,7 +28,7 @@
   #hero.wet{background-image:linear-gradient(180deg,rgba(56,189,248,.12),transparent 65%)}
   .in{background:transparent;color:inherit;border:1px solid rgba(148,163,184,.3);border-radius:9999px;padding:.3rem .75rem;font-size:.75rem}
   html:not(.light) .in{color-scheme:dark}
-  .in option{color:#0f172a}
+  .in option{background:var(--pbg);color:var(--fg)}   /* the open list follows the theme: dark text on the dark list was unreadable (owner's report 2026-12-03) */
   @keyframes grow{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
   .wc{transition:color .8s}
   .tip{position:relative;cursor:help}
