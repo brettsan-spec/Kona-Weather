@@ -81,9 +81,17 @@
       c.a = Math.max(0, Math.min(1, c.a + (c.dying ? -1 : 1) * dt * .4)); c.x += c.v * dt * SKY.dir;
       if ((SKY.dir > 0 && c.x > w + 260) || (SKY.dir < 0 && c.x < -260)) Object.assign(c, spawnCloud('edge'), { dying:c.dying, a:c.dying ? c.a : 1 });
       const base = (SKY.kind === 'overcast' ? .17 + SKY.level * .02 : .13) * c.o * c.a * (SKY.night ? .7 : 1) * (1 + .7 * stormA);
+      /* Light theme (owner's report 2026-12-03: clouds hardly visible): on the light sky gradient, clouds are WHITE puffs with a soft
+         grey-blue shade underneath, like real clouds against a blue sky; storm clouds stay dark but stronger. Dark theme unchanged. */
+      const lw = light && stormA <= .3;
       for (const [dx, dy, r] of PUFFS) {
-        const px = c.x + dx * c.s, py = c.y + dy * c.s, rr = r * c.s, g = cx.createRadialGradient(px, py, 0, px, py, rr);
-        g.addColorStop(0, `rgba(${ccol},${base})`); g.addColorStop(1, `rgba(${ccol},0)`); cx.fillStyle = g; cx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+        const px = c.x + dx * c.s, py = c.y + dy * c.s, rr = r * c.s;
+        if (lw) {
+          const sh = cx.createRadialGradient(px, py + rr * .22, 0, px, py + rr * .22, rr);
+          sh.addColorStop(0, `rgba(100,116,139,${Math.min(.3, base * 1.1)})`); sh.addColorStop(1, 'rgba(100,116,139,0)'); cx.fillStyle = sh; cx.fillRect(px - rr, py - rr * .78, rr * 2, rr * 2);
+        }
+        const g = cx.createRadialGradient(px, py, 0, px, py, rr), col = lw ? '255,255,255' : light ? '80,92,112' : ccol, a = lw ? Math.min(.9, base * 4.6) : light ? Math.min(.36, base * 1.25) : base;   // light storm clouds: soft enough that the dark title text over them stays readable
+        g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); cx.fillStyle = g; cx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
       }
     }
 
@@ -132,14 +140,14 @@
       if ((SKY.dir > 0 && tx > w + 20) || (SKY.dir < 0 && tx < -20)) winds[i] = spawnWind(false);
     });
 
-    // Rain / snow
+    // Rain / snow (light theme: deeper colours and a third stronger, to show on the light sky gradient)
     const target = SKY.level ? Math.round([0, 40, 100, 210][SKY.level] * Math.max(.5, w * h / 150000) * (SKY.type === 'snow' ? .6 * (1 + SKY.wind * .45) : SKY.type === 'frz' ? .8 : SKY.type === 'hail' ? .7 : SKY.fine ? 1.5 : 1)) : 0;
     while (ps.length < Math.min(target, ps.length + 2)) ps.push(spawnDrop(ps.length < 5));
     if (ps.length > target) ps.splice(0, Math.min(3, ps.length - target));
     const sl = SKY.slant;
     ps.forEach((p, i) => {
-      if (p.s) { p.y += p.v * dt; p.x += Math.sin(now / 1000 * 1.2 + p.ph) * 14 * dt + sl * 40 * (1 + SKY.wind * 2.5) * dt; cx.fillStyle = `rgba(${light ? '110,140,190' : '255,255,255'},${p.o})`; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, TAU); cx.fill(); }
-      else { p.x += sl * p.v * dt; p.y += p.v * dt; cx.strokeStyle = `rgba(${(p.z || p.h) ? (light ? '60,140,205' : '215,242,255') : (light ? '40,90,160' : '190,218,255')},${p.o})`; cx.lineWidth = (p.z || p.h) ? 1.5 : 1.1; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - sl * p.l, p.y - p.l); cx.stroke(); if (p.z || p.h) { cx.fillStyle = `rgba(${light ? '60,140,205' : '255,255,255'},${Math.min(1, p.o + .25)})`; cx.beginPath(); cx.arc(p.x, p.y, p.h ? p.r : 1.5, 0, TAU); cx.fill(); } }
+      if (p.s) { p.y += p.v * dt; p.x += Math.sin(now / 1000 * 1.2 + p.ph) * 14 * dt + sl * 40 * (1 + SKY.wind * 2.5) * dt; cx.fillStyle = `rgba(${light ? '90,120,175' : '255,255,255'},${light ? Math.min(1, p.o * 1.35) : p.o})`; cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, TAU); cx.fill(); }
+      else { p.x += sl * p.v * dt; p.y += p.v * dt; cx.strokeStyle = `rgba(${(p.z || p.h) ? (light ? '60,140,205' : '215,242,255') : (light ? '30,75,145' : '190,218,255')},${light ? Math.min(1, p.o * 1.35) : p.o})`; cx.lineWidth = (p.z || p.h) ? 1.5 : 1.1; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - sl * p.l, p.y - p.l); cx.stroke(); if (p.z || p.h) { cx.fillStyle = `rgba(${light ? '60,140,205' : '255,255,255'},${Math.min(1, p.o + .25)})`; cx.beginPath(); cx.arc(p.x, p.y, p.h ? p.r : 1.5, 0, TAU); cx.fill(); } }
       if (p.y > h + 20 || p.x > w + 80 || p.x < -80) ps[i] = spawnDrop(false);
     });
     // Thunderstorm: flashes of sheet lightning and, most times, a jagged bolt

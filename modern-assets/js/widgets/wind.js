@@ -18,7 +18,7 @@
    Five colours from the Beaufort scale: blue (calm to gentle, 0-3), green (moderate / fresh, 4-5),
    yellow (strong breeze, 6), orange (near gale / gale, 7-8), red (strong gale or worse, 9+). */
 const BFT = [[0,'Calm'],[1,'Light air'],[4,'Light breeze'],[8,'Gentle breeze'],[13,'Moderate breeze'],[19,'Fresh breeze'],[25,'Strong breeze'],[32,'Near gale'],[39,'Gale'],[47,'Strong gale'],[55,'Storm'],[64,'Violent storm'],[73,'Hurricane force']];
-const WCOL = { dark:['#38bdf8', '#4ade80', '#facc15', '#fb923c', '#ef4444'], light:['#0284c7', '#16a34a', '#ca8a04', '#ea580c', '#dc2626'] };
+const WCOL = { dark:['#38bdf8', '#4ade80', '#facc15', '#fb923c', '#ef4444'], light:['#0369a1', '#15803d', '#a16207', '#c2410c', '#b91c1c'] };   // light theme: deeper shades, each ≥ 4.5:1 on white (WCAG AA; owner's request 2026-12-03)
 function beaufort(mph) {
   let n = 0; BFT.forEach((b, i) => { if (mph >= b[0]) n = i; });
   return { n, name:BFT[n][1], lvl:mph < 13 ? 0 : mph < 25 ? 1 : mph < 32 ? 2 : mph < 47 ? 3 : 4 };

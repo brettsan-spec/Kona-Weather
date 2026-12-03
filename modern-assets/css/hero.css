@@ -26,3 +26,20 @@
   .wb.p::after{content:"";position:absolute;inset:0;border-radius:9999px;border:2px solid var(--wc);opacity:0;animation:wping 2.4s ease-out infinite}
   @keyframes wping{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.7);opacity:0}}
   @media (prefers-reduced-motion:reduce){.wb.p::after{animation:none}}
+  /* Light theme sky (owner's report 2026-12-03: the Now card was plain white, so clouds and rain hardly showed). A soft gradient per
+     look, in the same order of precedence as the dark looks above; every top colour is light enough that the dark text and the
+     76 % muted text keep ≥ 4.5:1 (WCAG AA). The canvas then draws white clouds, deeper rain, the sun glow on top. */
+  html.light #hero{background-color:#e4eef9}
+  html.light #hero[data-sky=sunny]{background-image:linear-gradient(185deg,#bcdcf8 0%,#d8eafb 55%,#eef6fe 100%)}
+  html.light #hero[data-sky=partly]{background-image:linear-gradient(185deg,#c3d8ee 0%,#dbe7f4 60%,#eef3f9 100%)}
+  html.light #hero[data-sky=overcast]{background-image:linear-gradient(180deg,#c2cbd7 0%,#d7dde6 60%,#e8ecf1 100%)}
+  html.light #hero[data-sky=sunny-night]{background-image:linear-gradient(185deg,#b8c1e4 0%,#d3d9ef 60%,#e8ebf6 100%)}
+  html.light #hero[data-sky=partly-night]{background-image:linear-gradient(185deg,#bcc4dc 0%,#d5dae9 60%,#e8eaf3 100%)}
+  html.light #hero[data-sky=overcast-night]{background-image:linear-gradient(180deg,#b9c0cd 0%,#d2d7e0 60%,#e5e8ed 100%)}
+  html.light #hero.wet{background-image:linear-gradient(180deg,#b6c4d3 0%,#cfd8e2 60%,#e3e8ee 100%)}
+  html.light #hero[data-fog="1"],html.light #hero[data-fog="2"]{background-image:linear-gradient(180deg,#cdd3db 0%,#dde1e7 60%,#ebedf1 100%)}
+  html.light #hero[data-ptype="frz"]{background-image:linear-gradient(180deg,#c5e2f5 0%,#dcedf8 60%,#eff7fc 100%)}
+  html.light #hero[data-storm="1"]{background-image:linear-gradient(180deg,#aeb8c7 0%,#c6cdd8 60%,#dde1e8 100%)}
+  html.light #hero[data-haze="1"],html.light #hero[data-haze="2"]{background-image:linear-gradient(180deg,#e4d5bb 0%,#eee4d3 60%,#f6f1e8 100%)}
+  html.light #hero[data-hot="1"]{background-image:linear-gradient(200deg,#f8d3b0 0%,#fbe5d0 55%,#fdf3e9 100%)}
+  html.light #hero[data-cold="1"]{background-image:linear-gradient(200deg,#cfe6f7 0%,#e3f0fa 60%,#f2f8fd 100%)}

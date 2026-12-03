@@ -150,7 +150,7 @@ function apMetarHtml(d, st) {
     ['Pressure', x.altim != null ? `${f(P(toIn(x.altim, 'hPa')), U.p === 'hPa' ? 0 : 2)} ${U.p}` : '']].filter(r => r[1]);
   const near = st.k === 'overdue' && m.src.own && d.near ? `<button type="button" class="btn !py-0.5 self-start" data-apgo="${esc(d.near.icao)}">${tl('See nearest reporting airport ({a}, {d})', { a:esc(d.near.icao), d:apKm(d.near.km) })}</button>` : '';
   return `<div class="apsec${st.k === 'closed' ? ' apdim' : ''}"><div class="aphd"><b>METAR</b><span class="m">${tl('current conditions')}</span>`
-    + (cat ? `<span class="apcat" style="background:${cat[0]}33;color:${cat[0]}" title="${esc(tl(cat[1]))}">${esc(x.fltCat)}</span>` : '') + (st.k === 'closed' ? '' : age) + `</div>`
+    + (cat ? `<span class="apcat ac${esc(x.fltCat)}" title="${esc(tl(cat[1]))}">${esc(x.fltCat)}</span>` : '') + (st.k === 'closed' ? '' : age) + `</div>`
     + (st.k === 'closed' ? age : '') + apSrc(m.src, 'METAR') + near
     + `<code class="apraw">${esc(x.rawOb)}</code><dl class="apdec">${rows.map(r => `<dt${r[2] ? ` title="${esc(tl(r[2]))}"` : ""}>${tl(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`;
 }

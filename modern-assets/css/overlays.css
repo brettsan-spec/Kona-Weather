@@ -6,7 +6,7 @@
    ============================================================================= */
   /* Fading white highlight on a value that has just changed */
   @keyframes flashd{0%,18%{background:rgba(255,255,255,.28);box-shadow:0 0 0 .22rem rgba(255,255,255,.28),0 0 14px rgba(255,255,255,.3)}100%{background:rgba(255,255,255,0);box-shadow:0 0 0 .22rem rgba(255,255,255,0),0 0 14px rgba(255,255,255,0)}}
-  @keyframes flashl{0%,18%{background:rgba(15,23,42,.14);box-shadow:0 0 0 .22rem rgba(15,23,42,.14),0 0 12px rgba(15,23,42,.18)}100%{background:rgba(15,23,42,0);box-shadow:0 0 0 .22rem rgba(15,23,42,0),0 0 12px rgba(15,23,42,0)}}
+  @keyframes flashl{0%,18%{background:rgba(14,165,233,.22);box-shadow:0 0 0 .22rem rgba(14,165,233,.28),0 0 14px rgba(14,165,233,.35)}100%{background:rgba(14,165,233,0);box-shadow:0 0 0 .22rem rgba(14,165,233,0),0 0 14px rgba(14,165,233,0)}}   /* light theme: a sky-blue glow (the site's accent) instead of a grey tint that looked washed out (owner, 2026-12-03); dark text stays ≥ 7:1 on it */
   .flash{border-radius:.5rem;animation:flashd 2.2s ease-out}
   html.light .flash{animation-name:flashl}
   #wdot{transform-origin:100px 100px}
@@ -67,7 +67,7 @@
   .qmag{flex-shrink:0;font-weight:700;border-radius:.5rem;padding:.05rem .4rem;font-size:.75rem}
   .qsub{display:block;font-size:.72rem}
   .qrow a{color:#38bdf8;text-decoration:underline;text-underline-offset:2px}
-  html.light .qrow a{color:#0284c7}
+  html.light .qrow a{color:#0369a1}
   .qfoot{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem}
   /* Local Airport Information card (airport.js). While the suggestion list is open the card is lifted above the cards below it
      (same reason as the .tip rule in base.css: each card's backdrop blur makes it its own layer). */
@@ -85,14 +85,20 @@
   .apdelay[data-l="2"]{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.09)}
   .apdelay[data-l="-1"]{background:rgba(148,163,184,.08)}
   .aplvl{font-weight:700;border-radius:9999px;padding:.05rem .6rem;font-size:.72rem;background:rgba(148,163,184,.2)}
-  .apdelay[data-l="0"] .aplvl{background:rgba(34,197,94,.2);color:#22c55e}
-  .apdelay[data-l="1"] .aplvl{background:rgba(251,191,36,.22);color:#f59e0b}
-  .apdelay[data-l="2"] .aplvl{background:rgba(239,68,68,.22);color:#ef4444}
+  .apdelay[data-l="0"] .aplvl{background:rgba(34,197,94,.2);color:#4ade80}
+  .apdelay[data-l="1"] .aplvl{background:rgba(251,191,36,.22);color:#fbbf24}
+  .apdelay[data-l="2"] .aplvl{background:rgba(239,68,68,.22);color:#f87171}
+  html.light .apdelay[data-l="0"] .aplvl{background:#dcfce7;color:#15803d}html.light .apdelay[data-l="1"] .aplvl{background:#fef3c7;color:#92400e}html.light .apdelay[data-l="2"] .aplvl{background:#fee2e2;color:#b91c1c}
   .apwhy{list-style:disc;padding-left:1.1rem}
   .apfine{font-size:.7rem}
   .apsec{display:flex;flex-direction:column;gap:.4rem;font-size:.8rem}
   .aphd{display:flex;flex-wrap:wrap;gap:.3rem .6rem;align-items:center}
   .apcat{font-weight:700;border-radius:.5rem;padding:0 .4rem;font-size:.7rem;cursor:help}
+  /* Flight category and quake magnitude badges: colours per theme, each ≥ 4.5:1 (they were inline colours that vanished on white) */
+  .acVFR{background:rgba(34,197,94,.2);color:#4ade80}.acMVFR{background:rgba(59,130,246,.22);color:#93c5fd}.acIFR{background:rgba(239,68,68,.22);color:#fca5a5}.acLIFR{background:rgba(217,70,239,.22);color:#f0abfc}
+  html.light .acVFR{background:#dcfce7;color:#15803d}html.light .acMVFR{background:#dbeafe;color:#1d4ed8}html.light .acIFR{background:#fee2e2;color:#b91c1c}html.light .acLIFR{background:#fae8ff;color:#a21caf}
+  .qm3{background:rgba(250,204,21,.2);color:#facc15}.qm4{background:rgba(251,146,60,.2);color:#fb923c}.qm5{background:rgba(239,68,68,.22);color:#fca5a5}
+  html.light .qm3{background:#fef9c3;color:#854d0e}html.light .qm4{background:#ffedd5;color:#c2410c}html.light .qm5{background:#fee2e2;color:#b91c1c}
   .apraw{display:block;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.72rem;line-height:1.5;padding:.55rem .7rem;border-radius:.75rem;background:rgba(148,163,184,.1);white-space:pre-wrap;overflow-wrap:anywhere}
   .apdec{display:grid;grid-template-columns:max-content 1fr;gap:.2rem .9rem}
   .apdec dt{opacity:.55}
@@ -135,7 +141,7 @@
   .fc14g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem}
   .fc14l{display:none}
   .fcwk{grid-column:1/-1;text-align:left;margin:.2rem 0 -.1rem}
-  .fcl{opacity:.62}
+  .fcl{border-style:dashed!important;background-color:transparent!important}   /* week 2 "less certain": dashed outline and no fill instead of fading the text, which fell below WCAG 4.5:1 (2026-12-03) */
   /* 5-day tiles: content pinned to the top, so day names, icons and temperatures line up even when some tiles have an extra rain/snow line
      (owner's report 2026-12-03: Wed and Sat sat lower); the hourly ▾ goes to the bottom of the tile */
   #aeris.grid-cols-5>*{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
@@ -203,8 +209,8 @@
   .plname.on .plchev{display:block;opacity:.55;transition:transform .2s}
   .plname.on:hover,.plname.on:focus-visible{background:rgba(56,189,248,.14);outline:none}
   .plname[aria-expanded="true"] .plchev{transform:rotate(180deg)}
-  .plact{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem 1.05rem;border-radius:9999px;font-weight:600;font-size:.9rem;color:#fff;background:#0284c7;border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 14px rgba(2,132,199,.35);cursor:pointer;transition:background .15s,transform .15s}
-  .plact:hover,.plact:focus-visible{background:#0ea5e9;outline:none;transform:translateY(-1px)}
+  .plact{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem 1.05rem;border-radius:9999px;font-weight:600;font-size:.9rem;color:#fff;background:#0369a1;border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 14px rgba(2,132,199,.35);cursor:pointer;transition:background .15s,transform .15s}
+  .plact:hover,.plact:focus-visible{background:#075985;outline:none;transform:translateY(-1px)}   /* white text stays ≥ 4.5:1 (was #0284c7 / #0ea5e9: 4.1 and 2.8) */
   .plact:focus-visible{box-shadow:0 0 0 3px rgba(56,189,248,.5)}
   .plact[hidden]{display:none}
   @media (max-width:639px){ .plrow{flex-direction:column;align-items:stretch} .plrow #plbtn{width:100%}
@@ -256,7 +262,7 @@
   .rcp{container-type:inline-size}
   .rc3{grid-template-columns:1fr auto auto;column-gap:1rem}
   .rc3>.rcn{display:contents}
-  .rcdt{font-size:.75rem;opacity:.45;white-space:nowrap}
+  .rcdt{font-size:.75rem;opacity:.62;white-space:nowrap}html.light .rcdt{opacity:.76}
   @container (max-width:17rem){.rc3{grid-template-columns:1fr auto;row-gap:.55rem}.rc3>.rcn{display:block}.rc3 .rcdt{display:block;line-height:1rem}}
   .rcbar{display:block;outline-offset:3px;border-radius:.4rem}
   .rctrk{position:relative;height:.55rem;border-radius:999px;overflow:visible}
@@ -279,3 +285,9 @@
   .hwarm{color:#fb923c}.hcold{color:#60a5fa}.hwet{color:#60a5fa}.hdry{color:#f59e0b}.hsunny{color:#facc15}.hdull{color:#94a3b8}
   html.light .hwarm{color:#c2410c}html.light .hcold,html.light .hwet{color:#1d4ed8}html.light .hdry{color:#b45309}html.light .hsunny{color:#a16207}html.light .hdull{color:#475569}
   @media (max-width:420px){.hsi{grid-template-columns:1fr auto;row-gap:0}.hsi .hsd{grid-column:2}}
+  /* Light theme chart colours (2026-12-03, owner asked for WCAG AA): the bright dark-theme colours as SVG stroke / fill attributes are swapped
+     for deeper shades of the same hue, each ≥ 3:1 on white (WCAG 1.4.11 for graphics). CSS beats the presentation attributes. */
+  html.light svg [stroke="#f87171"]{stroke:#dc2626}html.light svg [stroke="#38bdf8"]{stroke:#0369a1}html.light svg [stroke="#fbbf24"]{stroke:#b45309}html.light svg [stroke="#60a5fa"]{stroke:#2563eb}html.light svg [stroke="#2dd4bf"]{stroke:#0f766e}html.light svg [stroke="#facc15"]{stroke:#a16207}html.light svg [stroke="#c084fc"]{stroke:#9333ea}html.light svg [stroke="#34d399"]{stroke:#047857}html.light svg [stroke="#94a3b8"]{stroke:#64748b}html.light svg [stroke="#fb923c"]{stroke:#ea580c}html.light svg [stroke="#a78bfa"]{stroke:#7c3aed}html.light svg [stroke="#4ade80"]{stroke:#15803d}
+  html.light svg [fill="#f87171"]{fill:#dc2626}html.light svg [fill="#38bdf8"]{fill:#0369a1}html.light svg [fill="#fbbf24"]{fill:#b45309}html.light svg [fill="#60a5fa"]{fill:#2563eb}html.light svg [fill="#2dd4bf"]{fill:#0f766e}html.light svg [fill="#facc15"]{fill:#a16207}html.light svg [fill="#c084fc"]{fill:#9333ea}html.light svg [fill="#34d399"]{fill:#047857}html.light svg [fill="#94a3b8"]{fill:#64748b}html.light svg [fill="#fb923c"]{fill:#ea580c}html.light svg [fill="#a78bfa"]{fill:#7c3aed}html.light svg [fill="#4ade80"]{fill:#15803d}
+  svg text tspan[opacity]{opacity:.9}   /* a dimmed unit inside an already dimmed chart label must not fade twice */
+  html.light .rctrk .bar{background:#0284c7}html.light .rcsun .rctrk .bar{background:#ca8a04}   /* progress bars: ≥ 3:1 against their track on white */

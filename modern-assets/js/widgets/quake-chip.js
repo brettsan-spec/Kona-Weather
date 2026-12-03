@@ -16,7 +16,7 @@
 /* ================= EARTHQUAKE CHIP ================= */
 let QK = null;                                             // last quakes.php answer; null while loading
 const QP = { open:false, pinned:false, tIn:0, tOut:0, chip:'', list:'' };
-const qMag = m => { const c = m >= 5 ? '#ef4444' : m >= 4 ? '#fb923c' : '#facc15'; return `<span class="qmag" style="background:${c}33;color:${c}">M${m.toFixed(1)}</span>`; };
+const qMag = m => `<span class="qmag qm${m >= 5 ? 5 : m >= 4 ? 4 : 3}">M${m.toFixed(1)}</span>`;   // colours per theme in overlays.css (.qm3/.qm4/.qm5): the old inline colours were unreadable on white
 const qWhen = t => new Date(t).toLocaleString(lc('en-GB'), { timeZone:LOC.tz, month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
 const qDist = km => `${Math.round(D(km))} ${distU()}`;
 

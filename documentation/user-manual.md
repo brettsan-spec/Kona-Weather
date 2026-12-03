@@ -61,7 +61,7 @@ Hover over a chip (or tap it, or Tab to it) to show its choices, then pick one. 
 | **Temperature** | °F or °C. Rain follows this setting: °F shows inches, °C shows millimetres. |
 | **Wind** | mph, km/h or m/s. Distances follow this setting: mph shows miles, the others show kilometres. |
 | **Pressure** | inHg or hPa. |
-| **Theme** | Dark or light colours. |
+| **Theme** | Dark or light colours. In the light theme the Now card shows a daytime sky that follows the weather (blue when clear, grey-blue when overcast, slate in rain), and changed values glow briefly in blue. Both themes meet the WCAG AA contrast guideline for text, so everything stays readable. |
 | **Language** | English, 日本語, Español, Français, Deutsch, 中文, 한국어, Ελληνικά. |
 
 **Languages and units.** Choosing a language also switches to the units normally used where that language is spoken:
