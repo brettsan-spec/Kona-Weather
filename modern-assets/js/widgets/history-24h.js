@@ -195,8 +195,11 @@ function strip24(rows, d, sers) {
    (sunshine / average present, units, language); values then go through set() so they flash (FLASH). */
 let RECK = '';
 function recs() {
-  const t = S.totals || {}, r = S.records || {}, a = S.avgYear, sun = t.sunMonth != null, sunA = !!(a && a.sun != null && sun), ru = rainU();
-  const has = x => x != null, k = [sun, !!a, sunA, U.t, U.w, LANG, has(t.wetYear), has(t.lastRain), has(t.rainMonthLY), has(t.sunMonthLY), has(r.sun)].join('|'), el = $('recs');
+  /* Fewer than 3 complete years (owner's choice 2026-12-03): compare with the newest complete year BY NAME ("Total in 2026", "85% of 2026's rain")
+     instead of calling one or two years an "average year"; from 3 years on, the real average. `one` = that year (S.lastYear), else null. */
+  const av = S.avgYear, one = av && av.years < 3 && S.lastYear ? S.lastYear : null, a = av && (one || av), yN = one ? one.year : 0;
+  const t = S.totals || {}, r = S.records || {}, sun = t.sunMonth != null, sunA = !!(a && a.sun != null && sun), ru = rainU();
+  const has = x => x != null, k = [sun, !!a, sunA, yN, U.t, U.w, LANG, has(t.wetYear), has(t.lastRain), has(t.rainMonthLY), has(t.sunMonthLY), has(r.sun)].join('|'), el = $('recs');
   // Records rows (owner's report 2026-12-03: value + unit + "2 Sept 2025" squeezed the right-hand side): the date gets its own aligned middle
   // column (.rc3; the name cell is display:contents there), and goes under the name when the panel is narrow (container query in overlays.css).
   // date: 1 = this row has a date, 2 = an empty date slot so the 3 columns stay aligned
@@ -210,13 +213,13 @@ function recs() {
         + (has(t.wetYear) ? row('Wet days this year', 'rcwy', 'days') : '')
         + (has(t.lastRain) ? `<div class="rcn"><span class="m">${tl('Last rain')}</span></div><div class="rcv"><span id="rclr">--</span> <span class="m" id="rclra"></span></div>` : '')
         + (has(t.rainMonthLY) ? row('By this date last year', 'rcly', ru) : '') + `</div>`
-        + (a ? bar('rcp') + `<div class="rcl">${row('Average year', 'rca', ru)}${row('Wet days in an average year', 'rcwet', 'days')}</div>` : '') + `</div>`
+        + (a ? bar('rcp') + `<div class="rcl">${row(one ? tl('Total in {y}', { y:yN }) : 'Average year', 'rca', ru)}${row(one ? tl('Wet days in {y}', { y:yN }) : 'Wet days in an average year', 'rcwet', 'days')}</div>` : '') + `</div>`
       + (sun ? `<div class="rcp rcsun">${head('sun', 'text-amber-400', 'Sunshine')}<div class="rcl rc3">${row('This month', 'scm', 'h', 2)}${row('This year', 'scy', 'h', 2)}${row('Daily average this month', 'scda', 'h', 2)}`
         + (has(r.sun) ? row('Sunniest day', 'scsd', 'h', 1) : '') + (has(t.sunMonthLY) ? row('By this date last year', 'scly', 'h', 2) : '') + `</div>`
-        + (sunA ? bar('scp') + `<div class="rcl">${row('Average year', 'sca', 'h')}</div>` : '') + `</div>` : '')
+        + (sunA ? bar('scp') + `<div class="rcl">${row(one ? tl('Total in {y}', { y:yN }) : 'Average year', 'sca', 'h')}</div>` : '') + `</div>` : '')
       + `<div class="rcp">${head('trophy', 'text-amber-400', 'Records')}<div class="rcl rc3">`
         + row('Hottest day', 'rch', '°' + U.t, 1) + row('Coldest day', 'rcc', '°' + U.t, 1) + row('Highest gust', 'rcg', U.w, 1) + row('Wettest day', 'rcw', ru, 1)
-        + (a ? row('Average temperature', 'rcat', '°' + U.t, 2) : '') + `</div><div class="m text-xs rcfoot" id="rcsince"></div></div>`;
+        + (a ? row(one ? tl('Average temperature in {y}', { y:yN }) : 'Average temperature', 'rcat', '°' + U.t, 2) : '') + `</div><div class="m text-xs rcfoot" id="rcsince"></div></div>`;
     lucide.createIcons();
   }
   const fx = (v, dp) => v == null || !isFinite(v) ? '--' : v.toFixed(dp), td = locToday(), yr = td.slice(0, 4);
@@ -246,19 +249,20 @@ function recs() {
   const pct = (id, now, avg, what) => {
     if (!(avg > 0) || now == null) return;
     const p = Math.round(now / avg * 100);
-    set(id, tl(what, { n:p }));
+    set(id, tl(what, { n:p, y:yN }));
     $(id + 'bar').style.width = Math.min(100, p) + '%'; $(id + 'mk').style.left = (gone * 100).toFixed(1) + '%';
-    $(id + 'box').dataset.tip = tl('The white mark shows how much of the year has passed ({n}%). A bar past the mark means more than usual so far.', { n:Math.round(gone * 100) });
+    $(id + 'box').dataset.tip = one ? tl('The white mark shows how much of the year has passed ({n}%). A bar past the mark means more than in {y} by this point.', { n:Math.round(gone * 100), y:yN })
+      : tl('The white mark shows how much of the year has passed ({n}%). A bar past the mark means more than usual so far.', { n:Math.round(gone * 100) });
   };
   const since = S.since ? tl('Records since {d}', { d:UTCd(S.since.slice(0, 10)).toLocaleDateString(lc('en-GB'), { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' }) }) : '';
   if (a) {
     const span = a.years > 1 ? tl('{a}–{b}, {n} years', { a:a.from, b:a.to, n:a.years }) : tl('{a} only', { a:a.from });
     set('rca', fx(R(a.rain), U.t === 'C' ? 0 : 1)); set('rcwet', fx(a.wetDays, 0)); set('rcat', fx(T(a.temp), 1));
-    pct('rcp', t.rainYear, a.rain, '{n}% of an average year’s rain');
-    if (sunA) { set('sca', fx(a.sun, 0)); pct('scp', t.sunYear, a.sun, '{n}% of an average year’s sunshine'); }
-    $('rcsince').textContent = [since, tl('Averages: {s}', { s:span })].filter(Boolean).join(' · ');
+    pct('rcp', t.rainYear, a.rain, one ? '{n}% of {y}’s rain' : '{n}% of an average year’s rain');
+    if (sunA) { set('sca', fx(a.sun, 0)); pct('scp', t.sunYear, a.sun, one ? '{n}% of {y}’s sunshine' : '{n}% of an average year’s sunshine'); }
+    $('rcsince').textContent = [since, one ? tl('Averages start once 3 full years are recorded.') : tl('Averages: {s}', { s:span })].filter(Boolean).join(' · ');
   } else $('rcsince').textContent = [since, atHome() ? tl('Averages appear after the first full calendar year of records.') : ''].filter(Boolean).join(' · ');
-  set('rectitle', tl(a ? 'Totals, records & average year' : 'Totals & records'));   // the title follows the data: "average year" only once there is one
+  set('rectitle', one ? tl('Totals, records & {y}', { y:yN }) : tl(a ? 'Totals, records & average year' : 'Totals & records'));   // the title follows the data: "average year" only once there is one
 }
 function drawHist() {
   if (!S) return;

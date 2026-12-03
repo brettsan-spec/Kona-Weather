@@ -258,7 +258,7 @@ if ($a === 'live') {
   $yrs = [];
   foreach ($past as $d => $r) { $y = (int)substr($d, 0, 4); if ($y >= $Y) continue; $yrs[$y][] = $r; }
   $yrs = array_filter($yrs, fn($v) => count($v) >= 360);
-  $avgYear = null;
+  $avgYear = null; $lastYear = null;
   if ($yrs) {
     $per = array_map(function ($v) { $tm = array_filter(array_column($v, 'tm'), fn($x) => $x !== null); $wet = count(array_filter($v, fn($r) => ($r['p'] ?? 0) >= 0.01));
       return ['t' => $tm ? array_sum($tm) / count($tm) : 0, 'r' => array_sum(array_column($v, 'p')), 's' => array_sum(array_column($v, 's')), 'wet' => $wet, 'dry' => count($v) - $wet]; }, $yrs);
@@ -266,8 +266,10 @@ if ($a === 'live') {
     $ks = array_keys($yrs);
     $avgYear = ['years' => count($yrs), 'from' => min($ks), 'to' => max($ks), 'temp' => round($m('t'), 2), 'rain' => round($m('r'), 2), 'sun' => null,
                 'wetDays' => (int)round($m('wet')), 'dryDays' => (int)round($m('dry'))];
+    $ky = max($ks); $lp = $per[$ky];   // the newest complete year on its own (the card uses it until 3 years exist)
+    $lastYear = ['year' => $ky, 'temp' => round($lp['t'], 2), 'rain' => round($lp['r'], 2), 'sun' => null, 'wetDays' => $lp['wet'], 'dryDays' => $lp['dry']];
   }
-  $out(['generated' => date('c'), 'day24' => $day24, 'days30' => $days30, 'totals' => $totals, 'records' => $records, 'avgYear' => $avgYear,
+  $out(['generated' => date('c'), 'day24' => $day24, 'days30' => $days30, 'totals' => $totals, 'records' => $records, 'avgYear' => $avgYear, 'lastYear' => $lastYear,
         'model' => ['since' => $since, 'from' => HIST_FROM, 'complete' => $since !== null && $since <= HIST_FROM]]);
 }
 

@@ -29,7 +29,7 @@ if ($a !== 'live') {
   if ($from > $to) $fail(400, 'bad range');
 }
 $dir = __DIR__ . '/stats_cache'; if (!is_dir($dir)) @mkdir($dir, 0755);
-$cache = "$dir/" . md5("v7|$a|$from|$to") . '.json';   // v7: totals add wetYear, lastRain, rainMonthLY/sunMonthLY, records add sun (2026-12-03); v6: live adds since (first Dayfile day, for "Records since …", 2026-12-03); v5: day24 adds RainRate and Windbearing (2026-12-01); v4: day24 in 5-minute steps (CumulusMX logs every 5 min since 2026-11-30, so the zoomed chart shows every reading); v3 added avgYear
+$cache = "$dir/" . md5("v8|$a|$from|$to") . '.json';   // v8: live adds lastYear (newest complete year on its own, shown instead of the average until 3 years exist, 2026-12-03); v7: totals add wetYear, lastRain, rainMonthLY/sunMonthLY, records add sun (2026-12-03); v6: live adds since (first Dayfile day, for "Records since …", 2026-12-03); v5: day24 adds RainRate and Windbearing (2026-12-01); v4: day24 in 5-minute steps (CumulusMX logs every 5 min since 2026-11-30, so the zoomed chart shows every reading); v3 added avgYear
 $ttl = ($a === 'live' || $to >= $today) ? 300 : 86400;
 if (is_file($cache) && time() - filemtime($cache) < $ttl) { readfile($cache); exit; }
 
@@ -98,7 +98,11 @@ try {
     $avgYear = $yrs ? ['years' => count($yrs), 'from' => (int)$yrs[0]['y'], 'to' => (int)end($yrs)['y'], 'temp' => $avg('t'), 'rain' => $avg('r'),
                        'sun' => $avg('s'), 'wetDays' => round($avg('wet')), 'dryDays' => round(array_sum(array_map(fn($r) => $r['n'] - $r['wet'], $yrs)) / count($yrs))] : null;
     $since = $q("SELECT MIN(LogDate) AS d FROM Dayfile")[0]['d'] ?? null;   // first day on record: the records card says "Records since …"
-    $out = json_encode(['generated' => date('c'), 'day24' => $day24, 'days30' => $days30, 'totals' => $totals, 'records' => $records, 'avgYear' => $avgYear, 'since' => $since]);
+    // The newest complete year on its own: with fewer than 3 complete years the card compares with that year by name, not an "average year"
+    $ly = $yrs ? end($yrs) : null;
+    $lastYear = $ly ? ['year' => (int)$ly['y'], 'temp' => round((float)$ly['t'], 2), 'rain' => round((float)$ly['r'], 2), 'sun' => round((float)$ly['s'], 1),
+                       'wetDays' => (int)$ly['wet'], 'dryDays' => (int)$ly['n'] - (int)$ly['wet']] : null;
+    $out = json_encode(['generated' => date('c'), 'day24' => $day24, 'days30' => $days30, 'totals' => $totals, 'records' => $records, 'avgYear' => $avgYear, 'since' => $since, 'lastYear' => $lastYear]);
   }
   file_put_contents($cache, $out, LOCK_EX);
   foreach (glob("$dir/*.json") ?: [] as $f) if (time() - filemtime($f) > 172800) @unlink($f);   // prune old cache files
