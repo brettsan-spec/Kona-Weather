@@ -1,0 +1,166 @@
+<?php
+/* =============================================================================
+   lib/health.php — troubleshooting log (owner's request 2026-12-05). Web-blocked by lib/.htaccess.
+   health_run() is called every minute by tools/lightning_watch.php (the NAS task that already runs every minute), so problems are
+   noticed even when nobody has a page open. It only writes when something CHANGES (stopped / back again), so the log stays small:
+     admin_data/health.jsonl       one JSON line per event {t, k: 'down'|'up', src, what}; at 512 KB it moves to health.old.jsonl
+                                   (one older file kept, so at most about 1 MB; a year of events is normally a few KB)
+     admin_data/health-state.json  what each check found last time, and when the task last ran (the Status page shows it)
+   Checks: the CumulusMX live file (missed uploads), new rows in the history database (every 5 min), each outside service's last
+   answers (no extra calls: the proxies note every success/failure through cache_note_health() in lib/cache.php), and the console
+   details file (data/console.txt, see tools/cumulusmx/console.txt) when CumulusMX sends one: lost contact with the console, low battery.
+   The task usually runs as root, so the files are made readable for the web server (0644, and owned like the admin_data folder).
+   Also read by the admin Status page: console_read() / console_summary() (the console chip) and health_read() (Recent activity).
+   ============================================================================= */
+require_once __DIR__ . '/station.php';
+
+const HEALTH_LIVE_STALE = 300;        // live file older than 5 min = uploads stopped (CumulusMX sends it every few seconds)
+const HEALTH_HIST_STALE = 1800;       // no new history row for 30 min (CumulusMX writes one every 5 min here)
+const HEALTH_FAILS = 3;               // failed requests in a row before an outside service counts as "not answering"
+const HEALTH_SRC_NAMES = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations',
+                          'usgs' => 'USGS earthquakes', 'avwx' => 'aviationweather.gov (airport reports)'];
+
+function health_path(string $n): string { return dirname(__DIR__) . '/admin_data/' . $n; }
+function health_time(int $ts, string $fmt = 'H:i'): string { return (new DateTime('@' . $ts))->setTimezone(new DateTimeZone(STATION_TZ))->format($fmt); }
+function health_when(int $ts): string { return health_time($ts, health_time($ts, 'Ymd') === health_time(time(), 'Ymd') ? 'H:i' : 'j M H:i'); }
+function health_dur(int $s): string {
+  $m = max(1, (int)round($s / 60));
+  return $m < 60 ? "$m min" : ($m < 2880 ? intdiv($m, 60) . ' h' . ($m % 60 ? ' ' . ($m % 60) . ' min' : '') : round($m / 1440) . ' days');
+}
+// Files written by the task (often root) must stay readable for the web server: 0644, and the owner of admin_data/ when we can
+function health_own(string $f): void {
+  @chmod($f, 0644);
+  if (function_exists('posix_getuid') && posix_getuid() === 0) { $d = dirname($f); @chown($f, fileowner($d)); @chgrp($f, filegroup($d)); }
+}
+function health_state(): array { $j = is_file(health_path('health-state.json')) ? json_decode((string)@file_get_contents(health_path('health-state.json')), true) : null; return is_array($j) ? $j : []; }
+function health_state_save(array $s): bool {
+  $f = health_path('health-state.json'); $t = $f . '.' . bin2hex(random_bytes(4)) . '.tmp';
+  if (@file_put_contents($t, json_encode($s, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) return false;
+  health_own($t); if (@rename($t, $f)) return true; @unlink($t); return false;
+}
+function health_log(string $k, string $src, string $what): void {
+  $f = health_path('health.jsonl');
+  if (is_file($f) && filesize($f) > 524288) { @rename($f, health_path('health.old.jsonl')); }
+  @file_put_contents($f, json_encode(['t' => time(), 'k' => $k, 'src' => $src, 'what' => $what], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
+  health_own($f);
+}
+// Every event, newest first (current + previous file)
+function health_read(): array {
+  $out = [];
+  foreach (['health.old.jsonl', 'health.jsonl'] as $n) foreach (@file(health_path($n), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $l) { $e = json_decode($l, true); if (is_array($e) && isset($e['t'], $e['what'])) $out[] = $e; }
+  return array_reverse($out);
+}
+
+// One check's change of state. $down = broken now; $since = when it last worked (for the "missing for …" text);
+// $downTxt / $upTxt(duration) = what the log says. Nothing is written while the state stays the same.
+function health_flip(array &$S, string $id, bool $down, int $since, string $downTxt, callable $upTxt, bool $v): void {
+  $was = $S['c'][$id] ?? null;
+  if ($down && empty($was['down'])) { $S['c'][$id] = ['down' => true, 'since' => $since]; health_log('down', $id, $downTxt); if ($v) echo "health: $downTxt\n"; }
+  elseif (!$down && !empty($was['down'])) { $txt = $upTxt(health_dur(max(0, time() - (int)$was['since']))); $S['c'][$id] = ['down' => false]; health_log('up', $id, $txt); if ($v) echo "health: $txt\n"; }
+  elseif (!$was) $S['c'][$id] = ['down' => false];
+}
+
+function health_run(bool $v = false): void {
+  $root = dirname(__DIR__);
+  if (!is_dir("$root/admin_data") || !is_writable("$root/admin_data")) { if ($v) echo "health: admin_data/ is missing or not writable for this user: no troubleshooting log\n"; return; }
+  $S = health_state(); $now = time(); $S['ran'] = $now;
+
+  // 1. Live data from CumulusMX (missed uploads)
+  $rt = "$root/data/realtimegauges.txt"; $m = is_file($rt) ? (int)filemtime($rt) : 0;
+  $down = !$m || $now - $m > HEALTH_LIVE_STALE;
+  health_flip($S, 'live', $down, $m ?: $now,
+    $m ? 'Live data stopped: the last update from CumulusMX was at ' . health_when($m) . '.' : 'Live data stopped: data/realtimegauges.txt is missing.',
+    fn($d) => "Live data is back: updates were missing for about $d.", $v);
+
+  // 2. History database (every 5 minutes is enough)
+  if ($now - (int)($S['histAt'] ?? 0) >= 290 && is_file("$root/stats_config.php")) {
+    $S['histAt'] = $now; $ts = null; $err = false;
+    try {
+      if (!defined('STATS_API')) define('STATS_API', true);
+      $c = require "$root/stats_config.php";
+      $db = new PDO((string)$c['dsn'], (string)$c['user'], (string)$c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 3]);
+      $last = $db->query('SELECT MAX(LogDateTime) FROM Monthly')->fetchColumn();
+      $ts = $last ? (new DateTime((string)$last, new DateTimeZone(STATION_TZ)))->getTimestamp() : null;
+    } catch (Throwable $e) { $err = true; }
+    if ($err) health_flip($S, 'histdb', true, $now, 'The history database cannot be reached (check that MariaDB is running and stats_config.php).', fn($d) => "The history database can be reached again (after about $d).", $v);
+    else {
+      health_flip($S, 'histdb', false, $now, '', fn($d) => "The history database can be reached again (after about $d).", $v);
+      health_flip($S, 'hist', !$ts || $now - $ts > HEALTH_HIST_STALE, $ts ?: $now,
+        $ts ? 'No new rows in the history database since ' . health_when($ts) . ' (CumulusMX normally writes one every few minutes).' : 'The history database has no rows yet.',
+        fn($d) => "New rows in the history database again, after about $d without.", $v);
+    }
+  }
+
+  // 3. Outside services: the last answers the proxies got (cache_note_health in lib/cache.php); no requests of our own
+  require_once __DIR__ . '/cache.php';
+  if ($db = cache_db()) {
+    try {
+      $R = []; foreach ($db->query("SELECT src, period, calls FROM api_budget WHERE period IN ('okat', 'errat', 'errn')")->fetchAll(PDO::FETCH_ASSOC) as $r) $R[$r['src']][$r['period']] = (int)$r['calls'];
+      foreach ($R as $src => $r) {
+        if (!preg_match('/^[a-z0-9_]{1,20}$/', $src)) continue;
+        $nm = HEALTH_SRC_NAMES[$src] ?? $src; $ok = $r['okat'] ?? 0; $down = ($r['errn'] ?? 0) >= HEALTH_FAILS && ($r['errat'] ?? 0) > $ok;
+        health_flip($S, "src:$src", $down, $ok ?: $now,
+          "$nm is not answering (" . ($r['errn'] ?? 0) . ' failed tries in a row' . ($ok ? '; last good answer ' . health_when($ok) : '') . '). Visitors see the last saved copy where there is one.',
+          fn($d) => "$nm answers again (it was not answering for about $d).", $v);
+      }
+    } catch (Throwable $e) { if ($v) echo "health: could not read the service notes\n"; }
+  }
+
+  // 4. Console details (only when CumulusMX sends data/console.txt, and only while it is fresh)
+  $c = console_read($root);
+  if ($c && $now - $c['at'] < 7200) {
+    health_flip($S, 'console', (bool)preg_match('/^(1|true|on|yes)$/i', $c['datastopped'] ?? ''), $c['at'],
+      'CumulusMX has lost contact with the station console ("data stopped"). Check the console\'s cable or logger and its power.',
+      fn($d) => "CumulusMX gets data from the console again (after about $d).", $v);
+    $sum = console_summary($c);
+    health_flip($S, 'battery', $sum['battBad'], $now, 'Battery low: ' . $sum['battTxt'] . '.', fn($d) => 'Batteries are fine again.', $v);
+  }
+  health_state_save($S);
+  if ($v) echo "health: checked (live file " . ($m ? ($now - $m) . ' s old' : 'missing') . ")\n";
+}
+
+// ---------------- console details (data/console.txt, written by CumulusMX from tools/cumulusmx/console.txt) ----------------
+// Lines "name=value". A tag CumulusMX doesn't know stays as "<#…>" and is skipped, so the template works with any station type.
+function console_read(string $root): ?array {
+  $f = "$root/data/console.txt"; if (!is_file($f)) return null;
+  $o = ['at' => (int)filemtime($f)];
+  foreach (@file($f, FILE_IGNORE_NEW_LINES) ?: [] as $ln) {
+    if ($ln === '' || $ln[0] === '#' || strpos($ln, '=') === false) continue;
+    [$k, $val] = explode('=', $ln, 2); $k = strtolower(trim($k)); $val = trim($val);
+    if (!preg_match('/^[a-z0-9_]{1,20}$/', $k) || $val === '' || str_contains($val, '<#') || !preg_match('//u', $val)) continue;
+    $o[$k] = substr($val, 0, 300);
+  }
+  return $o;
+}
+function console_num(?string $s): ?float { return $s !== null && preg_match('/-?\d+(?:[.,]\d+)?/', $s, $m) ? (float)str_replace(',', '.', $m[0]) : null; }
+// What the Status page's console chip shows. state ok / warn / bad; rows = [label, value, state] for the details panel.
+function console_summary(array $c): array {
+  $rows = []; $st = 'ok'; $worse = function ($s) use (&$st) { $o = ['ok' => 0, 'info' => 0, 'warn' => 1, 'bad' => 2]; if ($o[$s] > $o[$st]) $st = $s; };
+  $bits = []; $battBad = false; $battTxt = [];
+  // console battery: a Vantage Pro2 console reads about 4.4-4.9 V on fresh batteries or its power adapter; CumulusMX's own alarm also counts
+  $bv = console_num($c['battery'] ?? null);
+  if ($bv !== null) {
+    $s = $bv < 3.6 ? 'bad' : ($bv < 4.0 ? 'warn' : 'ok'); $worse($s); $rows[] = ['Console battery', number_format($bv, 2) . ' V', $s]; $bits[] = number_format($bv, 1) . ' V';
+    if ($s === 'bad') { $battBad = true; $battTxt[] = 'console ' . number_format($bv, 2) . ' V'; }
+  }
+  if (isset($c['txbattery'])) {
+    $low = preg_match('/low/i', $c['txbattery']); $s = $low ? 'bad' : 'ok'; $worse($s);
+    $rows[] = ['Transmitter battery', $c['txbattery'], $s]; if ($low) { $battBad = true; $battTxt[] = 'transmitter (' . $c['txbattery'] . ')'; }
+  }
+  if (isset($c['lowbattery']) && preg_match('/^(1|true|on|yes)$/i', $c['lowbattery'])) { $worse('bad'); $battBad = true; $rows[] = ['CumulusMX low-battery alarm', 'on' . (!empty($c['lowlist']) ? ': ' . $c['lowlist'] : ''), 'bad']; if (!$battTxt) $battTxt[] = 'CumulusMX alarm' . (!empty($c['lowlist']) ? ' (' . $c['lowlist'] . ')' : ''); }
+  // reception: packets the console received from the outdoor transmitter vs. missed (Davis counts them since the console's midnight)
+  $rec = console_num($c['packets'] ?? null); $mis = console_num($c['missed'] ?? null); $pct = null;
+  if ($rec !== null && $mis !== null && $rec + $mis > 0) {
+    $pct = $rec / ($rec + $mis) * 100; $s = $pct < 75 ? 'bad' : ($pct < 90 ? 'warn' : 'ok'); $worse($s);
+    $rows[] = ['Reception', round($pct) . ' % (' . number_format($rec) . ' received, ' . number_format($mis) . ' missed)', $s]; $bits[] = 'reception ' . floor($pct) . ' %';
+  }
+  foreach (['maxinrow' => 'Most packets in a row', 'crc' => 'Damaged packets (CRC errors)', 'resyncs' => 'Re-synchronisations'] as $k => $l) if (isset($c[$k])) $rows[] = [$l, $c[$k], 'info'];
+  if (isset($c['datastopped']) && preg_match('/^(1|true|on|yes)$/i', $c['datastopped'])) { $worse('bad'); $rows[] = ['Contact with the console', 'lost (data stopped)', 'bad']; }
+  foreach (['firmware' => 'Console firmware', 'uptime' => 'CumulusMX running for', 'sysuptime' => 'Computer running for'] as $k => $l) if (isset($c[$k])) $rows[] = [$l, $c[$k], 'info'];
+  if (!empty($c['error'])) $rows[] = ['Latest CumulusMX message', $c['error'] . (!empty($c['errortime']) ? ' (' . trim(($c['errordate'] ?? '') . ' ' . $c['errortime']) . ')' : ''), 'info'];
+  $old = time() - $c['at'] > 7200;
+  if ($old) { $st = 'warn'; $rows[] = ['Details sent', health_dur(time() - $c['at']) . ' ago: they may be out of date', 'warn']; }
+  if (!$bits && !$old && count($rows) === 0) $st = 'info';
+  $word = $old ? 'details are old' : ($st === 'bad' ? ($battBad ? 'battery low' : 'problem') : ($st === 'warn' ? 'check' : 'OK'));
+  return ['state' => $st, 'chip' => 'Console: ' . $word . ($bits ? ' · ' . implode(' · ', $bits) : ''), 'rows' => $rows, 'battBad' => $battBad, 'battTxt' => implode(', ', $battTxt)];
+}

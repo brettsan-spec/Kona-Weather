@@ -1,4 +1,7 @@
 <?php
+// Every minute it ALSO runs the admin area's troubleshooting checks first (lib/health.php health_run, 2026-12-05): it writes an event
+// to admin_data/health.jsonl when the live uploads stop or come back, the history database stops getting rows, an outside service
+// stops answering, or the console loses contact / reports a low battery.
 // Keeps the station's lightning log complete while nobody has the page open (owner's request 2026-12-03). Xweather's standard plan
 // only shows the last 5 minutes of lightning, so strikes are only counted while something checks. The page checks while thunder is
 // possible; this task does the same from the NAS. Run it EVERY MINUTE from Synology DSM > Control Panel > Task Scheduler > Create >
@@ -18,11 +21,14 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 $root = dirname(__DIR__);
 require_once "$root/lib/station.php"; require_once "$root/lib/cache.php"; require_once "$root/lib/lightning.php";
 require_once "$root/lib/secrets.php";                                         // keys set in the admin area win over the file
+$v = in_array('-v', $argv, true);   // php lightning_watch.php -v  prints why it did or didn't check (for testing by hand)
+if ($v) ob_start();                 // hold the printed lines until the end, so xweather.php can still set its headers (no "headers already sent" warnings)
+// Troubleshooting log first (2026-12-05, lib/health.php): live uploads, history rows, outside services, console. Runs every minute,
+// also without an Xweather key or lightning tables, and a failure there never stops the lightning check.
+try { require_once "$root/lib/health.php"; health_run($v); } catch (Throwable $e) { if ($v) echo 'health: ' . $e->getMessage() . "\n"; }
 $cfg = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(require "$root/xweather_config.php") : []);
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) exit(0);
-$v = in_array('-v', $argv, true);   // php lightning_watch.php -v  prints why it did or didn't check (for testing by hand)
-if ($v) ob_start();                 // hold the printed lines until the end, so xweather.php can still set its headers (no "headers already sent" warnings)
 if (!cache_db()) {
   fwrite(STDERR, "lightning_watch: pws_cache database not reachable\n");
   // -v: say why. The NAS often has several PHPs; the one called "php" on the command line may lack the MySQL driver (pdo_mysql)

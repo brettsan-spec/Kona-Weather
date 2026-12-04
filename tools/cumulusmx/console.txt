@@ -1,0 +1,25 @@
+# Console details for the weather site's admin Status page (console chip and troubleshooting log).
+# CumulusMX fills in the <#...> web tags and uploads the result as data/console.txt, next to realtimegauges.txt.
+# Set up once in CumulusMX: Settings > Internet settings > Extra web files (see the installation guide,
+# "Console details for the admin area"). Tick "Process"; "Realtime" is not needed (the normal web interval is enough).
+# One "name=value" per line. A tag your station type doesn't have stays as <#...> and the admin page simply skips that line.
+# The tags ending in Davis... are for Davis Vantage Pro2 / Vue consoles (reception = packets from the outdoor transmitter).
+format=1
+version=<#version>
+build=<#build>
+battery=<#battery rc=y>
+txbattery=<#txbattery>
+lowbattery=<#BatteryLowAlarm>
+lowlist=<#LowBatteryList>
+packets=<#DavisTotalPacketsReceived>
+missed=<#DavisTotalPacketsMissed>
+maxinrow=<#DavisMaxInARow>
+crc=<#DavisNumCRCerrors>
+resyncs=<#DavisNumberOfResynchs>
+firmware=<#DavisFirmwareVersion>
+datastopped=<#DataStopped>
+error=<#LatestError>
+errordate=<#LatestErrorDate>
+errortime=<#LatestErrorTime>
+uptime=<#ProgramUpTime>
+sysuptime=<#SystemUpTime>

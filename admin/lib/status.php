@@ -1,16 +1,49 @@
 <?php
 /* =============================================================================
    admin/lib/status.php — the read-only status page's checks (admin step 1, 2026-12-04). Web-blocked by admin/lib/.htaccess.
-   Each check gives [name, state, text, hint]: state 'ok' (working), 'warn' (worth a look), 'bad' (broken) or 'info' (nothing to judge).
+   Each check gives [name, state, text, hint, links]: state 'ok' (working), 'warn' (worth a look), 'bad' (broken), 'info' (nothing to
+   judge) or 'upd' (a newer CumulusMX exists). The only outside call: GitHub's latest CumulusMX release, at most every 12 h (st_cmx_latest).
    Only reads: file times, the request counters and logs in the pws_cache database, and whether settings files exist. Never shows
    a key, password or other secret, only whether one is set.
    ============================================================================= */
-function st_item(string $name, string $state, string $text, string $hint = ''): array { return compact('name', 'state', 'text', 'hint'); }
+// state 'upd' = an update is available (red "Update" badge, but not counted as a problem); links = [[text, https url], …] opened in a new tab
+require_once dirname(__DIR__, 2) . '/lib/health.php';   // troubleshooting log + console details
+
+// Recent activity = the admin change log (log.jsonl + log.old.jsonl) and the troubleshooting log (health.jsonl), newest first.
+// k: 'adm' (admin change or sign-in), 'down' (a problem started), 'up' (it was fixed)
+function act_entries(): array {
+  $out = [];
+  foreach (['log.old.jsonl', 'log.jsonl'] as $n) foreach (@file(ad_path($n), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $l) {
+    $e = json_decode($l, true); if (is_array($e) && isset($e['t'], $e['what'])) $out[] = ['t' => (int)$e['t'], 'k' => 'adm', 'what' => (string)$e['what'], 'ip' => (string)($e['ip'] ?? '')];
+  }
+  foreach (health_read() as $e) $out[] = ['t' => (int)$e['t'], 'k' => ($e['k'] ?? '') === 'up' ? 'up' : 'down', 'what' => (string)$e['what'], 'ip' => ''];
+  usort($out, fn($a, $b) => $b['t'] <=> $a['t']);
+  return $out;
+}
+function st_item(string $name, string $state, string $text, string $hint = '', array $links = []): array { return compact('name', 'state', 'text', 'hint', 'links'); }
 function st_age_state(?int $ts, int $ok, int $warn): string { if (!$ts) return 'bad'; $a = time() - $ts; return $a <= $ok ? 'ok' : ($a <= $warn ? 'warn' : 'bad'); }
 function st_cfg(string $file, string $guard, array $keys): ?array {   // a settings file's values, read only to see if they are filled in
   $f = dirname(__DIR__, 2) . '/' . $file; if (!is_file($f)) return null;
   if (!defined($guard)) define($guard, true);
   try { $c = require $f; return is_array($c) ? $c : []; } catch (Throwable $e) { return []; }
+}
+// Newest CumulusMX release on GitHub (owner's request 2026-12-05): GitHub's "latest release" (never pre-releases or drafts), asked at
+// most every 12 h (GitHub allows 60 requests an hour without a login) and kept in admin_data/cmx-release.json; after a failed try,
+// the last answer is used and GitHub is asked again in 1 h. Returns ['build' => 5032, 'version' => '5.3.1', 'page' => url, 'zip' => url|null, 'at' => unix] or null.
+function st_cmx_latest(): ?array {
+  $c = ad_read('cmx-release.json'); $tried = (int)($c['tried'] ?? 0);
+  $wait = $tried && $tried === (int)($c['at'] ?? 0) ? 43200 : 3600;        // last try worked: 12 h; it failed: try again after 1 h
+  if ($c && time() - $tried < $wait) return !empty($c['build']) ? $c : null;
+  $r = @file_get_contents('https://api.github.com/repos/cumulusmx/CumulusMX/releases/latest', false,
+    stream_context_create(['http' => ['timeout' => 6, 'ignore_errors' => true, 'header' => PWS_UA . "Accept: application/vnd.github+json\r\n"]]));
+  $j = is_string($r) ? json_decode($r, true) : null; $now = time();
+  if (is_array($j) && preg_match('/^b?(\d{4,6})$/', (string)($j['tag_name'] ?? ''), $m) && empty($j['prerelease']) && empty($j['draft'])) {
+    $zip = null; foreach ((array)($j['assets'] ?? []) as $a) if (preg_match('/^CumulusMXDist\d+\.zip$/', (string)($a['name'] ?? '')) && str_starts_with((string)($a['browser_download_url'] ?? ''), 'https://github.com/')) $zip = $a['browser_download_url'];
+    $page = str_starts_with((string)($j['html_url'] ?? ''), 'https://github.com/cumulusmx/') ? $j['html_url'] : 'https://github.com/cumulusmx/CumulusMX/releases/latest';
+    $c = ['build' => (int)$m[1], 'version' => preg_match('/(\d+\.\d+\.\d+)/', (string)($j['name'] ?? ''), $v) ? $v[1] : '', 'page' => $page, 'zip' => $zip, 'at' => $now, 'tried' => $now];
+  } else { $c = $c ?: []; $c['tried'] = $now; }                            // keep the last good answer
+  ad_write('cmx-release.json', $c);
+  return !empty($c['build']) ? $c : null;
 }
 function st_filled($v): bool { return is_string($v) && $v !== '' && !preg_match('/PASTE|your[-_]|CHANGE-ME|any-long-random/i', $v); }
 
@@ -25,7 +58,14 @@ function status_sections(): array {
     $m = filemtime($rt); $j = json_decode((string)@file_get_contents($rt), true);
     $L[] = st_item('CumulusMX live file', st_age_state($m, 120, 900), 'updated ' . ago_txt($m) . ' (' . st_time($m, 'H:i:s') . ')',
       st_age_state($m, 120, 900) === 'ok' ? '' : 'Normally updated every few seconds. Is CumulusMX running, and can it reach the NAS?');
-    if (is_array($j) && !empty($j['version'])) $L[] = st_item('CumulusMX version', 'info', trim($j['version'] . ' (b' . ($j['build'] ?? '?') . ')'));
+    if (is_array($j) && !empty($j['version'])) {
+      $mine = trim($j['version'] . ' (b' . ($j['build'] ?? '?') . ')'); $rel = st_cmx_latest(); $b = (int)($j['build'] ?? 0);
+      if (!$rel || !$b) $L[] = st_item('CumulusMX version', 'info', $mine . ($rel ? '' : ' · could not check GitHub for a newer version just now'));
+      elseif ($rel['build'] > $b) $L[] = st_item('CumulusMX version', 'upd', $mine . ' · newer: ' . trim($rel['version'] . ' (b' . $rel['build'] . ')'),
+        'Read the release notes first (some versions need extra steps), then update CumulusMX on the computer that runs it.',
+        array_values(array_filter([['Release notes on GitHub', $rel['page']], $rel['zip'] ? ['Download ' . basename($rel['zip']), $rel['zip']] : null])));
+      else $L[] = st_item('CumulusMX version', 'ok', $mine . ' · the newest version');
+    }
   }
   $sc = st_cfg('stats_config.php', 'STATS_API', []);
   if ($sc === null) $L[] = st_item('History database', 'bad', 'stats_config.php is missing', 'Copy stats_config.example.php to stats_config.php and fill it in (installation guide, step 4).');
@@ -62,12 +102,20 @@ function status_sections(): array {
       }
     } catch (Throwable $e) { $S[] = st_item('Requests today', 'warn', 'could not read the counters'); }
   }
+  require_once "$root/lib/health.php"; $HS = health_state();
+  foreach ((array)($HS['c'] ?? []) as $cid => $cs) if (str_starts_with((string)$cid, 'src:') && !empty($cs['down'])) {   // from the every-minute task
+    $nm = HEALTH_SRC_NAMES[substr($cid, 4)] ?? substr($cid, 4);
+    $S[] = st_item($nm, 'warn', 'not answering' . (!empty($cs['since']) ? ' (last good answer ' . health_when((int)$cs['since']) . ')' : ''), 'Usually a short outage on their side; visitors see the last saved copy. See Recent activity below.');
+  }
   $wc = secrets_apply('windy', st_cfg('windy_config.php', 'WINDY_API', []) ?? []);
   $S[] = st_filled($wc['api_key'] ?? '') ? st_item('Windy key (optional)', 'ok', 'set') : st_item('Windy key (optional)', 'info', 'not set up: visitor places use model estimates only', 'Optional: add it on the Keys page.');
   $out[] = ['Outside services', $S];
 
   // ---------------- Scheduled tasks (Synology Task Scheduler) ----------------
   $T = [];
+  $ran = (int)($HS['ran'] ?? 0);   // health_run() in tools/lightning_watch.php, every minute
+  $T[] = $ran ? st_item('Troubleshooting checks (every-minute task)', st_age_state($ran, 300, 1800), 'last run ' . ago_txt($ran), st_age_state($ran, 300, 1800) === 'ok' ? '' : 'The every-minute task (tools/lightning_watch.php) has stopped: check it in Task Scheduler.')
+              : st_item('Troubleshooting checks (every-minute task)', 'info', 'not running yet', 'Set up the every-minute task tools/lightning_watch.php (installation guide); it also notices missed uploads and services that stop answering.');
   $ap = "$root/airport_data/airports.json";
   $T[] = is_file($ap) ? st_item('Airport list (monthly task)', st_age_state(filemtime($ap), 35 * 86400, 62 * 86400), 'built ' . ago_txt(filemtime($ap)), st_age_state(filemtime($ap), 35 * 86400, 62 * 86400) === 'ok' ? '' : 'Check the monthly task running tools/build_airports.php.')
        : st_item('Airport list (monthly task)', 'bad', 'not built yet', 'Run tools/build_airports.php once by hand, then monthly (installation guide, step 7).');

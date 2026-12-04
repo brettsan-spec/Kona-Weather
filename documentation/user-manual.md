@@ -78,6 +78,10 @@ You can still change any unit afterwards. On your first visit, the page picks a 
 
 **Translations.** Text that hasn't been translated yet stays in English. The Japanese text is being checked by a native speaker. The other translations are drafts awaiting review.
 
+### Notices from the station owner
+
+Sometimes a short note appears under the header, for example "Site maintenance on Sunday from 10:00 to 12:00". A blue (accent colour) note is information, an amber note with a warning sign is a warning. Press **✕** to close it; your browser remembers that, and only a new or changed notice shows again. Notices with an end time disappear by themselves. They are written by the owner and are not translated.
+
 ## 3. Seeing the weather for another place
 
 You can show the dashboard for anywhere in the world.
@@ -336,4 +340,4 @@ Clear this site's stored data in your browser settings. The page then starts aga
 That text hasn't been translated yet. Translations are being added and checked over time.
 
 **Is there an admin page?**
-Yes, but only for the station's owner, and only from the owner's home network: from anywhere else `/admin/` just says "Not available here". It shows whether the station, databases and scheduled tasks are working, and lets the owner choose which cards appear and in what order, which languages are offered, the accent colour, the font and whether the page starts dark or light, and reword any text, so another station's page may look a little different (or offer fewer languages) than the one described here. Setting it up is described in the installation guide.
+Yes, but only for the station's owner, and only from the owner's home network: from anywhere else `/admin/` just says "Not available here". It shows whether the station, databases and scheduled tasks are working (with a log of problems and when they were fixed, the console's battery and reception, and whether CumulusMX has an update), and lets the owner post a short notice, choose which cards appear and in what order, which languages are offered, the accent colour, the font and whether the page starts dark or light, and reword any text, so another station's page may look a little different (or offer fewer languages) than the one described here. Setting it up is described in the installation guide.

@@ -8,6 +8,11 @@ RewriteEngine On
 RewriteRule (^|/)\.(?!well-known) - [F,L]
 </IfModule>
 
+# data/console.txt (console battery, reception and CumulusMX messages, for the admin Status page only; 2026-12-05) is read by PHP, never by browsers.
+<Files "console.txt">
+  Require all denied
+</Files>
+
 # Cache/package JSON (incl. the gzipped airport list, served via airport.php) and the settings files are never fetched directly by the page.
 <FilesMatch "(\.json|\.json\.gz|^stats_config\.php|^station_config\.php|^cache_config(\.example)?\.php|^xweather_config(\.example)?\.php|^airport_config(\.example)?\.php|^windy_config(\.example)?\.php)$">
   Require all denied

@@ -6,7 +6,8 @@
    list fills a gap), with any remaining gap drawn dashed and explained. Languages page (step 3): boxes changed since the page loaded are
    marked, "Use the original" puts the built-in wording back in its box, and leaving with unsaved changes asks first. Look page (step 4):
    picking your own accent colour shows at once how it will look and whether it passes the contrast checks (the server works out
-   the shades: ?p=look&derive=, the same maths as saving). */
+   the shades: ?p=look&derive=, the same maths as saving). Status page (2026-12-05): the console chip's details open on hover too.
+   Notice page (2026-12-05): B / I / U buttons wrap the selected words in **, * or __ and the preview shows the result. */
 (() => {
   const root = document.documentElement, get = () => { try { return localStorage.getItem('admintheme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } };
   const apply = t => { root.classList.toggle('dark', t === 'dark'); root.classList.toggle('light', t !== 'dark'); const b = document.getElementById('themebtn'); if (b) { b.textContent = t === 'dark' ? 'Light theme' : 'Dark theme'; b.setAttribute('aria-pressed', String(t === 'dark')); } };
@@ -22,8 +23,49 @@
       setTimeout(() => { btn.textContent = 'Copy'; }, 2500);
     }));
     document.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
-    layout(); langs(); look();
+    layout(); langs(); look(); conChip(); notice();
   });
+
+  // ---------------- Status page: console chip (a <details>; works without script). Adds: opens while the mouse is over it,
+  // a click pins it open, Esc or a click elsewhere closes it (focus back on the chip) ----------------
+  function conChip() {
+    const d = document.getElementById('acon'); if (!d) return; const s = d.querySelector('summary'); let hov = false;
+    const fine = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (fine) {
+      d.addEventListener('mouseenter', () => { if (!d.open) { hov = true; d.open = true; } });
+      d.addEventListener('mouseleave', () => { if (hov) { hov = false; d.open = false; } });
+      s.addEventListener('click', e => { if (hov) { e.preventDefault(); hov = false; } });   // already open from hovering: keep it open
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && d.open) { d.open = false; hov = false; s.focus(); } });
+    document.addEventListener('click', e => { if (d.open && !d.contains(e.target)) { d.open = false; hov = false; } });
+  }
+
+  // ---------------- Notice page: B / I / U wrap the selection in marks; live preview with the same rules as the server
+  // (site.php notice_html: escape first, then **b**, __u__, *i*), built from text nodes, never from typed HTML ----------------
+  function notice() {
+    const ta = document.getElementById('nttext'), pv = document.getElementById('ntprevtxt'), box = document.getElementById('ntprev'), cnt = document.getElementById('ntcount'); if (!ta || !pv) return;
+    const max = +ta.getAttribute('maxlength') || 200;
+    const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    const html = t => esc(t).replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/gs, '<b>$1</b>').replace(/__(?=\S)(.+?)(?<=\S)__/gs, '<u>$1</u>').replace(/(?<![*\w])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])/gs, '<i>$1</i>');
+    const upd = () => {
+      const t = ta.value.replace(/[\r\n\t]+/g, ' ');
+      if (t !== ta.value) { const p = ta.selectionStart; ta.value = t; ta.selectionStart = ta.selectionEnd = p; }   // one line: Enter / pasted line breaks become spaces
+      if (t.trim()) pv.innerHTML = html(t.trim()); else { pv.textContent = ''; const s = document.createElement('span'); s.className = 'amuted'; s.textContent = 'Your notice appears here.'; pv.appendChild(s); }
+      const n = [...t].length; cnt.textContent = n + ' of ' + max + ' characters';
+    };
+    ta.addEventListener('input', upd); ta.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+    document.querySelectorAll('[data-mark]').forEach(b => b.addEventListener('click', () => {
+      const m = b.dataset.mark, a = ta.selectionStart, z = ta.selectionEnd, v = ta.value;
+      let s = v.slice(a, z); const lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0]; s = s.trim();   // marks hug the words, not the spaces around them
+      if (!s) { ta.setRangeText(m + m, a, z, 'end'); ta.selectionStart = ta.selectionEnd = a + m.length; }
+      else { ta.setRangeText(lead + m + s + m + trail, a, z, 'select'); ta.selectionStart = a + lead.length + m.length; ta.selectionEnd = ta.selectionStart + s.length; }
+      ta.focus(); upd();
+    }));
+    document.querySelectorAll('input[name=kind]').forEach(r => r.addEventListener('change', () => {
+      box.className = 'ntprev ntprev-' + r.value; box.querySelector('.ntic').textContent = r.value === 'warn' ? '!' : 'i';
+    }));
+    upd();
+  }
 
   // ---------------- Look page: your own accent colour ----------------
   function look() {

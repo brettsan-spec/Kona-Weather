@@ -99,6 +99,7 @@ $report = function ($kind, $code) use ($CACHE, $allow) {
   $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true, 'header' => PWS_UA]]));
   $st = 0; foreach ($http_response_header ?? [] as $hl) if (preg_match('#^HTTP/\S+ (\d{3})#', $hl, $m)) $st = (int)$m[1];
   $j = $st === 204 ? [] : ($st === 200 && is_string($res) ? json_decode($res, true) : null);
+  require_once __DIR__ . '/lib/cache.php'; cache_note_health('avwx', is_array($j));   // for the admin troubleshooting log (lib/health.php)
   if (!is_array($j)) return ['d' => $old['d'] ?? null, 'stale' => is_array($old)];   // upstream trouble: last good copy (if any)
   $pick = fn($x, $keys) => array_intersect_key($x, array_flip($keys));
   if ($kind === 'metar') {

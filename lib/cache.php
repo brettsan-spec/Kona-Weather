@@ -97,6 +97,17 @@ function cache_note_xweather(array $headers): int {
   }
   return $cost;
 }
+// Did the outside service answer? (troubleshooting log, 2026-12-05) Rows in api_budget beside the counters: 'okat' / 'errat' = time of
+// the last answer / failure, 'errn' = failures in a row. The every-minute task (lib/health.php) turns them into "not answering" /
+// "answers again" events. Only written when we really ask the service, never for a saved copy.
+function cache_note_health(string $src, bool $ok): void {
+  if (!($db = cache_db())) return;
+  try {
+    $s = $db->prepare('INSERT INTO api_budget (src, period, calls) VALUES (?,?,?) ON DUPLICATE KEY UPDATE calls = VALUES(calls)');
+    if ($ok) { $s->execute([$src, 'okat', time()]); $s->execute([$src, 'errn', 0]); }
+    else { $s->execute([$src, 'errat', time()]); $db->prepare("INSERT INTO api_budget (src, period, calls) VALUES (?, 'errn', 1) ON DUPLICATE KEY UPDATE calls = calls + 1")->execute([$src]); }
+  } catch (Throwable $e) {}
+}
 function cache_budget_ok(string $src, bool $home, ?int $cap = null): bool {
   $L = CACHE_LIMITS[$src] ?? null;
   if (!$L || !($db = cache_db())) return true;            // no limit set, or no database to count with (local testing)
@@ -136,6 +147,7 @@ function cache_remember(string $k, string $src, callable $fetch, array $opt = []
     if ($got && ($row2 = cache_get($k)) && $row2['expires_at'] > time()) return $out($row2, false);   // someone else just refreshed it
     if (!cache_budget_ok($src, !empty($opt['home']), $opt['cap'] ?? null) || (!empty($opt['ipLimit']) && !cache_ip_ok())) return $row ? $out($row, true) : null;
     $res = $fetch();
+    cache_note_health($src, is_array($res) && is_string($res[0] ?? null));
     if (is_array($res) && is_string($res[0] ?? null)) {
       [$body, $ttl] = $res; $cost = (int)($res[2] ?? 1);
       cache_count($src, $cost);

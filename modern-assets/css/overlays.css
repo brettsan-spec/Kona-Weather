@@ -239,6 +239,14 @@
   .plact[hidden]{display:none}
   @media (max-width:639px){ .plrow{flex-direction:column;align-items:stretch} .plrow #plbtn{width:100%}
     .plwelcome{position:relative;padding-right:2.6rem} .plwx{position:absolute;top:.45rem;right:.45rem} }   /* phones: ✕ in the corner, not on a line of its own */   /* phones: full width under the name, easy to tap */
+  /* Header notice from the admin area (2026-12-05, site-early.js siteNotice): information = accent tint like the welcome bar, warning = amber */
+  .sitenote{display:flex;align-items:flex-start;gap:.6rem;padding:.6rem .55rem .6rem 1rem;border-radius:1rem;font-size:.9rem;line-height:1.45;overflow-wrap:anywhere;background:color-mix(in srgb,var(--acct) 13%,transparent);border:1px solid color-mix(in srgb,var(--acct) 45%,transparent)}
+  .sitenote[hidden]{display:none}
+  .sitenote .snic{display:inline-flex;margin-top:.15rem;color:var(--acc)} .sitenote .snw{display:none}
+  .sitenote.snwarn{background:rgba(251,191,36,.13);border-color:rgba(251,191,36,.5)}
+  .sitenote.snwarn .snic{color:#fbbf24} .sitenote.snwarn .sni{display:none} .sitenote.snwarn .snw{display:inline}
+  html.light .sitenote.snwarn{background:#fef3c7;border-color:#d97706} html.light .sitenote.snwarn .snic{color:#b45309}
+  .sntxt{flex:1 1 auto;padding-top:.05rem} .sntxt b{font-weight:800} .sitenote .plwx{margin:-.2rem 0}
   /* First-visit welcome bar */
   .plwelcome{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;padding:.6rem .7rem .6rem 1rem;border-radius:1rem;font-size:.88rem;line-height:1.4;background:color-mix(in srgb,var(--acct) 13%,transparent);border:1px solid color-mix(in srgb,var(--acct) 45%,transparent)}
   .plwelcome[hidden]{display:none}

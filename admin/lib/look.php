@@ -18,6 +18,7 @@ const LOOK_PRESETS = [
   'indigo' => ['name' => 'Indigo',              'd' => '#818cf8', 't' => '#6366f1', 'l' => '#4338ca', 'bh' => '#3730a3'],
   'violet' => ['name' => 'Violet',              'd' => '#a78bfa', 't' => '#8b5cf6', 'l' => '#6d28d9', 'bh' => '#5b21b6'],
   'slate'  => ['name' => 'Slate grey',          'd' => '#94a3b8', 't' => '#64748b', 'l' => '#334155', 'bh' => '#1e293b'],
+  'fuchsia'=> ['name' => 'Fuchsia',             'd' => '#e879f9', 't' => '#d946ef', 'l' => '#a21caf', 'bh' => '#86198f'],   // 6th (2026-12-05): fills the grid; not pink/rose, which reads as the red of warnings
 ];
 // Fonts: all self-hosted (modern-assets/fonts, OFL 1.1) except "system" (the visitor's own). css = the --font value (fixed text,
 // never typed by anyone). Japanese, Chinese and Korean always come from the visitor's device (no web font has them at a sensible size).

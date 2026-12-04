@@ -1,11 +1,12 @@
 /* =============================================================================
    modern-assets/js/site-early.js
    LOAD ORDER: in <head>, right after site-settings.php (which declares SITE) and before the dashboard scripts.
-   DECLARES (3): SITE (kept if site-settings.php already set it, else {} = the original layout and look), cardOn, siteOrder
+   DECLARES (4): SITE (kept if site-settings.php already set it, else {} = the original layout and look), cardOn, siteOrder, siteNotice
    NEEDS AT LOAD TIME: nothing (SITE is optional: without PHP or a saved layout the page keeps its original order).
    USES AT RUN TIME: nothing.
    DOM IDs TOUCHED: sitecss (the <style> it adds); every <section data-card> in <main> (moved by siteOrder); qchip via CSS; the
-                    <html> class "light" (look.mode, only when the visitor has never picked a theme).
+                    <html> class "light" (look.mode, only when the visitor has never picked a theme); sitenote, sitenotetxt, sitenotex
+                    (the header notice, siteNotice(), called by app.js after applyI18n).
    PURPOSE (admin step 2, 2026-12-04): the admin area's card layout. Before the page is drawn, a <style> puts the cards in the saved
             order (CSS order) and hides switched-off cards and header extras, so nothing jumps. siteOrder() (first thing app.js does,
             before the radar iframe exists: moving an iframe reloads it) then moves the cards in the page itself too, so keyboard
@@ -29,6 +30,18 @@ function cardOn(id) { return !((SITE.cards || {}).off || []).includes(id); }
   if (!saved && (L.mode === 'light' || (L.mode === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches))) document.documentElement.classList.add('light');
   const st = document.createElement('style'); st.id = 'sitecss'; st.textContent = css.join('\n'); document.head.appendChild(st);
 })();
+// Header notice from the admin area (2026-12-05): SITE.notice = {html, kind 'info'|'warn', id, until (ms) | null}, sent only while it
+// should show. html is built by admin/lib/site.php notice_html() (everything escaped, then only <b> <i> <u>); checked again here and
+// shown as plain text if anything else is in it. Closing it is remembered per notice (localStorage noticeclosed = id).
+function siteNotice() {
+  const n = SITE.notice, el = document.getElementById('sitenote'), tx = document.getElementById('sitenotetxt'); if (!el || !tx) return;
+  let closed = ''; try { closed = localStorage.getItem('noticeclosed') || ''; } catch (e) {}
+  if (!n || !n.html || n.id === closed || (n.until && Date.now() >= n.until)) { el.hidden = true; return; }
+  if (/<(?!\/?[biu]>)/.test(n.html)) tx.textContent = n.html.replace(/<[^>]*>/g, ''); else tx.innerHTML = n.html;
+  el.classList.toggle('snwarn', n.kind === 'warn'); el.hidden = false;
+  document.getElementById('sitenotex').onclick = () => { el.hidden = true; try { localStorage.setItem('noticeclosed', n.id); } catch (e) {} };
+  if (n.until) { const ms = n.until - Date.now(); if (ms < 2147483647) setTimeout(() => { el.hidden = true; }, ms); }   // end time reached while the page is open
+}
 function siteOrder() {
   const m = document.querySelector('main'), ord = (SITE.cards || {}).order || []; if (!m) return;
   ord.forEach(id => { const el = m.querySelector(':scope > [data-card="' + id + '"]'); if (el) m.appendChild(el); });

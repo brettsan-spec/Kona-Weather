@@ -6,6 +6,10 @@
      { "v": 1, "cards": { "order": ["now", "forecast", …], "off": ["rose", …] }, "lang": { "on": ["en", "ja", …], "def": "en" } }
    "lang" (step 3) is cleaned by lang.php site_clean_lang(); the owner's own translations live in admin_data/lang-xx.json.
    "look" (step 4: default theme, accent, font) is cleaned by look.php site_clean_look().
+   "notice" (2026-12-05): a short note under the page header, e.g. "Site maintenance on Sunday from 10:00".
+     { "on": true, "text": "…", "kind": "info"|"warn", "from": "2026-12-07T10:00"|"", "to": "…"|"" }   (times in the station's zone)
+     The text is stored as typed; **bold**, *italic* and __underline__ marks are turned into formatting by notice_html(), after
+     everything else is escaped, so no HTML can ever be typed in. site_public() sends it only while it should show.
    ============================================================================= */
 require_once __DIR__ . '/lang.php';
 require_once __DIR__ . '/look.php';
@@ -35,6 +39,7 @@ const SITE_EXTRAS = [
 function site_read(): array {
   $s = ad_read('site.json'); if (!is_array($s)) $s = [];
   $s['cards'] = site_clean_cards($s['cards'] ?? []); $s['lang'] = site_clean_lang($s['lang'] ?? []); $s['look'] = site_clean_look($s['look'] ?? []);
+  $s['notice'] = site_clean_notice($s['notice'] ?? []);
   return $s;
 }
 // Keep only known ids: the order lists every card once (unknown ones dropped; cards a newer version adds go in their default place),
@@ -50,6 +55,42 @@ function site_clean_cards($c): array {
   foreach ((array)($c['off'] ?? []) as $id) if (is_string($id) && ((isset(SITE_CARDS[$id]) && !SITE_CARDS[$id]['keep']) || isset(SITE_EXTRAS[$id])) && !in_array($id, $off, true)) $off[] = $id;
   return ['order' => $order, 'off' => $off];
 }
+// ---- header notice ----
+const NOTICE_MAX = 200;   // characters: one or two lines on a phone
+function notice_dt($v): string { return is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $v) && DateTime::createFromFormat('!Y-m-d\TH:i', $v) ? $v : ''; }
+function notice_ts(string $v): ?int { return $v === '' ? null : (new DateTime($v, new DateTimeZone(STATION_TZ)))->getTimestamp(); }
+// '' when the text can be used, else the reason in plain words
+function notice_problem(string $t): string {
+  if (!preg_match('//u', $t)) return 'It has characters the page cannot show.';
+  if (preg_match('/[\x00-\x1F\x7F]/', $t)) return 'Please keep it on one line (no line breaks or tabs).';
+  if ((int)preg_match_all('/./su', $t) > NOTICE_MAX) return 'Please keep it to ' . NOTICE_MAX . ' characters or fewer.';
+  return '';
+}
+function site_clean_notice($n): array {
+  $t = is_string($n['text'] ?? null) ? trim($n['text']) : ''; if (notice_problem($t) !== '') $t = '';
+  $from = notice_dt($n['from'] ?? ''); $to = notice_dt($n['to'] ?? '');
+  return ['on' => !empty($n['on']) && $t !== '', 'text' => $t, 'kind' => ($n['kind'] ?? '') === 'warn' ? 'warn' : 'info', 'from' => $from, 'to' => $to];
+}
+// Escape everything, then turn the three marks into <b>, <i>, <u> (only around text that doesn't start or end with a space)
+function notice_html(string $t): string {
+  $h = htmlspecialchars($t, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+  $h = preg_replace('/\*\*(?=\S)(.+?)(?<=\S)\*\*/su', '<b>$1</b>', $h);
+  $h = preg_replace('/__(?=\S)(.+?)(?<=\S)__/su', '<u>$1</u>', $h);
+  return preg_replace('/(?<![*\w])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])/su', '<i>$1</i>', $h);
+}
+// 'on' (showing now), 'off', 'soon' (before its start time) or 'over' (after its end time)
+function notice_when(array $n, ?int $now = null): string {
+  $now ??= time(); if (!$n['on']) return 'off';
+  $f = notice_ts($n['from']); $e = notice_ts($n['to']);
+  return $f !== null && $now < $f ? 'soon' : ($e !== null && $now >= $e ? 'over' : 'on');
+}
+// What the page gets: only while it shows. id changes with the text, so a visitor who closed one notice still sees the next one.
+function notice_public(array $n): ?array {
+  $n = site_clean_notice($n); if (notice_when($n) !== 'on') return null;
+  $e = notice_ts($n['to']);
+  return ['html' => notice_html($n['text']), 'kind' => $n['kind'], 'id' => substr(md5($n['text'] . '|' . $n['from'] . '|' . $n['to']), 0, 10), 'until' => $e ? $e * 1000 : null];
+}
+
 // Copy admin_data/<name>.json to admin_data/backups/<name>-<time>.json before it is changed; keep the newest 20 of each
 function site_backup(string $name): void {
   $old = ad_path($name . '.json'); if (!is_file($old)) return;
@@ -73,5 +114,7 @@ function lang_save(string $l, array $t): bool {
 function site_public(array $s, string $dataDir): array {
   $l = site_clean_lang($s['lang'] ?? []);
   $l['custom'] = array_values(array_filter($l['on'], fn($c) => is_file($dataDir . '/lang-' . $c . '.json')));
-  return ['cards' => site_clean_cards($s['cards'] ?? []), 'lang' => $l, 'look' => look_public($s['look'] ?? [])];
+  $o = ['cards' => site_clean_cards($s['cards'] ?? []), 'lang' => $l, 'look' => look_public($s['look'] ?? [])];
+  if ($nt = notice_public($s['notice'] ?? [])) $o['notice'] = $nt;
+  return $o;
 }

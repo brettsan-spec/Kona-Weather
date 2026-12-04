@@ -263,11 +263,13 @@ if ($p === 'keys') {
   $SV = [
     'xweather' => ['name' => 'Xweather', 'file' => 'xweather_config.php', 'guard' => 'XWEATHER_API', 'need' => true,
       'what' => 'Forecasts, air quality, lightning, rain in the next hour, and warnings outside Japan.',
-      'get' => 'Your Xweather account (account.xweather.com) → Apps: the Client ID and Client secret of your app.',
+      'get' => 'Your Xweather account → Apps: the Client ID and Client secret of your app. No account yet? See the plans; station owners who share their data on PWSweather may qualify for a free contributor plan.',
+      'links' => [['Xweather plans and sign-up', 'https://www.xweather.com/pricing'], ['Your Xweather account (apps and keys)', 'https://account.xweather.com/'], ['PWSweather', 'https://www.pwsweather.com/']],
       'fields' => ['client_id' => 'Client ID', 'client_secret' => 'Client secret']],
     'windy' => ['name' => 'Windy stations (optional)', 'file' => 'windy_config.php', 'guard' => 'WINDY_API', 'need' => false,
       'what' => 'For visitors\' places: a real personal weather station nearby, when there is one, for the Now card.',
-      'get' => 'stations.windy.com → Keys: an API key for the Stations API.',
+      'get' => 'Log in at stations.windy.com (free Windy account) → Keys: an API key for the Stations API.',
+      'links' => [['Windy Stations (log in, then Keys)', 'https://stations.windy.com/'], ['Stations API documentation', 'https://stations.windy.com/api-reference']],
       'fields' => ['api_key' => 'API key']],
   ];
   $fileCfg = fn($s) => (function () use ($s) { $f = dirname(__DIR__) . '/' . $s['file']; if (!is_file($f)) return []; if (!defined($s['guard'])) define($s['guard'], true); try { $c = require $f; return is_array($c) ? $c : []; } catch (Throwable $e) { return []; } })();
@@ -342,6 +344,7 @@ if ($p === 'keys') {
         . '<label class="akin"><span class="asr">New ' . h($label) . '</span><input type="password" name="v[' . $f . ']" autocomplete="new-password" spellcheck="false" autocapitalize="off" maxlength="4096" placeholder="New ' . h(strtolower($label)) . ' (empty = keep)"></label></div>';
     }
     $html .= '<section class="acard" id="k-' . $sid . '"><h2>' . h($s['name']) . '</h2><p class="amuted">' . h($s['what']) . ' <br>Where to find it: ' . h($s['get']) . '</p>'
+      . '<ul class="aklinks">' . implode('', array_map(fn($l) => '<li><a href="' . h($l[1]) . '" target="_blank" rel="noopener noreferrer">' . h($l[0]) . '<span class="asr"> (opens in a new tab)</span> ↗</a></li>', $s['links'])) . '</ul>'
       . ($res && $res[0] === $sid ? '<p class="asum ast-' . ($res[1] ? 'ok' : 'bad') . '">' . ($res[1] ? 'Test passed' : 'Test failed: see the message above') . '</p>' : '')
       . '<form method="post" action="./?p=keys#k-' . $sid . '" class="akform">' . csrf_field() . '<input type="hidden" name="svc" value="' . $sid . '">' . $rows
       . '<div class="akfoot"><label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="6 digits"></label>'
@@ -352,6 +355,57 @@ if ($p === 'keys') {
   }
   $html .= '<p class="amuted">A test makes one real request (Xweather counts it as one access). The database logins stay in their settings files (<code>stats_config.php</code>, <code>cache_config.php</code>): a typo there would cut the site off from its own database.</p>';
   page('Keys', $html);
+}
+
+// ---------------- notice: a short note under the page header (2026-12-05) ----------------
+if ($p === 'notice') {
+  require __DIR__ . '/lib/site.php';
+  $GLOBALS['ADMIN_CUR'] = 'notice';
+  $s = site_read(); $was = $s['notice'];
+  if ($post) {
+    $txt = trim((string)($_POST['text'] ?? ''));
+    $bad = notice_problem($txt);
+    $from = (string)($_POST['from'] ?? ''); $to = (string)($_POST['to'] ?? '');
+    if ($bad === '' && (($from !== '' && notice_dt($from) === '') || ($to !== '' && notice_dt($to) === ''))) $bad = 'A start or end time is not a date and time.';
+    if ($bad === '' && !empty($_POST['on']) && $txt === '') $bad = 'Type the notice first, then switch it on.';
+    $new = site_clean_notice(['on' => !empty($_POST['on']), 'text' => $txt, 'kind' => $_POST['kind'] ?? '', 'from' => $from, 'to' => $to]);
+    if ($bad === '' && $new['from'] !== '' && $new['to'] !== '' && notice_ts($new['to']) <= notice_ts($new['from'])) $bad = 'The end time must be after the start time.';
+    if ($bad !== '') { $_SESSION['nform'] = ['on' => !empty($_POST['on']), 'text' => $txt, 'kind' => $new['kind'], 'from' => $from, 'to' => $to]; flash($bad . ' Nothing was changed.'); go('./?p=notice'); }
+    $what = [];
+    if ($new['on'] !== $was['on']) $what[] = $new['on'] ? 'switched on' : 'switched off';
+    if ($new['text'] !== $was['text']) $what[] = 'text: "' . (preg_match('/^.{0,80}/su', $new['text'], $m) ? $m[0] : '') . (strlen($new['text']) > strlen($m[0] ?? '') ? '…' : '') . '"';
+    if ($new['kind'] !== $was['kind']) $what[] = $new['kind'] === 'warn' ? 'colour: warning' : 'colour: information';
+    if ($new['from'] !== $was['from'] || $new['to'] !== $was['to']) $what[] = 'times: ' . ($new['from'] ?: 'now') . ' to ' . ($new['to'] ?: 'until switched off');
+    if (!$what) { flash('Nothing was changed.'); go('./?p=notice'); }
+    $s['notice'] = $new;
+    if (!site_save($s)) { flash('Could not save: is admin_data/ writable?'); go('./?p=notice'); }
+    admin_log('Notice: ' . implode('; ', $what));
+    $w = notice_when($new);
+    flash('Saved. ' . ['on' => 'Visitors see the notice the next time they load the page.', 'off' => 'The notice is off: visitors don\'t see it.', 'soon' => 'It will show from ' . str_replace('T', ' ', $new['from']) . '.', 'over' => 'Its end time has passed, so visitors don\'t see it. Change or clear the end time to show it again.'][$w]);
+    go('./?p=notice');
+  }
+  $cur = $_SESSION['nform'] ?? $was; unset($_SESSION['nform']);
+  $w = notice_when(site_clean_notice($was));
+  $state = ['on' => ['ok', 'Showing now' . ($was['to'] !== '' ? ', until ' . str_replace('T', ' ', $was['to']) : '')], 'off' => ['info', 'Off: visitors don\'t see a notice'],
+            'soon' => ['warn', 'Switched on, shows from ' . str_replace('T', ' ', $was['from'])], 'over' => ['info', 'Ended at ' . str_replace('T', ' ', $was['to']) . ': visitors don\'t see it']][$w];
+  $kinds = ''; foreach (['info' => 'Information (your accent colour)', 'warn' => 'Warning (amber)'] as $k => $l) $kinds .= '<label class="aopt"><input type="radio" name="kind" value="' . $k . '"' . ($cur['kind'] === $k ? ' checked' : '') . '> <span>' . $l . '</span></label>';
+  page('Notice', '<p class="amuted">A short note shown to every visitor under the page header, for example "Site maintenance on Sunday from 10:00 to 12:00". Visitors can close it; a changed notice shows again.</p>'
+    . '<p class="asum ast-' . $state[0] . '">' . h($state[1]) . '</p>'
+    . '<form method="post" action="./?p=notice" class="alay" id="ntform">' . csrf_field()
+    . '<section class="acard"><h2>Notice</h2>'
+    . '<label class="acshow anon"><input type="checkbox" name="on" value="1"' . (!empty($cur['on']) ? ' checked' : '') . '> <span class="acname">Show the notice</span></label>'
+    . '<div class="ntbar" role="toolbar" aria-label="Formatting" aria-controls="nttext"><button type="button" class="abtn aicon" data-mark="**" aria-label="Bold" title="Bold: wraps the selected words in **"><b>B</b></button>'
+    . '<button type="button" class="abtn aicon" data-mark="*" aria-label="Italic" title="Italic: wraps the selected words in *"><i>I</i></button>'
+    . '<button type="button" class="abtn aicon" data-mark="__" aria-label="Underline" title="Underline: wraps the selected words in __"><u>U</u></button></div>'
+    . '<label for="nttext" class="asr">Notice text</label><textarea id="nttext" name="text" rows="2" maxlength="' . NOTICE_MAX . '" class="nttext" aria-describedby="nthelp ntcount">' . h($cur['text']) . '</textarea>'
+    . '<p class="ahint" id="nthelp">One line, up to ' . NOTICE_MAX . ' characters, in the page\'s own font. Select words and press B, I or U, or type the marks yourself: **bold**, *italic*, __underline__. <span id="ntcount" aria-live="polite"></span></p>'
+    . '<p class="ahint">Preview:</p><div class="ntprev ntprev-' . h($cur['kind']) . '" id="ntprev"><span class="ntic" aria-hidden="true">' . ($cur['kind'] === 'warn' ? '!' : 'i') . '</span><span id="ntprevtxt">' . ($cur['text'] !== '' ? notice_html($cur['text']) : '<span class="amuted">Your notice appears here.</span>') . '</span></div>'
+    . '</section>'
+    . '<section class="acard"><h2>Colour</h2><div class="aopts" role="radiogroup" aria-label="Colour">' . $kinds . '</div></section>'
+    . '<section class="acard"><h2>When (optional)</h2><p class="amuted">Station time (' . h(STATION_TZ) . '). Leave both empty to show it as long as it is switched on. With an end time it hides itself, also on pages that are already open.</p>'
+    . '<div class="asearch"><label>Show from <input type="datetime-local" name="from" value="' . h($cur['from']) . '"></label><label>Until <input type="datetime-local" name="to" value="' . h($cur['to']) . '"></label></div></section>'
+    . '<div class="aactions"><button class="abtn aprimary" type="submit">Save notice</button><a class="abtn" href="./?p=notice">Undo changes</a></div></form>'
+    . '<p class="amuted">The notice is shown as typed in every language (it is not translated).</p>');
 }
 
 // ---------------- look: default theme, accent colour, font (admin step 4) ----------------
@@ -468,20 +522,67 @@ if ($p === 'layout') {
 
 // ---------------- status page (read-only) ----------------
 require __DIR__ . '/lib/status.php'; $GLOBALS['ADMIN_CUR'] = 'status';
-$lab = ['ok' => 'OK', 'warn' => 'Check', 'bad' => 'Problem', 'info' => 'Info'];
+$lab = ['ok' => 'OK', 'warn' => 'Check', 'bad' => 'Problem', 'info' => 'Info', 'upd' => 'Update'];
 $html = '<p class="amuted">A read-only overview of everything the site depends on. Checked just now, ' . h(st_time(time(), 'H:i')) . ' station time. Reload to check again.</p>';
 $counts = ['bad' => 0, 'warn' => 0];
+$ext = fn(array $l) => '<a href="' . h($l[1]) . '" target="_blank" rel="noopener noreferrer">' . h($l[0]) . '<span class="asr"> (opens in a new tab)</span> ↗</a>';
 foreach (status_sections() as [$title, $items]) {
   $html .= '<section class="acard"><h2>' . h($title) . '</h2><ul class="alist">';
   foreach ($items as $it) {
-    if (isset($counts[$it['state']])) $counts[$it['state']]++;
-    $html .= '<li><span class="ast ast-' . h($it['state']) . '">' . $lab[$it['state']] . '</span><span class="aname2">' . h($it['name']) . '</span><span class="aval">' . h($it['text'])
-      . ($it['hint'] !== '' ? '<span class="ahint">' . h($it['hint']) . '</span>' : '') . '</span></li>';
+    if (isset($counts[$it['state']])) $counts[$it['state']]++;            // 'upd' (a newer CumulusMX) is shown red but is not a problem
+    $html .= '<li><span class="ast ast-' . ($it['state'] === 'upd' ? 'bad' : h($it['state'])) . '">' . $lab[$it['state']] . '</span><span class="aname2">' . h($it['name']) . '</span><span class="aval">' . h($it['text'])
+      . ($it['hint'] !== '' ? '<span class="ahint">' . h($it['hint']) . '</span>' : '')
+      . ($it['links'] ? '<span class="alinks">' . implode('', array_map($ext, $it['links'])) . '</span>' : '') . '</span></li>';
   }
   $html .= '</ul></section>';
 }
 $sum = $counts['bad'] ? $counts['bad'] . ' problem' . ($counts['bad'] > 1 ? 's' : '') . ($counts['warn'] ? ' and ' . $counts['warn'] . ' to check' : '') : ($counts['warn'] ? $counts['warn'] . ' thing' . ($counts['warn'] > 1 ? 's' : '') . ' to check' : 'Everything is working');
-$html = '<p class="asum ast-' . ($counts['bad'] ? 'bad' : ($counts['warn'] ? 'warn' : 'ok')) . '">' . h($sum) . '</p>' . $html;
-$log = admin_log_tail(15);
-$html .= '<section class="acard"><h2>Recent admin activity</h2>' . ($log ? '<ul class="alist alog">' . implode('', array_map(fn($e) => '<li><span class="aname2">' . h(st_time((int)$e['t'])) . '</span><span class="aval">' . h($e['what']) . ' <span class="amuted">from ' . h($e['ip']) . '</span></span></li>', $log)) . '</ul>' : '<p class="amuted">Nothing yet.</p>') . '</section>';
+// console chip (owner's request 2026-12-05): details CumulusMX sends in data/console.txt (tools/cumulusmx/console.txt); a <details> so
+// it opens by click, tap or keyboard without script (admin.js adds hover and closes it on Esc / outside click)
+$con = console_read(dirname(__DIR__));
+if ($con) {
+  $cs = console_summary($con);
+  $chip = '<details class="acon" id="acon"><summary class="ast ast-' . h($cs['state']) . '">' . h($cs['chip']) . '</summary><div class="aconpop"><ul class="aconl">'
+    . implode('', array_map(fn($r) => '<li><span class="aname2">' . h($r[0]) . '</span><span' . ($r[2] === 'bad' || $r[2] === 'warn' ? ' class="acon-' . $r[2] . '"' : '') . '>' . h($r[1]) . '</span></li>', $cs['rows'])) . '</ul>'
+    . '<p class="ahint">Sent by CumulusMX ' . h(ago_txt($con['at'])) . ' (' . h(st_time($con['at'], 'H:i')) . '). Battery red below 3.6 V, amber below 4.0 V; reception amber below 90 %, red below 75 %.</p></div></details>';
+} else $chip = '<details class="acon" id="acon"><summary class="ast ast-info">Console: no details yet</summary><div class="aconpop"><p>Battery and reception details appear here once CumulusMX sends the small extra file <code>data/console.txt</code>. '
+    . 'The template is <code>tools/cumulusmx/console.txt</code>; the installation guide ("Console details for the admin area") shows the few settings in CumulusMX.</p></div></details>';
+$html = '<div class="asumrow"><p class="asum ast-' . ($counts['bad'] ? 'bad' : ($counts['warn'] ? 'warn' : 'ok')) . '">' . h($sum) . '</p>' . $chip . '</div>' . $html;
+
+// ---- Recent activity: admin changes and sign-ins + the troubleshooting log (lib/health.php). Without filters the 5 newest;
+// with filters every match, 25 a page. Filters are a plain GET form (chips, dates, type, search), so links can be bookmarked.
+$tz = new DateTimeZone(STATION_TZ); $dOk = fn($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && DateTime::createFromFormat('!Y-m-d', $d, $tz) ? $d : '';
+$r = in_array($_GET['r'] ?? '', ['today', '7', '30', 'all'], true) ? $_GET['r'] : '';
+$from = $dOk($_GET['from'] ?? ''); $to = $dOk($_GET['to'] ?? '');
+$t = in_array($_GET['t'] ?? '', ['adm', 'prob'], true) ? $_GET['t'] : '';
+$q = preg_match('/^.{0,100}/su', trim((string)($_GET['q'] ?? '')), $qm) ? trim($qm[0]) : ''; $pg = max(1, (int)($_GET['pg'] ?? 1));
+$today = (new DateTime('today', $tz));
+if ($r === 'all') $from = $to = '';
+elseif ($r !== '') { $from = (clone $today)->modify('-' . ['today' => 0, '7' => 6, '30' => 29][$r] . ' days')->format('Y-m-d'); $to = $today->format('Y-m-d'); }
+elseif ($from !== '' || $to !== '') { if ($from !== '' && $to !== '' && $from > $to) [$from, $to] = [$to, $from]; }
+$filtered = $r !== '' || $from !== '' || $to !== '' || $t !== '' || $q !== '';
+$t0 = $from !== '' ? (new DateTime($from, $tz))->getTimestamp() : 0; $t1 = $to !== '' ? (new DateTime($to, $tz))->modify('+1 day')->getTimestamp() : PHP_INT_MAX;
+$low = fn($s) => function_exists('mb_strtolower') ? mb_strtolower($s, 'UTF-8') : strtolower($s);
+$all = act_entries();
+$hits = array_values(array_filter($all, fn($e) => $e['t'] >= $t0 && $e['t'] < $t1 && ($t === '' || ($t === 'adm') === ($e['k'] === 'adm'))
+  && ($q === '' || str_contains($low($e['what'] . ' ' . $e['ip']), $low($q)))));
+$per = $filtered ? 25 : 5; $pages = max(1, (int)ceil(count($hits) / $per)); $pg = min($pg, $pages); $show = array_slice($hits, ($pg - 1) * $per, $per);
+$kind = ['adm' => ['info', 'Admin'], 'down' => ['bad', 'Problem'], 'up' => ['ok', 'Fixed']];
+$chipB = fn($v, $l) => '<button class="abtn" type="submit" name="r" value="' . $v . '" aria-pressed="' . ($r === $v ? 'true' : 'false') . '">' . $l . '</button>';
+$qs = fn($p) => './?' . http_build_query(array_filter(['r' => $r === '' ? null : $r, 'from' => $r === '' ? $from : null, 'to' => $r === '' ? $to : null, 't' => $t ?: null, 'q' => $q ?: null, 'pg' => $p > 1 ? $p : null], fn($x) => $x !== null && $x !== '')) . '#activity';
+$html .= '<section class="acard" id="activity"><h2>Recent activity</h2>'
+  . '<p class="amuted">Changes and sign-ins in the admin area, and problems the every-minute checks noticed: missed uploads from CumulusMX, the history database, outside services that stop answering, the console. Each problem gets a second line when it is fixed.</p>'
+  . '<form method="get" action="./#activity" class="asearch afilt" role="search" aria-label="Filter the activity">'
+  . '<button type="submit" class="asr" tabindex="-1" aria-hidden="true">Apply</button>'   // first button: Enter in a box applies the dates, not a chip
+  . '<div class="aseg achips" role="group" aria-label="Time period">' . $chipB('today', 'Today') . $chipB('7', '7 days') . $chipB('30', '30 days') . $chipB('all', 'All') . '</div>'
+  . '<label>From <input type="date" name="from" value="' . h($from) . '" max="' . $today->format('Y-m-d') . '"></label>'
+  . '<label>To <input type="date" name="to" value="' . h($to) . '" max="' . $today->format('Y-m-d') . '"></label>'
+  . '<label>Show <select name="t"><option value="">Everything</option><option value="adm"' . ($t === 'adm' ? ' selected' : '') . '>Admin changes and sign-ins</option><option value="prob"' . ($t === 'prob' ? ' selected' : '') . '>Problems and fixes</option></select></label>'
+  . '<label class="agrow">Search <input type="search" name="q" value="' . h($q) . '" maxlength="100" placeholder="for example Xweather, Layout, stopped"></label>'
+  . '<span class="abtns"><button class="abtn aprimary" type="submit">Apply</button>' . ($filtered ? ' <a class="abtn" href="./#activity">Clear</a>' : '') . '</span></form>'
+  . '<p class="amuted" role="status">' . ($filtered ? count($hits) . ' entr' . (count($hits) === 1 ? 'y matches' : 'ies match') . ($pages > 1 ? ' · page ' . $pg . ' of ' . $pages : '') : 'The ' . min(5, count($all)) . ' newest of ' . count($all) . '. Use the filters to see older ones.') . '</p>'
+  . ($show ? '<ul class="alist alog aact">' . implode('', array_map(fn($e) => '<li><span class="aname2">' . h(st_time($e['t'])) . '</span><span class="aval"><span class="ast ast-' . $kind[$e['k']][0] . '">' . $kind[$e['k']][1] . '</span> ' . h($e['what'])
+      . ($e['ip'] !== '' ? ' <span class="amuted">from ' . h($e['ip']) . '</span>' : '') . '</span></li>', $show)) . '</ul>' : '<p class="amuted">' . ($filtered ? 'Nothing matches. Try a longer period or another word.' : 'Nothing yet.') . '</p>')
+  . ($pages > 1 ? '<nav class="aactions" aria-label="Pages">' . ($pg > 1 ? '<a class="abtn" href="' . h($qs($pg - 1)) . '">‹ Newer</a>' : '') . ($pg < $pages ? '<a class="abtn" href="' . h($qs($pg + 1)) . '">Older ›</a>' : '') . '</nav>' : '')
+  . '<p class="ahint">Both logs keep themselves small: each moves to a single older copy at about 1 MB (admin) or 0.5 MB (problems), which is years of entries.</p></section>';
 page('Status', $html);
