@@ -10,6 +10,12 @@ admin_headers();
 
 // Layer 1: home network only. Kept short on purpose: no details for a stranger.
 if (!request_is_home()) {
+  // what the check saw, so the owner can tell why (File Station: admin_data/denied.log, last 30; web-blocked). Addresses only.
+  if (ad_ready()) { $s = ['t' => date('c'), 'remote' => (string)($_SERVER['REMOTE_ADDR'] ?? '')];
+    foreach (['HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_FORWARDED', 'HTTP_CF_CONNECTING_IP', 'HTTP_CF_RAY', 'HTTP_TRUE_CLIENT_IP', 'HTTP_X_CLIENT_IP', 'HTTP_X_CLUSTER_CLIENT_IP'] as $k)
+      if (!empty($_SERVER[$k])) $s[strtolower(substr($k, 5))] = substr(preg_replace('/[^\w.:,;=\[\] "-]/', '?', (string)$_SERVER[$k]), 0, 200);
+    $f = ad_path('denied.log'); $old = is_file($f) ? array_slice(file($f, FILE_IGNORE_NEW_LINES) ?: [], -29) : [];
+    @file_put_contents($f, implode("\n", array_merge($old, [json_encode($s, JSON_UNESCAPED_SLASHES)])) . "\n", LOCK_EX); @chmod($f, 0600); }
   $base = trim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php', 2)), '/'); $base = $base === '' ? '' : '/' . $base;
   page('Not available here', '<p>The admin area only opens from the home network the weather station is on.</p>'
     . '<p class="amuted">Owner: open it with the server\'s home-network address, for example <code>http://192.168.1.20' . h($base) . '/admin/</code>, not the public web address (which goes through the internet, and through Cloudflare if you use it).</p>', 403);

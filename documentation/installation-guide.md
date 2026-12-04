@@ -287,7 +287,7 @@ Setup is then done and the code file deletes itself.
 | **Airport search finds nothing** | The airport list hasn't been built. Run Step 7. |
 | **Errors about writing files** | One of the folders in Step 2 isn't writable by the web server. |
 | **"Use my location" does nothing** | The site isn't on https://, or the visitor refused permission. |
-| **Admin area says "Not available here" at home** | You opened it by the public address. Use the server's home-network address (e.g. `http://192.168.1.20/…/admin/`). |
+| **Admin area says "Not available here" at home** | You opened it by the public address. Use the server's home-network address (e.g. `http://192.168.1.20/…/admin/`). If it still says so, open `admin_data/denied.log` in File Station: each refused visit lists the addresses the site saw. Any address that isn't a home-network one (192.168.x.x, 10.x.x.x, 172.16–31.x.x) is the reason, e.g. a reverse proxy or VPN on the way. |
 | **Admin area says "That form had expired"** | You waited too long or logged in in another tab. Reload the page and try again. |
 | **Wrong times on the page** | `LOC_HOME.tz` in `config.js` or `timezone` in `station_config.php` isn't your station's. |
 

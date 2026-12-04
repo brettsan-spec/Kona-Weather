@@ -29,22 +29,37 @@ function ip_in_range(string $ip, string $cidr): bool {
 function ip_in_any(string $ip, array $ranges): bool { foreach ($ranges as $r) if (ip_in_range($ip, $r)) return true; return false; }
 function ip_unwrap(string $ip): string { return preg_match('/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i', $ip, $m) ? $m[1] : $ip; }   // IPv4 written as IPv6
 
-// The visitor's real address: Cloudflare's header when (and only when) the request comes from Cloudflare, else the connection's address.
+// Addresses a proxy says it forwarded for: X-Real-IP, every X-Forwarded-For entry, Forwarded "for=", and similar. Anything that isn't a
+// plain IP address (e.g. "unknown", or Forwarded's hidden "_name" form) comes back as '' so callers can treat it as "can't tell".
+function ip_forwarded(): array {
+  $out = [];
+  foreach (['HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_TRUE_CLIENT_IP', 'HTTP_X_CLIENT_IP', 'HTTP_X_CLUSTER_CLIENT_IP'] as $h)
+    foreach (explode(',', (string)($_SERVER[$h] ?? '')) as $v) { $v = trim($v); if ($v !== '') $out[] = $v; }
+  if (preg_match_all('/for=("?)\[?([^;,"\]]+)/i', (string)($_SERVER['HTTP_FORWARDED'] ?? ''), $m)) foreach ($m[2] as $v) $out[] = preg_replace('/:\d+$/', '', $v);
+  return array_map(fn($v) => filter_var($v = ip_unwrap($v), FILTER_VALIDATE_IP) ? $v : '', $out);
+}
+
+// The visitor's real address. A home-network proxy (Synology's DSM puts its own nginx in front of Web Station's Apache, found
+// 2026-12-04) passes it in X-Real-IP; then Cloudflare's header, when (and only when) the request comes from Cloudflare.
 function client_ip(): string {
   $r = ip_unwrap((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+  $xr = ip_unwrap(trim((string)($_SERVER['HTTP_X_REAL_IP'] ?? '')));
+  if ($xr !== '' && filter_var($xr, FILTER_VALIDATE_IP) && ip_in_any($r, PRIVATE_RANGES)) $r = $xr;   // only believed from a proxy inside the home network
   $cf = trim((string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''));
   if ($cf !== '' && filter_var($cf, FILTER_VALIDATE_IP) && ip_in_any($r, CLOUDFLARE_RANGES)) return ip_unwrap($cf);
   return $r;
 }
 
-// True only for a request made directly from the home network: a private connection address AND no sign of having passed through
-// Cloudflare or any other proxy. A reverse proxy on the NAS itself (e.g. DSM's) makes every internet visitor look like 127.0.0.1;
-// such proxies add forwarding headers, which is why any of them means "not home". The admin login still applies on top of this.
+// True only for a request from the home network: the connection AND every address any proxy says it forwarded for are private,
+// and nothing came through Cloudflare (CF-Ray / CF-Connecting-IP, also set by a Cloudflare Tunnel on the NAS). Why this is safe:
+// each proxy writes down the address that connected to IT, so a visitor from the internet always leaves a public address in the
+// chain (Synology's nginx sets X-Real-IP itself, overwriting a fake one). Fake private entries added by a visitor don't help them,
+// because ALL entries must be private. The first version refused any forwarding header at all, which shut out the owner at home,
+// since DSM's nginx adds them to every request (2026-12-04). The admin login still applies on top of this.
 function request_is_home(): bool {
   $r = ip_unwrap((string)($_SERVER['REMOTE_ADDR'] ?? ''));
   if (!ip_in_any($r, PRIVATE_RANGES)) return false;
-  foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_FORWARDED', 'HTTP_CF_CONNECTING_IP', 'HTTP_CF_RAY', 'HTTP_TRUE_CLIENT_IP',
-            'HTTP_VIA', 'HTTP_X_FORWARDED_HOST', 'HTTP_X_FORWARDED_PROTO', 'HTTP_X_CLIENT_IP', 'HTTP_X_CLUSTER_CLIENT_IP'] as $h)
-    if (!empty($_SERVER[$h])) return false;
+  if (!empty($_SERVER['HTTP_CF_RAY']) || !empty($_SERVER['HTTP_CF_CONNECTING_IP'])) return false;
+  foreach (ip_forwarded() as $ip) if ($ip === '' || !ip_in_any($ip, PRIVATE_RANGES)) return false;
   return true;
 }
