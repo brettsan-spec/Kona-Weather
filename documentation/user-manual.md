@@ -336,4 +336,4 @@ Clear this site's stored data in your browser settings. The page then starts aga
 That text hasn't been translated yet. Translations are being added and checked over time.
 
 **Is there an admin page?**
-Yes, but only for the station's owner, and only from the owner's home network: from anywhere else `/admin/` just says "Not available here". It shows whether the station, databases and scheduled tasks are working, and lets the owner choose which cards appear and in what order, so another station's page may look a little different from the one described here. Setting it up is described in the installation guide.
+Yes, but only for the station's owner, and only from the owner's home network: from anywhere else `/admin/` just says "Not available here". It shows whether the station, databases and scheduled tasks are working, and lets the owner choose which cards appear and in what order, which languages are offered, and reword any text, so another station's page may look a little different (or offer fewer languages) than the one described here. Setting it up is described in the installation guide.

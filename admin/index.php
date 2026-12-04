@@ -3,7 +3,8 @@
    admin/index.php — the admin area's only page address (admin step 1, 2026-12-04). See admin/lib/admin.php for the security layers.
      (no account yet)  first-time setup: one-time code from admin_data/setup-code.txt + new password → authenticator app → done
      (logged out)      login: password + 6-digit authenticator code
-     (logged in)       status page (read-only); ?p=layout cards on/off and order (step 2); POST ?p=logout logs out
+     (logged in)       status page (read-only); ?p=layout cards on/off and order (step 2); ?p=lang languages on/off, default and
+                       own wording (step 3: &l=xx language, &q= find, &f=mine|todo, &pg= page, &export=1 download); POST ?p=logout logs out
    ============================================================================= */
 require __DIR__ . '/lib/admin.php';
 admin_headers();
@@ -98,6 +99,159 @@ if (!admin_authed()) {
     . '<label>6-digit code from your authenticator app <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>'
     . '<button class="abtn aprimary" type="submit"' . ($wait ? ' disabled' : '') . '>Log in</button></form>'
     . ($wait ? '<p class="amsg">Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.</p>' : ''));
+}
+
+// ---------------- languages: which are on, the default, and the owner's own wording (admin step 3) ----------------
+if ($p === 'lang') {
+  require __DIR__ . '/lib/site.php';
+  $GLOBALS['ADMIN_CUR'] = 'lang';
+  $s = site_read(); $on = $s['lang']['on'];
+  $nm = fn($c) => LANG_ALL[$c]['name'] . ($c !== 'en' ? ' (' . LANG_ALL[$c]['en'] . ')' : '');
+  $firstOther = array_values(array_diff($on, ['en']))[0] ?? 'en';
+  $l = lang_code_ok($_GET['l'] ?? null) ? (string)$_GET['l'] : ($s['lang']['def'] !== 'en' ? $s['lang']['def'] : $firstOther);
+  $q = mb_substr_safe(trim((string)($_GET['q'] ?? '')), 100); $f = in_array($_GET['f'] ?? '', ['mine', 'todo'], true) ? (string)$_GET['f'] : 'all';
+  if ($l === 'en' && $f === 'todo') $f = 'all';
+  $pg = max(1, (int)($_GET['pg'] ?? 1));
+  $self = function (array $o = [], string $hash = '#tr') use ($l, $q, $f, &$pg): string {   // this view's address (by reference: $pg is clamped later)
+    return './?' . http_build_query(array_filter(array_merge(['p' => 'lang', 'l' => $l, 'q' => $q, 'f' => $f === 'all' ? '' : $f, 'pg' => $pg > 1 ? $pg : ''], $o), fn($v) => $v !== '' && $v !== null)) . $hash; };
+  $pack = lang_pack($l); $mine = lang_custom_read(ad_path('lang-' . $l . '.json'));
+  $orig = fn(string $k) => $l === 'en' ? lang_split($k)[1] : ($pack[$k] ?? '');
+  // line breaks typed in a box become spaces; NOT trimmed: some texts start or end with a space that joins them to the next part (" · issued {t}")
+  $clean = function ($t) { if (!is_string($t)) return ''; $t = (string)preg_replace('/\s*[\r\n\t]+\s*/u', ' ', $t); return trim($t) === '' ? '' : $t; };
+  $do = $post ? (string)($_POST['do'] ?? '') : '';
+
+  if ($do === 'on') {                                                       // which languages visitors can pick, and the default
+    $want = array_values(array_filter(array_keys(LANG_ALL), fn($c) => in_array($c, (array)($_POST['on'] ?? []), true)));
+    $def = (string)($_POST['def'] ?? '');
+    if (!$want) { flash('Keep at least one language switched on.'); go('./?p=lang'); }
+    if (!in_array($def, $want, true)) { flash('The default language must be one of the languages that are switched on. Nothing was changed.'); go('./?p=lang'); }
+    $was = $s['lang']; $new = site_clean_lang(['on' => $want, 'def' => $def]); $what = [];
+    if ($x = array_diff($new['on'], $was['on'])) $what[] = 'switched on ' . implode(', ', array_map(fn($c) => LANG_ALL[$c]['en'], $x));
+    if ($x = array_diff($was['on'], $new['on'])) $what[] = 'switched off ' . implode(', ', array_map(fn($c) => LANG_ALL[$c]['en'], $x));
+    if ($new['def'] !== $was['def']) $what[] = 'default ' . LANG_ALL[$new['def']]['en'];
+    if (!$what) { flash('Nothing was changed.'); go('./?p=lang'); }
+    $s['lang'] = $new;
+    if (!site_save($s)) { flash('Could not save: is admin_data/ writable?'); go('./?p=lang'); }
+    admin_log('Languages: ' . implode('; ', $what));
+    flash('Saved. Visitors see it the next time they load the page.'); go('./?p=lang');
+  }
+  if ($do === 'tr' || $do === 'add') {                                     // own wording: a page of the list, or one new entry
+    $known = array_flip(lang_keys()); $err = []; $warn = []; $chg = 0; $back = 0;
+    if ($do === 'tr') {
+      $ks = (array)($_POST['k'] ?? []); $ts = (array)($_POST['t'] ?? []);
+      foreach ($ks as $i => $k) {
+        if (!is_string($k) || (!isset($known[$k]) && !isset($mine[$k]))) continue;   // only texts the page uses (or added earlier)
+        $t = $clean($ts[$i] ?? null);
+        if ($t === '' || $t === $orig($k)) { if (isset($mine[$k])) { unset($mine[$k]); $back++; } continue; }
+        if (($why = lang_check($k, $t)) !== '') { $err[$k] = [$t, $why]; continue; }
+        if (($mine[$k] ?? null) === $t) continue;
+        $mine[$k] = $t; $chg++; if ($m = lang_missing($k, $t)) $warn[$k] = $m;
+      }
+    } else {
+      $k = trim($clean($_POST['en'] ?? null)); $t = trim($clean($_POST['tr'] ?? null));
+      $why = $k === '' ? 'Type the English text exactly as the page shows it.' : (!preg_match('//u', $k) || lang_len($k) > 300 || preg_match('/[\x00-\x1F\x7F]/', $k) ? 'The English text is too long or has characters the page cannot show.' : lang_check($k, $t));
+      if ($why !== '') { $_SESSION['ladd'] = ['en' => $k, 'tr' => $t, 'why' => $why]; flash('Not added: ' . $why); go($self([], '#add')); }
+      if (count($mine) >= LANG_MAX_KEYS && !isset($mine[$k])) { flash('Not added: this language already has ' . LANG_MAX_KEYS . ' own entries.'); go($self([], '#add')); }
+      if (($mine[$k] ?? null) !== $t) { $mine[$k] = $t; $chg++; if ($m = lang_missing($k, $t)) $warn[$k] = $m; }
+    }
+    $_SESSION['lerr'] = ['l' => $l, 'e' => $err, 'w' => $warn];
+    if (!$chg && !$back) { flash($err ? 'Nothing was saved: please check the boxes marked below.' : 'Nothing was changed.'); go($do === 'add' ? $self(['q' => '', 'f' => 'mine', 'pg' => '']) : $self()); }
+    if (!lang_save($l, $mine)) { flash('Could not save: is admin_data/ writable?'); go($self()); }
+    $sum = implode(', ', array_filter([$chg ? $chg . ' changed' : '', $back ? $back . ' back to the original' : '']));
+    admin_log('Translations (' . LANG_ALL[$l]['en'] . '): ' . ($do === 'add' ? 'added "' . mb_substr_safe($k, 60) . '"' : $sum));
+    flash('Saved (' . $sum . '). Visitors see it the next time they load the page.' . ($err ? ' ' . count($err) . ' could not be saved: see the boxes marked below.' : ''));
+    go($do === 'add' ? $self(['q' => '', 'f' => 'mine', 'pg' => '']) : $self());
+  }
+  if ($do === 'clear') {
+    if (!$mine) { flash('There was nothing to remove.'); go($self(['q' => '', 'f' => '', 'pg' => ''])); }
+    if (!lang_save($l, [])) { flash('Could not save: is admin_data/ writable?'); go($self()); }
+    admin_log('Translations (' . LANG_ALL[$l]['en'] . '): removed all ' . count($mine) . ' own entries');
+    flash('All your changes for ' . LANG_ALL[$l]['en'] . ' were removed; the original wording is back. (A copy was kept in admin_data/backups/.)'); go($self(['q' => '', 'f' => '', 'pg' => '']));
+  }
+  if (!$post && !empty($_GET['export'])) {                                  // download the own wording, e.g. to send it to the project for everyone
+    header('Content-Type: application/json; charset=utf-8'); header('Content-Disposition: attachment; filename="translations-' . $l . '.json"');
+    echo json_encode(['language' => $l, 'name' => LANG_ALL[$l]['en'], 'exported' => date('c'), 'texts' => (object)$mine], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); exit;
+  }
+
+  // ---- 1. languages on the site ----
+  $rows = '';
+  foreach (LANG_ALL as $c => $x) {
+    $n = count(lang_custom_read(ad_path('lang-' . $c . '.json')));
+    $info = $c === 'en' ? 'The original text' : count(lang_pack($c)) . ' texts translated (a draft, not yet checked by a native speaker)';
+    $rows .= '<tr><td><label class="acshow"><input type="checkbox" name="on[]" value="' . $c . '"' . (in_array($c, $on, true) ? ' checked' : '') . '> <span lang="' . $c . '">' . h($x['name']) . '</span>'
+      . ($c !== 'en' ? ' <span class="amuted">' . h($x['en']) . '</span>' : '') . '</label></td>'
+      . '<td><label class="acshow"><input type="radio" name="def" value="' . $c . '"' . ($s['lang']['def'] === $c ? ' checked' : '') . '> <span class="asr">Default: ' . h($x['en']) . '</span><span aria-hidden="true">Default</span></label></td>'
+      . '<td class="amuted">' . h($info) . ($n ? '; <a href="./?p=lang&amp;l=' . $c . '&amp;f=mine#tr">' . $n . ' changed by you</a>' : '') . '</td></tr>';
+  }
+  $html = '<p class="amuted">Choose the languages your visitors can pick, and improve any text in your own words.</p>'
+    . '<section class="acard"><h2>Languages on your site</h2>'
+    . '<p class="amuted">A visitor sees the language their browser asks for, when it is switched on here; everyone else sees the default language. Visitors can still change it with the language button in the header. With only one language switched on, that button is hidden.</p>'
+    . '<form method="post" action="./?p=lang" class="alay">' . csrf_field() . '<input type="hidden" name="do" value="on">'
+    . '<div class="atblwrap"><table class="atbl"><thead><tr><th scope="col">Language</th><th scope="col">Default</th><th scope="col">Texts</th></tr></thead><tbody>' . $rows . '</tbody></table></div>'
+    . '<div class="aactions"><button class="abtn aprimary" type="submit">Save languages</button></div></form></section>';
+
+  // ---- 2. the editor ----
+  $le = $_SESSION['lerr'] ?? null; unset($_SESSION['lerr']); if (($le['l'] ?? '') !== $l) $le = null;
+  $errs = $le['e'] ?? []; $warns = $le['w'] ?? [];
+  $keys = lang_keys(); $ks = array_flip($keys); foreach (array_keys($mine) as $k) if (!isset($ks[$k])) $keys[] = $k;
+  $lo = function_exists('mb_strtolower') ? fn($x) => mb_strtolower($x, 'UTF-8') : fn($x) => strtolower($x);
+  $qq = $lo($q);
+  $list = array_values(array_filter($keys, function ($k) use ($f, $mine, $pack, $qq, $lo, $l, $errs) {
+    if (isset($errs[$k])) return true;                                     // a box that could not be saved always stays in view
+    if ($f === 'mine' && !isset($mine[$k])) return false;
+    if ($f === 'todo' && (isset($pack[$k]) || isset($mine[$k]))) return false;
+    return $qq === '' || str_contains($lo(lang_split($k)[1] . "\n" . ($pack[$k] ?? '') . "\n" . ($mine[$k] ?? '')), $qq);
+  }));
+  $per = 25; $pages = max(1, (int)ceil(count($list) / $per)); $pg = min($pg, $pages); $shown = array_slice($list, ($pg - 1) * $per, $per);
+  $ctxName = ['uv' => 'UV level', 'aq' => 'air quality', 'road' => 'road chip', 'sev' => 'warning level', 'delay' => 'airport delays', 'warn' => 'warnings',
+              'wxw' => 'forecast: weather', 'wxi' => 'forecast: strength', 'wxv' => 'forecast: pattern ({w} = the weather)', 'wxc' => 'forecast: clouds', 'pint' => 'hourly bars: strength'];
+  $items = '';
+  foreach ($shown as $i => $k) {
+    [$ctx, $en] = lang_split($k); $o = $orig($k); $has = isset($mine[$k]); $e = $errs[$k] ?? null;
+    $val = $e ? $e[0] : ($mine[$k] ?? $o); $id = 't' . $i;
+    $rowsN = max(1, min(6, (int)ceil(lang_len($val ?: $en) / 70)));
+    $note = '';
+    if ($e) $note .= '<p class="aterr" id="' . $id . 'e"><b>Not saved:</b> ' . h($e[1]) . '</p>';
+    if (!$e && isset($warns[$k])) $note .= '<p class="atwarn">Saved, but it leaves out {' . h(implode('}, {', $warns[$k])) . '}, so that value never shows.</p>';
+    if ($has) $note .= '<p class="atmeta"><span class="atbadge">Your wording</span> ' . ($o !== '' ? 'Original: <span lang="' . $l . '">' . h($o) . '</span>' : ($l === 'en' ? '' : 'Not in the built-in translation.'))
+      . ' <button type="button" class="abtn asmall" data-useorig="' . $id . '">' . ($o !== '' ? 'Use the original' : 'Clear') . '</button></p>';
+    elseif ($l !== 'en' && !isset($pack[$k])) $note .= '<p class="atmeta">Not translated yet: the page shows the English.</p>';
+    if (preg_match('/^\s|\s$/u', $en)) $note .= '<p class="atmeta">' . (preg_match('/^\s/u', $en) ? 'Starts' : 'Ends') . ' with a space (␣) that joins it to the text next to it'
+      . ($o !== '' && !preg_match('/^\s|\s$/u', $o) ? '; this translation doesn&#39;t need one.' : ': keep it in your wording.') . '</p>';
+    $items .= '<li class="atrow' . ($has ? ' amine' : '') . ($e ? ' aerrrow' : '') . '"><input type="hidden" name="k[' . $i . ']" value="' . h($k) . '">'
+      . '<label class="aten" for="' . $id . '">' . ($ctx !== '' ? '<span class="atctx" title="This word is translated separately where it is used for: ' . h($ctxName[$ctx] ?? $ctx) . '">' . h($ctxName[$ctx] ?? $ctx) . '</span> ' : '') . '<span lang="en">' . preg_replace('/^ | $/', '<span class="atsp" title="space">␣</span>', h($en)) . '</span></label>'
+      . '<textarea id="' . $id . '" name="t[' . $i . ']" lang="' . $l . '" rows="' . $rowsN . '" maxlength="' . LANG_MAX_LEN . '" data-orig="' . h($o) . '"' . ($e ? ' aria-invalid="true" aria-describedby="' . $id . 'e"' : '') . ($o === '' && $l !== 'en' ? ' placeholder="(shows the English)"' : '') . '>' . h($val) . '</textarea>'
+      . $note . '</li>';
+  }
+  $tabs = ''; foreach (LANG_ALL as $c => $x) $tabs .= '<a class="abtn" href="./?p=lang&amp;l=' . $c . '#tr"' . ($c === $l ? ' aria-current="true"' : '') . ' lang="' . $c . '">' . h($x['name']) . (in_array($c, $on, true) ? '' : ' <span class="amuted">(off)</span>') . '</a>';
+  $fl = ['all' => 'All texts', 'mine' => 'Changed by you'] + ($l !== 'en' ? ['todo' => 'Not translated yet'] : []);
+  $pager = $pages > 1 ? '<nav class="apager" aria-label="Pages">' . ($pg > 1 ? '<a class="abtn" href="' . h($self(['pg' => $pg - 1])) . '">‹ Previous</a>' : '') . '<span class="amuted">Page ' . $pg . ' of ' . $pages . '</span>'
+    . ($pg < $pages ? '<a class="abtn" href="' . h($self(['pg' => $pg + 1])) . '">Next ›</a>' : '') . '</nav>' : '';
+  $add = $_SESSION['ladd'] ?? ['en' => '', 'tr' => '', 'why' => '']; unset($_SESSION['ladd']);
+  $html .= '<section class="acard" id="tr"><h2>Translations</h2>'
+    . '<p class="amuted">' . ($l === 'en' ? 'Reword any English text. ' : 'Improve the wording of any text. ') . 'Your wording is kept separately, so updating the project never overwrites it, and you can always go back to the original. Leave a box empty to use the original again.</p>'
+    . '<nav class="aseg alangs" aria-label="Language to edit">' . $tabs . '</nav>'
+    . '<form method="get" action="./" class="asearch" role="search"><input type="hidden" name="p" value="lang"><input type="hidden" name="l" value="' . $l . '">'
+    . '<label>Find <input type="search" name="q" value="' . h($q) . '" placeholder="English or translated words" maxlength="100"></label>'
+    . '<label>Show <select name="f">' . implode('', array_map(fn($k, $v) => '<option value="' . $k . '"' . ($k === $f ? ' selected' : '') . '>' . $v . '</option>', array_keys($fl), $fl)) . '</select></label>'
+    . '<button class="abtn" type="submit">Search</button>' . ($q !== '' || $f !== 'all' ? '<a class="abtn" href="./?p=lang&amp;l=' . $l . '#tr">Show all</a>' : '') . '</form>'
+    . '<p class="amuted" aria-live="polite">' . (count($list) ? count($list) . ' text' . (count($list) > 1 ? 's' : '') . ($pages > 1 ? ', showing ' . (($pg - 1) * $per + 1) . '–' . (($pg - 1) * $per + count($shown)) : '') : 'Nothing matches.') . '</p>'
+    . ($shown ? '<form method="post" action="' . h($self()) . '" id="trform">' . csrf_field() . '<input type="hidden" name="do" value="tr"><ol class="atrlist">' . $items . '</ol>'
+      . '<div class="aactions"><button class="abtn aprimary" type="submit">Save this page</button><a class="abtn" href="' . h($self()) . '">Undo changes</a></div></form>' : '')
+    . $pager . '</section>'
+    . '<section class="acard" id="add"><h2>Add a text that is not in the list</h2>'
+    . '<p class="amuted">For example the name of your town or region in ' . h($l === 'en' ? 'other words' : LANG_ALL[$l]['en']) . '. Type the English exactly as the page shows it (capital letters and punctuation too).</p>'
+    . '<form method="post" action="' . h($self([], '#add')) . '" class="aform">' . csrf_field() . '<input type="hidden" name="do" value="add">'
+    . '<label>English text <input name="en" value="' . h($add['en']) . '" maxlength="300" required lang="en"></label>'
+    . '<label>' . h($l === 'en' ? 'Your wording' : LANG_ALL[$l]['en']) . ' <input name="tr" value="' . h($add['tr']) . '" maxlength="' . LANG_MAX_LEN . '" required lang="' . $l . '"' . ($add['why'] !== '' ? ' aria-invalid="true"' : '') . '></label>'
+    . '<button class="abtn" type="submit">Add</button></form></section>'
+    . '<section class="acard"><h2>Your changes for ' . h(LANG_ALL[$l]['en']) . '</h2>'
+    . ($mine ? '<p class="amuted">' . count($mine) . ' own entr' . (count($mine) > 1 ? 'ies' : 'y') . '. Download them to keep a copy, or to send them to the project so everyone gets the better wording.</p>'
+      . '<div class="aactions"><a class="abtn" href="./?p=lang&amp;l=' . $l . '&amp;export=1">Download my changes</a>'
+      . '<form method="post" action="' . h($self(['q' => '', 'f' => '', 'pg' => ''])) . '" class="ainline">' . csrf_field() . '<input type="hidden" name="do" value="clear"><button class="abtn" type="submit" data-confirm="Remove all ' . count($mine) . ' of your changes for ' . h(LANG_ALL[$l]['en']) . ' and go back to the original wording? (A copy is kept in admin_data/backups/.)">Remove all my changes</button></form></div>'
+      : '<p class="amuted">None yet.</p>')
+    . '</section>';
+  page('Languages', $html);
 }
 
 // ---------------- layout: which cards show, and in what order (admin step 2) ----------------

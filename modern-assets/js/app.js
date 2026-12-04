@@ -42,7 +42,7 @@
       widgets/airport.js: apForPlace
       widgets/astronomy.js: loadAurora
       render.js: last, render
-   DOM IDs TOUCHED: langtxt, langopts, nowtitle, c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, live, nowplace, station, livetxt, radar, up, ut, uw
+   DOM IDs TOUCHED: langchip, langtxt, langopts, nowtitle, c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, live, nowplace, station, livetxt, radar, up, ut, uw
    ============================================================================= */
 /* ================= DATA LOOP ================= */
 // Station: CumulusMX's realtimegauges.txt every CFG.interval. Visitor place: wx.php?a=now (model data that changes every
@@ -100,7 +100,9 @@ document.querySelectorAll('[data-th]').forEach(b => b.addEventListener('click', 
 }));
 markTheme();
 /* Language chip: lists the languages that have a pack (i18n-early.js LANG_READY). Choosing one saves it and reloads the page,
-   so every text (fixed and built by the widgets) is drawn in the new language. A ?lang= in the address is dropped. */
+   so every text (fixed and built by the widgets) is drawn in the new language. A ?lang= in the address is dropped.
+   Only the languages switched on in the admin area are listed; with just one there is nothing to choose, so the chip is hidden. */
+if (LANG_READY.length < 2) $('langchip').style.display = 'none';
 $('langtxt').textContent = LANGS[LANG].n;
 $('langopts').innerHTML = LANG_READY.map(l => `<button type="button" data-lang="${l}" class="px-3 py-1 rounded-full whitespace-nowrap${l === LANG ? ' bg-sky-500/40' : ''}" lang="${l}">${LANGS[l].n}</button>`).join('');
 $('langopts').addEventListener('click', e => {

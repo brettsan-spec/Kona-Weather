@@ -14,7 +14,7 @@ It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for a
 - **Warnings and alerts:** from the Japan Meteorological Agency (stations in Japan) or Xweather (elsewhere).
 - **Extras:** an earthquake chip and a local airport card, with METAR and TAF reports, a delay outlook and a runway estimate.
 - **Other places:** visitors can pick any town. The page then uses free model data, plus real readings from a nearby public weather station (Windy Open data) when there is one.
-- **Admin area:** reachable only from your home network, with a password plus an authenticator-app code. A status page (is CumulusMX sending, do the databases connect, requests used today, scheduled tasks) and a layout page (show, hide and reorder the cards, with a live preview). More settings pages are planned.
+- **Admin area:** reachable only from your home network, with a password plus an authenticator-app code. A status page (is CumulusMX sending, do the databases connect, requests used today, scheduled tasks) a layout page (show, hide and reorder the cards, with a live preview) and a languages page (which languages are offered, the default, and a translation editor whose changes survive updates). More settings pages are planned.
 - **Languages and units:** 8 languages (English, Japanese, Spanish, French, German, Chinese, Korean and Greek); °C/°F, km/h, m/s or mph, and hPa or inHg; light and dark themes; works on phones.
 
 ## What you need

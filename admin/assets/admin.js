@@ -3,7 +3,8 @@
    the choice is saved as localStorage "admintheme", separate from the public site's "theme". Also: "Copy" buttons (data-copy="id"),
    buttons that ask first (data-confirm="question"), and the Layout page (step 2): moving cards with ↑/↓ or by dragging the handle,
    and a live preview of the grid on wide screens / tablets, placed like the real page (CSS grid "dense": a small card later in the
-   list fills a gap), with any remaining gap drawn dashed and explained. */
+   list fills a gap), with any remaining gap drawn dashed and explained. Languages page (step 3): boxes changed since the page loaded are
+   marked, "Use the original" puts the built-in wording back in its box, and leaving with unsaved changes asks first. */
 (() => {
   const root = document.documentElement, get = () => { try { return localStorage.getItem('admintheme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } };
   const apply = t => { root.classList.toggle('dark', t === 'dark'); root.classList.toggle('light', t !== 'dark'); const b = document.getElementById('themebtn'); if (b) { b.textContent = t === 'dark' ? 'Light theme' : 'Dark theme'; b.setAttribute('aria-pressed', String(t === 'dark')); } };
@@ -19,8 +20,23 @@
       setTimeout(() => { btn.textContent = 'Copy'; }, 2500);
     }));
     document.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
-    layout();
+    layout(); langs();
   });
+
+  // ---------------- Languages page: the translation boxes ----------------
+  function langs() {
+    const form = document.getElementById('trform'); if (!form) return;
+    let saving = false;
+    const mark = ta => ta.closest('.atrow').classList.toggle('achg', ta.value !== ta.defaultValue);
+    form.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') mark(e.target); });
+    form.addEventListener('click', e => {
+      const b = e.target.closest('[data-useorig]'); if (!b) return;
+      const ta = document.getElementById(b.dataset.useorig); ta.value = ta.dataset.orig; mark(ta); ta.focus();
+    });
+    form.addEventListener('submit', () => { saving = true; });
+    // leaving the page (another page of the list, a search, another language) with unsaved boxes: the browser asks first
+    addEventListener('beforeunload', e => { if (!saving && form.querySelector('.achg')) { e.preventDefault(); e.returnValue = ''; } });
+  }
 
   // ---------------- Layout page ----------------
   function layout() {

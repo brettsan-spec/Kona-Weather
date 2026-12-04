@@ -3,9 +3,11 @@
    admin/lib/site.php — the site settings the admin area edits (admin step 2, 2026-12-04). Web-blocked by admin/lib/.htaccess.
    Stored as plain data in admin_data/site.json (never as PHP or JS); the public page receives the safe parts through
    /site-settings.php. Every save first copies the old file to admin_data/backups/ (newest 20 kept).
-     { "v": 1, "cards": { "order": ["now", "forecast", …], "off": ["rose", …] } }
-   Later admin steps add their own keys (languages, theme) next to "cards".
+     { "v": 1, "cards": { "order": ["now", "forecast", …], "off": ["rose", …] }, "lang": { "on": ["en", "ja", …], "def": "en" } }
+   "lang" (step 3) is cleaned by lang.php site_clean_lang(); the owner's own translations live in admin_data/lang-xx.json.
+   A later step adds the theme next to these.
    ============================================================================= */
+require_once __DIR__ . '/lang.php';
 
 // The dashboard's cards in their original order (= index.html). Each card's <section> carries data-card="<id>".
 //   name, wide = columns on a wide screen (of 4; tablets have 2, phones 1), keep = can't be hidden, note = what hiding it changes
@@ -31,7 +33,7 @@ const SITE_EXTRAS = [
 
 function site_read(): array {
   $s = ad_read('site.json'); if (!is_array($s)) $s = [];
-  $s['cards'] = site_clean_cards($s['cards'] ?? []);
+  $s['cards'] = site_clean_cards($s['cards'] ?? []); $s['lang'] = site_clean_lang($s['lang'] ?? []);
   return $s;
 }
 // Keep only known ids: the order lists every card once (unknown ones dropped; cards a newer version adds go in their default place),
@@ -47,15 +49,28 @@ function site_clean_cards($c): array {
   foreach ((array)($c['off'] ?? []) as $id) if (is_string($id) && ((isset(SITE_CARDS[$id]) && !SITE_CARDS[$id]['keep']) || isset(SITE_EXTRAS[$id])) && !in_array($id, $off, true)) $off[] = $id;
   return ['order' => $order, 'off' => $off];
 }
+// Copy admin_data/<name>.json to admin_data/backups/<name>-<time>.json before it is changed; keep the newest 20 of each
+function site_backup(string $name): void {
+  $old = ad_path($name . '.json'); if (!is_file($old)) return;
+  $dir = ad_path('backups'); if (!is_dir($dir)) @mkdir($dir, 0700);
+  @copy($old, $dir . '/' . $name . '-' . date('Ymd-His') . '.json');
+  $all = glob($dir . '/' . $name . '-*.json') ?: []; sort($all); foreach (array_slice($all, 0, max(0, count($all) - 20)) as $f) @unlink($f);
+}
 function site_save(array $s): bool {
-  $old = ad_path('site.json');
-  if (is_file($old)) {                                                     // backup first; keep the newest 20
-    $dir = ad_path('backups'); if (!is_dir($dir)) @mkdir($dir, 0700);
-    @copy($old, $dir . '/site-' . date('Ymd-His') . '.json');
-    $all = glob($dir . '/site-*.json') ?: []; sort($all); foreach (array_slice($all, 0, max(0, count($all) - 20)) as $f) @unlink($f);
-  }
+  site_backup('site');
   $s['v'] = 1;
   return ad_write('site.json', $s);
 }
-// What the public page may see (never anything else from site.json)
-function site_public(array $s): array { return ['cards' => $s['cards']]; }
+// The owner's own wording for one language: backup, then write (or delete the file when nothing is left, so the page stops asking for it)
+function lang_save(string $l, array $t): bool {
+  site_backup('lang-' . $l);
+  if (!$t) { $f = ad_path('lang-' . $l . '.json'); return !is_file($f) || @unlink($f); }
+  return ad_write('lang-' . $l . '.json', ['v' => 1, 't' => $t]);
+}
+// What the public page may see (never anything else from site.json). lang.custom = languages that have own wording
+// (admin_data/lang-xx.json), so the page asks lang-custom.php only for those.
+function site_public(array $s, string $dataDir): array {
+  $l = site_clean_lang($s['lang'] ?? []);
+  $l['custom'] = array_values(array_filter($l['on'], fn($c) => is_file($dataDir . '/lang-' . $c . '.json')));
+  return ['cards' => site_clean_cards($s['cards'] ?? []), 'lang' => $l];
+}

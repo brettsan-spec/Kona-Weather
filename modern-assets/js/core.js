@@ -98,7 +98,7 @@ const tl = (s, v) => { let r = I18N[s] ?? s; if (v) r = r.replace(/\{(\w+)\}/g, 
 const tlc = (ctx, s, v) => I18N[ctx + '|' + s] != null ? tl(ctx + '|' + s, v) : tl(s, v);
 const lc = en => LANG === 'en' ? en : LANGS[LANG].tag;
 function applyI18n(root = document.body) {
-  if (LANG === 'en') return;
+  if (LANG === 'en' && !Object.keys(I18N).length) return;   // English with the owner's own wording (admin area, lang-custom.php) still runs
   const key = s => s.replace(/\s+/g, ' ').trim(), w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) { const k = key(n.nodeValue); if (k && I18N[k] != null) n.nodeValue = n.nodeValue.replace(/\S[\s\S]*\S|\S/, I18N[k]); }
   root.querySelectorAll('[aria-label],[title],[placeholder],[data-tip]').forEach(el => ['aria-label', 'title', 'placeholder', 'data-tip'].forEach(a => {
