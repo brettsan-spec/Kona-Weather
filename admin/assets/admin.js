@@ -4,7 +4,9 @@
    buttons that ask first (data-confirm="question"), and the Layout page (step 2): moving cards with ↑/↓ or by dragging the handle,
    and a live preview of the grid on wide screens / tablets, placed like the real page (CSS grid "dense": a small card later in the
    list fills a gap), with any remaining gap drawn dashed and explained. Languages page (step 3): boxes changed since the page loaded are
-   marked, "Use the original" puts the built-in wording back in its box, and leaving with unsaved changes asks first. */
+   marked, "Use the original" puts the built-in wording back in its box, and leaving with unsaved changes asks first. Look page (step 4):
+   picking your own accent colour shows at once how it will look and whether it passes the contrast checks (the server works out
+   the shades: ?p=look&derive=, the same maths as saving). */
 (() => {
   const root = document.documentElement, get = () => { try { return localStorage.getItem('admintheme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } };
   const apply = t => { root.classList.toggle('dark', t === 'dark'); root.classList.toggle('light', t !== 'dark'); const b = document.getElementById('themebtn'); if (b) { b.textContent = t === 'dark' ? 'Light theme' : 'Dark theme'; b.setAttribute('aria-pressed', String(t === 'dark')); } };
@@ -20,8 +22,22 @@
       setTimeout(() => { btn.textContent = 'Copy'; }, 2500);
     }));
     document.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
-    layout(); langs();
+    layout(); langs(); look();
   });
+
+  // ---------------- Look page: your own accent colour ----------------
+  function look() {
+    const inp = document.getElementById('acccolor'), pv = document.getElementById('accpv'); if (!inp || !pv) return;
+    const radio = document.getElementById('acccustom'), hex = document.getElementById('acchex'), list = document.getElementById('accchk'); let tm = 0, n = 0;
+    const fill = (sel, attr, v) => pv.querySelectorAll(sel).forEach(e => e.setAttribute(attr, v));   // attributes, not styles: allowed by the page's security policy
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+    const upd = () => { const my = ++n; fetch('./?p=look&derive=' + encodeURIComponent(inp.value), { credentials:'same-origin' }).then(r => r.json()).then(j => {
+      if (my !== n || !j.ok) return; const a = j.shades;
+      fill('.pv-t', 'fill', a.t); fill('.pv-d', 'fill', a.d); fill('.pv-l', 'fill', a.l); fill('.pv-b', 'fill', a.l); fill('.pv-ds', 'stroke', a.d); fill('.pv-ls', 'stroke', a.l);
+      list.innerHTML = j.checks.map(c => `<li class="${c.ok ? 'aok' : 'abad'}"><b>${c.ok ? '✓' : '✗'}</b> ${esc(c.what)}: ${c.ratio.toFixed(1)}:1 <span class="amuted">(needs ${c.need}:1)</span></li>`).join('');
+    }).catch(() => {}); };
+    inp.addEventListener('input', () => { radio.checked = true; hex.textContent = inp.value; clearTimeout(tm); tm = setTimeout(upd, 120); });
+  }
 
   // ---------------- Languages page: the translation boxes ----------------
   function langs() {

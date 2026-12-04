@@ -139,3 +139,34 @@ select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline
   .atbl td:first-child{white-space:normal}
   .atbl td:last-child{grid-column:1/-1;font-size:.85rem}
 }
+
+/* ---- Look page (step 4) ---- */
+.aopts{display:flex;flex-wrap:wrap;gap:.5rem}
+.aopt{display:flex;flex-direction:column;gap:.35rem;border:1px solid var(--line);border-radius:.8rem;padding:.55rem .75rem;cursor:pointer;background:var(--card)}
+.aopt:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--accsoft)}
+.aopt:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+.aopts .aopt{flex-direction:row;align-items:center}
+.aoptt{font-weight:600;display:flex;align-items:center;gap:.4rem}
+.aaccs{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.6rem}
+.apv{display:block;width:100%;max-width:20rem;height:auto}
+.acustom{cursor:default}
+.acolor{display:flex;align-items:center;gap:.5rem;font-size:.9rem}
+.acolor input{width:3rem;height:2rem;padding:0;border:1px solid var(--line);border-radius:.4rem;background:none;cursor:pointer}
+.achk{list-style:none;margin:0;padding:0;font-size:.82rem}
+.achk .aok b{color:var(--ok)}.achk .abad{color:var(--bad);font-weight:700}   /* the tick alone is green: green text on the selected option's tint was 4.49:1 */
+.afonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))}
+.afonts .aopt{flex-direction:column;align-items:stretch}
+.afs{font-size:1.05rem}
+.afs-manrope{font-family:Manrope,system-ui,sans-serif}
+.afs-atkinson{font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif}
+.afs-inter{font-family:Inter,system-ui,sans-serif}
+.afs-system{font-family:system-ui,sans-serif}
+.aaccs{align-items:start}
+.acustom{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,20rem) minmax(0,1fr);gap:.4rem 1.2rem;align-items:start}
+.acustom .aoptt,.acustom .acolor{grid-column:1}
+.acustom .apv{grid-column:1}
+.acustom .ahint,.acustom .achk{grid-column:2}
+.acustom .ahint{grid-row:1}
+.acustom .achk{grid-row:2/span 2}
+@media (max-width:700px){.acustom{grid-template-columns:minmax(0,1fr)}.acustom .ahint,.acustom .achk{grid-column:1;grid-row:auto}}
+html.light .achk .aok b,html:not(.dark) .achk .aok b{color:#166534}   /* deeper green: 4.5:1 also on the selected option's tint */

@@ -6,7 +6,7 @@
    ============================================================================= */
   /* Fading white highlight on a value that has just changed */
   @keyframes flashd{0%,18%{background:rgba(255,255,255,.28);box-shadow:0 0 0 .22rem rgba(255,255,255,.28),0 0 14px rgba(255,255,255,.3)}100%{background:rgba(255,255,255,0);box-shadow:0 0 0 .22rem rgba(255,255,255,0),0 0 14px rgba(255,255,255,0)}}
-  @keyframes flashl{0%,18%{background:rgba(14,165,233,.22);box-shadow:0 0 0 .22rem rgba(14,165,233,.28),0 0 14px rgba(14,165,233,.35)}100%{background:rgba(14,165,233,0);box-shadow:0 0 0 .22rem rgba(14,165,233,0),0 0 14px rgba(14,165,233,0)}}   /* light theme: a sky-blue glow (the site's accent) instead of a grey tint that looked washed out (owner, 2026-12-03); dark text stays ≥ 7:1 on it */
+  @keyframes flashl{0%,18%{background:color-mix(in srgb,var(--acct) 22%,transparent);box-shadow:0 0 0 .22rem color-mix(in srgb,var(--acct) 28%,transparent),0 0 14px color-mix(in srgb,var(--acct) 35%,transparent)}100%{background:transparent;box-shadow:0 0 0 .22rem transparent,0 0 14px transparent}}   /* light theme: a sky-blue glow (the site's accent) instead of a grey tint that looked washed out (owner, 2026-12-03); dark text stays ≥ 7:1 on it */
   .flash{border-radius:.5rem;animation:flashd 2.2s ease-out}
   html.light .flash{animation-name:flashl}
   #wdot{transform-origin:100px 100px}
@@ -28,7 +28,7 @@
   #wread.hotpill{transition:background 1.8s ease-out,color 1.8s ease-out,box-shadow 1.8s ease-out,border-color 1.8s ease-out}
   #wread.hotpill.hot{font-weight:inherit;transition:background .12s,color .12s,box-shadow .12s,border-color .12s}
   /* Selected option in the unit / theme / clock popovers (independent of the compiled Tailwind file) */
-  [data-u][aria-pressed="true"],[data-th][aria-pressed="true"],[data-cp][aria-pressed="true"]{background:rgba(14,165,233,.4)}
+  [data-u][aria-pressed="true"],[data-th][aria-pressed="true"],[data-cp][aria-pressed="true"]{background:color-mix(in srgb,var(--acct) 40%,transparent)}
   /* Wind compass styles: Modern (default, no attribute) or Simple. .cs = Simple only, .cm = Modern only */
   html[data-compass="simple"] .cm{display:none}
   html:not([data-compass="simple"]) .cs{display:none}
@@ -44,9 +44,9 @@
   .cal{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px}
   .cw{font-size:.65rem;opacity:.5;text-align:center;padding-bottom:.25rem}
   .cd{height:2.1rem;font-size:.8rem;text-align:center;cursor:pointer;transition:background .1s}
-  .cd:hover:not(:disabled):not(.sel){background:rgba(56,189,248,.3);border-radius:9999px}
-  .cd.in{background:rgba(56,189,248,.2)}
-  .cd.sel{background:#0ea5e9;color:#fff;font-weight:700;border-radius:9999px}
+  .cd:hover:not(:disabled):not(.sel){background:color-mix(in srgb,var(--acct) 30%,transparent);border-radius:9999px}
+  .cd.in{background:color-mix(in srgb,var(--acct) 20%,transparent)}
+  .cd.sel{background:var(--accb);color:#fff;font-weight:700;border-radius:9999px}
   .cd:disabled{opacity:.25;cursor:not-allowed}
   .cd.tdy{box-shadow:inset 0 -2px 0 #fbbf24}
   /* Warning badge tooltip (#wtip, shape set in hero.css): solid panel background so chips underneath never show through.
@@ -66,8 +66,7 @@
   .qrow{display:flex;gap:.6rem;align-items:flex-start}
   .qmag{flex-shrink:0;font-weight:700;border-radius:.5rem;padding:.05rem .4rem;font-size:.75rem}
   .qsub{display:block;font-size:.72rem}
-  .qrow a{color:#38bdf8;text-decoration:underline;text-underline-offset:2px}
-  html.light .qrow a{color:#0369a1}
+  .qrow a{color:var(--acc);text-decoration:underline;text-underline-offset:2px}
   .qfoot{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem}
   /* Local Airport Information card (airport.js). While the suggestion list is open the card is lifted above the cards below it
      (same reason as the .tip rule in base.css: each card's backdrop blur makes it its own layer). */
@@ -77,7 +76,7 @@
   .apsug{position:absolute;left:0;right:0;top:calc(100% + .35rem);z-index:40;max-height:min(18rem,60vh);overflow-y:auto;padding:.35rem;border-radius:1rem;background:var(--pbg);color:var(--fg);border:1px solid rgba(148,163,184,.28);box-shadow:0 16px 48px rgba(0,0,0,.4);font-size:.8rem}
   .g:has(.apsug:not([hidden])){position:relative;z-index:30}
   .apopt{display:flex;gap:.5rem;align-items:baseline;padding:.45rem .6rem;border-radius:.6rem;cursor:pointer}
-  .apopt.on,.apopt:hover{background:rgba(56,189,248,.18)}
+  .apopt.on,.apopt:hover{background:color-mix(in srgb,var(--acct) 18%,transparent)}
   .apmsg{padding:.45rem .6rem}
   .apdelay{display:flex;flex-direction:column;gap:.35rem;border-radius:1rem;padding:.7rem .9rem;border:1px solid rgba(148,163,184,.25);font-size:.8rem}
   .apdelay[data-l="0"]{border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.07)}
@@ -116,7 +115,7 @@
      Rings and labels use the text colour (rings at half strength, labels .75 / .82: text stays >= 4.5:1). */
   #ltchip{cursor:pointer}
   .lmsvg{display:block;width:100%;max-width:340px;margin:.35rem auto 0;outline-offset:2px;touch-action:manipulation}
-  .lmsvg:focus{outline:none}.lmsvg:focus-visible{outline:2px solid #38bdf8;border-radius:.5rem}html.light .lmsvg:focus-visible{outline-color:#0369a1}   /* keyboard focus only, in the site's accent */
+  .lmsvg:focus{outline:none}.lmsvg:focus-visible{outline:2px solid var(--acc);border-radius:.5rem}   /* keyboard focus only, in the site's accent */
   .lmhrs{display:block;width:100%;margin-top:.1rem}
   .lmring{fill:none;stroke:currentColor;stroke-opacity:.5;stroke-width:1}
   .lmlab{fill:currentColor;opacity:.75;font-size:10px}
@@ -183,10 +182,10 @@
   .hrday{box-shadow:inset 1px 0 0 rgba(148,163,184,.35)}
   /* Hourly view (forecast.js fcHourly): chart area fills the panel; night shading, sunrise/sunset marks, soft temperature area, crosshair */
   .hvscroll{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.45) transparent;border-radius:.6rem;outline:none}
-  .hvscroll:focus-visible{box-shadow:0 0 0 2px #38bdf8}
+  .hvscroll:focus-visible{box-shadow:0 0 0 2px var(--acc)}
   .hvscroll svg{display:block;cursor:crosshair;touch-action:pan-x}
   .hvcol{text-align:center;flex-shrink:0}
-  .hvnow{border-radius:.5rem;background:rgba(56,189,248,.12)}
+  .hvnow{border-radius:.5rem;background:color-mix(in srgb,var(--acct) 12%,transparent)}
   .hvnight{fill:rgba(100,116,139,.16)} html.light .hvnight{fill:rgba(100,116,139,.12)}
   .hvarea{fill:#fb923c;fill-opacity:.12}
   .hvsel{fill:currentColor;fill-opacity:.09}
@@ -213,14 +212,14 @@
   html.light .w24dir{fill:#334155;stroke:none}
   /* Last 24 hours zoom strip (history-24h.js strip24): miniature of the day, sky-blue window like the place button, dimmed outside it */
   .z24box{border-radius:.6rem;margin-top:-.35rem}
-  .z24box:focus-visible{outline:2px solid #38bdf8;outline-offset:3px}
+  .z24box:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
   .z24{display:block;width:100%;height:2.5rem;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
   .z24.drag{cursor:grabbing!important}
   .z24bg{fill:rgba(148,163,184,.08)}
   .z24dim{fill:rgba(2,6,23,.45)}
   html.light .z24dim{fill:rgba(255,255,255,.62)}
-  .z24win{fill:rgba(56,189,248,.12);stroke:#38bdf8;stroke-width:1.5}
-  .z24h{fill:#38bdf8}
+  .z24win{fill:color-mix(in srgb,var(--acct) 12%,transparent);stroke:var(--acc);stroke-width:1.5}
+  .z24h{fill:var(--acc)}
   /* Live chip (app.js poll): the green dot pulses while readings arrive and stands still when offline */
   .livepulse{animation:livep 2s ease-out infinite}
   @keyframes livep{0%{box-shadow:0 0 0 0 rgba(52,211,153,.75)}70%{box-shadow:0 0 0 .45rem rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
@@ -230,20 +229,20 @@
   .plname{display:inline-flex;align-items:center;gap:.35rem;font:inherit;color:inherit;text-align:left;border-radius:.7rem;padding:.1rem .4rem;margin-left:-.4rem;cursor:default}
   .plname .plpin,.plname .plchev{display:none;width:1.05rem;height:1.05rem;flex-shrink:0}
   .plname.on{cursor:pointer}
-  .plname.on .plpin{display:block;color:#38bdf8}
+  .plname.on .plpin{display:block;color:var(--acc)}
   .plname.on .plchev{display:block;opacity:.55;transition:transform .2s}
-  .plname.on:hover,.plname.on:focus-visible{background:rgba(56,189,248,.14);outline:none}
+  .plname.on:hover,.plname.on:focus-visible{background:color-mix(in srgb,var(--acct) 14%,transparent);outline:none}
   .plname[aria-expanded="true"] .plchev{transform:rotate(180deg)}
-  .plact{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem 1.05rem;border-radius:9999px;font-weight:600;font-size:.9rem;color:#fff;background:#0369a1;border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 14px rgba(2,132,199,.35);cursor:pointer;transition:background .15s,transform .15s}
-  .plact:hover,.plact:focus-visible{background:#075985;outline:none;transform:translateY(-1px)}   /* white text stays ≥ 4.5:1 (was #0284c7 / #0ea5e9: 4.1 and 2.8) */
-  .plact:focus-visible{box-shadow:0 0 0 3px rgba(56,189,248,.5)}
+  .plact{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;padding:.5rem 1.05rem;border-radius:9999px;font-weight:600;font-size:.9rem;color:#fff;background:var(--accb);border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 14px rgba(2,132,199,.35);cursor:pointer;transition:background .15s,transform .15s}
+  .plact:hover,.plact:focus-visible{background:var(--accbh);outline:none;transform:translateY(-1px)}   /* white text stays ≥ 4.5:1 (was #0284c7 / #0ea5e9: 4.1 and 2.8) */
+  .plact:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 60%,transparent)}
   .plact[hidden]{display:none}
   @media (max-width:639px){ .plrow{flex-direction:column;align-items:stretch} .plrow #plbtn{width:100%}
     .plwelcome{position:relative;padding-right:2.6rem} .plwx{position:absolute;top:.45rem;right:.45rem} }   /* phones: ✕ in the corner, not on a line of its own */   /* phones: full width under the name, easy to tap */
   /* First-visit welcome bar */
-  .plwelcome{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;padding:.6rem .7rem .6rem 1rem;border-radius:1rem;font-size:.88rem;line-height:1.4;background:rgba(14,165,233,.13);border:1px solid rgba(56,189,248,.4)}
+  .plwelcome{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;padding:.6rem .7rem .6rem 1rem;border-radius:1rem;font-size:.88rem;line-height:1.4;background:color-mix(in srgb,var(--acct) 13%,transparent);border:1px solid color-mix(in srgb,var(--acct) 45%,transparent)}
   .plwelcome[hidden]{display:none}
-  .plwelcome>svg{color:#38bdf8}
+  .plwelcome>svg{color:var(--acc)}
   .plwtxt{flex:1 1 16rem}
   .plwbtns{display:flex;flex-wrap:wrap;gap:.5rem}
   .plsm{padding:.35rem .85rem;font-size:.82rem;box-shadow:none}
@@ -254,7 +253,7 @@
   .plres{gap:.15rem!important;margin:.4rem 0!important}
   .plres:empty{display:none}
   .plres button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;padding:.4rem .6rem;border-radius:.75rem}
-  .plres button:hover,.plres button:focus-visible{background:rgba(56,189,248,.15);outline:none}
+  .plres button:hover,.plres button:focus-visible{background:color-mix(in srgb,var(--acct) 15%,transparent);outline:none}
   .plres button .m{font-size:.72rem}
   .plfine{margin-top:.55rem}
   .plnote{display:flex;gap:.5rem;align-items:flex-start;padding:.55rem .9rem;border-radius:1rem;font-size:.8rem;line-height:1.4;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35)}
@@ -273,7 +272,7 @@
   #langopts button{text-align:center}
   /* Footer credits (index.html): links readable but quiet */
   .foot a{text-decoration:underline;text-underline-offset:2px;text-decoration-color:rgba(148,163,184,.45)}
-  .foot a:hover{color:#38bdf8}
+  .foot a:hover{color:var(--acc)}
   .plnote svg{flex-shrink:0;margin-top:.1rem;color:#f59e0b}
   /* Totals, records & average year (history-24h.js recs(), 2026-12-03): three list panels instead of one-number tiles */
   .rcg{display:grid;grid-template-columns:1fr;gap:.75rem}
@@ -326,3 +325,10 @@
   /* Sunshine bars, light theme (owner 2026-12-03: the deep gold read as brown): keep a sunny yellow fill and give it a thin amber edge, which
      carries the 3:1 contrast against white that WCAG 1.4.11 asks of graphics; the sunshine running-total line is amber-orange (#d97706, 3.2:1) */
   html.light svg rect[fill="#facc15"]{fill:#fcd34d;stroke:#b45309;stroke-width:1}
+  /* Accent on the Tailwind "selected" classes the scripts add (bg-sky-500/40 units/theme/language/compass/clock, !bg-sky-500/30 tabs,
+     forecast tile open = border-sky-400/60 bg-sky-500/20): same tints from the admin's accent. "html" in front beats tailwind.css,
+     which must stay the last stylesheet. */
+  html .bg-sky-500\/40,html .\!bg-sky-500\/40{background-color:color-mix(in srgb,var(--acct) 40%,transparent)!important}
+  html .\!bg-sky-500\/30{background-color:color-mix(in srgb,var(--acct) 30%,transparent)!important}
+  html .bg-sky-500\/20{background-color:color-mix(in srgb,var(--acct) 20%,transparent)}
+  html .border-sky-400\/60{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}

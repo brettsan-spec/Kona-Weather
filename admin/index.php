@@ -4,7 +4,8 @@
      (no account yet)  first-time setup: one-time code from admin_data/setup-code.txt + new password → authenticator app → done
      (logged out)      login: password + 6-digit authenticator code
      (logged in)       status page (read-only); ?p=layout cards on/off and order (step 2); ?p=lang languages on/off, default and
-                       own wording (step 3: &l=xx language, &q= find, &f=mine|todo, &pg= page, &export=1 download); POST ?p=logout logs out
+                       own wording (step 3: &l=xx language, &q= find, &f=mine|todo, &pg= page, &export=1 download); ?p=look default theme,
+                       accent colour, font (step 4; &derive=%23rrggbb = JSON preview of a custom colour); POST ?p=logout logs out
    ============================================================================= */
 require __DIR__ . '/lib/admin.php';
 admin_headers();
@@ -252,6 +253,69 @@ if ($p === 'lang') {
       : '<p class="amuted">None yet.</p>')
     . '</section>';
   page('Languages', $html);
+}
+
+// ---------------- look: default theme, accent colour, font (admin step 4) ----------------
+if ($p === 'look') {
+  require __DIR__ . '/lib/site.php';
+  $GLOBALS['ADMIN_CUR'] = 'look';
+  if (!$post && isset($_GET['derive'])) {                                   // live preview of a custom colour (admin.js); same maths as saving
+    header('Content-Type: application/json; charset=utf-8'); $hx = look_hex((string)$_GET['derive']);
+    if (!$hx) { echo '{"ok":false}'; exit; }
+    $d = look_derive($hx); echo json_encode(['ok' => true, 'shades' => $d, 'checks' => look_checks($d)]); exit;
+  }
+  $s = site_read(); $was = $s['look'];
+  if ($post) {
+    if (!empty($_POST['reset'])) $new = site_clean_look([]);
+    else {
+      $acc = (string)($_POST['accent'] ?? ''); $cus = look_hex($_POST['custom'] ?? '');
+      if ($acc === 'custom' && !$cus) { flash('That custom colour is not a colour code such as #1e88e5. Nothing was changed.'); go('./?p=look'); }
+      $new = site_clean_look(['mode' => $_POST['mode'] ?? '', 'accent' => $acc, 'custom' => $cus ?? $was['custom'], 'font' => $_POST['font'] ?? '']);
+    }
+    if (array_filter(look_checks(look_shades($new)), fn($c) => !$c['ok'])) { flash('That colour would not be readable enough, so nothing was changed.'); go('./?p=look'); }   // never happens with the derived shades; a last guard
+    $what = [];
+    if ($new['mode'] !== $was['mode']) $what[] = 'theme for new visitors: ' . LOOK_MODES[$new['mode']];
+    if ($new['accent'] !== $was['accent'] || ($new['accent'] === 'custom' && $new['custom'] !== $was['custom'])) $what[] = 'accent: ' . ($new['accent'] === 'custom' ? 'custom ' . $new['custom'] : LOOK_PRESETS[$new['accent']]['name']);
+    if ($new['font'] !== $was['font']) $what[] = 'font: ' . LOOK_FONTS[$new['font']]['name'];
+    if (!$what) { flash('Nothing was changed.'); go('./?p=look'); }
+    $s['look'] = $new;
+    if (!site_save($s)) { flash('Could not save: is admin_data/ writable?'); go('./?p=look'); }
+    admin_log('Look: ' . (!empty($_POST['reset']) ? 'back to the original (' . implode('; ', $what) . ')' : implode('; ', $what)));
+    flash('Saved. Visitors see the new look the next time they load the page.'); go('./?p=look');
+  }
+  $cur = $was;
+  // small picture of the accent in use: a dark card and a light card, each with a selected chip, a link and a button
+  $svg = function (array $a, string $id = '') {
+    $half = function (int $x, bool $dark) use ($a) {
+      $bg = $dark ? '#111827' : '#ffffff'; $fg = $dark ? '#f1f5f9' : '#0f172a'; $ac = $dark ? $a['d'] : $a['l'];
+      return '<rect x="' . $x . '" y="0" width="150" height="74" rx="10" fill="' . $bg . '"' . ($dark ? '' : ' stroke="#cbd5e1"') . '/>'
+        . '<rect x="' . ($x + 10) . '" y="10" width="42" height="22" rx="11" fill="' . $a['t'] . '" fill-opacity=".4" class="pv-t"/>'
+        . '<text x="' . ($x + 31) . '" y="25.5" text-anchor="middle" font-size="12" font-weight="700" fill="' . $fg . '">°C</text>'
+        . '<text x="' . ($x + 62) . '" y="25.5" font-size="12" font-weight="600" fill="' . $ac . '" text-decoration="underline" class="' . ($dark ? 'pv-d' : 'pv-l') . '">A link</text>'
+        . '<rect x="' . ($x + 10) . '" y="40" width="84" height="24" rx="12" fill="' . $a['l'] . '" class="pv-b"/>'
+        . '<text x="' . ($x + 52) . '" y="56.5" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">Button</text>'
+        . '<rect x="' . ($x + 104) . '" y="40" width="36" height="24" rx="8" fill="none" stroke="' . $ac . '" stroke-width="2" class="' . ($dark ? 'pv-ds' : 'pv-ls') . '"/>';
+    };
+    return '<svg class="apv" viewBox="0 0 310 74" role="img" aria-label="Example: dark theme on the left, light theme on the right"' . ($id ? ' id="' . $id . '"' : '') . '>' . $half(0, true) . $half(160, false) . '</svg>';
+  };
+  $chk = fn(array $a) => implode('', array_map(fn($c) => '<li class="' . ($c['ok'] ? 'aok' : 'abad') . '"><b>' . ($c['ok'] ? '✓' : '✗') . '</b> ' . h($c['what']) . ': ' . number_format($c['ratio'], 1) . ':1 <span class="amuted">(needs ' . $c['need'] . ':1)</span></li>', look_checks($a)));
+  $modes = ''; foreach (LOOK_MODES as $k => $n) $modes .= '<label class="aopt"><input type="radio" name="mode" value="' . $k . '"' . ($cur['mode'] === $k ? ' checked' : '') . '> <span>' . h($n) . '</span></label>';
+  $accs = '';
+  foreach (LOOK_PRESETS as $k => $pz) $accs .= '<label class="aopt aacc"><span class="aoptt"><input type="radio" name="accent" value="' . $k . '"' . ($cur['accent'] === $k ? ' checked' : '') . '> ' . h($pz['name']) . '</span>' . $svg($pz) . '</label>';
+  $cd = look_derive($cur['custom']);
+  $accs .= '<div class="aopt aacc acustom"><label class="aoptt"><input type="radio" name="accent" value="custom" id="acccustom"' . ($cur['accent'] === 'custom' ? ' checked' : '') . '> Your own colour</label>'
+    . '<label class="acolor">Colour <input type="color" name="custom" id="acccolor" value="' . h($cur['custom']) . '"> <code id="acchex">' . h($cur['custom']) . '</code></label>'
+    . $svg($cd, 'accpv') . '<p class="ahint">Shown a little lighter or darker where needed, so it stays readable in both themes:</p><ul class="achk" id="accchk" aria-live="polite">' . $chk($cd) . '</ul></div>';
+  $fonts = ''; foreach (LOOK_FONTS as $k => $f) $fonts .= '<label class="aopt afont"><span class="aoptt"><input type="radio" name="font" value="' . $k . '"' . ($cur['font'] === $k ? ' checked' : '') . '> ' . h($f['name']) . '</span>'
+    . '<span class="afs afs-' . $k . '">Partly sunny · 18° · Wind 12 km/h · Il1 O0</span><span class="ahint">' . h($f['note']) . '</span></label>';
+  page('Look', '<p class="amuted">Choose how the site looks to your visitors. Every choice here has been checked to stay readable (WCAG AA contrast) in both the dark and the light theme.</p>'
+    . '<form method="post" action="./?p=look" class="alay">' . csrf_field()
+    . '<section class="acard"><h2>Theme for new visitors</h2><p class="amuted">What a visitor sees on their first visit. They can still switch with the Theme button, and their choice is remembered.</p><div class="aopts" role="radiogroup" aria-label="Theme for new visitors">' . $modes . '</div></section>'
+    . '<section class="acard"><h2>Accent colour</h2><p class="amuted">Used for buttons, selected choices, links and the outline that shows keyboard focus. Weather colours (rain blue, wind strength, warnings) never change, so they keep their meaning. Red, amber and green already mean warnings on the page, so another colour is clearer.</p>'
+    . '<div class="aaccs" role="radiogroup" aria-label="Accent colour">' . $accs . '</div><noscript><p class="amuted">The live check of your own colour needs JavaScript; it is checked again when you save.</p></noscript></section>'
+    . '<section class="acard"><h2>Font</h2><p class="amuted">All fonts are stored on your own site, so visitors\' browsers never contact a font service. Japanese, Chinese and Korean text always uses the visitor\'s own font.</p><div class="aopts afonts" role="radiogroup" aria-label="Font">' . $fonts . '</div></section>'
+    . '<div class="aactions"><button class="abtn aprimary" type="submit">Save look</button><a class="abtn" href="./?p=look">Undo changes</a>'
+    . '<button class="abtn" type="submit" name="reset" value="1" data-confirm="Go back to the original look (dark theme, sky blue, Manrope)?">Back to the original look</button></div></form>');
 }
 
 // ---------------- layout: which cards show, and in what order (admin step 2) ----------------

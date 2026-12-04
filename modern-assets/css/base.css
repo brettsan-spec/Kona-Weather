@@ -4,9 +4,16 @@
    Stage A: nothing edited. The three CSS files are CONTIGUOUS slices and must stay linked in this order
    (base.css, hero.css, overlays.css) so the cascade is identical to the original single block.
    ============================================================================= */
+  /* Accent (admin step 4, 2026-12-04): the colour of buttons, selected chips, links, focus outlines and the place button; NOT the data
+     colours (rain blue, wind strength, chart lines), which keep their meaning. Defaults = the original sky blue; site-early.js
+     overrides --accd/--acct/--accl/--accb/--accbh with the admin area's choice (admin/lib/look.php, every set checked for WCAG AA).
+       --accd text/icon/outline accent on the dark theme   --accl the same on the light theme   --acc = whichever applies
+       --acct tint base for selected/hover backgrounds (mixed at 12–40 %)   --accb solid button with white text   --accbh its hover */
+  :root{--accd:#38bdf8;--acct:#0ea5e9;--accl:#0369a1;--accb:#0369a1;--accbh:#075985;--acc:var(--accd)}
+  html.light{--acc:var(--accl)}
   :root{--fg:#f1f5f9;--bg1:#090d16;--bg2:#111827;--track:rgba(148,163,184,.2);--pbg:#0f172a}
   html.light{--fg:#0f172a;--bg1:#d3dceb;--bg2:#e8edf5;--track:rgba(15,23,42,.13);--pbg:#ffffff}   /* light theme review 2026-12-03: a deeper page so the white cards stand out */
-  body{font-family:Manrope,system-ui,sans-serif;color:var(--fg);background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;min-height:100vh}
+  body{font-family:var(--font,Manrope),system-ui,sans-serif;color:var(--fg);background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;min-height:100vh}
   html.light .g{background:#fff;border-color:rgba(15,23,42,.1);box-shadow:0 1px 2px rgba(15,23,42,.06),0 10px 28px -10px rgba(15,23,42,.16)}   /* solid cards with a soft shadow (were 70 % see-through white with no shadow: the page looked washed out) */
   html.light .chip,html.light .btn{background:#fff;border-color:rgba(15,23,42,.16)}
   .m{opacity:.62}.trk{background:var(--track)}
@@ -62,7 +69,7 @@
   .noanim .petal{animation:none}
   .petal{transform-origin:150px 150px;animation:grow .7s cubic-bezier(.2,.9,.3,1) both}
   @media (prefers-reduced-motion:reduce){.petal{animation:none}}
-  :focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+  :focus-visible{outline:2px solid var(--acc);outline-offset:2px}   /* light theme: the deeper accent (sky-400 on white was 2.1:1, under the 3:1 a focus outline needs) */
   .btn:disabled{opacity:.4;pointer-events:none}
   .rz{position:relative;z-index:20}
   .rzo{z-index:50}

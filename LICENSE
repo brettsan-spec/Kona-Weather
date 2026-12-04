@@ -25,6 +25,9 @@ Included third-party files keep their own licences:
   modern-assets/js/vendor/lucide.min.js   Lucide icons, ISC License (https://lucide.dev/license)
   modern-assets/css/tailwind.css          Built with Tailwind CSS, MIT License (https://tailwindcss.com)
   modern-assets/fonts/manrope-*.woff2     Manrope font by Mikhail Sharanda, SIL Open Font License 1.1 (https://openfontlicense.org)
+  modern-assets/fonts/atkinson-next-*.woff2  Atkinson Hyperlegible Next by the Braille Institute, SIL Open Font License 1.1
+  modern-assets/fonts/inter-*.woff2       Inter by Rasmus Andersson / The Inter Project Authors, SIL Open Font License 1.1
+                                          (each font's licence text: modern-assets/fonts/OFL-*.txt)
   admin/lib/common-passwords.txt          From SecLists by Daniel Miessler (c) 2018, MIT License (https://github.com/danielmiessler/SecLists)
 
 The weather data shown by the dashboard comes from outside services, each with its own terms

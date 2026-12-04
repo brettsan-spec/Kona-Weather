@@ -5,9 +5,10 @@
    /site-settings.php. Every save first copies the old file to admin_data/backups/ (newest 20 kept).
      { "v": 1, "cards": { "order": ["now", "forecast", …], "off": ["rose", …] }, "lang": { "on": ["en", "ja", …], "def": "en" } }
    "lang" (step 3) is cleaned by lang.php site_clean_lang(); the owner's own translations live in admin_data/lang-xx.json.
-   A later step adds the theme next to these.
+   "look" (step 4: default theme, accent, font) is cleaned by look.php site_clean_look().
    ============================================================================= */
 require_once __DIR__ . '/lang.php';
+require_once __DIR__ . '/look.php';
 
 // The dashboard's cards in their original order (= index.html). Each card's <section> carries data-card="<id>".
 //   name, wide = columns on a wide screen (of 4; tablets have 2, phones 1), keep = can't be hidden, note = what hiding it changes
@@ -33,7 +34,7 @@ const SITE_EXTRAS = [
 
 function site_read(): array {
   $s = ad_read('site.json'); if (!is_array($s)) $s = [];
-  $s['cards'] = site_clean_cards($s['cards'] ?? []); $s['lang'] = site_clean_lang($s['lang'] ?? []);
+  $s['cards'] = site_clean_cards($s['cards'] ?? []); $s['lang'] = site_clean_lang($s['lang'] ?? []); $s['look'] = site_clean_look($s['look'] ?? []);
   return $s;
 }
 // Keep only known ids: the order lists every card once (unknown ones dropped; cards a newer version adds go in their default place),
@@ -72,5 +73,5 @@ function lang_save(string $l, array $t): bool {
 function site_public(array $s, string $dataDir): array {
   $l = site_clean_lang($s['lang'] ?? []);
   $l['custom'] = array_values(array_filter($l['on'], fn($c) => is_file($dataDir . '/lang-' . $c . '.json')));
-  return ['cards' => site_clean_cards($s['cards'] ?? []), 'lang' => $l];
+  return ['cards' => site_clean_cards($s['cards'] ?? []), 'lang' => $l, 'look' => look_public($s['look'] ?? [])];
 }
