@@ -15,6 +15,7 @@
       core.js: $, store
       config.js: CFG
    USES AT RUN TIME (from other files):
+      site-early.js: cardOn
       config.js: LOC, CFG
       core.js: $, D, distU, ago, esc, placePop, set, store, U, T, W, P, toF, toMph, toIn, f, tzAb, atHome, placeKey, placeQs, tl, tlc
       widgets/quake-chip.js: hasPopover
@@ -221,6 +222,7 @@ function renderAirport() {
 /* Visitor place: the nearest airport that sends weather reports becomes "home" (airport.php?a=near) and is shown, unless
    (start-up) the visitor's remembered airport is already something other than the station's own. Station: back to CFG.airport. */
 async function apForPlace(startup) {
+  if (!cardOn('airport')) return;   // card hidden in the admin area: fetch nothing
   if (atHome()) { if (!startup && (AP.home !== CFG.airport || AP.id !== CFG.airport)) { AP.home = CFG.airport; apGo(CFG.airport); } return; }
   const key = placeKey();
   try {
@@ -231,6 +233,7 @@ async function apForPlace(startup) {
   } catch (e) { /* keep the current airport */ }
 }
 async function loadAirport() {
+  if (!cardOn('airport')) return;
   const id = AP.id; AP.busy = true;
   try {
     const j = await (await fetch(`${CFG.airportUrl}?a=wx&id=${encodeURIComponent(id)}${placeQs()}`)).json();   // distance is from the place shown

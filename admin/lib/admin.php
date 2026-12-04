@@ -14,7 +14,7 @@
 require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261204b');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261204d');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -177,6 +177,8 @@ function ago_txt(int $ts): string {
 }
 
 // ---- page frame: admin bar (indigo accent and the word "Admin" so it never looks like the public site), then the content ----
+// admin pages in the tab row under the bar: key => [label, address]; $GLOBALS['ADMIN_CUR'] marks the open one
+const ADMIN_PAGES = ['status' => ['Status', './'], 'layout' => ['Layout', './?p=layout']];
 function page(string $title, string $body, int $code = 200): never {
   http_response_code($code);
   $authed = admin_authed(); $msg = $_SESSION['msg'] ?? ''; unset($_SESSION['msg']);
@@ -188,7 +190,10 @@ function page(string $title, string $body, int $code = 200): never {
     . '<header class="abar"><div class="awrap abarin"><span class="abadge">Admin</span><b class="aname">' . h(STATION_NAME) . '</b><nav class="anav">'
     . '<a class="abtn" href="../">View site</a><button type="button" class="abtn" id="themebtn" aria-pressed="false">Dark theme</button>'
     . ($authed ? '<form method="post" action="./?p=logout" class="ainline">' . csrf_field() . '<button class="abtn" type="submit">Log out</button></form>' : '')
-    . '</nav></div></header><main class="awrap">'
+    . '</nav></div>'
+    . ($authed ? '<nav class="atabs" aria-label="Admin pages"><div class="awrap atabsin">' . implode('', array_map(fn($k, $v) => '<a href="' . $v[1] . '"' . (($GLOBALS['ADMIN_CUR'] ?? '') === $k ? ' aria-current="page"' : '') . '>' . $v[0] . '</a>',
+        array_keys(ADMIN_PAGES), ADMIN_PAGES)) . '</div></nav>' : '')
+    . '</header><main class="awrap">'
     . ($msg !== '' ? '<p class="amsg" role="status">' . h($msg) . '</p>' : '')
     . '<h1>' . h($title) . '</h1>' . $body . '</main></body></html>';
   exit;

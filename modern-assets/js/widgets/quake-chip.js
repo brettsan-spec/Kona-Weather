@@ -8,6 +8,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
+      site-early.js: cardOn
       core.js: $, D, distU, ago, esc, placePop, tzAb, atHome, placeKey, placeQs, tl
       config.js: CFG, LOC
    CALLED FROM: render.js (renderQuakeChip, every reading and on unit switches), app.js (loadQuakes, start-up + every 10 min)
@@ -48,6 +49,7 @@ function renderQuakeChip() {
 }
 
 async function loadQuakes() {
+  if (!cardOn('quakes')) return;   // chip switched off in the admin area: fetch nothing
   const key = placeKey(); let j;
   try { j = await (await fetch(CFG.quakes + (atHome() ? '' : '?' + placeQs().slice(1)), { cache:'no-store' })).json(); } catch (e) { j = { ok:false }; }
   if (key !== placeKey()) return;                                   // the place changed meanwhile

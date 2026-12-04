@@ -9,6 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       shared/range-picker.js: rangePicker
    USES AT RUN TIME (from other files):
+      site-early.js: cardOn
       config.js: CFG, K
       core.js: $, U, W, addD, fetchJ, mkTabs, locToday, atHome, statsUrl, tl
    DOM IDs TOUCHED: rleg, rose
@@ -65,6 +66,7 @@ function mockRose(f, t) {
 }
 let roseReq = 0;
 async function loadRose() {
+  if (!cardOn('rose')) return;   // card hidden in the admin area: fetch nothing
   mkTabs('tabsR', ROSE_T, ROSE.mode, k => { ROSE.mode = k; roseBar(k === 'period'); loadRose(); });
   if (ROSE.mode === 'today') { ROSE.data = ROSE.today; ROSE.note = ''; ROSE.stamp++; drawRose(); return; }
   const t = locToday(), [f, e] = { '7d':[addD(t, -6), t], '30d':[addD(t, -29), t], '12m':[addD(t, -364), t], period:roseRange() }[ROSE.mode], my = ++roseReq;

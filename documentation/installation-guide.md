@@ -201,7 +201,11 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 
 ## The admin area
 
-The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). It currently shows a **status page**: whether CumulusMX is sending data, whether the databases connect, how many outside requests were used today, when the scheduled tasks last ran, and the server's settings. Green **OK**, amber **Check** and red **Problem** badges, each with a hint on what to do. More settings pages will follow.
+The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). It has these pages (more will follow):
+- **Status:** whether CumulusMX is sending data, whether the databases connect, how many outside requests were used today, when the scheduled tasks last ran, and the server's settings. Green **OK**, amber **Check** and red **Problem** badges, each with a hint on what to do.
+- **Layout:** which cards your visitors see and in what order (tick boxes, ↑/↓ buttons or drag), with a preview for wide screens and tablets that warns when a hidden card leaves an empty space. Also the header extras: the earthquake chip, and whether visitors may look at other places. A hidden card also stops fetching its data (for example no airport reports while the airport card is hidden). Press **Save layout**; visitors get it on their next page load. **Back to the original layout** undoes everything.
+
+The admin area's settings are saved as data in `admin_data/site.json` (with the last 20 versions in `admin_data/backups/`) and reach the page through `site-settings.php`. `admin_data/` is not part of the download, so updates never overwrite your choices. Without the admin area the page simply uses the original layout.
 
 **How it is protected:**
 - **Home network only.** It answers only to devices on your own network (addresses such as 192.168.x.x, 10.x.x.x, and Tailscale's 100.64–127.x.x). From the internet, and through Cloudflare or any other proxy, it says "Not available here". This holds even if your site is public.
@@ -251,7 +255,7 @@ Setup is then done and the code file deletes itself.
   - `airport_config.php`
   - `windy_config.php` (if you use nearby stations)
 
-  They are not part of the download, so a normal update leaves them alone.
+  They are not part of the download, so a normal update leaves them alone. The same goes for the folder `admin_data/` (your admin account and the layout you chose).
 
   **Two files hold your station's details but *are* part of the download:** `station_config.php` and `modern-assets/js/config.js` (and `index.html`, if you changed its title). Keep a copy of them before updating, and put your values back afterwards, or skip those files when you copy the update over.
 

@@ -10,6 +10,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
       config.js: CFG
+      site-early.js (in <head>): cardOn
       widgets/quake-chip.js: hasPopover
    USES AT RUN TIME (from other files):
       config.js: CFG, LOC, LOC_HOME
@@ -21,7 +22,7 @@
    CALLED FROM: app.js (initPlace, at start-up before the first render)
    DOM IDs TOUCHED: plbtn, plname, pltxt, plwelcome, plwtxt, plwgeo, plwfind, plwx, plpop, plq, plres, plmsg, plgeo, plhome, plcopy, plnote, plnotetxt
    ============================================================================= */
-const PL = { on:!!CFG.places || new URLSearchParams(location.search).get('places') === '1', open:false, t:0, seq:0, res:[], from:null,   // from = the button that opened the popup
+const PL = { on:(!!CFG.places && cardOn('places')) || new URLSearchParams(location.search).get('places') === '1', open:false, t:0, seq:0, res:[], from:null,   // from = the button that opened the popup
   // Place names come back in the visitor's browser language when place.php knows it (until the page itself is translated, step 7)
   lang:['en', 'ja', 'es', 'fr', 'de', 'zh', 'ko', 'el', 'it', 'pt', 'nl', 'ru'].includes(LANG) ? LANG : 'en' };   // place names in the page language
 

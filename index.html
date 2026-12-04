@@ -5,23 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weather</title>
 <!-- Apply the saved light/dark theme before anything is drawn (prevents a dark flash for light-mode visitors). Keep it first. -->
-<script src="modern-assets/js/theme-early.js?v=20261203z"></script>
+<script src="modern-assets/js/theme-early.js?v=20261204"></script>
+<!-- Admin area settings (admin step 2): site-settings.php declares SITE (card order, hidden cards) from admin_data/site.json;
+     site-early.js applies it before the page is drawn. Keep both before the dashboard scripts. -->
+<script src="site-settings.php"></script><script src="modern-assets/js/site-early.js?v=20261204"></script>
 <!-- Page language: picks it and loads only that language's pack (modern-assets/js/lang/), before the dashboard scripts. -->
-<script src="modern-assets/js/i18n-early.js?v=20261203z"></script>
+<script src="modern-assets/js/i18n-early.js?v=20261204"></script>
 <!-- Site icon: season-icon.js swaps in the spring/summer/autumn/winter SVG from modern-assets/icons/ (summer is the default).
      favicon.ico (summer, 16/32/48/256 px) is the fallback for old browsers and bookmarks. Relative paths so it works under /pws/. -->
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 256x256">
 <link rel="icon" id="favicon" href="modern-assets/icons/favicon-summer.svg" type="image/svg+xml">
-<script src="modern-assets/js/season-icon.js?v=20261203z"></script><script src="modern-assets/js/vendor/lucide.min.js?v=20261203z"></script>
+<script src="modern-assets/js/season-icon.js?v=20261204"></script><script src="modern-assets/js/vendor/lucide.min.js?v=20261204"></script>
 <!-- ?v=… on every local CSS/JS file: change it (same value everywhere, the date of the change) whenever any of these files changes,
      so browsers fetch the new copy at once instead of mixing old and new files. i18n-early.js passes it on to the language pack. -->
-<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261203z">
+<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261204">
 <!-- Stage A: the second <style> block now lives in three contiguous files; keep this order. -->
-<link rel="stylesheet" href="modern-assets/css/base.css?v=20261203z">
-<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261203z">
-<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261203z">
+<link rel="stylesheet" href="modern-assets/css/base.css?v=20261204">
+<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261204">
+<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261204">
 <!-- Local Tailwind build (replaces the cdn.tailwindcss.com script and the inline text/tailwindcss block). Keep it LAST so the cascade matches the CDN. -->
-<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261203z">
+<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261204">
 </head>
 <body class="p-3 sm:p-6">
 <div class="max-w-7xl mx-auto flex flex-col gap-4">
@@ -49,7 +52,7 @@
         </span>
       </span>
       <!-- Latest earthquake (quake-chip.js). Hover, tap or press it for the list; the list itself is #qpop near the end of <body>. -->
-      <button type="button" class="chip" id="qchip" aria-haspopup="dialog" aria-expanded="false" aria-controls="qpop"><i data-lucide="activity" class="w-3.5 h-3.5"></i><span id="qtxt">Quakes…</span></button>
+      <button type="button" class="chip" id="qchip" data-card="quakes" aria-haspopup="dialog" aria-expanded="false" aria-controls="qpop"><i data-lucide="activity" class="w-3.5 h-3.5"></i><span id="qtxt">Quakes…</span></button>
     </div>
   </div>
   <div class="flex flex-wrap gap-2">
@@ -79,7 +82,7 @@
 
 <main class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
 <!-- Row 1: current conditions and forecast / radar -->
-<section id="hero" class="g md:col-span-2 justify-between" aria-label="Current conditions">
+<section id="hero" data-card="now" class="g md:col-span-2 justify-between" aria-label="Current conditions">
   <canvas id="pcv" aria-hidden="true"></canvas>
   <div id="wsheet" hidden></div>
   <div id="pvsheet" hidden></div>
@@ -105,7 +108,7 @@
     <div class="chip justify-center tip tip-r" id="ttrendbox" tabindex="0" data-tip="Temperature change over the last hour"><i data-lucide="trending-down" class="w-3.5 h-3.5" id="ttrendi"></i><span id="ttrend">--</span>/h</div>
   </div>
 </section>
-<section class="g md:col-span-2">
+<section data-card="forecast" class="g md:col-span-2">
   <div id="fchead"><div class="t"><i data-lucide="cloud-sun" class="w-4 h-4"></i>Forecast &amp; radar</div></div>
   <!-- 5 days / 2 weeks switch (forecast.js): on the station's forecast-sentence line at home; moved up to #fchead for a place, which has no sentence -->
   <div id="fcrow"><p id="forecast" class="text-base homeonly"></p><div id="fcsw" class="fcsw" role="group" aria-label="Forecast length" hidden></div></div>
@@ -113,7 +116,7 @@
   <div id="radarwrap" class="relative h-64"><div id="radar" class="rounded-2xl overflow-hidden border border-white/10 h-full w-full flex items-center justify-center m text-sm text-center p-4"></div><div id="aerish" class="absolute inset-0 z-10" hidden></div></div>
 </section>
 <!-- Row 2: wind and barometer sit under the hero; rain / sunshine and UV / solar sit under the forecast -->
-<section class="g items-center" style="position:relative">
+<section data-card="wind" class="g items-center" style="position:relative">
   <div class="t self-start"><i data-lucide="wind" class="w-4 h-4"></i>Wind</div>
   <span class="btn group wsel" id="compasschip" tabindex="0" aria-label="Compass style. Hover or focus to choose Modern or Simple."><span id="cmode">Modern</span>
     <span class="absolute left-0 top-full pt-2 z-30 hidden group-hover:block group-focus-within:block wpop"><span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg"><button type="button" data-cp="modern" class="px-3 py-1 rounded-full">Modern</button><button type="button" data-cp="simple" class="px-3 py-1 rounded-full">Simple</button></span></span>
@@ -149,13 +152,13 @@
   <div class="text-xs text-center"><span class="m">Wind run today</span> <b id="wrun">--</b> <span class="m" id="wrunu">mi</span></div>
   <div class="flex flex-col items-center gap-1"><div id="wread" class="m text-xs hotpill cs"><span id="wdir">--</span> • <span id="wdeg">--</span>°</div><div class="m text-xs" title="Beaufort force, taken from the average wind speed">Beaufort <b id="bft">--</b></div></div>
 </section>
-<section class="g">
+<section data-card="pressure" class="g">
   <div class="t"><i data-lucide="gauge" class="w-4 h-4"></i>Barometer</div>
   <div class="flex items-end gap-2"><span id="press" class="text-5xl font-light tracking-tight">--</span><span id="punit" class="m mb-1"></span><i id="ptrend" data-lucide="minus" class="w-6 h-6 mb-1.5 ml-auto"></i></div>
   <div id="pgraph"></div>
   <div class="flex justify-between text-xs m"><span>12 h low <span id="pl">--</span></span><span id="ptxt">Steady</span><span>12 h high <span id="ph">--</span></span></div>
 </section>
-<section class="g">
+<section data-card="rain" class="g">
   <div class="t"><i data-lucide="cloud-rain" class="w-4 h-4"></i>Rain &amp; sunshine</div>
   <div class="flex items-end gap-2"><span id="rtoday" class="text-5xl font-light tracking-tight">--</span><span class="m mb-1 runit"></span></div>
   <div class="grid grid-cols-2 gap-2 text-sm">
@@ -166,7 +169,7 @@
   </div>
   <div class="chip self-start homeonly"><i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i><b id="sunh">--</b> sunshine hours today</div>
 </section>
-<section class="g">
+<section data-card="uv" class="g">
   <div class="t"><i data-lucide="sun-medium" class="w-4 h-4"></i>UV &amp; solar</div>
   <div>
     <div class="flex justify-between items-baseline"><span class="text-4xl font-light" id="uv">--</span><span class="text-sm" id="uvlbl">--</span></div>
@@ -180,7 +183,7 @@
   </div>
 </section>
 <!-- Row 3 -->
-<section class="g md:col-span-2">
+<section data-card="astro" class="g md:col-span-2">
   <div class="t"><i data-lucide="telescope" class="w-4 h-4"></i>Astronomy &amp; space</div>
   <div class="grid sm:grid-cols-2 gap-4 items-center">
     <div>
@@ -211,7 +214,7 @@
     <span class="chip tip tip-r" id="meteor" tabindex="0"><i data-lucide="star" class="w-3.5 h-3.5 text-violet-400"></i>Meteors: —</span>
   </div>
 </section>
-<section class="g md:col-span-2" aria-label="Last 24 hours">
+<section data-card="day24" class="g md:col-span-2" aria-label="Last 24 hours">
   <div class="flex items-center justify-between flex-wrap gap-2"><div class="t"><i data-lucide="trending-up" class="w-4 h-4"></i>Last 24 hours</div><span id="hv24" class="m text-xs font-normal"></span></div>
   <div id="tabs24" class="flex flex-wrap gap-1.5"></div><div id="ch24"></div>
   <!-- Zoom (history-24h.js strip24): the whole 24 h in miniature with a draggable window, then quick-zoom chips and the window's time span -->
@@ -219,7 +222,7 @@
   <div class="flex flex-wrap items-center justify-between gap-2"><div id="zc24" class="flex flex-wrap gap-1.5"></div><span id="rg24" class="m text-xs" style="font-variant-numeric:tabular-nums"></span></div>
 </section>
 <!-- Row 4 -->
-<section class="g md:col-span-2 rz" aria-label="Wind rose">
+<section data-card="rose" class="g md:col-span-2 rz" aria-label="Wind rose">
   <div class="t justify-between"><span class="flex items-center gap-2"><i data-lucide="navigation" class="w-4 h-4"></i>Wind rose</span><span class="m text-xs font-normal">where the wind blows from</span></div>
   <div id="tabsR" class="flex flex-wrap gap-1.5"></div>
   <div id="rpick" class="relative" hidden></div>
@@ -227,7 +230,7 @@
   <div id="rleg" class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs m"></div>
 </section>
 <!-- Local Airport Information (airport.js + airport.php). Took the earthquake card's place (that moved into the header chip, #qchip). -->
-<section class="g md:col-span-2" aria-label="Local airport information">
+<section data-card="airport" class="g md:col-span-2" aria-label="Local airport information">
   <div class="t justify-between flex-wrap gap-2"><span class="flex items-center gap-2"><i data-lucide="plane" class="w-4 h-4"></i>Local Airport Information</span><span id="apsub" class="m text-xs font-normal"></span></div>
   <div id="apsearch" class="apsearch">
     <input id="apq" class="in" type="search" placeholder="Other airport: ICAO, IATA or name" autocomplete="off" spellcheck="false" role="combobox" aria-label="Look up another airport by ICAO code, IATA code or name" aria-autocomplete="list" aria-expanded="false" aria-controls="aplist">
@@ -237,7 +240,7 @@
   <div id="apbody" class="flex flex-col gap-3" aria-live="polite"><p class="m text-sm">Loading airport weather…</p></div>
 </section>
 <!-- Row 5 -->
-<section class="g md:col-span-2 xl:col-span-4 rz" aria-label="History and comparison">
+<section data-card="history" class="g md:col-span-2 xl:col-span-4 rz" aria-label="History and comparison">
   <div class="t justify-between flex-wrap gap-2"><span class="flex items-center gap-2"><i data-lucide="history" class="w-4 h-4"></i>History &amp; comparison</span><span id="hnote" class="text-xs text-amber-400 font-normal"></span></div>
   <div class="flex flex-wrap gap-2 items-center">
     <select id="hp" class="in" aria-label="Period"><option value="30d">Last 30 days</option><option value="90d">Last 90 days</option><option value="ytd">Year to date</option><option value="12m">Last 12 months</option><option value="5y">Last 5 years</option><option value="all">All time</option><option value="custom">Custom range…</option></select>
@@ -249,7 +252,7 @@
   <div id="hleg" class="hleg flex flex-wrap gap-x-5 gap-y-1 text-xs m"></div>
   <div id="hsum" class="hsl"></div>
 </section>
-<section class="g md:col-span-2 xl:col-span-4" aria-label="Totals and records">
+<section data-card="records" class="g md:col-span-2 xl:col-span-4" aria-label="Totals and records">
   <div class="t justify-between"><span class="flex items-center gap-2"><i data-lucide="trophy" class="w-4 h-4"></i><span id="rectitle">Totals &amp; records</span></span><span id="histnote" class="text-xs text-amber-400 font-normal"></span></div>
   <div id="recs" class="rcg"></div>
 </section>
@@ -291,30 +294,30 @@
 <div id="ltpop" class="qpop" popover="manual" role="dialog" aria-labelledby="lmh" hidden></div>
 
 <!-- Stage A: the single inline script now lives in these files. ORDER MATTERS - do not reorder. -->
-<script src="modern-assets/js/config.js?v=20261203z"></script>
-<script src="modern-assets/js/core.js?v=20261203z"></script>
-<script src="modern-assets/js/shared/range-picker.js?v=20261203z"></script>
-<script src="modern-assets/js/shared/weather-icon.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/wind.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/hero-now.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/rain-sunshine.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/uv-solar.js?v=20261203z"></script>
-<script src="modern-assets/js/render.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/astronomy.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/forecast.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/outlook.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/lightning-map.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/history-24h.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/hero-sky.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/barometer.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/wind-rose.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/history-period.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/quake-chip.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/airport.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/hero-warnings.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/place-picker.js?v=20261203z"></script>
-<script src="modern-assets/js/widgets/pws.js?v=20261203z"></script>
-<script src="modern-assets/js/app.js?v=20261203z"></script>
+<script src="modern-assets/js/config.js?v=20261204"></script>
+<script src="modern-assets/js/core.js?v=20261204"></script>
+<script src="modern-assets/js/shared/range-picker.js?v=20261204"></script>
+<script src="modern-assets/js/shared/weather-icon.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/wind.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/hero-now.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/rain-sunshine.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/uv-solar.js?v=20261204"></script>
+<script src="modern-assets/js/render.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/astronomy.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/forecast.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/outlook.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/lightning-map.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/history-24h.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/hero-sky.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/barometer.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/wind-rose.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/history-period.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/quake-chip.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/airport.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/hero-warnings.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/place-picker.js?v=20261204"></script>
+<script src="modern-assets/js/widgets/pws.js?v=20261204"></script>
+<script src="modern-assets/js/app.js?v=20261204"></script>
 </body>
 </html>

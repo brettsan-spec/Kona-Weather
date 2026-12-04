@@ -25,6 +25,7 @@
       season-icon.js: setSeasonIcon
       i18n-early.js: LANG, LANGS, LANG_READY
    USES AT RUN TIME (from other files):
+      site-early.js: cardOn, siteOrder
       widgets/pws.js: pwsApply, pwsLoad, pwsReset
       core.js: $, FL, OPTS, U, set, store, unitsFor, str, toMph, tzAb, tl, lc, applyI18n, atHome, placeKey, statsUrl, esc
       config.js: CFG, K, MOCK, LOC
@@ -171,10 +172,12 @@ function tickClock() {
 }
 $('c12').addEventListener('click', () => { clock12 = true; store.set('clock12', '1'); tickClock(); });
 $('c24').addEventListener('click', () => { clock12 = false; store.set('clock12', '0'); tickClock(); });
+siteOrder();   // site-early.js: put the cards in the admin area's order in the page itself (Tab order), before the radar iframe exists
 applyI18n(); initPlace(); showPlace(); tickClock(); setInterval(tickClock, 1000);   // initPlace (place-picker.js) may switch LOC to the visitor's place first
 
 /* Radar: the Windy embed from CFG.radar, centred on the place shown (its lat= / lon= parameters swapped). Rebuilt only when that changes. */
 function setRadar() {
+  if (!cardOn('forecast')) return;   // Forecast & radar card hidden in the admin area: don't load the Windy map
   if (!CFG.radar) { $('radar').textContent = 'Radar placeholder: set CFG.radar to your METAR / radar embed URL.'; return; }
   const u = atHome() ? CFG.radar : CFG.radar.replace(/([?&]lat=)[^&]*/, '$1' + LOC.lat.toFixed(2)).replace(/([?&]lon=)[^&]*/, '$1' + LOC.lon.toFixed(2));
   if (setRadar.u === u) return; setRadar.u = u;

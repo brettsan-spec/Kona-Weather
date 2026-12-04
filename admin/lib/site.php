@@ -1,0 +1,61 @@
+<?php
+/* =============================================================================
+   admin/lib/site.php — the site settings the admin area edits (admin step 2, 2026-12-04). Web-blocked by admin/lib/.htaccess.
+   Stored as plain data in admin_data/site.json (never as PHP or JS); the public page receives the safe parts through
+   /site-settings.php. Every save first copies the old file to admin_data/backups/ (newest 20 kept).
+     { "v": 1, "cards": { "order": ["now", "forecast", …], "off": ["rose", …] } }
+   Later admin steps add their own keys (languages, theme) next to "cards".
+   ============================================================================= */
+
+// The dashboard's cards in their original order (= index.html). Each card's <section> carries data-card="<id>".
+//   name, wide = columns on a wide screen (of 4; tablets have 2, phones 1), keep = can't be hidden, note = what hiding it changes
+const SITE_CARDS = [
+  'now'      => ['name' => 'Now (current conditions)',       'wide' => 2, 'keep' => true,  'note' => 'Always shown: it carries the warnings, the place picker\'s notes and the outlook chips.'],
+  'forecast' => ['name' => 'Forecast & radar',               'wide' => 2, 'keep' => false, 'note' => 'Hidden: the radar map is not loaded. The forecast is still fetched, because the Now card uses it.'],
+  'wind'     => ['name' => 'Wind',                           'wide' => 1, 'keep' => false, 'note' => ''],
+  'pressure' => ['name' => 'Barometer',                      'wide' => 1, 'keep' => false, 'note' => ''],
+  'rain'     => ['name' => 'Rain & sunshine',                'wide' => 1, 'keep' => false, 'note' => ''],
+  'uv'       => ['name' => 'UV & solar',                     'wide' => 1, 'keep' => false, 'note' => ''],
+  'astro'    => ['name' => 'Astronomy & space',              'wide' => 2, 'keep' => false, 'note' => 'Hidden: the aurora (Kp) data is not fetched.'],
+  'day24'    => ['name' => 'Last 24 hours',                  'wide' => 2, 'keep' => false, 'note' => ''],
+  'rose'     => ['name' => 'Wind rose',                      'wide' => 2, 'keep' => false, 'note' => 'Hidden: its history is not fetched.'],
+  'airport'  => ['name' => 'Local airport information',      'wide' => 2, 'keep' => false, 'note' => 'Hidden: no airport reports are fetched.'],
+  'history'  => ['name' => 'History & comparison',           'wide' => 4, 'keep' => false, 'note' => 'Hidden: its history is not fetched.'],
+  'records'  => ['name' => 'Totals, records & average year', 'wide' => 4, 'keep' => false, 'note' => ''],
+];
+// Extras in the page header that can be switched off (not movable)
+const SITE_EXTRAS = [
+  'quakes' => ['name' => 'Earthquake chip',           'note' => 'The latest earthquake nearby, in the header. Hidden: no earthquake data is fetched.'],
+  'places' => ['name' => 'Other places for visitors', 'note' => 'The "See your local weather" button: visitors can pick any town and see estimated weather there. Off: only your station is shown.'],
+];
+
+function site_read(): array {
+  $s = ad_read('site.json'); if (!is_array($s)) $s = [];
+  $s['cards'] = site_clean_cards($s['cards'] ?? []);
+  return $s;
+}
+// Keep only known ids: the order lists every card once (unknown ones dropped; cards a newer version adds go in their default place),
+// and "off" holds hideable cards and extras only.
+function site_clean_cards($c): array {
+  $ids = array_keys(SITE_CARDS); $order = [];
+  foreach ((array)($c['order'] ?? []) as $id) if (is_string($id) && isset(SITE_CARDS[$id]) && !in_array($id, $order, true)) $order[] = $id;
+  foreach ($ids as $i => $id) if (!in_array($id, $order, true)) {          // missing: put it right after the card before it in the default order
+    $prev = $i ? $ids[$i - 1] : null; $at = $prev === null ? 0 : array_search($prev, $order, true);
+    array_splice($order, $at === false ? count($order) : ($prev === null ? 0 : $at + 1), 0, [$id]);
+  }
+  $off = [];
+  foreach ((array)($c['off'] ?? []) as $id) if (is_string($id) && ((isset(SITE_CARDS[$id]) && !SITE_CARDS[$id]['keep']) || isset(SITE_EXTRAS[$id])) && !in_array($id, $off, true)) $off[] = $id;
+  return ['order' => $order, 'off' => $off];
+}
+function site_save(array $s): bool {
+  $old = ad_path('site.json');
+  if (is_file($old)) {                                                     // backup first; keep the newest 20
+    $dir = ad_path('backups'); if (!is_dir($dir)) @mkdir($dir, 0700);
+    @copy($old, $dir . '/site-' . date('Ymd-His') . '.json');
+    $all = glob($dir . '/site-*.json') ?: []; sort($all); foreach (array_slice($all, 0, max(0, count($all) - 20)) as $f) @unlink($f);
+  }
+  $s['v'] = 1;
+  return ad_write('site.json', $s);
+}
+// What the public page may see (never anything else from site.json)
+function site_public(array $s): array { return ['cards' => $s['cards']]; }

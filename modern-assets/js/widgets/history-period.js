@@ -10,6 +10,7 @@
       core.js: R, T, W, rainU
       shared/range-picker.js: rangePicker
    USES AT RUN TIME (from other files):
+      site-early.js: cardOn
       core.js: $, R, T, U, UTCd, W, addD, addY, esc, fetchJ, lc, mkTabs, monthsBack, rainU, set, span, locToday, val, atHome, placeKey, statsUrl, tl
       config.js: CFG
       widgets/wind-rose.js: loadRose
@@ -47,6 +48,7 @@ function mockPeriod(f, t, k) {
   return { gran:'month', rows:Object.entries(g).map(([m, a]) => ({ LogDate:m + '-01', MaxTemp:Math.max(...a.map(r => r.MaxTemp)), MinTemp:Math.min(...a.map(r => r.MinTemp)), AvgTemp:sum(a, 'AvgTemp') / a.length, TotRainFall:sum(a, 'TotRainFall'), HighWindGust:Math.max(...a.map(r => r.HighWindGust)), HoursSun:sum(a, 'HoursSun'), WindRun:sum(a, 'WindRun') })) };
 }
 async function loadHist() {
+  if (!cardOn('history')) return;   // card hidden in the admin area: fetch nothing
   const [f, t] = hRange(), c = cRange(f, t); H.ranges = { f, t, c };
   const po = $('hc').querySelector('option[value=prev]'); if (po) po.textContent = tl('Compare with the previous {n} days', { n:span(f, t) });   // was the vague "previous period"
   const key = placeKey(), get = (a, b) => fetchJ(statsUrl(`a=period&from=${a}&to=${b}`)).then(j => { if (!j.rows) throw 0; return j; });
@@ -226,6 +228,7 @@ function drawPeriod() {
   hPair(); histChart(); histSummary();
 }
 function initHist() {
+  if (!cardOn('history')) return;
   $('hp').onchange = e => {
     const keep = hRange(); H.preset = e.target.value;
     if (H.preset === 'custom') { H.custom = H.custom || keep; histPk.bar(true); } else histPk.hide();

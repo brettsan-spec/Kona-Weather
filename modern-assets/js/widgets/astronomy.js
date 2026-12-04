@@ -8,6 +8,7 @@
    DECLARES (14): astro, SKYC, skyX, skyY, sunAltAt, drawSky, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonSVG, loadAurora
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
+      site-early.js: cardOn
       config.js: CFG, LOC
       core.js: $, set, tzOff, wall, tzAb, atHome, tl, lc
    DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moondot, moonill, moonname, moontip, mrise, mset, rise, set, skycurves, skyticks, sundot, sunpulse, tipmrise, tipmset, tiprise, tipset
@@ -53,6 +54,7 @@ function drawSky(a) {
 const hm = m => { const t = Math.round(m); return `${String(Math.floor(t/60) % 24).padStart(2,'0')}:${String(t % 60).padStart(2,'0')}`; };
 
 function drawAstro() {
+  if (!cardOn('astro')) return;   // card hidden in the admin area
   const a = astro();
   drawSky(a);
   set('rise', hm(a.rise)); set('set', hm(a.set));
@@ -182,6 +184,7 @@ function moonSVG(ph, ill, wax) {
 }
 
 async function loadAurora() {
+  if (!cardOn('astro')) return;   // card hidden: no Kp request
   const el = $('aurora'), say = (t, tip) => { el.lastChild.textContent = t; el.dataset.tip = tip; };
   try {
     const j = await (await fetch(CFG.ext + '?a=kp')).json();

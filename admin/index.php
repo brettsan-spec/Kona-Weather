@@ -3,7 +3,7 @@
    admin/index.php — the admin area's only page address (admin step 1, 2026-12-04). See admin/lib/admin.php for the security layers.
      (no account yet)  first-time setup: one-time code from admin_data/setup-code.txt + new password → authenticator app → done
      (logged out)      login: password + 6-digit authenticator code
-     (logged in)       status page (read-only); POST ?p=logout logs out
+     (logged in)       status page (read-only); ?p=layout cards on/off and order (step 2); POST ?p=logout logs out
    ============================================================================= */
 require __DIR__ . '/lib/admin.php';
 admin_headers();
@@ -100,8 +100,57 @@ if (!admin_authed()) {
     . ($wait ? '<p class="amsg">Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.</p>' : ''));
 }
 
+// ---------------- layout: which cards show, and in what order (admin step 2) ----------------
+if ($p === 'layout') {
+  require __DIR__ . '/lib/site.php';
+  $GLOBALS['ADMIN_CUR'] = 'layout';
+  $s = site_read(); $was = $s['cards'];
+  if ($post) {
+    if (!empty($_POST['reset'])) $new = site_clean_cards([]);
+    else {
+      $show = array_filter((array)($_POST['show'] ?? []), 'is_string'); $extra = array_filter((array)($_POST['extra'] ?? []), 'is_string');
+      $off = array_merge(array_values(array_filter(array_keys(SITE_CARDS), fn($id) => !SITE_CARDS[$id]['keep'] && !in_array($id, $show, true))),
+                         array_values(array_filter(array_keys(SITE_EXTRAS), fn($id) => !in_array($id, $extra, true))));
+      $new = site_clean_cards(['order' => (array)($_POST['order'] ?? []), 'off' => $off]);
+    }
+    // a short, readable note for the change log: what was hidden / shown, and whether the order changed
+    $nm = fn($id) => (SITE_CARDS[$id] ?? SITE_EXTRAS[$id])['name'];
+    $hid = array_diff($new['off'], $was['off']); $sho = array_diff($was['off'], $new['off']); $what = [];
+    if ($hid) $what[] = 'hid ' . implode(', ', array_map($nm, $hid));
+    if ($sho) $what[] = 'showed ' . implode(', ', array_map($nm, $sho));
+    if ($new['order'] !== $was['order']) $what[] = 'changed the order';
+    if (!$what) { flash('Nothing was changed.'); go('./?p=layout'); }
+    $s['cards'] = $new;
+    if (!site_save($s)) { flash('Could not save: is admin_data/ writable?'); go('./?p=layout'); }
+    admin_log('Layout: ' . (!empty($_POST['reset']) ? 'back to the original (' . implode('; ', $what) . ')' : implode('; ', $what)));
+    flash('Saved. Visitors see the new layout the next time they load the page.'); go('./?p=layout');
+  }
+  $rows = '';
+  foreach ($s['cards']['order'] as $id) {
+    $c = SITE_CARDS[$id]; $on = !in_array($id, $s['cards']['off'], true); $n = h($c['name']);
+    $rows .= '<li class="acrow" data-id="' . h($id) . '" data-wide="' . $c['wide'] . '"><input type="hidden" name="order[]" value="' . h($id) . '">'
+      . '<span class="agrip" title="Drag to move" aria-hidden="true"></span>'
+      . '<span class="acmain"><label class="acshow"><input type="checkbox" name="show[]" value="' . h($id) . '"' . ($on ? ' checked' : '') . ($c['keep'] ? ' checked disabled' : '') . '> <span class="acname">' . $n . '</span></label>'
+      . ($c['note'] !== '' ? '<span class="ahint">' . h($c['note']) . '</span>' : '') . '</span>'
+      . '<span class="acbtns"><button type="button" class="abtn aicon" data-mv="-1" aria-label="Move ' . $n . ' up">↑</button><button type="button" class="abtn aicon" data-mv="1" aria-label="Move ' . $n . ' down">↓</button></span></li>';
+  }
+  $ext = '';
+  foreach (SITE_EXTRAS as $id => $x) $ext .= '<li class="acrow acfix"><span class="acmain"><label class="acshow"><input type="checkbox" name="extra[]" value="' . h($id) . '"' . (in_array($id, $s['cards']['off'], true) ? '' : ' checked') . '> <span class="acname">' . h($x['name']) . '</span></label><span class="ahint">' . h($x['note']) . '</span></span></li>';
+  page('Layout', '<p class="amuted">Choose which cards your visitors see, and in what order. Changes apply when you press <b>Save layout</b>.</p>'
+    . '<form method="post" action="./?p=layout" class="alay" id="layform">' . csrf_field()
+    . '<div class="alaycols"><section class="acard"><h2>Cards</h2><p class="amuted">Untick a card to hide it. Move cards with the arrow buttons, or drag them by the handle on the left. Phones show the cards one under another in this order.</p>'
+    . '<ol class="acards" id="cardlist">' . $rows . '</ol></section>'
+    . '<section class="acard aprevcard"><h2>Preview</h2><div class="aseg" role="group" aria-label="Screen size"><button type="button" class="abtn" data-cols="4" aria-pressed="true">Wide screen</button><button type="button" class="abtn" data-cols="2" aria-pressed="false">Tablet</button></div>'
+    . '<div class="aprev" id="aprev" data-cols="4" aria-hidden="true"></div><p class="amsg" id="agap" hidden></p>'
+    . '<noscript><p class="amuted">The preview and the move buttons need JavaScript. Ticking and unticking cards still works.</p></noscript></section></div>'
+    . '<section class="acard"><h2>Header extras</h2><ul class="acards">' . $ext . '</ul></section>'
+    . '<div class="aactions"><button class="abtn aprimary" type="submit">Save layout</button><a class="abtn" href="./?p=layout">Undo changes</a>'
+    . '<button class="abtn" type="submit" name="reset" value="1" data-confirm="Put every card back in its original place and show them all again?">Back to the original layout</button></div>'
+    . '<p class="asr" id="alive" aria-live="polite"></p></form>');
+}
+
 // ---------------- status page (read-only) ----------------
-require __DIR__ . '/lib/status.php';
+require __DIR__ . '/lib/status.php'; $GLOBALS['ADMIN_CUR'] = 'status';
 $lab = ['ok' => 'OK', 'warn' => 'Check', 'bad' => 'Problem', 'info' => 'Info'];
 $html = '<p class="amuted">A read-only overview of everything the site depends on. Checked just now, ' . h(st_time(time(), 'H:i')) . ' station time. Reload to check again.</p>';
 $counts = ['bad' => 0, 'warn' => 0];
