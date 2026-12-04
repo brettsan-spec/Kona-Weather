@@ -15,7 +15,7 @@ if (!request_is_home()) {
     foreach (['HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_FORWARDED', 'HTTP_CF_CONNECTING_IP', 'HTTP_CF_RAY', 'HTTP_TRUE_CLIENT_IP', 'HTTP_X_CLIENT_IP', 'HTTP_X_CLUSTER_CLIENT_IP'] as $k)
       if (!empty($_SERVER[$k])) $s[strtolower(substr($k, 5))] = substr(preg_replace('/[^\w.:,;=\[\] "-]/', '?', (string)$_SERVER[$k]), 0, 200);
     $f = ad_path('denied.log'); $old = is_file($f) ? array_slice(file($f, FILE_IGNORE_NEW_LINES) ?: [], -29) : [];
-    @file_put_contents($f, implode("\n", array_merge($old, [json_encode($s, JSON_UNESCAPED_SLASHES)])) . "\n", LOCK_EX); @chmod($f, 0600); }
+    @file_put_contents($f, implode("\n", array_merge($old, [json_encode($s, JSON_UNESCAPED_SLASHES)])) . "\n", LOCK_EX); @chmod($f, 0644); }   // 0644: the owner opens it in File Station; web-blocked
   $base = trim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php', 2)), '/'); $base = $base === '' ? '' : '/' . $base;
   page('Not available here', '<p>The admin area only opens from the home network the weather station is on.</p>'
     . '<p class="amuted">Owner: open it with the server\'s home-network address, for example <code>http://192.168.1.20' . h($base) . '/admin/</code>, not the public web address (which goes through the internet, and through Cloudflare if you use it).</p>', 403);
@@ -38,7 +38,7 @@ if (!$acc) {
     $pw = (string)($_POST['pw'] ?? ''); $pw2 = (string)($_POST['pw2'] ?? '');
     if ($wait) { flash('Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.'); go('./'); }
     if (!setup_code_ok((string)($_POST['code'] ?? ''))) { lock_fail(); admin_log('Setup: wrong setup code'); flash('That setup code is not right. Check admin_data/setup-code.txt.'); go('./'); }
-    if (strlen($pw) < 12) { flash('Please choose a password of at least 12 characters.'); go('./'); }
+    if (($why = pw_problem($pw)) !== '') { flash($why); go('./'); }   // length, common-password list, predictable patterns
     if ($pw !== $pw2) { flash('The two passwords are not the same.'); go('./'); }
     $_SESSION['pending'] = ['hash' => password_hash($pw, PASSWORD_DEFAULT), 'totp' => b32_encode(random_bytes(20))];
     go('./');
@@ -52,22 +52,27 @@ if (!$acc) {
   }
   if (!empty($_SESSION['pending'])) {
     $sec = $_SESSION['pending']['totp'];
+    require __DIR__ . '/lib/qr.php';
+    $qr = qr_svg(totp_uri($sec), 'QR code for your authenticator app');   // made here on the server: the key never goes to an online QR service
+    $manual = '<dl class="akv"><dt>Account</dt><dd>Weather admin: ' . h(STATION_NAME) . '</dd>'
+      . '<dt>Key</dt><dd><code class="akey" id="otpkey">' . h(trim(chunk_split($sec, 4, ' '))) . '</code> <button type="button" class="abtn" data-copy="otpkey">Copy</button></dd><dt>Type</dt><dd>Time-based</dd></dl>';
     page('Set up your authenticator', '<ol class="asteps"><li>Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).</li>'
-      . '<li>Add an account by <b>entering a setup key</b> (sometimes called "enter code manually"), using:<dl class="akv"><dt>Account</dt><dd>Weather admin (' . h(STATION_NAME) . ')</dd>'
-      . '<dt>Key</dt><dd><code class="akey" id="otpkey">' . h(trim(chunk_split($sec, 4, ' '))) . '</code> <button type="button" class="abtn" data-copy="otpkey">Copy</button></dd><dt>Type</dt><dd>Time-based</dd></dl></li>'
+      . ($qr !== '' ? '<li>Add an account and choose <b>Scan a QR code</b>, then point the phone at this:<div class="aqrbox">' . $qr . '</div>'
+          . '<details class="adet"><summary>Can&#39;t scan it? Type the key instead</summary><p class="amuted">Choose "Enter a setup key" (or "enter code manually") and use:</p>' . $manual . '</details></li>'
+        : '<li>Add an account by <b>entering a setup key</b> (sometimes called "enter code manually"), using:' . $manual . '</li>')
       . '<li>Type the 6-digit code the app now shows:</li></ol>'
       . '<form method="post" action="./?p=setup2" class="aform">' . csrf_field()
       . '<label>Code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus></label>'
       . '<button class="abtn aprimary" type="submit">Finish setup</button></form>'
       . '<form method="post" action="./?p=restart" class="aform">' . csrf_field() . '<button class="abtn" type="submit">Start again</button></form>'
-      . '<p class="amuted">Keep the key somewhere safe (a password manager). If you lose the phone, delete <code>admin_data/account.json</code> on the server and set up again.</p>');
+      . '<p class="amuted">Keep the key somewhere safe (a password manager; it is under "Can&#39;t scan it?" above). If you lose the phone, delete <code>admin_data/account.json</code> on the server and set up again.</p>');
   }
   page('Set up the admin area', '<p>No admin account exists yet. To prove you are the owner, you need the <b>one-time setup code</b> the site just saved on the server:</p>'
     . '<p class="amuted">Open <code>admin_data/setup-code.txt</code> in the site\'s folder (Synology: File Station, or over SSH). The file is deleted once setup is done.</p>'
     . '<form method="post" action="./?p=setup1" class="aform">' . csrf_field()
     . '<label>Setup code <input name="code" autocomplete="off" required autofocus placeholder="XXXX-XXXX-XXXX"></label>'
-    . '<label>New password <span class="amuted">(at least 12 characters; a short sentence works well)</span><input name="pw" type="password" autocomplete="new-password" minlength="12" required></label>'
-    . '<label>Password again <input name="pw2" type="password" autocomplete="new-password" minlength="12" required></label>'
+    . '<label>New password <span class="amuted">(at least ' . ADMIN_PW_MIN . ' characters; a few words in a row work well)</span><input name="pw" type="password" autocomplete="new-password" minlength="' . ADMIN_PW_MIN . '" required></label>'
+    . '<label>Password again <input name="pw2" type="password" autocomplete="new-password" minlength="' . ADMIN_PW_MIN . '" required></label>'
     . '<button class="abtn aprimary" type="submit">Next: authenticator app</button></form>'
     . ($wait ? '<p class="amsg">Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.</p>' : ''));
 }

@@ -53,3 +53,9 @@ html.light .aform input{border-color:rgba(15,23,42,.3)}
 .asum{font-weight:700;font-size:1rem;padding:.6rem .9rem;border-radius:.8rem;border:1px solid currentColor;display:inline-block;margin:0 0 .6rem}
 .alog li{grid-template-columns:11rem 1fr}
 @media (max-width:640px){.alist li{grid-template-columns:auto 1fr}.alist li .aval{grid-column:1/-1}.alog li{grid-template-columns:1fr}}
+/* authenticator QR (2026-12-04): always black on white in a white tile, also in the dark theme (scanners need dark-on-light) */
+.aqrbox{margin:.6rem 0}
+.aqr{display:block;width:200px;height:200px;background:#fff;padding:6px;border-radius:.6rem;border:1px solid var(--line)}
+.adet{margin:.4rem 0 .2rem}
+.adet summary{cursor:pointer;color:var(--acc);font-weight:600;width:max-content;max-width:100%}
+.adet summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:.3rem}

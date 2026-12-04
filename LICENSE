@@ -25,6 +25,7 @@ Included third-party files keep their own licences:
   modern-assets/js/vendor/lucide.min.js   Lucide icons, ISC License (https://lucide.dev/license)
   modern-assets/css/tailwind.css          Built with Tailwind CSS, MIT License (https://tailwindcss.com)
   modern-assets/fonts/manrope-*.woff2     Manrope font by Mikhail Sharanda, SIL Open Font License 1.1 (https://openfontlicense.org)
+  admin/lib/common-passwords.txt          From SecLists by Daniel Miessler (c) 2018, MIT License (https://github.com/danielmiessler/SecLists)
 
 The weather data shown by the dashboard comes from outside services, each with its own terms
 (see "Data sources and their terms" in README.md). This licence covers the code only, not that data.

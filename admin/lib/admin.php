@@ -14,7 +14,7 @@
 require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261204');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261204b');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -93,10 +93,36 @@ function setup_code(): string {
   if (is_file($f) && preg_match('/CODE:\s*([0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4})/', (string)@file_get_contents($f), $m)) return $m[1];
   $c = implode('-', str_split(strtoupper(bin2hex(random_bytes(6))), 4));
   @file_put_contents($f, "One-time setup code for the weather site's admin area.\nType it on the admin setup page. It is deleted automatically once the admin account exists.\n\nCODE: $c\n", LOCK_EX);
-  @chmod($f, 0600);
+  @chmod($f, 0644);                                     // readable in File Station (owner, 2026-12-04: 0600 could not be opened); still web-blocked by admin_data/.htaccess
   return $c;
 }
 function setup_code_ok(string $typed): bool { $n = fn($s) => strtoupper(preg_replace('/[^0-9A-Fa-f]/', '', $s)); return hash_equals($n(setup_code()), $n($typed)); }
+
+// ---- password rules (NIST SP 800-63B rev. 4, for a password that is always used WITH a second factor): at least ADMIN_PW_MIN (8+)
+// characters, no composition rules (no "must contain a symbol"), but refuse values that are common, predictable or built from the
+// site's own words. Returns '' when fine, else the message to show. Used at setup (and by any later password change).
+function pw_problem(string $pw): string {
+  $len = (int)preg_match_all('/./su', $pw);                  // characters, not bytes (also without mbstring)
+  if ($len < ADMIN_PW_MIN) return 'Please choose a password of at least ' . ADMIN_PW_MIN . ' characters.';
+  $lo = function_exists('mb_strtolower') ? mb_strtolower($pw, 'UTF-8') : strtolower($pw);
+  static $list = null;
+  if ($list === null) { $list = []; foreach (@file(__DIR__ . '/common-passwords.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $w) if ($w[0] !== '#') $list[$w] = true; }
+  $base = rtrim($lo, "0123456789!@#\$%^&*()-_=+.,?~ ");   // "sunshine2026!" → "sunshine"
+  if (isset($list[$lo]) || isset($list[$base])) return 'That password is too common: it is on lists that attackers try first. Please choose another.';
+  $ch = preg_split('//u', $lo, -1, PREG_SPLIT_NO_EMPTY);
+  $ord = function_exists('mb_ord') ? fn($c) => mb_ord($c, 'UTF-8') : function ($c) {     // without mbstring: decode the UTF-8 bytes by hand
+    $b = array_values(unpack('C*', $c)); $n = count($b);
+    return $n === 1 ? $b[0] : ($n === 2 ? (($b[0] & 31) << 6) | ($b[1] & 63) : ($n === 3 ? (($b[0] & 15) << 12) | (($b[1] & 63) << 6) | ($b[2] & 63)
+      : (($b[0] & 7) << 18) | (($b[1] & 63) << 12) | (($b[2] & 63) << 6) | ($b[3] & 63)));
+  };
+  $steps = []; for ($i = 1; $i < count($ch); $i++) $steps[$ord($ch[$i]) - $ord($ch[$i - 1])] = true;
+  if (count(array_unique($ch)) <= 2 || (count($steps) === 1 && (isset($steps[1]) || isset($steps[-1]) || isset($steps[0]))))
+    return 'That password is too easy to guess (repeated or in-a-row characters). Please choose another.';
+  $words = array_filter(['weather', 'admin', 'password', 'cumulus', 'station', function_exists('mb_strtolower') ? mb_strtolower(STATION_NAME, 'UTF-8') : strtolower(STATION_NAME)], fn($w) => $w !== '');
+  if (!preg_match('/\p{L}/u', str_replace($words, '', $lo)))
+    return 'Please don\'t build the password only from the station name or words like "weather" and "admin": they are the first guesses.';
+  return '';
+}
 
 // ---- lockout (admin_data/attempts.json: times of failed tries per scrambled address, kept 1 h) ----
 function lock_key(): string { return substr(hash('sha256', 'pwsadmin|' . client_ip()), 0, 24); }
@@ -138,9 +164,9 @@ function totp_check(string $secretB32, string $code, int &$last): bool {
   for ($s = $now - 1; $s <= $now + 1; $s++) if ($s > $last && hash_equals(totp_at($secretB32, $s), $code)) { $last = $s; return true; }
   return false;
 }
-function totp_uri(string $secretB32): string {
-  $iss = 'Weather admin (' . STATION_NAME . ')';
-  return 'otpauth://totp/' . rawurlencode($iss) . ':admin?secret=' . $secretB32 . '&issuer=' . rawurlencode($iss) . '&digits=6&period=30';
+function totp_uri(string $secretB32): string {    // kept short so the QR code stays small and easy to scan: issuer "Weather admin", account = station name
+  $iss = 'Weather admin'; $acc = rawurlencode(STATION_NAME !== '' ? STATION_NAME : 'admin');
+  return 'otpauth://totp/' . rawurlencode($iss) . ':' . $acc . '?secret=' . $secretB32 . '&issuer=' . rawurlencode($iss);   // 6 digits / 30 s are the defaults
 }
 
 // ---- times in the station's own zone ----

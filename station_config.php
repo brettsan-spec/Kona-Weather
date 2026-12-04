@@ -13,4 +13,7 @@ return [
   'jma_feed'   => 'https://www.jma.go.jp/bosai/warning/data/r8/050000.json',
   // JMA town code inside that feed (Fujisato), same as CFG.warnArea; tools/lightning_watch.php reads the thunder advisory for it
   'jma_area'   => '0534600',
+  // shortest admin password allowed (8 or more; the admin login also needs an authenticator code and only opens at home,
+  // so 8 meets NIST SP 800-63B for a login with a second factor). Raise it if you like; values under 8 count as 8.
+  'admin_pw_min' => 8,
 ];
