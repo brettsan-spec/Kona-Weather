@@ -14,7 +14,7 @@
 require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261204f');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261204g');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -178,7 +178,7 @@ function ago_txt(int $ts): string {
 
 // ---- page frame: admin bar (indigo accent and the word "Admin" so it never looks like the public site), then the content ----
 // admin pages in the tab row under the bar: key => [label, address]; $GLOBALS['ADMIN_CUR'] marks the open one
-const ADMIN_PAGES = ['status' => ['Status', './'], 'layout' => ['Layout', './?p=layout'], 'lang' => ['Languages', './?p=lang'], 'look' => ['Look', './?p=look']];
+const ADMIN_PAGES = ['status' => ['Status', './'], 'layout' => ['Layout', './?p=layout'], 'lang' => ['Languages', './?p=lang'], 'look' => ['Look', './?p=look'], 'keys' => ['Keys', './?p=keys']];
 function page(string $title, string $body, int $code = 200): never {
   http_response_code($code);
   $authed = admin_authed(); $msg = $_SESSION['msg'] ?? ''; unset($_SESSION['msg']);

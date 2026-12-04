@@ -44,9 +44,10 @@ function status_sections(): array {
   $S = [];
   require_once "$root/lib/cache.php";
   $db = cache_db();
-  $xc = st_cfg('xweather_config.php', 'XWEATHER_API', []);
-  $S[] = $xc === null ? st_item('Xweather key', 'bad', 'xweather_config.php is missing', 'Forecasts, air quality, lightning and alerts need it (installation guide, step 6).')
-       : (st_filled($xc['client_id'] ?? '') && st_filled($xc['client_secret'] ?? '') ? st_item('Xweather key', 'ok', 'set') : st_item('Xweather key', 'bad', 'not filled in', 'Add your client ID and secret to xweather_config.php.'));
+  require_once "$root/lib/secrets.php";                                    // keys from the admin area's Keys page win over the files
+  $xc = secrets_apply('xweather', st_cfg('xweather_config.php', 'XWEATHER_API', []) ?? []);
+  $S[] = st_filled($xc['client_id'] ?? '') && st_filled($xc['client_secret'] ?? '') ? st_item('Xweather key', 'ok', 'set')
+       : st_item('Xweather key', 'bad', 'not set', 'Forecasts, air quality, lightning and alerts need it: add it on the Keys page.');
   if (!$db) $S[] = st_item('Requests today', 'warn', 'not counted: the cache database is not reachable', 'See "Cache database" below.');
   else {
     try {
@@ -61,9 +62,8 @@ function status_sections(): array {
       }
     } catch (Throwable $e) { $S[] = st_item('Requests today', 'warn', 'could not read the counters'); }
   }
-  $wc = st_cfg('windy_config.php', 'WINDY_API', []);
-  $S[] = $wc === null ? st_item('Windy key (optional)', 'info', 'not set up: visitor places use model estimates only')
-       : (st_filled($wc['api_key'] ?? '') ? st_item('Windy key (optional)', 'ok', 'set') : st_item('Windy key (optional)', 'warn', 'windy_config.php exists but has no key'));
+  $wc = secrets_apply('windy', st_cfg('windy_config.php', 'WINDY_API', []) ?? []);
+  $S[] = st_filled($wc['api_key'] ?? '') ? st_item('Windy key (optional)', 'ok', 'set') : st_item('Windy key (optional)', 'info', 'not set up: visitor places use model estimates only', 'Optional: add it on the Keys page.');
   $out[] = ['Outside services', $S];
 
   // ---------------- Scheduled tasks (Synology Task Scheduler) ----------------

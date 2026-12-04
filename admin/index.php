@@ -5,7 +5,8 @@
      (logged out)      login: password + 6-digit authenticator code
      (logged in)       status page (read-only); ?p=layout cards on/off and order (step 2); ?p=lang languages on/off, default and
                        own wording (step 3: &l=xx language, &q= find, &f=mine|todo, &pg= page, &export=1 download); ?p=look default theme,
-                       accent colour, font (step 4; &derive=%23rrggbb = JSON preview of a custom colour); POST ?p=logout logs out
+                       accent colour, font (step 4; &derive=%23rrggbb = JSON preview of a custom colour); ?p=keys API keys, write-only
+                       (step 5: POST do=save|remove need the authenticator code again, do=test makes one real request); POST ?p=logout logs out
    ============================================================================= */
 require __DIR__ . '/lib/admin.php';
 admin_headers();
@@ -253,6 +254,104 @@ if ($p === 'lang') {
       : '<p class="amuted">None yet.</p>')
     . '</section>';
   page('Languages', $html);
+}
+
+// ---------------- keys: API keys, write-only (admin step 5) ----------------
+if ($p === 'keys') {
+  require_once dirname(__DIR__) . '/lib/secrets.php';
+  $GLOBALS['ADMIN_CUR'] = 'keys';
+  $SV = [
+    'xweather' => ['name' => 'Xweather', 'file' => 'xweather_config.php', 'guard' => 'XWEATHER_API', 'need' => true,
+      'what' => 'Forecasts, air quality, lightning, rain in the next hour, and warnings outside Japan.',
+      'get' => 'Your Xweather account (account.xweather.com) → Apps: the Client ID and Client secret of your app.',
+      'fields' => ['client_id' => 'Client ID', 'client_secret' => 'Client secret']],
+    'windy' => ['name' => 'Windy stations (optional)', 'file' => 'windy_config.php', 'guard' => 'WINDY_API', 'need' => false,
+      'what' => 'For visitors\' places: a real personal weather station nearby, when there is one, for the Now card.',
+      'get' => 'stations.windy.com → Keys: an API key for the Stations API.',
+      'fields' => ['api_key' => 'API key']],
+  ];
+  $fileCfg = fn($s) => (function () use ($s) { $f = dirname(__DIR__) . '/' . $s['file']; if (!is_file($f)) return []; if (!defined($s['guard'])) define($s['guard'], true); try { $c = require $f; return is_array($c) ? $c : []; } catch (Throwable $e) { return []; } })();
+  $real = fn($v) => is_string($v) && $v !== '' && !preg_match('/PASTE|your[-_]/i', $v);
+  // test the key in use with one small request; never prints the key or the address (it holds the key)
+  $test = function (string $id) use ($fileCfg, $SV): array {
+    $c = secrets_apply($id, $fileCfg($SV[$id]));
+    if (($_SESSION['ktests'] = array_values(array_filter((array)($_SESSION['ktests'] ?? []), fn($t) => $t > time() - 600))) && count($_SESSION['ktests']) >= 10) return [false, 'Too many tests in a short time; try again in a few minutes.'];
+    $_SESSION['ktests'][] = time();
+    if ($id === 'xweather') {
+      if (empty($c['client_id']) || empty($c['client_secret'])) return [false, 'No key is set.'];
+      $r = @file_get_contents('https://data.api.xweather.com/observations/' . STATION_PLACE . '?limit=1&fields=id&client_id=' . rawurlencode($c['client_id']) . '&client_secret=' . rawurlencode($c['client_secret']),
+        false, stream_context_create(['http' => ['timeout' => 10, 'ignore_errors' => true, 'header' => PWS_UA]]));
+      $j = is_string($r) ? json_decode($r, true) : null;
+      if (!is_array($j)) return [false, 'Could not reach Xweather (no answer). Check the server\'s internet connection and try again.'];
+      $code = preg_replace('/[^\w.-]/', '', (string)($j['error']['code'] ?? ''));
+      if (!empty($j['success']) || str_starts_with($code, 'warn_')) return [true, 'Xweather accepted the key.'];
+      return [false, 'Xweather refused the key' . ($code !== '' ? ' (' . $code . ')' : '') . '. Check that both values were copied completely.'];
+    }
+    if (empty($c['api_key'])) return [false, 'No key is set.'];
+    $r = @file_get_contents('https://stations.windy.com/api/v2/opendata/station?status=online&page=1', false,
+      stream_context_create(['http' => ['timeout' => 15, 'ignore_errors' => true, 'header' => 'windy-api-key: ' . $c['api_key'] . "\r\n" . PWS_UA]]));
+    $st = (int)preg_replace('/^\S+\s+(\d+).*$/', '$1', (string)($http_response_header[0] ?? ''));
+    if ($r === false || !$st) return [false, 'Could not reach Windy (no answer). Check the server\'s internet connection and try again.'];
+    $j = json_decode((string)$r, true);
+    return $st === 200 && isset($j['data']) ? [true, 'Windy accepted the key.'] : [false, 'Windy refused the key (answer ' . $st . '). Check that it was copied completely.'];
+  };
+  $do = $post ? (string)($_POST['do'] ?? '') : ''; $id = (string)($_POST['svc'] ?? '');
+  if ($do !== '' && !isset($SV[$id])) go('./?p=keys');
+  if ($do === 'test') { [$ok, $m] = $test($id); flash($m); $_SESSION['kres'] = [$id, $ok]; admin_log('Keys: tested the ' . $SV[$id]['name'] . ' key (' . ($ok ? 'accepted' : 'not accepted') . ')'); go('./?p=keys#k-' . $id); }
+  if ($do === 'save' || $do === 'remove') {
+    // second lock for the most sensitive page: the authenticator code again (a used code is never accepted twice; wrong codes count towards the lockout)
+    $acc = admin_account(); $last = (int)($acc['last'] ?? 0);
+    if (lock_wait()) { flash('Too many wrong tries. Please wait a few minutes.'); go('./?p=keys#k-' . $id); }
+    if (!totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last)) { lock_fail(); admin_log('Keys: wrong authenticator code'); flash('That authenticator code is not right, so nothing was changed. Type the newest code.'); go('./?p=keys#k-' . $id); }
+    $acc['last'] = $last; ad_write('account.json', $acc);
+    $all = secrets_admin(true); $cur = (array)($all[$id] ?? []);
+    if ($do === 'remove') {
+      if (!$cur) { flash('No key was saved here.'); go('./?p=keys#k-' . $id); }
+      unset($all[$id]);
+      if (!ad_write('keys.json', $all)) { flash('Could not save: is admin_data/ writable?'); go('./?p=keys'); }
+      admin_log('Keys: removed the ' . $SV[$id]['name'] . ' key saved here'); flash('Removed. The site now uses the key from ' . $SV[$id]['file'] . ', if it has one.'); go('./?p=keys#k-' . $id);
+    }
+    $new = $cur; $chg = [];
+    foreach ($SV[$id]['fields'] as $f => $label) {
+      $v = trim((string)($_POST['v'][$f] ?? ''));
+      if ($v === '') continue;                                                // empty = keep what is there
+      if (!preg_match('/^[\x21-\x7E]{8,4096}$/', $v)) { flash($label . ' does not look like a key (it should be at least 8 letters, digits or symbols, without spaces). Nothing was changed.'); go('./?p=keys#k-' . $id); }
+      $new[$f] = $v; $chg[] = $label;
+    }
+    if (!$chg) { flash('Type the new key first; empty boxes keep the current one.'); go('./?p=keys#k-' . $id); }
+    $eff = secrets_apply($id, $fileCfg($SV[$id]));
+    foreach ($SV[$id]['fields'] as $f => $label) if (empty($new[$f]) && !$real($eff[$f] ?? '')) { flash($label . ' is missing: ' . $SV[$id]['name'] . ' needs all of ' . implode(' and ', $SV[$id]['fields']) . '. Nothing was changed.'); go('./?p=keys#k-' . $id); }
+    $all[$id] = $new;
+    if (!ad_write('keys.json', $all)) { flash('Could not save: is admin_data/ writable?'); go('./?p=keys'); }
+    secrets_admin(true);
+    admin_log('Keys: changed the ' . $SV[$id]['name'] . ' ' . implode(' and ', $chg));
+    [$ok, $m] = $test($id); $_SESSION['kres'] = [$id, $ok];                   // check at once, so a wrong paste shows now, not when the forecast stops
+    flash('Saved. ' . $m . ($ok ? '' : ' The new key is in use anyway; fix it here, or remove it to go back to the one in ' . $SV[$id]['file'] . '.')); go('./?p=keys#k-' . $id);
+  }
+  $res = $_SESSION['kres'] ?? null; unset($_SESSION['kres']);
+  $mask = fn($v) => '•••• ' . h(substr($v, -4));
+  $html = '<p class="amuted">The keys the site uses to fetch outside data. A key you type here is <b>never shown again</b> (only its last 4 characters, so you can tell which one is in use). '
+    . 'It is kept on the server in <code>admin_data/keys.json</code>, which the web cannot open, and replaces the one in the settings file. Saving or removing a key asks for your authenticator code again.</p>';
+  foreach ($SV as $sid => $s) {
+    $file = $fileCfg($s); $mine = (array)(secrets_admin()[$sid] ?? []); $rows = ''; $any = false;
+    foreach ($s['fields'] as $f => $label) {
+      $src = !empty($mine[$f]) ? ['here', $mine[$f]] : ($real($file[$f] ?? '') ? ['file', $file[$f]] : ['none', '']);
+      if ($src[0] !== 'none') $any = true;
+      $rows .= '<div class="akrow"><span class="aname2">' . h($label) . '</span><span>' . ($src[0] === 'none' ? '<span class="ast ast-' . ($s['need'] ? 'bad' : 'info') . '">Not set</span>'
+          : '<code class="akmask" aria-label="ends in ' . h(substr($src[1], -4)) . '">' . $mask($src[1]) . '</code> <span class="amuted">' . ($src[0] === 'here' ? 'saved here' : 'from ' . h($s['file'])) . '</span>') . '</span>'
+        . '<label class="akin"><span class="asr">New ' . h($label) . '</span><input type="password" name="v[' . $f . ']" autocomplete="new-password" spellcheck="false" autocapitalize="off" maxlength="4096" placeholder="New ' . h(strtolower($label)) . ' (empty = keep)"></label></div>';
+    }
+    $html .= '<section class="acard" id="k-' . $sid . '"><h2>' . h($s['name']) . '</h2><p class="amuted">' . h($s['what']) . ' <br>Where to find it: ' . h($s['get']) . '</p>'
+      . ($res && $res[0] === $sid ? '<p class="asum ast-' . ($res[1] ? 'ok' : 'bad') . '">' . ($res[1] ? 'Test passed' : 'Test failed: see the message above') . '</p>' : '')
+      . '<form method="post" action="./?p=keys#k-' . $sid . '" class="akform">' . csrf_field() . '<input type="hidden" name="svc" value="' . $sid . '">' . $rows
+      . '<div class="akfoot"><label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="6 digits"></label>'
+      . '<button class="abtn aprimary" type="submit" name="do" value="save">Save new key</button>'
+      . ($any ? '<button class="abtn" type="submit" name="do" value="test" formnovalidate>Test the key in use</button>' : '')
+      . (!empty($mine) ? '<button class="abtn" type="submit" name="do" value="remove" data-confirm="Remove the ' . h($s['name']) . ' key saved here? The site then uses the one in ' . h($s['file']) . ', if it has one.">Remove the key saved here</button>' : '')
+      . '</div></form></section>';
+  }
+  $html .= '<p class="amuted">A test makes one real request (Xweather counts it as one access). The database logins stay in their settings files (<code>stats_config.php</code>, <code>cache_config.php</code>): a typo there would cut the site off from its own database.</p>';
+  page('Keys', $html);
 }
 
 // ---------------- look: default theme, accent colour, font (admin step 4) ----------------

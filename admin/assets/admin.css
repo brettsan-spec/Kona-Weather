@@ -170,3 +170,13 @@ select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline
 .acustom .achk{grid-row:2/span 2}
 @media (max-width:700px){.acustom{grid-template-columns:minmax(0,1fr)}.acustom .ahint,.acustom .achk{grid-column:1;grid-row:auto}}
 html.light .achk .aok b,html:not(.dark) .achk .aok b{color:#166534}   /* deeper green: 4.5:1 also on the selected option's tint */
+
+/* ---- Keys page (step 5) ---- */
+.akform{display:grid;gap:.2rem}
+.akrow{display:grid;grid-template-columns:9rem minmax(0,1fr) minmax(0,18rem);gap:.3rem .8rem;align-items:center;padding:.5rem 0;border-top:1px solid var(--line)}
+.akmask{word-break:normal}
+.akin input,.akotp input{font:inherit;width:100%;box-sizing:border-box;padding:.45rem .65rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);color:var(--fg)}
+.akfoot{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end;padding-top:.7rem;border-top:1px solid var(--line)}
+.akotp{display:flex;flex-direction:column;gap:.2rem;font-size:.85rem;font-weight:600;color:var(--muted)}
+.akotp input{width:8.5rem}
+@media (max-width:700px){.akrow{grid-template-columns:minmax(0,1fr)}}

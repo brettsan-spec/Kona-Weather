@@ -20,8 +20,8 @@ $cfgFile = __DIR__ . '/xweather_config.php';
 header('Content-Type: application/json');
 header('Cache-Control: public, max-age=60');
 $out = function ($arr, $code = 200) { http_response_code($code); echo json_encode($arr); exit; };
-if (!is_file($cfgFile)) $out(['ok' => false, 'reason' => 'xweather_config.php missing'], 500);
-$cfg = require $cfgFile;
+require_once __DIR__ . '/lib/secrets.php';                                   // keys set in the admin area win over the file
+$cfg = secrets_apply('xweather', is_file($cfgFile) ? (array)(require $cfgFile) : []);
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) $out(['ok' => false, 'reason' => 'keys not set'], 500);
 $place = $cfg['place'] ?? STATION_PLACE;             // station_config.php unless xweather_config.php sets one; fixed here so the proxy can't be used as an open relay

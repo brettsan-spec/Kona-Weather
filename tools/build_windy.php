@@ -13,10 +13,11 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }    // never from the 
 
 define('WINDY_API', 1);
 $cfgFile = dirname(__DIR__) . '/windy_config.php';
-$cfg = is_file($cfgFile) ? require $cfgFile : [];
+require_once dirname(__DIR__) . '/lib/secrets.php';                          // a key set in the admin area wins over the file
+$cfg = secrets_apply('windy', is_file($cfgFile) ? (array)(require $cfgFile) : []);
 $key = (string)($cfg['api_key'] ?? '');
 $fail = function ($msg) { fwrite(STDERR, "build_windy: $msg\n"); exit(1); };
-if ($key === '' || strpos($key, 'PASTE') !== false) $fail('no API key in windy_config.php');
+if ($key === '' || strpos($key, 'PASTE') !== false) $fail('no API key (admin area Keys page or windy_config.php)');
 $skip = array_flip(array_map('strval', $cfg['exclude'] ?? []));
 
 $DIR = dirname(__DIR__) . '/windy_data';

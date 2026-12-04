@@ -20,7 +20,8 @@ if (!in_array($tz, DateTimeZone::listIdentifiers(), true)) $out(['ok' => false, 
 
 define('WINDY_API', 1);
 $cfgFile = __DIR__ . '/windy_config.php';
-$cfg = is_file($cfgFile) ? require $cfgFile : [];
+require_once __DIR__ . '/lib/secrets.php';                                   // a key set in the admin area wins over the file
+$cfg = secrets_apply('windy', is_file($cfgFile) ? (array)(require $cfgFile) : []);
 $key = (string)($cfg['api_key'] ?? '');
 if ($key === '' || strpos($key, 'PASTE') !== false) $out(['ok' => false, 'reason' => 'not set up']);
 $skip = array_flip(array_map('strval', $cfg['exclude'] ?? []));   // operators who asked to be removed: never shown, even from an older list

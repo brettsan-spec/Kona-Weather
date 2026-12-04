@@ -138,6 +138,8 @@ If this database can't be reached, the site keeps working using files in `xw_cac
    - **`client_id`** and **`client_secret`**;
    - Xweather is asked about the station's position from `station_config.php` (Step 9). Only add a `place` line (`'latitude,longitude'`) if you want it to use a different point.
 
+   **Or, once the admin area is set up:** paste the two values on its **Keys** page instead (see "The admin area" below). A key saved there wins over the file.
+
 **How many requests does it use?** Every answer is saved and shared between visitors. The home page uses a few hundred requests a day. Visitor places may use up to 3,500 a day before the page switches them to free Open-Meteo forecasts. The limits are in `lib/cache.php` (`CACHE_LIMITS`). If your plan has a different allowance, change them there.
 
 ## Step 7: Build the airport list
@@ -206,6 +208,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
 - **Layout:** which cards your visitors see and in what order (tick boxes, ↑/↓ buttons or drag), with a preview for wide screens and tablets that warns when a hidden card leaves an empty space. Also the header extras: the earthquake chip, and whether visitors may look at other places. A hidden card also stops fetching its data (for example no airport reports while the airport card is hidden). Press **Save layout**; visitors get it on their next page load. **Back to the original layout** undoes everything.
 - **Languages:** which languages visitors can pick (tick boxes) and the **default** language, shown to visitors whose browser asks for a language you haven't switched on. With only one language on, the language button in the header is hidden. Below that, a **translation editor**: pick a language, find a text (search, or show "Changed by you" / "Not translated yet"), type your own wording in its box and press **Save this page**. You can reword the English too. Leave a box empty, or press **Use the original**, to go back. **Add a text that is not in the list** is for text the built-in translations don't have, such as your town's name in another language (type the English exactly as the page shows it). The editor refuses wording the page couldn't use safely: the characters `< > & "` where the English has none, and `{…}` slots the English doesn't have (a slot such as `{p}` is filled in by the page; leaving one out is allowed but that value then never shows). Texts that start or end with a space show it as ␣: keep it. **Download my changes** saves them as a file, for example to send better wording to the project so everyone gets it.
 - **Look:** the theme new visitors see first (dark, light, or following their device's setting; visitors can still switch, and their choice is remembered), the **accent colour** (Sky blue, Teal, Indigo, Violet, Slate grey, or your own colour) and the **font** (Manrope, Atkinson Hyperlegible Next, Inter, or the visitor's own font). The accent is used only for buttons, selected choices, links and the keyboard-focus outline; weather colours never change. Every preset passes WCAG AA contrast in both themes. For your own colour the page works out a lighter shade for the dark theme and a darker one for the light theme where needed, and shows each check live. All fonts are stored on your site (`modern-assets/fonts/`, licences in the `OFL-*.txt` files there); Japanese, Chinese and Korean text uses the visitor's own font.
+- **Keys:** the Xweather and Windy keys. Type a new key and your authenticator code, then **Save new key**; the page tests it at once with one real request and says whether the service accepted it. A saved key is **never shown again**, only its last 4 characters, so you can tell which one is in use. It is kept in `admin_data/keys.json` (blocked from the web, readable only by the server) and wins over the one in `xweather_config.php` / `windy_config.php`; **Remove the key saved here** goes back to the file's. **Test the key in use** checks the current key (Xweather counts each test as one access). The database logins stay in `stats_config.php` and `cache_config.php` on purpose: a typo there would cut the site off from its own database.
 
 The admin area's settings are saved as data in `admin_data/site.json` (layout, languages and look) and `admin_data/lang-xx.json` (your own wording for language xx; the built-in translations in `modern-assets/js/lang/` are never changed), with the last 20 versions of each in `admin_data/backups/`. They reach the page through `site-settings.php` and `lang-custom.php`. `admin_data/` is not part of the download, so updates never overwrite your choices. Without the admin area the page simply uses the original layout, look and every language.
 
@@ -242,7 +245,7 @@ Setup is then done and the code file deletes itself.
   3. **Cost:** about 130–150 Xweather requests an hour while thunder is possible, plus at most 24 a day to keep the forecast fresh. The page and the task share one saved answer, so they never pay twice.
   4. To test by hand: `php /path/to/your/site/tools/lightning_watch.php -v` says whether it checked and why. If it says the database isn't reachable, it also prints the reason: for example "pdo_mysql driver: MISSING" means the command-line `php` is a different PHP from your website's, so use that one's full path in the command instead.
 - **Nearby personal weather stations (Windy):** for visitors' places, the Now card can use real readings from a nearby Windy "Open" station instead of model estimates (within 5 km, at most 150 m height difference, reading no older than 30 minutes). Without this setup the page simply keeps the estimates. To switch it on:
-  1. Get a Windy Stations API key at stations.windy.com, copy `windy_config.example.php` to `windy_config.php` and paste the key. It is blocked from the web and not part of the download, like the other settings files.
+  1. Get a Windy Stations API key at stations.windy.com, copy `windy_config.example.php` to `windy_config.php` and paste the key (or paste it on the admin area's **Keys** page). It is blocked from the web and not part of the download, like the other settings files. Keep `windy_config.php` for the `'exclude'` list even if the key is on the Keys page.
   2. Build the station list once by hand: `php /path/to/your/site/tools/build_windy.php` (about a minute; creates `windy_data/stations.json`).
   3. **Run it daily:** **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**, run as `root`, daily, with the same command. Windy asks sites to keep this list and reuse it rather than download it all the time.
 
@@ -257,7 +260,7 @@ Setup is then done and the code file deletes itself.
   - `airport_config.php`
   - `windy_config.php` (if you use nearby stations)
 
-  They are not part of the download, so a normal update leaves them alone. The same goes for the folder `admin_data/` (your admin account, the layout, languages and look you chose, and your own wording).
+  They are not part of the download, so a normal update leaves them alone. The same goes for the folder `admin_data/` (your admin account, the layout, languages and look you chose, your own wording, and any keys saved on the Keys page).
 
   **Two files hold your station's details but *are* part of the download:** `station_config.php` and `modern-assets/js/config.js` (and `index.html`, if you changed its title). Keep a copy of them before updating, and put your values back afterwards, or skip those files when you copy the update over.
 
@@ -288,7 +291,7 @@ Setup is then done and the code file deletes itself.
 |---|---|
 | **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. Open it in a browser (Step 3) and check CumulusMX's file copy or upload settings. |
 | **History shows demo values** | `stats.php` can't reach MySQL. Check `stats_config.php`. Temporarily set `'debug' => true` there to see the error, then set it back to `false`. |
-| **No forecast tiles** | Check the Xweather keys in `xweather_config.php`. Open `aeris.php` in a browser: `"success":true` means it works. |
+| **No forecast tiles** | Check the Xweather keys (admin area: **Keys → Test the key in use**, or `xweather_config.php`). Open `aeris.php` in a browser: `"success":true` means it works. |
 | **Outside data never loads; every proxy answers `{"ok":false}`** | PHP can't make HTTPS calls. Turn on the **OpenSSL** extension and `allow_url_fopen` in your PHP settings. |
 | **Airport search finds nothing** | The airport list hasn't been built. Run Step 7. |
 | **Errors about writing files** | One of the folders in Step 2 isn't writable by the web server. |

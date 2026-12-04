@@ -17,8 +17,8 @@
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 $root = dirname(__DIR__);
 require_once "$root/lib/station.php"; require_once "$root/lib/cache.php"; require_once "$root/lib/lightning.php";
-if (!is_file("$root/xweather_config.php")) exit(0);
-$cfg = require "$root/xweather_config.php";
+require_once "$root/lib/secrets.php";                                         // keys set in the admin area win over the file
+$cfg = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(require "$root/xweather_config.php") : []);
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) exit(0);
 $v = in_array('-v', $argv, true);   // php lightning_watch.php -v  prints why it did or didn't check (for testing by hand)

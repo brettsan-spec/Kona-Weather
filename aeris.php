@@ -1,10 +1,11 @@
 <?php
 require_once __DIR__ . '/lib/station.php';   // station position, time zone, User-Agent (station_config.php)
 // Aeris/Xweather forecast proxy. Keeps credentials on the server, never in the page.
-// The keys live in xweather_config.php (shared with xweather.php, blocked from the web by .htaccess, not in the repo).
+// The keys live in xweather_config.php (shared with xweather.php, blocked from the web by .htaccess, not in the repo), or are set in
+// the admin area's Keys page (admin_data/keys.json, which wins: lib/secrets.php).
+require_once __DIR__ . '/lib/secrets.php';
 $cfgFile = __DIR__ . '/xweather_config.php';
-if (!is_file($cfgFile)) { header('Content-Type: application/json'); http_response_code(500); echo '{"success":false}'; exit; }
-$cfg = require $cfgFile;
+$cfg = secrets_apply('xweather', is_file($cfgFile) ? (array)(require $cfgFile) : []);
 $CLIENT_ID     = $cfg['client_id'] ?? '';
 $CLIENT_SECRET = $cfg['client_secret'] ?? '';
 if ($CLIENT_ID === '' || $CLIENT_SECRET === '' || strpos($CLIENT_ID . $CLIENT_SECRET, 'PASTE') !== false) {
