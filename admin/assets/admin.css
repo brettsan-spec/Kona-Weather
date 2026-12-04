@@ -1,0 +1,55 @@
+/* admin/assets/admin.css — admin area look (step 1, 2026-12-04). Same font and card style as the public site, but an INDIGO accent
+   (public site: sky blue) and an "Admin" bar on every page, so the owner always knows they are in admin mode (owner's choice 2026-12-04).
+   Light theme by default, dark via the bar's switch (admin.js). Status colours keep their meaning only: green OK, amber Check, red Problem,
+   always with the word too. All text >= 4.5:1 and badges >= 3:1 in both themes (owner's rule, WCAG AA). */
+:root{--bg:#e8ecf4;--card:#fff;--fg:#0f172a;--muted:#475569;--line:rgba(15,23,42,.12);--acc:#4338ca;--accfg:#fff;--accsoft:#eef2ff;--bar:#312e81;--barfg:#fff;
+  --ok:#15803d;--okbg:#dcfce7;--warn:#92400e;--warnbg:#fef3c7;--bad:#b91c1c;--badbg:#fee2e2;--info:#334155;--infobg:#e2e8f0}
+html.dark{--bg:#0b1020;--card:#141b2f;--fg:#e5e7eb;--muted:#a3aec4;--line:rgba(148,163,184,.2);--acc:#a5b4fc;--accfg:#1e1b4b;--accsoft:#1e1b4b;--bar:#1e1b4b;--barfg:#e0e7ff;
+  --ok:#86efac;--okbg:#14532d;--warn:#fcd34d;--warnbg:#451a03;--bad:#fca5a5;--badbg:#450a0a;--info:#cbd5e1;--infobg:#1e293b}
+*{box-sizing:border-box}
+html{color-scheme:light}html.dark{color-scheme:dark}
+body{margin:0;font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--fg);line-height:1.5;font-size:15px}
+.awrap{max-width:920px;margin:0 auto;padding:0 1rem}
+.abar{background:var(--bar);color:var(--barfg);border-bottom:3px solid var(--acc)}
+html.light .abar{border-bottom-color:#6366f1}
+.abarin{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;min-height:3.25rem;padding-top:.4rem;padding-bottom:.4rem}
+.abadge{background:var(--barfg);color:var(--bar);font-weight:800;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;padding:.15rem .55rem;border-radius:999px}
+.aname{font-weight:700}
+.anav{margin-left:auto;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.abar .abtn{background:transparent;color:var(--barfg);border-color:rgba(224,231,255,.55)}
+.abar .abtn:hover{background:rgba(224,231,255,.14)}
+.ainline{display:inline;margin:0}
+main{padding-top:1.2rem;padding-bottom:3rem}
+h1{font-size:1.5rem;margin:.3rem 0 1rem}
+h2{font-size:1.05rem;margin:0 0 .6rem}
+a{color:var(--acc)}
+code{font-size:.9em;background:var(--accsoft);padding:.05rem .3rem;border-radius:.3rem;word-break:break-all}
+.abtn{font:inherit;font-size:.85rem;font-weight:600;cursor:pointer;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:.35rem .85rem;text-decoration:none;display:inline-block}
+.abtn:hover{border-color:var(--acc)}
+.abtn:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.aprimary{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.aprimary:hover{filter:brightness(1.08)}
+.abtn[disabled]{opacity:.55;cursor:not-allowed}
+.amuted{color:var(--muted)}
+.amsg{background:var(--accsoft);border-left:4px solid var(--acc);padding:.6rem .8rem;border-radius:.5rem;margin:0 0 1rem}
+.aform{display:flex;flex-direction:column;gap:.8rem;max-width:26rem;margin:1rem 0}
+.aform label{display:flex;flex-direction:column;gap:.25rem;font-weight:600}
+.aform label .amuted{font-weight:400;font-size:.85rem}
+.aform input{font:inherit;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);color:var(--fg)}
+html.light .aform input{border-color:rgba(15,23,42,.3)}
+.aform .abtn{align-self:flex-start}
+.asteps{padding-left:1.2rem}.asteps li{margin:.4rem 0}
+.akv{display:grid;grid-template-columns:auto 1fr;gap:.3rem .8rem;margin:.6rem 0;align-items:center}
+.akv dt{color:var(--muted)}.akv dd{margin:0}
+.akey{font-size:1rem;letter-spacing:.05em}
+.acard{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1rem 1.1rem;margin:0 0 1rem;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.alist{list-style:none;margin:0;padding:0}
+.alist li{display:grid;grid-template-columns:5.2rem 14rem 1fr;gap:.2rem .8rem;padding:.5rem 0;border-top:1px solid var(--line);align-items:baseline}
+.alist li:first-child{border-top:0}
+.aname2{font-weight:600}
+.ahint{display:block;color:var(--muted);font-size:.85rem}
+.ast{display:inline-block;text-align:center;font-size:.75rem;font-weight:700;padding:.1rem .5rem;border-radius:999px;border:1px solid currentColor}
+.ast-ok{color:var(--ok);background:var(--okbg)}.ast-warn{color:var(--warn);background:var(--warnbg)}.ast-bad{color:var(--bad);background:var(--badbg)}.ast-info{color:var(--info);background:var(--infobg)}
+.asum{font-weight:700;font-size:1rem;padding:.6rem .9rem;border-radius:.8rem;border:1px solid currentColor;display:inline-block;margin:0 0 .6rem}
+.alog li{grid-template-columns:11rem 1fr}
+@media (max-width:640px){.alist li{grid-template-columns:auto 1fr}.alist li .aval{grid-column:1/-1}.alog li{grid-template-columns:1fr}}

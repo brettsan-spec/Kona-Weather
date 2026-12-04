@@ -1,0 +1,169 @@
+<?php
+/* =============================================================================
+   admin/lib/admin.php — shared code for the admin area (step 1, 2026-12-04). Web-blocked by admin/lib/.htaccess.
+   Security layers (agreed with the owner, 2026-12-04; built for people who download the project, safe by default):
+     1. Home network only: request_is_home() (lib/clientip.php) refuses anything not from a private address, or that passed through
+        Cloudflare or another proxy (admin/.htaccess also allows only private addresses, as a second lock).
+     2. Its own login, always on: password (password_hash) + 6-digit authenticator code (TOTP, RFC 6238), lockout after failed tries,
+        session cookie HttpOnly + SameSite=Strict (+ Secure on HTTPS), idle 30 min / at most 12 h, a CSRF token on every form.
+     3. Limited damage: settings are stored as data in admin_data/ (JSON, never PHP or JS), the folder is web-blocked, files are 0600,
+        and every admin action is written to a change log.
+   First run: the site writes a one-time setup code to admin_data/setup-code.txt; only someone who can open that file on the server
+   (File Station / SSH) can create the admin account. Lost the authenticator? Delete admin_data/account.json on the server and set up again.
+   ============================================================================= */
+require_once dirname(__DIR__, 2) . '/lib/station.php';
+require_once dirname(__DIR__, 2) . '/lib/clientip.php';
+define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
+define('ADMIN_V', '20261204');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
+define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
+define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
+define('ADMIN_FAILS_ALL', 20);                 // wrong tries from everyone within 1 h before all logins pause (someone is guessing)
+
+function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+function admin_https(): bool { return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (string)($_SERVER['SERVER_PORT'] ?? '') === '443'; }
+
+// Headers for every admin page: never cached, never shown inside another site's frame, scripts and styles only from this site.
+function admin_headers(): void {
+  header('Content-Type: text/html; charset=utf-8');
+  header('Cache-Control: no-store, max-age=0');
+  header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
+  header('X-Frame-Options: DENY'); header('X-Content-Type-Options: nosniff'); header('Referrer-Policy: same-origin'); /* not no-referrer: under it Chromium sends "Origin: null" on form posts, which post_ok() rightly refuses */ header('X-Robots-Tag: noindex, nofollow');
+}
+
+// ---- admin_data/ (JSON files; written to a temporary file first, then swapped in, so a failed write never leaves half a file) ----
+function ad_ready(): bool { return is_dir(ADMIN_DATA) && is_writable(ADMIN_DATA); }
+function ad_path(string $n): string { return ADMIN_DATA . '/' . $n; }
+function ad_read(string $n): ?array { $f = ad_path($n); if (!is_file($f)) return null; $j = json_decode((string)@file_get_contents($f), true); return is_array($j) ? $j : null; }
+function ad_write(string $n, array $v): bool {
+  $f = ad_path($n); $t = $f . '.' . bin2hex(random_bytes(4)) . '.tmp';
+  if (@file_put_contents($t, json_encode($v, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) return false;
+  @chmod($t, 0600); if (@rename($t, $f)) return true; @unlink($t); return false;
+}
+
+// ---- change log: one JSON line per action in admin_data/log.jsonl (kept to ~1 MB: the older half moves to log.old.jsonl) ----
+function admin_log(string $what): void {
+  $f = ad_path('log.jsonl');
+  if (is_file($f) && filesize($f) > 1048576) @rename($f, ad_path('log.old.jsonl'));
+  @file_put_contents($f, json_encode(['t' => time(), 'ip' => client_ip(), 'what' => $what], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
+  @chmod($f, 0600);
+}
+function admin_log_tail(int $n): array {
+  $f = ad_path('log.jsonl'); if (!is_file($f)) return [];
+  $lines = array_slice(file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [], -$n);
+  return array_reverse(array_values(array_filter(array_map(fn($l) => json_decode($l, true), $lines), 'is_array')));
+}
+
+// ---- session ----
+function admin_session(): void {
+  $path = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php')), '/') . '/';
+  ini_set('session.use_strict_mode', '1'); ini_set('session.use_only_cookies', '1'); ini_set('session.use_trans_sid', '0');
+  session_name('pws_admin');
+  session_set_cookie_params(['lifetime' => 0, 'path' => $path, 'secure' => admin_https(), 'httponly' => true, 'samesite' => 'Strict']);
+  session_start();
+  $now = time();
+  if (!empty($_SESSION['auth'])) {
+    if ($now - (int)($_SESSION['seen'] ?? 0) > ADMIN_IDLE || $now - (int)($_SESSION['since'] ?? 0) > ADMIN_MAX) {
+      $_SESSION = []; session_regenerate_id(true); $_SESSION['msg'] = 'You were logged out because the session timed out. Please log in again.';
+    } else $_SESSION['seen'] = $now;
+  }
+  if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+function admin_authed(): bool { return !empty($_SESSION['auth']); }
+function admin_login_now(): void { session_regenerate_id(true); $_SESSION['auth'] = true; $_SESSION['since'] = $_SESSION['seen'] = time(); $_SESSION['csrf'] = bin2hex(random_bytes(32)); }
+function csrf_field(): string { return '<input type="hidden" name="csrf" value="' . h($_SESSION['csrf'] ?? '') . '">'; }
+// A form counts only with our own token, and (when the browser says where it came from) only from this same site
+function post_ok(): bool {
+  if (!is_string($_POST['csrf'] ?? null) || !hash_equals((string)($_SESSION['csrf'] ?? ''), $_POST['csrf'])) return false;
+  $o = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
+  if ($o === '') return true;                 // some browsers / privacy settings send no Origin: the token alone is then enough
+  if ($o === 'null') return false;            // a sandboxed or file:// page
+  $host = (string)parse_url($o, PHP_URL_HOST); $port = parse_url($o, PHP_URL_PORT);
+  return strcasecmp($host . ($port ? ':' . $port : ''), (string)($_SERVER['HTTP_HOST'] ?? '')) === 0;
+}
+function go(string $to = './'): never { header('Location: ' . $to, true, 303); exit; }
+function flash(string $m): void { $_SESSION['msg'] = $m; }
+
+// ---- account (admin_data/account.json: password hash, authenticator secret, last code step used) ----
+function admin_account(): ?array { $a = ad_read('account.json'); return $a && !empty($a['hash']) && !empty($a['totp']) ? $a : null; }
+
+// One-time setup code, written to admin_data/setup-code.txt the first time it is needed; deleted once the account exists.
+function setup_code(): string {
+  $f = ad_path('setup-code.txt');
+  if (is_file($f) && preg_match('/CODE:\s*([0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4})/', (string)@file_get_contents($f), $m)) return $m[1];
+  $c = implode('-', str_split(strtoupper(bin2hex(random_bytes(6))), 4));
+  @file_put_contents($f, "One-time setup code for the weather site's admin area.\nType it on the admin setup page. It is deleted automatically once the admin account exists.\n\nCODE: $c\n", LOCK_EX);
+  @chmod($f, 0600);
+  return $c;
+}
+function setup_code_ok(string $typed): bool { $n = fn($s) => strtoupper(preg_replace('/[^0-9A-Fa-f]/', '', $s)); return hash_equals($n(setup_code()), $n($typed)); }
+
+// ---- lockout (admin_data/attempts.json: times of failed tries per scrambled address, kept 1 h) ----
+function lock_key(): string { return substr(hash('sha256', 'pwsadmin|' . client_ip()), 0, 24); }
+function lock_read(): array {
+  $a = ad_read('attempts.json') ?? []; $cut = time() - 3600;
+  foreach ($a as $k => $ts) { $a[$k] = array_values(array_filter((array)$ts, fn($t) => $t > $cut)); if (!$a[$k]) unset($a[$k]); }
+  return $a;
+}
+// Seconds until logins are allowed again (0 = allowed)
+function lock_wait(): int {
+  $a = lock_read(); $now = time(); $mine = array_values(array_filter($a[lock_key()] ?? [], fn($t) => $t > $now - 900));
+  $all = array_merge(...array_values($a ?: [[]]));
+  $w = count($mine) >= ADMIN_FAILS_IP ? min($mine) + 900 - $now : 0;
+  if (count($all) >= ADMIN_FAILS_ALL) { sort($all); $w = max($w, $all[count($all) - ADMIN_FAILS_ALL] + 3600 - $now); }
+  return max(0, $w);
+}
+function lock_fail(): void { $a = lock_read(); $a[lock_key()][] = time(); ad_write('attempts.json', $a); }
+function lock_clear(): void { $a = lock_read(); unset($a[lock_key()]); ad_write('attempts.json', $a); }
+
+// ---- authenticator codes (TOTP, RFC 6238: HMAC-SHA1, 30-second steps, 6 digits; what Google Authenticator, 1Password etc. use) ----
+function b32_encode(string $bin): string {
+  $al = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; $bits = ''; foreach (str_split($bin) as $c) $bits .= str_pad(decbin(ord($c)), 8, '0', STR_PAD_LEFT);
+  $o = ''; foreach (str_split($bits, 5) as $chunk) $o .= $al[bindec(str_pad($chunk, 5, '0'))]; return $o;
+}
+function b32_decode(string $s): string {
+  $al = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; $bits = '';
+  foreach (str_split(strtoupper(preg_replace('/[^A-Za-z2-7]/', '', $s))) as $c) $bits .= str_pad(decbin(strpos($al, $c)), 5, '0', STR_PAD_LEFT);
+  $o = ''; foreach (str_split($bits, 8) as $b) if (strlen($b) === 8) $o .= chr(bindec($b)); return $o;
+}
+function totp_at(string $secretB32, int $step): string {
+  $hm = hash_hmac('sha1', pack('J', $step), b32_decode($secretB32), true); $o = ord($hm[19]) & 0xf;
+  $n = ((ord($hm[$o]) & 0x7f) << 24 | ord($hm[$o + 1]) << 16 | ord($hm[$o + 2]) << 8 | ord($hm[$o + 3])) % 1000000;
+  return str_pad((string)$n, 6, '0', STR_PAD_LEFT);
+}
+// Accepts the current code or the one before/after (phone clocks drift); a code already used can't be used again ($last = its step)
+function totp_check(string $secretB32, string $code, int &$last): bool {
+  $code = preg_replace('/\D/', '', $code); if (strlen($code) !== 6) return false;
+  $now = intdiv(time(), 30);
+  for ($s = $now - 1; $s <= $now + 1; $s++) if ($s > $last && hash_equals(totp_at($secretB32, $s), $code)) { $last = $s; return true; }
+  return false;
+}
+function totp_uri(string $secretB32): string {
+  $iss = 'Weather admin (' . STATION_NAME . ')';
+  return 'otpauth://totp/' . rawurlencode($iss) . ':admin?secret=' . $secretB32 . '&issuer=' . rawurlencode($iss) . '&digits=6&period=30';
+}
+
+// ---- times in the station's own zone ----
+function st_time(int $ts, string $fmt = 'j M Y, H:i'): string { return (new DateTime('@' . $ts))->setTimezone(new DateTimeZone(STATION_TZ))->format($fmt); }
+function ago_txt(int $ts): string {
+  $s = max(0, time() - $ts);
+  return $s < 90 ? ($s < 60 ? 'just now' : '1 min ago') : ($s < 5400 ? round($s / 60) . ' min ago' : ($s < 172800 ? round($s / 3600) . ' h ago' : round($s / 86400) . ' days ago'));
+}
+
+// ---- page frame: admin bar (indigo accent and the word "Admin" so it never looks like the public site), then the content ----
+function page(string $title, string $body, int $code = 200): never {
+  http_response_code($code);
+  $authed = admin_authed(); $msg = $_SESSION['msg'] ?? ''; unset($_SESSION['msg']);
+  echo '<!DOCTYPE html><html lang="en" class="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    . '<meta name="robots" content="noindex, nofollow"><title>Admin – ' . h($title) . ' · ' . h(STATION_NAME) . '</title>'
+    . '<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">'
+    . '<link rel="stylesheet" href="../modern-assets/css/fonts.css?v=' . ADMIN_V . '"><link rel="stylesheet" href="assets/admin.css?v=' . ADMIN_V . '">'
+    . '<script src="assets/admin.js?v=' . ADMIN_V . '"></script></head><body>'
+    . '<header class="abar"><div class="awrap abarin"><span class="abadge">Admin</span><b class="aname">' . h(STATION_NAME) . '</b><nav class="anav">'
+    . '<a class="abtn" href="../">View site</a><button type="button" class="abtn" id="themebtn" aria-pressed="false">Dark theme</button>'
+    . ($authed ? '<form method="post" action="./?p=logout" class="ainline">' . csrf_field() . '<button class="abtn" type="submit">Log out</button></form>' : '')
+    . '</nav></div></header><main class="awrap">'
+    . ($msg !== '' ? '<p class="amsg" role="status">' . h($msg) . '</p>' : '')
+    . '<h1>' . h($title) . '</h1>' . $body . '</main></body></html>';
+  exit;
+}

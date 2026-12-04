@@ -114,7 +114,8 @@ function cache_budget_ok(string $src, bool $home, ?int $cap = null): bool {
 // ---- per-visitor limit (for requests that depend on the visitor's choice of place; not used by the fixed home requests) ----
 function cache_ip_ok(int $perMin = 20): bool {
   if (!($db = cache_db())) return true;
-  $ip = hash('sha1', cache_salt() . '|' . ($_SERVER['REMOTE_ADDR'] ?? '')); $m = intdiv(time(), 60);
+  require_once __DIR__ . '/clientip.php';   // behind Cloudflare REMOTE_ADDR is Cloudflare's server, not the visitor (fixed 2026-12-04)
+  $ip = hash('sha1', cache_salt() . '|' . client_ip()); $m = intdiv(time(), 60);
   try {
     $db->prepare('INSERT INTO rate_ip (ip_hash, minute, calls) VALUES (?,?,1) ON DUPLICATE KEY UPDATE calls = calls + 1')->execute([$ip, $m]);
     $s = $db->prepare('SELECT calls FROM rate_ip WHERE ip_hash = ? AND minute = ?'); $s->execute([$ip, $m]);

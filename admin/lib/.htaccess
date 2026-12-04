@@ -1,0 +1,2 @@
+# Shared admin code, included by admin/index.php only, never opened from the web.
+Require all denied

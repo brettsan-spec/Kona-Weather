@@ -1,0 +1,50 @@
+<?php
+// Who is really asking? Shared by the per-visitor limit (lib/cache.php) and the admin area's home-network check (admin/lib/admin.php).
+// Web-blocked by lib/.htaccess.
+//
+// Behind Cloudflare (the owner's site, 2026-12-04) every request reaches the NAS from a Cloudflare server, so REMOTE_ADDR is
+// Cloudflare's address, not the visitor's: the per-visitor limit was counting whole groups of visitors together. Cloudflare passes the
+// real address in the CF-Connecting-IP header, but anyone can send that header, so it is believed ONLY when the request really comes
+// from one of Cloudflare's published address ranges (https://www.cloudflare.com/ips/ , checked 2026-12-04; they change rarely).
+const CLOUDFLARE_RANGES = ['173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18',
+  '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14',
+  '172.64.0.0/13', '131.0.72.0/22', '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32',
+  '2a06:98c0::/29', '2c0f:f248::/32'];
+// Addresses that can only come from inside a home network: private IPv4, loopback, IPv6 unique-local / link-local, and
+// 100.64.0.0/10 (Tailscale gives its VPN devices addresses there; nothing on the public internet can reach a server from them).
+const PRIVATE_RANGES = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '169.254.0.0/16', '100.64.0.0/10',
+  '::1/128', 'fc00::/7', 'fe80::/10'];
+
+function ip_in_range(string $ip, string $cidr): bool {
+  [$net, $bits] = explode('/', $cidr) + [1 => null];
+  $a = @inet_pton($ip); $b = @inet_pton($net);
+  if ($a === false || $b === false || strlen($a) !== strlen($b)) return false;      // bad address, or IPv4 against IPv6
+  $bits = $bits === null ? strlen($a) * 8 : (int)$bits;
+  $full = intdiv($bits, 8); $rest = $bits % 8;
+  if (substr($a, 0, $full) !== substr($b, 0, $full)) return false;
+  if (!$rest) return true;
+  $m = (0xff << (8 - $rest)) & 0xff;
+  return (ord($a[$full]) & $m) === (ord($b[$full]) & $m);
+}
+function ip_in_any(string $ip, array $ranges): bool { foreach ($ranges as $r) if (ip_in_range($ip, $r)) return true; return false; }
+function ip_unwrap(string $ip): string { return preg_match('/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i', $ip, $m) ? $m[1] : $ip; }   // IPv4 written as IPv6
+
+// The visitor's real address: Cloudflare's header when (and only when) the request comes from Cloudflare, else the connection's address.
+function client_ip(): string {
+  $r = ip_unwrap((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+  $cf = trim((string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''));
+  if ($cf !== '' && filter_var($cf, FILTER_VALIDATE_IP) && ip_in_any($r, CLOUDFLARE_RANGES)) return ip_unwrap($cf);
+  return $r;
+}
+
+// True only for a request made directly from the home network: a private connection address AND no sign of having passed through
+// Cloudflare or any other proxy. A reverse proxy on the NAS itself (e.g. DSM's) makes every internet visitor look like 127.0.0.1;
+// such proxies add forwarding headers, which is why any of them means "not home". The admin login still applies on top of this.
+function request_is_home(): bool {
+  $r = ip_unwrap((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+  if (!ip_in_any($r, PRIVATE_RANGES)) return false;
+  foreach (['HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'HTTP_FORWARDED', 'HTTP_CF_CONNECTING_IP', 'HTTP_CF_RAY', 'HTTP_TRUE_CLIENT_IP',
+            'HTTP_VIA', 'HTTP_X_FORWARDED_HOST', 'HTTP_X_FORWARDED_PROTO', 'HTTP_X_CLIENT_IP', 'HTTP_X_CLUSTER_CLIENT_IP'] as $h)
+    if (!empty($_SERVER[$h])) return false;
+  return true;
+}

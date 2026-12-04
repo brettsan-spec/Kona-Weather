@@ -4,6 +4,7 @@
 // The page's own copy of these settings is in modern-assets/js/config.js (CFG.lat / CFG.lon, LOC_HOME.tz, CFG.warnJma):
 // keep the two files in step. Read through lib/station.php; blocked from the web by .htaccess.
 return [
+  'name'       => 'Fujisato',   // short station name, shown in the admin area (the page's own copy is LOC_HOME.name in config.js)
   'lat'        => 40.30,        // station latitude  (north +, south -), same as CFG.lat
   'lon'        => 140.27,       // station longitude (east +, west -),  same as CFG.lon
   'timezone'   => 'Asia/Tokyo', // station time zone (IANA name), same as LOC_HOME.tz; the CumulusMX history is in this zone

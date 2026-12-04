@@ -334,3 +334,6 @@ Clear this site's stored data in your browser settings. The page then starts aga
 
 **Some text is still in English.**
 That text hasn't been translated yet. Translations are being added and checked over time.
+
+**Is there an admin page?**
+Yes, but only for the station's owner, and only from the owner's home network: from anywhere else `/admin/` just says "Not available here". It shows whether the station, databases and scheduled tasks are working. Setting it up is described in the installation guide.

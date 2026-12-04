@@ -19,11 +19,12 @@ This guide explains how to install the weather dashboard on your own web server 
 9. [Step 7: Build the airport list](#step-7-build-the-airport-list)
 10. [Step 8: Check that it works](#step-8-check-that-it-works)
 11. [Step 9: Make it your own station](#step-9-make-it-your-own-station)
-12. [Optional extras](#optional-extras)
-13. [Keeping it running](#keeping-it-running)
-14. [Security checklist](#security-checklist)
-15. [Troubleshooting](#troubleshooting)
-16. [Trying it on your own computer](#trying-it-on-your-own-computer)
+12. [The admin area](#the-admin-area)
+13. [Optional extras](#optional-extras)
+14. [Keeping it running](#keeping-it-running)
+15. [Security checklist](#security-checklist)
+16. [Troubleshooting](#troubleshooting)
+17. [Trying it on your own computer](#trying-it-on-your-own-computer)
 
 ---
 
@@ -76,6 +77,7 @@ You don't need these files on the server:
    | `stats_cache/` | Saved history answers (created automatically if possible) |
    | `airport_data/` | Airport list (created by the tool in Step 7) |
    | `data/` | Where CumulusMX puts the live data files (Step 3) |
+   | `admin_data/` | The admin area's account and change log ([The admin area](#the-admin-area)) |
 
    On a Synology NAS: right-click each folder in File Station → **Properties** → **Permission**, and give the `http` user **Read & Write**.
 3. **Apache must read `.htaccess` files**, which on a Synology Web Station happens automatically. These rules block anyone from opening your settings files and cache files in a browser. If your server ignores `.htaccess`, your passwords could be exposed: see the [Security checklist](#security-checklist).
@@ -173,7 +175,7 @@ Everything about the Fujisato station lives in two settings files. Change them t
 
 | File | What to change |
 |---|---|
-| `station_config.php` | Settings for the server side, all in one file: `lat` and `lon` (your position: north and east positive, south and west negative), `timezone` (e.g. `'Europe/Paris'`), `user_agent` (a short name for your site that outside services see, e.g. `'smithville-weather'`) and, in Japan only, `jma_feed` and `jma_area` (see Warnings below). |
+| `station_config.php` | Settings for the server side, all in one file: `lat` and `lon` (your position: north and east positive, south and west negative), `timezone` (e.g. `'Europe/Paris'`), `user_agent` (a short name for your site that outside services see, e.g. `'smithville-weather'`), `name` (your station's short name, shown in the admin area, e.g. `'Smithville'`) and, in Japan only, `jma_feed` and `jma_area` (see Warnings below). |
 | `modern-assets/js/config.js` | Settings for the page:<br>• `CFG.lat`, `CFG.lon`: your position, the same as in `station_config.php`.<br>• `LOC_HOME`: your time zone (`tz`, e.g. `'Europe/Paris'`), optional short name (`tzAbbr`), town (`name`), region, country and two-letter country code (`cc`). The page title, heading, "Now in …", "Back to … station" and the warning messages are built from these.<br>• `LOC_HOME.horizon` (optional): what hides the real sunrise at your station, e.g. `'The hills to the east'`. Leave it out and the sunrise tip says "Hills or buildings".<br>• `CFG.stationModel`: your station's make and model, e.g. `'Ecowitt WS90'`. It is shown in the header chip and the footer.<br>• `CFG.airport`: your nearest airport's 4-letter ICAO code.<br>• `CFG.radar`: change `lat=` and `lon=` in the address to your position. |
 
 ### Warnings
@@ -196,6 +198,31 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 - **Favicon:** the browser-tab icons in `modern-assets/icons/` show a sun and cloud over mountains. Replace them with your own if you like.
 - **Road conditions chip:** set an optional `roadPlace` in `xweather_config.php` (a point on a road you care about) or leave it out.
 - **Place picker:** to show only your own station, set `CFG.places` in `config.js` to `false`.
+
+## The admin area
+
+The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). It currently shows a **status page**: whether CumulusMX is sending data, whether the databases connect, how many outside requests were used today, when the scheduled tasks last ran, and the server's settings. Green **OK**, amber **Check** and red **Problem** badges, each with a hint on what to do. More settings pages will follow.
+
+**How it is protected:**
+- **Home network only.** It answers only to devices on your own network (addresses such as 192.168.x.x, 10.x.x.x, and Tailscale's 100.64–127.x.x). From the internet, and through Cloudflare or any other proxy, it says "Not available here". This holds even if your site is public.
+- **Password and authenticator code.** Every login needs your password **and** a 6-digit code from an authenticator app on your phone.
+- **Wrong tries are slowed down.** After 5 wrong logins from one device it waits 15 minutes, and after 20 in an hour from anywhere it waits too.
+- It logs you out after 30 minutes without use (12 hours at most), and keeps a list of logins and changes.
+
+**First-time setup:**
+1. Make sure the folder `admin_data/` exists and the web server can write to it (Step 2). It holds the account, so it is blocked from the web and kept out of Git.
+2. On a computer or phone **at home**, open the admin area by the server's **home-network address**, e.g. `http://192.168.1.20/pws/admin/`, not your public web address. (The public address goes out to the internet and back, so the site can't tell you're at home.)
+3. The page asks for a **setup code**. The site has just saved it in `admin_data/setup-code.txt`; open that file in File Station (or over SSH) and copy the code. This proves you can reach the server's files, so a stranger on your network can't claim the admin area first.
+4. Choose a password of at least 12 characters (a short sentence works well).
+5. In an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy…), add an account by **entering the setup key** the page shows, then type the 6-digit code it gives you. Keep the key in a password manager too.
+
+Setup is then done and the code file deletes itself.
+
+**Check it is really closed to the outside:** on your phone, switch Wi-Fi off and open `https://your-site/admin/` over mobile data. You should see "Not available here". If you see the login page instead, your server isn't reading `admin/.htaccess` or sits behind a proxy that hides visitors' addresses: don't use the admin area until that is fixed.
+
+**Lost your phone or password?** Delete `admin_data/account.json` in File Station and set up again from step 2 (a new setup code is made).
+
+**Away from home?** Use a VPN into your home network (Synology VPN Server, or Tailscale) and then the home-network address. Don't open the admin area to the internet.
 
 ## Optional extras
 
@@ -247,6 +274,7 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 - [ ] **No settings files in Git:** if you keep your copy in Git, the included `.gitignore` already keeps the settings files out. Check before every upload anyway.
 - [ ] **`.htaccess` is read:** if your server ignores `.htaccess` (some Nginx setups, or Apache with `AllowOverride None`), copy its rules into the server's own configuration.
 - [ ] **HTTPS is on.**
+- [ ] **The admin area is closed from outside:** over mobile data, `/admin/` says "Not available here", and `/admin_data/account.json` gives "Forbidden" ([The admin area](#the-admin-area)).
 
 ## Troubleshooting
 
@@ -259,6 +287,8 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 | **Airport search finds nothing** | The airport list hasn't been built. Run Step 7. |
 | **Errors about writing files** | One of the folders in Step 2 isn't writable by the web server. |
 | **"Use my location" does nothing** | The site isn't on https://, or the visitor refused permission. |
+| **Admin area says "Not available here" at home** | You opened it by the public address. Use the server's home-network address (e.g. `http://192.168.1.20/…/admin/`). |
+| **Admin area says "That form had expired"** | You waited too long or logged in in another tab. Reload the page and try again. |
 | **Wrong times on the page** | `LOC_HOME.tz` in `config.js` or `timezone` in `station_config.php` isn't your station's. |
 
 ## Trying it on your own computer

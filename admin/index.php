@@ -1,0 +1,110 @@
+<?php
+/* =============================================================================
+   admin/index.php — the admin area's only page address (admin step 1, 2026-12-04). See admin/lib/admin.php for the security layers.
+     (no account yet)  first-time setup: one-time code from admin_data/setup-code.txt + new password → authenticator app → done
+     (logged out)      login: password + 6-digit authenticator code
+     (logged in)       status page (read-only); POST ?p=logout logs out
+   ============================================================================= */
+require __DIR__ . '/lib/admin.php';
+admin_headers();
+
+// Layer 1: home network only. Kept short on purpose: no details for a stranger.
+if (!request_is_home()) {
+  $base = trim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php', 2)), '/'); $base = $base === '' ? '' : '/' . $base;
+  page('Not available here', '<p>The admin area only opens from the home network the weather station is on.</p>'
+    . '<p class="amuted">Owner: open it with the server\'s home-network address, for example <code>http://192.168.1.20' . h($base) . '/admin/</code>, not the public web address (which goes through the internet, and through Cloudflare if you use it).</p>', 403);
+}
+if (!ad_ready()) page('One more step', '<p>The folder <code>admin_data/</code> is missing, or the web server is not allowed to write to it.</p>'
+  . '<p>Create the folder next to <code>index.html</code> (File Station) and give the web server (user <b>http</b>) read/write permission, then reload this page.</p>', 500);
+
+admin_session();
+$p = (string)($_GET['p'] ?? '');
+$post = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+if ($post && !post_ok()) { flash('That form had expired, so nothing was changed. Please try again.'); go('./'); }
+$acc = admin_account();
+
+// ---------------- first-time setup ----------------
+if (!$acc) {
+  setup_code();                                          // make sure the code file exists before anyone is asked for it
+  $wait = lock_wait();
+  if ($post && $p === 'restart') { unset($_SESSION['pending']); go('./'); }
+  if ($post && $p === 'setup1') {
+    $pw = (string)($_POST['pw'] ?? ''); $pw2 = (string)($_POST['pw2'] ?? '');
+    if ($wait) { flash('Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.'); go('./'); }
+    if (!setup_code_ok((string)($_POST['code'] ?? ''))) { lock_fail(); admin_log('Setup: wrong setup code'); flash('That setup code is not right. Check admin_data/setup-code.txt.'); go('./'); }
+    if (strlen($pw) < 12) { flash('Please choose a password of at least 12 characters.'); go('./'); }
+    if ($pw !== $pw2) { flash('The two passwords are not the same.'); go('./'); }
+    $_SESSION['pending'] = ['hash' => password_hash($pw, PASSWORD_DEFAULT), 'totp' => b32_encode(random_bytes(20))];
+    go('./');
+  }
+  if ($post && $p === 'setup2' && !empty($_SESSION['pending'])) {
+    $pend = $_SESSION['pending']; $last = 0;
+    if (!totp_check($pend['totp'], (string)($_POST['otp'] ?? ''), $last)) { flash('That code did not match. Check that the phone\'s clock is right, and type the newest code.'); go('./'); }
+    if (!ad_write('account.json', ['hash' => $pend['hash'], 'totp' => $pend['totp'], 'last' => $last, 'created' => time()])) { flash('Could not save the account: is admin_data/ writable?'); go('./'); }
+    @unlink(ad_path('setup-code.txt')); unset($_SESSION['pending']); lock_clear();
+    admin_login_now(); admin_log('Admin account created'); flash('All set. Your admin account is ready.'); go('./');
+  }
+  if (!empty($_SESSION['pending'])) {
+    $sec = $_SESSION['pending']['totp'];
+    page('Set up your authenticator', '<ol class="asteps"><li>Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).</li>'
+      . '<li>Add an account by <b>entering a setup key</b> (sometimes called "enter code manually"), using:<dl class="akv"><dt>Account</dt><dd>Weather admin (' . h(STATION_NAME) . ')</dd>'
+      . '<dt>Key</dt><dd><code class="akey" id="otpkey">' . h(trim(chunk_split($sec, 4, ' '))) . '</code> <button type="button" class="abtn" data-copy="otpkey">Copy</button></dd><dt>Type</dt><dd>Time-based</dd></dl></li>'
+      . '<li>Type the 6-digit code the app now shows:</li></ol>'
+      . '<form method="post" action="./?p=setup2" class="aform">' . csrf_field()
+      . '<label>Code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus></label>'
+      . '<button class="abtn aprimary" type="submit">Finish setup</button></form>'
+      . '<form method="post" action="./?p=restart" class="aform">' . csrf_field() . '<button class="abtn" type="submit">Start again</button></form>'
+      . '<p class="amuted">Keep the key somewhere safe (a password manager). If you lose the phone, delete <code>admin_data/account.json</code> on the server and set up again.</p>');
+  }
+  page('Set up the admin area', '<p>No admin account exists yet. To prove you are the owner, you need the <b>one-time setup code</b> the site just saved on the server:</p>'
+    . '<p class="amuted">Open <code>admin_data/setup-code.txt</code> in the site\'s folder (Synology: File Station, or over SSH). The file is deleted once setup is done.</p>'
+    . '<form method="post" action="./?p=setup1" class="aform">' . csrf_field()
+    . '<label>Setup code <input name="code" autocomplete="off" required autofocus placeholder="XXXX-XXXX-XXXX"></label>'
+    . '<label>New password <span class="amuted">(at least 12 characters; a short sentence works well)</span><input name="pw" type="password" autocomplete="new-password" minlength="12" required></label>'
+    . '<label>Password again <input name="pw2" type="password" autocomplete="new-password" minlength="12" required></label>'
+    . '<button class="abtn aprimary" type="submit">Next: authenticator app</button></form>'
+    . ($wait ? '<p class="amsg">Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.</p>' : ''));
+}
+@unlink(ad_path('setup-code.txt'));                      // an account exists: no setup code may linger
+
+// ---------------- login / logout ----------------
+if ($post && $p === 'logout') { if (admin_authed()) admin_log('Logged out'); $_SESSION = []; session_regenerate_id(true); flash('You are logged out.'); go('./'); }
+if (!admin_authed()) {
+  $wait = lock_wait();
+  if ($post && $p === 'login') {
+    if ($wait) { flash('Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.'); go('./'); }
+    $last = (int)($acc['last'] ?? 0);
+    // both are always checked, and the message never says which one was wrong
+    $okPw = password_verify((string)($_POST['pw'] ?? ''), $acc['hash']); $okCode = totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last);
+    if ($okPw && $okCode) {
+      $acc['last'] = $last; if (password_needs_rehash($acc['hash'], PASSWORD_DEFAULT)) $acc['hash'] = password_hash((string)$_POST['pw'], PASSWORD_DEFAULT);
+      ad_write('account.json', $acc); lock_clear(); admin_login_now(); admin_log('Logged in'); go('./');
+    }
+    lock_fail(); admin_log('Failed login'); flash('Wrong password or code.'); go('./');
+  }
+  page('Log in', '<form method="post" action="./?p=login" class="aform">' . csrf_field()
+    . '<label>Password <input name="pw" type="password" autocomplete="current-password" required autofocus></label>'
+    . '<label>6-digit code from your authenticator app <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>'
+    . '<button class="abtn aprimary" type="submit"' . ($wait ? ' disabled' : '') . '>Log in</button></form>'
+    . ($wait ? '<p class="amsg">Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.</p>' : ''));
+}
+
+// ---------------- status page (read-only) ----------------
+require __DIR__ . '/lib/status.php';
+$lab = ['ok' => 'OK', 'warn' => 'Check', 'bad' => 'Problem', 'info' => 'Info'];
+$html = '<p class="amuted">A read-only overview of everything the site depends on. Checked just now, ' . h(st_time(time(), 'H:i')) . ' station time. Reload to check again.</p>';
+$counts = ['bad' => 0, 'warn' => 0];
+foreach (status_sections() as [$title, $items]) {
+  $html .= '<section class="acard"><h2>' . h($title) . '</h2><ul class="alist">';
+  foreach ($items as $it) {
+    if (isset($counts[$it['state']])) $counts[$it['state']]++;
+    $html .= '<li><span class="ast ast-' . h($it['state']) . '">' . $lab[$it['state']] . '</span><span class="aname2">' . h($it['name']) . '</span><span class="aval">' . h($it['text'])
+      . ($it['hint'] !== '' ? '<span class="ahint">' . h($it['hint']) . '</span>' : '') . '</span></li>';
+  }
+  $html .= '</ul></section>';
+}
+$sum = $counts['bad'] ? $counts['bad'] . ' problem' . ($counts['bad'] > 1 ? 's' : '') . ($counts['warn'] ? ' and ' . $counts['warn'] . ' to check' : '') : ($counts['warn'] ? $counts['warn'] . ' thing' . ($counts['warn'] > 1 ? 's' : '') . ' to check' : 'Everything is working');
+$html = '<p class="asum ast-' . ($counts['bad'] ? 'bad' : ($counts['warn'] ? 'warn' : 'ok')) . '">' . h($sum) . '</p>' . $html;
+$log = admin_log_tail(15);
+$html .= '<section class="acard"><h2>Recent admin activity</h2>' . ($log ? '<ul class="alist alog">' . implode('', array_map(fn($e) => '<li><span class="aname2">' . h(st_time((int)$e['t'])) . '</span><span class="aval">' . h($e['what']) . ' <span class="amuted">from ' . h($e['ip']) . '</span></span></li>', $log)) . '</ul>' : '<p class="amuted">Nothing yet.</p>') . '</section>';
+page('Status', $html);

@@ -1,0 +1,2 @@
+# Admin account, setup code, change log and saved settings: read only by the PHP files, never from the web.
+Require all denied
