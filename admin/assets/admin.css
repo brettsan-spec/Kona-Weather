@@ -268,3 +268,26 @@ html.dark .vline{stroke:#fbbf24}html.dark .vdot{fill:#fbbf24}
   .vscroll .vchart{min-width:600px}   /* the chart keeps readable text; swipe sideways */
 }
 .vscroll{overflow-x:auto}
+/* Visitors: the numbers table grouped by week / month (2026-12-05); each group opens to its days. Stays a real table on phones. */
+.vnums th,.vnums td{white-space:nowrap}
+.vnums th.vr,.vnums td.vnum{text-align:right}
+.vnums tbody{border-top:1px solid var(--line)}
+.vnums .vgrp th{text-align:left;font-weight:600;font-size:.95rem;padding:.45rem .6rem;color:var(--fg)}
+.vexp{font:inherit;color:inherit;background:none;border:0;padding:.15rem .3rem .15rem 0;cursor:pointer;display:inline-flex;align-items:baseline;gap:.35rem;text-align:left;border-radius:.4rem}
+.vexp:hover{color:var(--acc)}
+.vchev{display:inline-block;flex:none;width:.8rem;transition:transform .15s}
+.vexp[aria-expanded="true"] .vchev{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){.vchev{transition:none}}
+.vnote{display:inline;font-weight:400}
+.vpd{min-width:8rem}.vpd span{display:inline-block;min-width:2.6rem;text-align:right;font-variant-numeric:tabular-nums;margin-right:.5rem}
+.vpd svg{display:inline-block;vertical-align:middle;width:4.5rem;height:.5rem}
+.vday td{font-size:.85rem;color:var(--muted);border-top:0;padding-top:.2rem;padding-bottom:.2rem}
+.vday td:first-child{padding-left:2rem}
+@media (max-width:640px){
+  .atbl.vnums thead{display:table-header-group}.atbl.vnums tr{display:table-row;padding:0}
+  .atbl.vnums td,.atbl.vnums th{padding:.4rem .35rem}.atbl.vnums td:last-child{grid-column:auto;font-size:inherit}
+  .vnums .vopt{display:none}.vpd{min-width:0}.vpd svg{width:2.5rem}.vnote{display:block;padding-left:1.15rem}
+  .vnums th,.vnums .vgrp th{white-space:normal}.vday td:first-child{padding-left:1.4rem}
+}
+.vnums tr[hidden]{display:none!important}   /* the phone rule above sets display on rows, which would show closed days */
+@media (max-width:640px){.vexp .vnote{display:block;padding-left:0}.vnums .vnote{padding-left:0}.vpd svg{display:none}.vpd span{min-width:0;margin:0}.vnums th{font-size:.75rem}}

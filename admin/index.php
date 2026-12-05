@@ -384,13 +384,13 @@ if ($p === 'visits') {
     $pts = [];
     foreach ($k as $i => $d) {
       $a = (int)($rows[$d][$kA] ?? 0); $x = $L + $i * $cw; $bw = max(1, $cw * .72);
-      $tip = $dl($d, 'D j M Y') . ': ' . $nf($a) . ($kB !== '' ? ' views, ' . $nf($rows[$d][$kB] ?? 0) . ' visitors' : ' requests');
+      $tip = ($rows[$d]['tip'] ?? $dl($d, 'D j M Y')) . ': ' . $nf($a) . ($kB !== '' ? ' views, ' . $nf($rows[$d][$kB] ?? 0) . ' visitors' : ' requests');
       $o .= '<g><title>' . h($tip) . '</title><rect class="vhit" x="' . round($x, 1) . '" y="' . $T . '" width="' . round($cw, 1) . '" height="' . ($H - $T - $B) . '"/>'
         . ($a ? '<rect class="vbar" x="' . round($x + ($cw - $bw) / 2, 1) . '" y="' . $y($a) . '" width="' . round($bw, 1) . '" height="' . round($H - $B - $y($a), 1) . '" rx="' . min(3, round($bw / 3, 1)) . '"/>' : '') . '</g>';
       if ($kB !== '') $pts[] = round($x + $cw / 2, 1) . ',' . $y((int)($rows[$d][$kB] ?? 0));
     }
     if ($pts) { $o .= '<polyline class="vline" points="' . implode(' ', $pts) . '"/>'; if ($c <= 31) foreach ($pts as $pt) { [$px, $py] = explode(',', $pt); $o .= '<circle class="vdot" cx="' . $px . '" cy="' . $py . '" r="3"/>'; } }
-    foreach (array_unique([0, intdiv($c - 1, 2), $c - 1]) as $i) $o .= '<text class="vax" x="' . round($L + ($i + .5) * $cw, 1) . '" y="' . ($H - 8) . '" text-anchor="' . ($i === 0 ? 'start' : ($i === $c - 1 ? 'end' : 'middle')) . '">' . h($dl($k[$i])) . '</text>';
+    foreach (array_unique([0, intdiv($c - 1, 2), $c - 1]) as $i) $o .= '<text class="vax" x="' . round($L + ($i + .5) * $cw, 1) . '" y="' . ($H - 8) . '" text-anchor="' . ($i === 0 ? 'start' : ($i === $c - 1 ? 'end' : 'middle')) . '">' . h($rows[$k[$i]]['ax'] ?? $dl($k[$i])) . '</text>';
     return $o . '</svg></div>';
   };
   // a top-10 list with a small bar per row (bar width as an SVG attribute)
@@ -404,6 +404,48 @@ if ($p === 'visits') {
     if (count($m) > 10) $o .= '<tr><td colspan="4" class="amuted">and ' . (count($m) - 10) . ' more</td></tr>';
     return $o . '</tbody></table></section>';
   };
+  // Days grouped into weeks (Monday first) or calendar months, newest last; each group knows its days, its sums and whether it is
+  // partial (the period starts or ends inside it). Owner's request 2026-12-05: a year as 365 table rows was too long.
+  $group = function (array $days, string $by) use ($dl): array {
+    $g = []; $today = vis_today();
+    foreach ($days as $d => $x) {
+      $dt = DateTime::createFromFormat('!Y-m-d', $d);
+      $key = $by === 'month' ? $dt->format('Y-m-01') : ($by === 'week' ? (clone $dt)->modify('monday this week')->format('Y-m-d') : $d);
+      $g[$key] ??= ['days' => [], 'views' => 0, 'uv' => 0, 'home' => 0, 'place' => 0, 'own' => 0];
+      $g[$key]['days'][] = $d; foreach (['views', 'uv', 'home', 'place', 'own'] as $k) $g[$key][$k] += (int)($x[$k] ?? 0);
+    }
+    foreach ($g as $key => &$r) {
+      $a = $r['days'][0]; $b = end($r['days']); $r['n'] = count($r['days']);
+      $full = $by === 'day' || ($by === 'week' ? $r['n'] === 7 : $r['n'] === (int)DateTime::createFromFormat('!Y-m-d', $key)->format('t'));
+      $yr = substr($b, 0, 4) !== substr($today, 0, 4) || substr($a, 0, 4) !== substr($b, 0, 4);
+      $r['label'] = $by === 'month' ? $dl($key, 'F Y') : ($by === 'day' ? $dl($a, 'D j M') : (substr($a, 0, 7) === substr($b, 0, 7) ? $dl($a, 'j') . '–' . $dl($b, 'j M') : $dl($a, 'j M') . ' – ' . $dl($b, 'j M')) . ($yr ? ' ' . substr($b, 0, 4) : ''));
+      $r['note'] = $full ? '' : (in_array($today, $r['days'], true) ? 'so far, ' . $r['n'] . ' day' . ($r['n'] > 1 ? 's' : '') : $r['n'] . ' day' . ($r['n'] > 1 ? 's' : ''));
+      $r['tip'] = $r['label'] . ($r['note'] !== '' ? ' (' . $r['note'] . ')' : ''); $r['ax'] = $by === 'month' ? $dl($key, 'M Y') : $dl($a, 'j M');
+    }
+    unset($r); return $g;
+  };
+  $cBy = $n <= 30 ? 'day' : 'week';                                   // chart: days up to 30, then weeks (13 or 53 bars)
+  $tBy = $n === 7 ? 'day' : ($n === 365 ? 'month' : 'week');          // table: 7 days, 5 or 13 weeks, 12-13 months
+  $cRows = $cBy === 'day' ? $days : $group($days, 'week');
+  $tRows = array_reverse($group($days, $tBy), true);                  // newest first
+  $perDay = fn($r) => $r['views'] / max(1, $r['n'] ?? 1);
+  $maxPd = max(1, ...array_values(array_map($perDay, $tRows)));
+  $cells = fn($r, bool $grp) => '<td class="vnum">' . $nf($r['views']) . '</td>'
+    . '<td class="vpd">' . ($grp ? '<span>' . (($r['n'] ?? 1) > 1 ? number_format($perDay($r), $perDay($r) < 10 ? 1 : 0) : $nf($r['views'])) . '</span>' : '')   // a day's own row: the same as its page views, so left empty
+    . ($grp ? '<svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="vtrack" width="100" height="8" rx="4"/><rect class="vbar" width="' . max(2, round($perDay($r) / $maxPd * 100)) . '" height="8" rx="4"/></svg>' : '') . '</td>'
+    . '<td class="vnum">' . $nf($r['uv']) . '</td><td class="vopt">' . $nf($r['home']) . '</td><td class="vopt">' . $nf($r['place']) . '</td><td class="vopt">' . $nf($r['own']) . '</td>';
+  $tbl = '<div class="atblwrap"><table class="atbl vnums"><thead><tr><th>' . ['day' => 'Day', 'week' => 'Week', 'month' => 'Month'][$tBy] . '</th><th class="vr">Page views</th><th>Views a day</th><th class="vr">Visitors</th>'
+    . '<th class="vopt">At the station</th><th class="vopt">Other places</th><th class="vopt">Your own</th></tr></thead>';
+  $gi = 0;
+  foreach ($tRows as $r) {
+    $gi++; $ids = []; $sub = '';
+    if ($tBy !== 'day') foreach (array_reverse($r['days']) as $j => $d) { $ids[] = "vd$gi-$j"; $x = $days[$d]; $x['n'] = 1;
+      $sub .= '<tr class="vday" id="vd' . $gi . '-' . $j . '" hidden><td>' . h($dl($d, 'D j M')) . '</td>' . $cells($x, false) . '</tr>'; }
+    $name = h($r['label']) . ($r['note'] !== '' ? ' <span class="ahint vnote">' . h($r['note']) . '</span>' : '');
+    $tbl .= '<tbody><tr class="vgrp"><th scope="row">' . ($tBy === 'day' ? $name : '<button type="button" class="vexp" aria-expanded="false" aria-controls="' . implode(' ', $ids) . '"><span class="vchev" aria-hidden="true">▸</span><span class="vlab">' . $name . '</span><span class="asr"> (show the days)</span></button>') . '</th>'
+      . $cells($r, true) . '</tr>' . $sub . '</tbody>';
+  }
+  $tbl .= '</table></div>';
   $ccName = fn($c) => class_exists('Locale') ? (Locale::getDisplayRegion('-' . $c, 'en') ?: $c) : $c;   // without PHP's intl the two letters stay, and admin.js names them (data-cc)
   $langName = fn($c) => isset(LANG_ALL[$c]) ? LANG_ALL[$c]['en'] : $c;
   $per = '<div class="aseg achips" role="group" aria-label="Period">' . implode('', array_map(fn($d) => '<a class="abtn" href="./?p=visits&amp;d=' . $d . '"' . ($d === $n ? ' aria-current="true"' : '') . '>' . ($d === 365 ? '1 year' : $d . ' days') . '</a>', [7, 30, 90, 365])) . '</div>';
@@ -412,12 +454,11 @@ if ($p === 'visits') {
     . $per
     . '<div class="vtiles">' . $tile($nf($S['views']), 'page views') . $tile($nf($S['uv']), 'visitors', 'added up day by day: someone who came on 3 days counts 3 times')
     . $tile($nf(round($S['views'] / $n)), 'views a day on average') . $tile($nf($S['own']), 'your own visits', 'from the home network, not in the other numbers') . '</div>'
-    . '<section class="acard"><h2>Page views and visitors per day</h2>'
+    . '<section class="acard"><h2>Page views and visitors per ' . $cBy . '</h2>'
     . '<p class="vkey"><span class="vk vkb" aria-hidden="true"></span> Page views <span class="vk vkl" aria-hidden="true"></span> Visitors</p>'
-    . $chart($days, "Page views and visitors per day, last $n days", 'views', 'uv')
-    . '<details class="adet"><summary>Show the numbers</summary><div class="atblwrap"><table class="atbl"><thead><tr><th>Day</th><th>Page views</th><th>Visitors</th><th>At the station</th><th>Other places</th><th>Your own</th></tr></thead><tbody>'
-    . implode('', array_map(fn($d) => '<tr><td>' . h($dl($d, 'D j M Y')) . '</td><td>' . $nf($days[$d]['views']) . '</td><td>' . $nf($days[$d]['uv']) . '</td><td>' . $nf($days[$d]['home']) . '</td><td>' . $nf($days[$d]['place']) . '</td><td>' . $nf($days[$d]['own']) . '</td></tr>', array_reverse(array_keys($days))))
-    . '</tbody></table></div></details>'
+    . $chart($cRows, "Page views and visitors per $cBy, last $n days", 'views', 'uv')
+    . '<details class="adet"><summary>Show the numbers' . ($tBy !== 'day' ? ' by ' . $tBy : '') . '</summary>'
+    . ($tBy !== 'day' ? '<p class="ahint">Newest first. Open a ' . $tBy . ' to see its days. "Views a day" compares ' . $tBy . 's fairly when one is only partly in the period.</p>' : '') . $tbl . '</details>'
     . ($first !== '' ? '<p class="ahint">Counting started on ' . h($dl($first, 'j M Y')) . '. Days are station time (' . h(STATION_TZ) . '); totals are kept for ' . VIS_KEEP . ' days.</p>' : '<p class="ahint">Nothing counted yet: the first visit after this update starts it.</p>')
     . '</section>'
     . '<h2 class="vh2">What visitors look at and use</h2><div class="vlists">'
