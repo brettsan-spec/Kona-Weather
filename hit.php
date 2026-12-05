@@ -7,12 +7,19 @@
    ============================================================================= */
 header('Cache-Control: no-store'); header('X-Robots-Tag: noindex'); header('X-Content-Type-Options: nosniff');
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { http_response_code(405); header('Allow: POST'); exit; }
-$host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
-$orig = (string)($_SERVER['HTTP_ORIGIN'] ?? ''); $site = (string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '');
-$same = ($orig === '' || strtolower((string)parse_url($orig, PHP_URL_HOST) . (parse_url($orig, PHP_URL_PORT) ? ':' . parse_url($orig, PHP_URL_PORT) : '')) === $host)
-     && ($site === '' || $site === 'same-origin');
-if ($same) {
-  $in = json_decode((string)file_get_contents('php://input', false, null, 0, 4096), true);
-  if (is_array($in)) { try { require __DIR__ . '/lib/visits.php'; vis_hit($in); } catch (Throwable $e) { /* counting must never break anything */ } }
-}
+// Same site? Browsers send Sec-Fetch-Site themselves (a page can't fake it): when present it decides. Otherwise compare Origin with
+// the host the visitor used. NOT with Host alone: behind Cloudflare / the NAS's own proxy the server may see an internal name, which made
+// every real visit look like another site's (owner's first test, 2026-12-05).
+$site = (string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''); $orig = strtolower((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+$hosts = array_filter(array_map(fn($h) => strtolower(trim(explode(',', (string)$h)[0])), [$_SERVER['HTTP_HOST'] ?? '', $_SERVER['HTTP_X_FORWARDED_HOST'] ?? '', $_SERVER['SERVER_NAME'] ?? '']));
+$oh = $orig === '' ? '' : (string)parse_url($orig, PHP_URL_HOST) . (parse_url($orig, PHP_URL_PORT) ? ':' . parse_url($orig, PHP_URL_PORT) : '');
+$same = $site !== '' ? $site === 'same-origin' : ($orig === '' || in_array($oh, $hosts, true) || in_array(preg_replace('/:\d+$/', '', $oh), array_map(fn($h) => preg_replace('/:\d+$/', '', $h), $hosts), true));
+try {
+  require __DIR__ . '/lib/visits.php';
+  if (!$same) vis_note('othersite');
+  else {
+    $in = json_decode((string)file_get_contents('php://input', false, null, 0, 4096), true);
+    if (!is_array($in)) vis_note('bad'); else vis_note(vis_hit($in), (string)($in['t'] ?? ''));
+  }
+} catch (Throwable $e) { try { vis_note('error: ' . substr(preg_replace('/\s+/', ' ', $e->getMessage()), 0, 120)); } catch (Throwable $e2) {} }   // counting must never break anything
 http_response_code(204);

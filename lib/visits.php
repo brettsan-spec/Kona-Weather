@@ -66,18 +66,28 @@ function vis_browser(string $ua): string {
   return "Other · $os";
 }
 
-// One message from the page. $in = {t: 'v' view | 'p' place | 'e' error, …} (see site-early.js siteHit / the error reporter)
-function vis_hit(array $in): void {
+// Troubleshooting (2026-12-05, the owner's first real visit wasn't counted): the last 30 messages and what happened to each, in
+// admin_data/visits/recent.json, shown on the Visitors page. Only the outcome, the kind, the browser label and the time: no address.
+function vis_note(string $res, string $t = ''): void {
   if (!vis_dir()) return;
-  $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? ''); if ($ua === '' || preg_match(VIS_BOTS, $ua)) return;
-  $t = (string)($in['t'] ?? ''); if (!in_array($t, ['v', 'p', 'e'], true)) return;
+  $br = vis_browser((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+  vis_locked(VIS_DIR . '/recent.json', function (array &$R) use ($res, $t, $br) { $R[] = ['at' => time(), 'r' => $res, 't' => $t, 'br' => $br]; $R = array_slice($R, -30); return true; });
+}
+function vis_recent(): array { return is_file($f = VIS_DIR . '/recent.json') ? array_reverse(json_decode((string)@file_get_contents($f), true) ?: []) : []; }
+
+// One message from the page. $in = {t: 'v' view | 'p' place | 'e' error, …} (see site-early.js siteHit / the error reporter).
+// Returns what happened: counted | own | robot | limit | bad | nofolder (also written by vis_note for the Visitors page).
+function vis_hit(array $in): string {
+  if (!vis_dir()) return 'nofolder';
+  $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? ''); if ($ua === '' || preg_match(VIS_BOTS, $ua)) return 'robot';
+  $t = (string)($in['t'] ?? ''); if (!in_array($t, ['v', 'p', 'e'], true)) return 'bad';
   $day = vis_today(); $f = VIS_DIR . "/$day.json"; $home = request_is_home();
   if (!is_file($f)) vis_compact($day);
   $hash = $home ? '' : substr(hash_hmac('sha256', client_ip() . '|' . $ua, vis_salt($day)), 0, 16);
   $ok = vis_locked($f, function (array &$d) use ($t, $in, $home, $hash, $ua) {
     $d += ['v' => 1, 'views' => 0, 'own' => 0, 'home' => 0, 'place' => 0, 'u' => []];
     if ($home) { if ($t === 'v') { $d['own']++; return 'own'; } return $t === 'e' ? 'own' : false; }   // own visits: a number only; own errors are still useful
-    $n = ($d['u'][$hash] ?? 0) + 1; if ($n > VIS_PER_DAY) return false;
+    $n = ($d['u'][$hash] ?? 0) + 1; if ($n > VIS_PER_DAY) return 'limit';
     $d['u'][$hash] = $n;
     if ($t === 'v') {
       $d['views']++; $d[!empty($in['pl']) ? 'place' : 'home']++;
@@ -91,9 +101,12 @@ function vis_hit(array $in): void {
       $d['br'] ??= []; vis_inc($d['br'], preg_replace('/ \d+ · /', ' · ', vis_browser($ua)));   // browser family + system, no version
     }
     if (($t === 'v' || $t === 'p') && ($pl = vis_clip($in['pl'] ?? '', 60)) !== '') { $d['pl'] ??= []; vis_inc($d['pl'], $pl); }
-    return true;
+    return 'counted';
   });
-  if ($t === 'e' && $ok) vis_error($in, $ua, $home);
+  if ($ok === null) return 'nofolder';                                 // the day's file could not be opened
+  if ($ok === 'limit') return 'limit';                                 // (vis_locked writes nothing back when the callback returns false only)
+  if ($t === 'e' && $ok !== false) vis_error($in, $ua, $home);
+  return $ok === false ? 'own' : (string)$ok;
 }
 
 // A script error from a visitor's browser: same message + file + line = one entry, counted, with the browsers it happened in

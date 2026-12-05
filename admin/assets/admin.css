@@ -291,3 +291,4 @@ html.dark .vline{stroke:#fbbf24}html.dark .vdot{fill:#fbbf24}
 }
 .vnums tr[hidden]{display:none!important}   /* the phone rule above sets display on rows, which would show closed days */
 @media (max-width:640px){.vexp .vnote{display:block;padding-left:0}.vnums .vnote{padding-left:0}.vpd svg{display:none}.vpd span{min-width:0;margin:0}.vnums th{font-size:.75rem}}
+.vrecent summary{cursor:pointer}.vrecent .alist{margin-top:.4rem}
