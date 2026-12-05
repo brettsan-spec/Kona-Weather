@@ -109,9 +109,14 @@ html.light .aform input{border-color:rgba(15,23,42,.3)}
 .atbl td{padding:.5rem .6rem;border-top:1px solid var(--line);vertical-align:top}
 .atbl td:first-child{white-space:nowrap}
 .alangs{flex-wrap:wrap}
-/* Languages table: names in normal weight (the semi-bold made Japanese/Chinese/Korean look heavier than the rest); a switched-off language greyed out in the theme's muted colour */
+/* Languages table: names in normal weight (the semi-bold made Japanese/Chinese/Korean look heavier than the rest). A switched-off language
+   (owner's report 2026-12-05: grey names alone were hard to tell apart in the light theme): page-coloured row, muted names and an "Off"
+   badge in the Info badge colours (AA in both themes); follows the checkbox at once, before saving. The checkbox itself tells screen readers. */
 .alangtbl .acshow{font-weight:400}
+.alangtbl .aloff{display:none;margin-left:.2rem;padding:.05rem .5rem;border-radius:999px;font-size:.75rem;font-weight:700;color:var(--info);background:var(--infobg);border:1px solid var(--line)}
+.alangtbl tr:has(input[name="on[]"]:not(:checked)) td{background:var(--bg)}
 .alangtbl tr:has(input[name="on[]"]:not(:checked)) td:first-child span{color:var(--muted)}
+.alangtbl tr:has(input[name="on[]"]:not(:checked)) .aloff{display:inline-block}
 .alangs a[aria-current="true"]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
 .alangs a[aria-current="true"] .amuted{color:inherit}
 .asearch{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end;margin:.4rem 0 .6rem}

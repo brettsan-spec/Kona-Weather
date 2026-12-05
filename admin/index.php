@@ -181,7 +181,7 @@ if ($p === 'lang') {
     $n = count(lang_custom_read(ad_path('lang-' . $c . '.json')));
     $info = $c === 'en' ? 'The original text' : count(lang_pack($c)) . ' texts translated (a draft, not yet checked by a native speaker)';
     $rows .= '<tr><td><label class="acshow"><input type="checkbox" name="on[]" value="' . $c . '"' . (in_array($c, $on, true) ? ' checked' : '') . '> <span lang="' . $c . '">' . h($x['name']) . '</span>'
-      . ($c !== 'en' ? ' <span>' . h($x['en']) . '</span>' : '') . '</label></td>'
+      . ($c !== 'en' ? ' <span>' . h($x['en']) . '</span>' : '') . '<b class="aloff" aria-hidden="true">Off</b></label></td>'
       . '<td><label class="acshow"><input type="radio" name="def" value="' . $c . '"' . ($s['lang']['def'] === $c ? ' checked' : '') . '> <span class="asr">Default: ' . h($x['en']) . '</span><span aria-hidden="true">Default</span></label></td>'
       . '<td class="amuted">' . h($info) . ($n ? '; <a href="./?p=lang&amp;l=' . $c . '&amp;f=mine#tr">' . $n . ' changed by you</a>' : '') . '</td></tr>';
   }
