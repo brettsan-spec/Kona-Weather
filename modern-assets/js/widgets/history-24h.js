@@ -28,12 +28,12 @@ let S = null, tab24 = 'temp', tab30 = 'temp';
 const D24 = {
   temp:  { n:'Temp',     k:['Temp'],                  cv:T, u:() => '°'+U.t, dp:1, c:['#f87171'] },
   press: { n:'Pressure', k:['Pressure'],              cv:P, u:() => U.p, dp:() => U.p==='hPa'?1:2, c:['#38bdf8'] },
-  wind:  { n:'Wind',     k:['Windgust','Windspeed'],  cv:W, u:() => U.w, dp:() => U.w==='m/s'?1:0, c:['#fbbf24','#38bdf8'], ln:['Gust','Average'], dir:'Windbearing' },
+  wind:  { n:'Wind',     k:['Windgust','Windspeed'],  cv:W, u:() => U.w, dp:() => U.w==='m/s'?1:0, c:['#fbbf24','#38bdf8'], ln:['Gust','Average'], dir:'Windbearing', lim:[0] },
   rain:  { n:'Rain',     k:['RainSinceMidnight','RainRate'], cv:R, u:rainU, dp:() => U.t==='C'?1:2, c:['#60a5fa','#2dd4bf'], zero:1, ln:['Rain today','Rate'], area:1,
            ax2:{ from:1, cv:R, u:() => rainU()+'/h', dp:() => U.t==='C'?1:2, lab:'Rate' } },
   solar: { n:'Solar / UV', k:['SolarRad','UVindex'],  cv:v => v, u:() => 'W/m²', dp:0, c:['#facc15','#c084fc'], zero:1, ln:['Solar','UV'], area:0,
            ax2:{ from:1, cv:v => v, u:() => '', dp:1, lab:'UV', int:1 } },
-  hum:   { n:'Humidity', k:['Humidity'],              cv:v => v, u:() => '%', dp:0, c:['#34d399'] }
+  hum:   { n:'Humidity', k:['Humidity'],              cv:v => v, u:() => '%', dp:0, c:['#34d399'], lim:[0, 100] }
 };
 /* Zoom (owner's request 2026-11-30): the big chart shows a window of the last 24 h, chosen with the strip under it (drag the window,
    drag either edge, tap to move it there, arrow keys) or the quick chips. Z24.end null = the window follows the newest reading. */
@@ -63,8 +63,10 @@ function main24(rows, d, sers) {
   const inVals = sers.flatMap(s => inW.map(i => s[i])).filter(v => v != null && isFinite(v));
   if (!inVals.length) { el.innerHTML = `<p class="m text-sm py-8 text-center">${tl('No readings in this part of the day')}</p>`; set('hv24', ''); return; }
   const a2 = d.ax2 && sers.slice(d.ax2.from).some(s => inW.some(i => s[i] != null)) ? d.ax2 : null, j2 = a2 ? a2.from : (d.ax2 ? d.ax2.from : sers.length);   // no right scale when that sensor sent nothing
+  // lim = what the quantity can physically reach (wind >= 0, humidity 0-100 %): the 10 % breathing room never goes past it (the wind
+  // scale showed -1.0, owner's report 2026-12-05)
   const range = (ss, zero) => { const v = ss.flatMap(s => inW.map(i => s[i])).filter(x => x != null && isFinite(x)); if (!v.length) return [0, 1];
-    let a = Math.min(...v), b = Math.max(...v); if (b - a < 1e-6) b = a + 1; const pd = (b-a)*.1; return [zero ? 0 : a - pd, b + pd]; };
+    let a = Math.min(...v), b = Math.max(...v); if (b - a < 1e-6) b = a + 1; const pd = (b-a)*.1, L = d.lim || []; return [zero ? 0 : Math.max(a - pd, L[0] ?? -Infinity), Math.min(b + pd, L[1] ?? Infinity)]; };
   const [lo, hi] = range(sers.slice(0, j2), d.zero); let [lo2, hi2] = a2 ? range(sers.slice(j2), 1) : [0, 1];
   if (a2 && a2.int) hi2 = Math.max(3, 3 * Math.ceil((hi2 / 1.1) * 1.05 / 3));   // UV: 0-3, 0-6, 0-9 … so the scale shows whole numbers
   const cr = a2 ? 34 : CR, top = CT + (d.dir ? 16 : 0);   // room for the right-hand scale / the row of direction triangles

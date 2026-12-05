@@ -240,6 +240,8 @@
   .hvinfo.hot .hvkey{visibility:hidden} .hvinfo.hot .hvread{display:flex}
   .sheet .hvscroll{min-height:0}
   @media (max-width:639px){ .hvkey .lgopt{display:none} .hvsrc{display:none} }   /* phones: a 4-item key; no source name (it would wrap)*/
+  /* the key's colour swatches follow the light theme's deeper line colours (inline style, hence !important; they were left bright, 2026-12-05) */
+  html.light .lg24 i[style*="#f87171"]{background:#dc2626!important}html.light .lg24 i[style*="#38bdf8"]{background:#0369a1!important}html.light .lg24 i[style*="#fbbf24"]{background:#b45309!important}html.light .lg24 i[style*="#60a5fa"]{background:#2563eb!important}html.light .lg24 i[style*="#2dd4bf"]{background:#0f766e!important}html.light .lg24 i[style*="#facc15"]{background:#d97706!important}html.light .lg24 i[style*="#c084fc"]{background:#9333ea!important}html.light .lg24 i[style*="#34d399"]{background:#047857!important}
   .lg24 i.dash{background:repeating-linear-gradient(90deg,#94a3b8 0 3px,transparent 3px 6px);opacity:.8}
    /* first hour of a new day in the Hourly view */   /* solid: the tiles under it must not show through */   /* 2 weeks: the tiles fill the radar's space */
   @media (max-width:639px){ .fc14g{display:none} .fc14l{display:flex;flex-direction:column;gap:.3rem} #fcrow{flex-wrap:wrap} #fcrow #forecast{flex-basis:100%} }   /* phones: the sentence keeps the full width, the switch sits under it on the right */
