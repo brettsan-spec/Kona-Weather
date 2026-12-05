@@ -99,7 +99,8 @@
   .qm3{background:rgba(250,204,21,.2);color:#facc15}.qm4{background:rgba(251,146,60,.2);color:#fb923c}.qm5{background:rgba(239,68,68,.22);color:#fca5a5}
   html.light .qm3{background:#fef9c3;color:#854d0e}html.light .qm4{background:#ffedd5;color:#c2410c}html.light .qm5{background:#fee2e2;color:#b91c1c}
   .apraw{display:block;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.72rem;line-height:1.5;padding:.55rem .7rem;border-radius:.75rem;background:rgba(148,163,184,.1);white-space:pre-wrap;overflow-wrap:anywhere}
-  .apdec{display:grid;grid-template-columns:max-content 1fr;gap:.2rem .9rem}
+  .apdec{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:.2rem .9rem}
+  .apdec dt,.apdec dd{min-width:0;overflow-wrap:anywhere}   /* long labels/values wrap instead of widening phones (Greek, large text; 2026-12-05) */
   .apdec dt{opacity:.55}
   .apsrc,.apold{color:#fbbf24}
   html.light .apsrc,html.light .apold{color:#b45309}
@@ -196,7 +197,7 @@
   /* Now card High | Low | trend chips: one line each. In narrow columns the flex text used to wrap per character (Japanese 最高 stacked as
      最 / 高); on small phones the chips also get tighter padding so "Tiefst 25.5°" still fits a third of the card. */
   #hilo .chip{white-space:nowrap;min-width:0}
-  @media (max-width:479px){ #hilo .chip{padding-left:.4rem;padding-right:.4rem;gap:.25rem} }
+  @media (max-width:479px){ #hilo .chip{padding-left:.4rem;padding-right:.4rem;gap:.25rem} #hilo{display:flex;flex-wrap:wrap} #hilo .chip{flex:1 1 auto} }   /* phones: the three chips wrap to two lines instead of overlapping (German, large text; 2026-12-05) */
   .pwsnote a{text-decoration:underline;text-underline-offset:2px}   /* nearby-station credit under the Now numbers (pws.js) */
   /* Forecast card (forecast.js): 5 days / 2 weeks switch on the forecast-sentence line (or the title line for a place); 2-week tiles in two
      rows of 7, and on phones a list with a low-to-high temperature bar instead (7 tiles across a phone are too cramped). Week 2 faded. */
@@ -205,7 +206,7 @@
   #fcrow #forecast{flex:1;min-width:0}
   #fcrow:not(:has(#fcsw:not([hidden]))):has(#forecast:empty){display:none}
   html.placemode #fcrow{display:none}
-  .fcsw{display:flex;gap:.375rem;flex-shrink:0;margin-left:auto}
+  .fcsw{display:flex;gap:.375rem;flex-shrink:0;margin-left:auto;flex-wrap:wrap;justify-content:flex-end;max-width:100%}   /* wraps instead of widening the page (German at large text sizes, 2026-12-05) */
   .fc14g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem}
   .fc14l{display:none}
   .fcwk{grid-column:1/-1;text-align:left;margin:.2rem 0 -.1rem}
@@ -334,17 +335,17 @@
   .rcp{display:flex;flex-direction:column;gap:.6rem;border-radius:1rem;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);padding:.85rem 1rem}
   html.light .rcp{border-color:rgba(15,23,42,.12);background:rgba(255,255,255,.55)}
   .rchd{display:flex;align-items:center;gap:.5rem;font-size:.875rem;font-weight:600}
-  .rcl{display:grid;grid-template-columns:1fr auto;gap:.4rem .75rem;font-size:.875rem;align-items:baseline}
+  .rcl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem .75rem;font-size:.875rem;align-items:baseline}
   .rcv{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   .rcv>span:first-child{font-weight:600}
-  .rcn{min-width:0}
+  .rcn{min-width:0;hyphens:auto;overflow-wrap:anywhere}   /* long French/German names wrap instead of widening phones (2026-12-05) */
   /* Records: name | date | value in three aligned columns; the name cell dissolves (display:contents) so its two spans are grid cells.
      A narrow panel (tablet widths) puts the date under the name instead (owner's report 2026-12-03: the right side looked squished). */
   .rcp{container-type:inline-size}
-  .rc3{grid-template-columns:1fr auto auto;column-gap:1rem}
+  .rc3{grid-template-columns:minmax(0,1fr) auto auto;column-gap:1rem}
   .rc3>.rcn{display:contents}
   .rcdt{font-size:.75rem;opacity:.62;white-space:nowrap}html.light .rcdt{opacity:.76}
-  @container (max-width:17rem){.rc3{grid-template-columns:1fr auto;row-gap:.55rem}.rc3>.rcn{display:block}.rc3 .rcdt{display:block;line-height:1rem}}
+  @container (max-width:17rem){.rc3{grid-template-columns:minmax(0,1fr) auto;row-gap:.55rem}.rc3>.rcn{display:block}.rc3 .rcdt{display:block;line-height:1rem}}
   .rcbar{display:block;outline-offset:3px;border-radius:.4rem}
   .rctrk{position:relative;height:.55rem;border-radius:999px;overflow:visible}
   .rctrk .bar{height:100%;border-radius:999px;background:#38bdf8}
@@ -361,13 +362,17 @@
   .hsvs{margin-bottom:.5rem}
   #hp,#hc{max-width:100%;text-overflow:ellipsis}   /* long "Compare with …" text widened the page on phones with large text */
   .hsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(19rem,100%),1fr));gap:.45rem 2.5rem;font-size:.875rem}   /* min(…,100%): a fixed 19rem minimum overflowed portrait phones (360 px, worse with Android text scaling; owner's report 2026-12-05) */
-  .hsi{display:grid;grid-template-columns:1fr auto 7.5rem;gap:.75rem;align-items:baseline}
+  .hsi{display:grid;grid-template-columns:minmax(0,1fr) auto 7.5rem;gap:.75rem;align-items:baseline}
+  @media (max-width:639px){ [data-card=astro]>.grid{grid-template-columns:minmax(0,1fr)} }
+  .t:has(>#histnote){flex-wrap:wrap} #histnote{min-width:0}
+  .flex:has(>#moon){flex-wrap:wrap} #moontip{overflow-wrap:anywhere;hyphens:auto}   /* moon name under the picture when there's no room beside it (German, large text) */   /* one column on phones that can shrink (a plain .grid column grew to the widest German line) */
+  .hsi>:first-child{min-width:0;hyphens:auto;overflow-wrap:anywhere}   /* long German words (Durchschnittstemperatur) break instead of widening phones (2026-12-05) */
   .hsv{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
   .hsd{font-size:.75rem;text-align:right;white-space:nowrap}
   #sundiff:empty{display:none}
   .hwarm{color:#fb923c}.hcold{color:#60a5fa}.hwet{color:#60a5fa}.hdry{color:#f59e0b}.hsunny{color:#facc15}.hdull{color:#94a3b8}
   html.light .hwarm{color:#c2410c}html.light .hcold,html.light .hwet{color:#1d4ed8}html.light .hdry{color:#b45309}html.light .hsunny{color:#a16207}html.light .hdull{color:#475569}
-  @media (max-width:420px){.hsi{grid-template-columns:1fr auto;row-gap:0}.hsi .hsd{grid-column:1 / -1;white-space:normal}}   /* the difference line may use the whole row (large text overflowed) */
+  @media (max-width:420px){.hsi{grid-template-columns:minmax(0,1fr) auto;row-gap:0}.hsi .hsd{grid-column:1 / -1;white-space:normal}}   /* the difference line may use the whole row (large text overflowed) */
   /* Light theme chart colours (2026-12-03, owner asked for WCAG AA): the bright dark-theme colours as SVG stroke / fill attributes are swapped
      for deeper shades of the same hue, each ≥ 3:1 on white (WCAG 1.4.11 for graphics). CSS beats the presentation attributes. */
   html.light svg [stroke="#f87171"]{stroke:#dc2626}html.light svg [stroke="#38bdf8"]{stroke:#0369a1}html.light svg [stroke="#fbbf24"]{stroke:#b45309}html.light svg [stroke="#60a5fa"]{stroke:#2563eb}html.light svg [stroke="#2dd4bf"]{stroke:#0f766e}html.light svg [stroke="#facc15"]{stroke:#d97706}html.light svg [stroke="#c084fc"]{stroke:#9333ea}html.light svg [stroke="#34d399"]{stroke:#047857}html.light svg [stroke="#94a3b8"]{stroke:#64748b}html.light svg [stroke="#fb923c"]{stroke:#ea580c}html.light svg [stroke="#a78bfa"]{stroke:#7c3aed}html.light svg [stroke="#4ade80"]{stroke:#15803d}
