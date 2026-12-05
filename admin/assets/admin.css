@@ -109,6 +109,9 @@ html.light .aform input{border-color:rgba(15,23,42,.3)}
 .atbl td{padding:.5rem .6rem;border-top:1px solid var(--line);vertical-align:top}
 .atbl td:first-child{white-space:nowrap}
 .alangs{flex-wrap:wrap}
+/* Languages table: names in normal weight (the semi-bold made Japanese/Chinese/Korean look heavier than the rest); a switched-off language greyed out in the theme's muted colour */
+.alangtbl .acshow{font-weight:400}
+.alangtbl tr:has(input[name="on[]"]:not(:checked)) td:first-child span{color:var(--muted)}
 .alangs a[aria-current="true"]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
 .alangs a[aria-current="true"] .amuted{color:inherit}
 .asearch{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end;margin:.4rem 0 .6rem}

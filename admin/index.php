@@ -181,7 +181,7 @@ if ($p === 'lang') {
     $n = count(lang_custom_read(ad_path('lang-' . $c . '.json')));
     $info = $c === 'en' ? 'The original text' : count(lang_pack($c)) . ' texts translated (a draft, not yet checked by a native speaker)';
     $rows .= '<tr><td><label class="acshow"><input type="checkbox" name="on[]" value="' . $c . '"' . (in_array($c, $on, true) ? ' checked' : '') . '> <span lang="' . $c . '">' . h($x['name']) . '</span>'
-      . ($c !== 'en' ? ' <span class="amuted">' . h($x['en']) . '</span>' : '') . '</label></td>'
+      . ($c !== 'en' ? ' <span>' . h($x['en']) . '</span>' : '') . '</label></td>'
       . '<td><label class="acshow"><input type="radio" name="def" value="' . $c . '"' . ($s['lang']['def'] === $c ? ' checked' : '') . '> <span class="asr">Default: ' . h($x['en']) . '</span><span aria-hidden="true">Default</span></label></td>'
       . '<td class="amuted">' . h($info) . ($n ? '; <a href="./?p=lang&amp;l=' . $c . '&amp;f=mine#tr">' . $n . ' changed by you</a>' : '') . '</td></tr>';
   }
@@ -189,7 +189,7 @@ if ($p === 'lang') {
     . '<section class="acard"><h2>Languages on your site</h2>'
     . '<p class="amuted">A visitor sees the language their browser asks for, when it is switched on here; everyone else sees the default language. Visitors can still change it with the language button in the header. With only one language switched on, that button is hidden.</p>'
     . '<form method="post" action="./?p=lang" class="alay">' . csrf_field() . '<input type="hidden" name="do" value="on">'
-    . '<div class="atblwrap"><table class="atbl"><thead><tr><th scope="col">Language</th><th scope="col">Default</th><th scope="col">Texts</th></tr></thead><tbody>' . $rows . '</tbody></table></div>'
+    . '<div class="atblwrap"><table class="atbl alangtbl"><thead><tr><th scope="col">Language</th><th scope="col">Default</th><th scope="col">Texts</th></tr></thead><tbody>' . $rows . '</tbody></table></div>'
     . '<div class="aactions"><button class="abtn aprimary" type="submit">Save languages</button></div></form></section>';
 
   // ---- 2. the editor ----
