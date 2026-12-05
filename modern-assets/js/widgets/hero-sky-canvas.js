@@ -9,13 +9,28 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      widgets/hero-sky.js: SKY
+      widgets/hero-sky.js: SKY (SKY.snowcm = snow on the ground in cm, set by widgets/snow.js)
    DOM IDs TOUCHED: pcv
    ============================================================================= */
 (function () {
   const cv = $('pcv'), cx = cv.getContext('2d'), box = cv.parentElement, rm = matchMedia('(prefers-reduced-motion: reduce)');
   let w = 0, h = 0, ps = [], clouds = [], winds = [], prev = performance.now(), glow = 0, moon = 0, starA = 0, lastDir = 1, fogA = 0, frzA = 0, banks = [], glints = [], stormA = 0, hazeA = 0, hotA = 0, coldA = 0, bolt = null, flashT = -1e9, nextFlash = 0;
   const rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
+  /* Snow on the ground (2026-12-05, JMA depth via widgets/snow.js): soft drifts along the bottom of the card. Height grows with the
+     depth but slowly (square root) and never passes 10 % of the card, so the High / Low chips stay readable. Dark theme: a faint pale
+     band (low opacity, so light text over it keeps its contrast); light theme: white snow with a slate edge. Drawn also with reduced
+     motion (it doesn't move). gA eases it in and out. */
+  let gA = 0;
+  const ground = (light, a) => {
+    if (a < .01) return;
+    const dep = SKY.snowcm || 0, gh = Math.min(h * .1, 5 + Math.sqrt(Math.max(dep, 1)) * 3.5) * a, top = x => h - gh * (.78 + .14 * Math.sin(x / w * TAU * 1.3 + .7) + .08 * Math.sin(x / w * TAU * 3.1 + 2.1));
+    cx.beginPath(); cx.moveTo(0, h); for (let x = 0; x <= w + 8; x += 8) cx.lineTo(x, top(x)); cx.lineTo(w, h); cx.closePath();
+    const g = cx.createLinearGradient(0, h - gh, 0, h);
+    if (light) { g.addColorStop(0, `rgba(255,255,255,${.95 * a})`); g.addColorStop(1, `rgba(241,245,249,${.95 * a})`); } else { g.addColorStop(0, `rgba(226,236,248,${.16 * a})`); g.addColorStop(1, `rgba(226,236,248,${.07 * a})`); }
+    cx.fillStyle = g; cx.fill();
+    cx.beginPath(); for (let x = 0; x <= w + 8; x += 8) x ? cx.lineTo(x, top(x)) : cx.moveTo(x, top(x));
+    cx.strokeStyle = light ? `rgba(100,116,139,${.55 * a})` : `rgba(241,245,249,${.3 * a})`; cx.lineWidth = 1.2; cx.stroke();
+  };
   const stars = Array.from({ length: 36 }, () => ({ x:Math.random(), y:Math.random() * .6, r:.5 + Math.random(), ph:Math.random() * TAU }));
   const PUFFS = [[-60, 8, 34], [-25, -10, 44], [15, -14, 50], [55, 0, 40], [85, 10, 28]];
   function size() { const b = box.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2); w = b.width; h = b.height; cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
@@ -41,7 +56,8 @@
   function frame(now) {
     const dt = Math.min(.05, (now - prev) / 1000); prev = now;
     cx.clearRect(0, 0, w, h);
-    if (rm.matches || !w) { requestAnimationFrame(frame); return; }
+    gA += ((SKY.snowcm > 0 ? 1 : 0) - gA) * Math.min(1, dt * 1.5);
+    if (rm.matches || !w) { if (w) ground(document.documentElement.classList.contains('light'), SKY.snowcm > 0 ? 1 : 0); requestAnimationFrame(frame); return; }
     if (SKY.reset) { ps = []; SKY.reset = false; }
     if (lastDir !== SKY.dir) { winds = []; lastDir = SKY.dir; }
     const light = document.documentElement.classList.contains('light'), sc = Math.max(.6, w / 560), k = Math.min(1, dt * 1.5), clear = SKY.kind !== 'overcast';
@@ -151,6 +167,7 @@
       else { p.x += sl * p.v * dt; p.y += p.v * dt; cx.strokeStyle = `rgba(${(p.z || p.h) ? (light ? '60,140,205' : '215,242,255') : (light ? '30,75,145' : '190,218,255')},${light ? Math.min(1, p.o * 1.35) : p.o})`; cx.lineWidth = (p.z || p.h) ? 1.5 : 1.1; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - sl * p.l, p.y - p.l); cx.stroke(); if (p.z || p.h) { cx.fillStyle = `rgba(${light ? '60,140,205' : '255,255,255'},${Math.min(1, p.o + .25)})`; cx.beginPath(); cx.arc(p.x, p.y, p.h ? p.r : 1.5, 0, TAU); cx.fill(); } }
       if (p.y > h + 20 || p.x > w + 80 || p.x < -80) ps[i] = spawnDrop(false);
     });
+    ground(light, gA);   // in front of the falling snow, which lands on it
     // Thunderstorm: flashes of sheet lightning and, most times, a jagged bolt
     if (stormA > .5 && now > nextFlash) { flashT = now; bolt = Math.random() < .65 ? makeBolt() : null; nextFlash = now + rnd(2500, 8000); }
     const fa = now - flashT;

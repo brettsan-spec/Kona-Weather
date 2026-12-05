@@ -19,7 +19,7 @@ const HEALTH_LIVE_STALE = 300;        // live file older than 5 min = uploads st
 const HEALTH_HIST_STALE = 1800;       // no new history row for 30 min (CumulusMX writes one every 5 min here)
 const HEALTH_FAILS = 3;               // failed requests in a row before an outside service counts as "not answering"
 const HEALTH_SRC_NAMES = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations',
-                          'usgs' => 'USGS earthquakes', 'avwx' => 'aviationweather.gov (airport reports)'];
+                          'usgs' => 'USGS earthquakes', 'avwx' => 'aviationweather.gov (airport reports)', 'jma' => 'JMA (snow and rain gauge)'];
 
 function health_path(string $n): string { return dirname(__DIR__) . '/admin_data/' . $n; }
 function health_time(int $ts, string $fmt = 'H:i'): string { return (new DateTime('@' . $ts))->setTimezone(new DateTimeZone(STATION_TZ))->format($fmt); }

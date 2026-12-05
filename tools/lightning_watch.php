@@ -27,6 +27,9 @@ if ($v) ob_start();                 // hold the printed lines until the end, so 
 // Troubleshooting log first (2026-12-05, lib/health.php): live uploads, history rows, outside services, console. Runs every minute,
 // also without an Xweather key or lightning tables, and a failure there never stops the lightning check.
 try { require_once "$root/lib/health.php"; health_run($v); } catch (Throwable $e) { if ($v) echo 'health: ' . $e->getMessage() . "\n"; }
+// Snow log (2026-12-05, lib/jmasnow.php): asks JMA at most every 5 min (saved answer) and writes new hourly rows to snow_hour, so
+// "Snowfall this winter" keeps counting with no page open. Off when station_config has no jma_snow / jma_precip.
+try { require_once "$root/lib/jmasnow.php"; $sn = snow_data(); if ($v) echo 'snow: ' . (!empty($sn['off']) ? 'off' : (!empty($sn['ok']) ? 'depth ' . ($sn['snow']['depth'] ?? '-') . ' cm' . (!empty($sn['season']) ? ', logged since ' . $sn['season']['from'] : ' (log empty or no snow_hour table)') : 'no answer')) . "\n"; } catch (Throwable $e) { if ($v) echo 'snow: ' . $e->getMessage() . "\n"; }
 // The strike map's background (lib/ltmap.php, 2026-12-05): built by itself when it is missing or the station moved, at most one try a day.
 // Runs at the very end (also after the early exits below), so a slow answer from the map service never delays this minute's lightning check.
 register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/ltmap.php"; ltmap_auto($v); } catch (Throwable $e) { if ($v) echo 'map background: ' . $e->getMessage() . "\n"; } });

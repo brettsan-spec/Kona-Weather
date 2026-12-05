@@ -28,7 +28,7 @@ const PV_GROUPS = [
 const PV_ALL = PV_GROUPS.flatMap(g => g[1]), PV_MODES = PV_ALL.map(x => x[0]);
 const PV_LABEL = PV_ALL.map(x => x[0] == null ? 'Live' : x[1]);
 let pvI = 0;
-const SKY = { kind:'sunny', night:false, wind:0, type:'none', level:0, slant:0, dir:1, reset:false, fog:0, storm:0, fine:0, blz:0, haze:0, hot:0, cold:0 };
+const SKY = { kind:'sunny', night:false, wind:0, type:'none', level:0, slant:0, dir:1, reset:false, fog:0, storm:0, fine:0, blz:0, haze:0, hot:0, cold:0, snowcm:0 };   // snowcm: snow lying at the JMA station (widgets/snow.js), drawn as snowy ground
 /* How "cloudy" is it? By day we compare measured solar radiation with the clear-sky maximum CumulusMX reports;
    at night / low sun we fall back to the forecast text. Thresholds have hysteresis so it doesn't flicker. */
 function liveSky(o, night) {

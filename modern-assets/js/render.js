@@ -16,6 +16,7 @@
       widgets/wind.js: renderWind
       widgets/barometer.js: drawPress, renderBarometer
       widgets/rain-sunshine.js: renderRainSunshine
+      widgets/snow.js: renderSnow
       widgets/uv-solar.js: renderUvSolar
       widgets/hero-sky.js: renderHeroSky
       widgets/wind-rose.js: drawRose, roseToday
@@ -45,6 +46,7 @@ function render(d) {
   const b = renderWind(d, c);
   renderBarometer(d, c);
   renderRainSunshine(d, c);
+  renderSnow(d, c);                   // snow from JMA (widgets/snow.js): Now card line, Rain card section, gauge hint, ground in the sky
   renderUvSolar(d, c);
   renderHeroSky(d, c, b);
   roseToday(d);

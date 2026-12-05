@@ -114,6 +114,7 @@ The large card at the top left shows the weather right now.
 - **Conditions now:** a short description of what is happening right now, worked out from the readings, such as "Partly sunny · Windy" or "Light rain · 0.05 in/h". It describes the present, not the forecast; the station's forecast sentence is in **Forecast and radar**.
 - **Feels like:** how warm or cold it feels. It uses wind chill when it is cold and windy, and the heat index when it is hot and humid.
 - **Dew point and humidity.**
+- **Snow on the ground** (home station in Japan, only while there is snow): a small line with a snowflake, for example "Snow on the ground 42 cm" (inches with °F). It comes from the nearest Japan Meteorological Agency (JMA) station that measures snow depth; point at it or tap it to see which station, how far away, the new snow in the last 24 hours and the normal depth for today. While snow is lying, the weather animation also shows snowy ground along the bottom of the card, a little deeper when there is more snow.
 - **High, Low and trend:** today's highest and lowest temperature, and how much the temperature changed **in the last hour** (for example −3.0°/h after a sudden drop). Hover over or tap the trend for this explanation. For a moment after the page opens, before the history has loaded, it shows the station's average change per hour over the last 3 hours instead; the tooltip then says so.
 
 ### Warnings
@@ -188,6 +189,13 @@ The wind card has two compass styles. Hover over the **style** chip at the top o
 - **Rate:** how hard it is raining now, per hour.
 - **Peak rate today:** the heaviest rate today, and when.
 - **This month and this year:** rain totals.
+- **Gauge may be blocked by snow** (home station in Japan): a station rain gauge clogs with snow and then reads too little. The nearby JMA rain gauge is heated, so it melts the snow and keeps counting. When it measured clearly more than ours today (at least 1 mm, and ours under half of it) while it is snowy or near freezing, an amber note says so and gives JMA's figure. Point at it or tap it for both numbers. It never claims for certain that the gauge is blocked: a local shower can also cause a difference.
+- **Snow** (home station in Japan, only in winter while there is snow): from JMA's nearest snow-measuring station.
+  - **On the ground:** the snow depth now, and how much it changed over 24 hours (▲ deeper, ▼ less).
+  - **New snow, last 24 h** and **Deepest today.**
+  - **Normal for today:** the long-term average depth for this date, and today's depth as a percentage of it.
+  - **JMA gauge today:** today's rain and melted snow at the heated JMA rain gauge.
+  - The small line underneath names the stations, their distance and when JMA last updated, and the station's deepest snow on record (up to last winter).
 - **Sunshine today:** in hours and minutes (home station only). Beside it, whether there has been more (▲) or less (▼) sunshine than **yesterday at the same time of day**, so a morning is never compared with yesterday's whole day; within 5 minutes it says "About the same". Hover over it or tap it to see yesterday's total by this time and for the whole day.
 
 ## 9. UV and solar
@@ -214,10 +222,11 @@ The wind card has two compass styles. Hover over the **style** chip at the top o
 
 ## 11. Last 24 hours
 
-Line graphs of the last 24 hours. Use the tabs to switch between **Temp**, **Pressure**, **Wind**, **Rain**, **Solar / UV** and **Humidity**. Move the mouse (or your finger) along a graph to read the value at any time. Graphs with more than one line have a small key above them.
+Line graphs of the last 24 hours. Use the tabs to switch between **Temp**, **Pressure**, **Wind**, **Rain**, **Snow** (only while there is snow, home station in Japan), **Solar / UV** and **Humidity**. Move the mouse (or your finger) along a graph to read the value at any time. Graphs with more than one line have a small key above them.
 
 - **Wind:** the gust (yellow) and average (blue) speeds. The small white arrows along the top show the main wind direction for each part of the graph, pointing the way the wind is blowing (an arrow pointing down-right means a north-west wind). There are never more than 12, however far you zoom in; calm spells get no arrow. The station records one direction, so the arrows apply to both lines. The readout also names the direction, for example "From NW".
 - **Rain:** the line is the rain so far today (it starts again at midnight); the shaded area is the **rain rate**, how hard it was raining, in mm/h or in/h, read on the scale on the right.
+- **Snow:** the shaded area is the snow depth at the JMA station (left scale); the blue line is the new snow per hour (right scale). JMA reports snow once an hour, so this graph has one point per hour.
 - **Solar / UV:** the shaded area is the sunshine strength (W/m², left scale); the purple line is the **UV index** (right scale, whole numbers).
 
 **Zooming in for more detail.** The big graph can show just part of the day, and its scale adjusts so small changes become visible. When zoomed in to 6 hours or less, each logged reading is marked with a dot.
@@ -282,7 +291,7 @@ The key under the chart says which dates each colour or line covers. The scale s
 
 Three panels summarising the long-term record. The title says "Totals & records" until an average year exists, then "Totals, records & average year".
 
-- **Rain:** rain this month and this year; **wet days this year** (days with at least 0.01 in / 0.3 mm); **last rain** ("Today", "Yesterday" or "12 days ago", with that day's amount); and **by this date last year**, the rain on the same days of last year's month (for example 1–3 Dec last year when it is 3 Dec), so you can compare this month so far. Point at or tap that label to see which days are compared; it is left out when last year has no complete record for those days. Once an average year exists, a blue bar shows this year's rain so far as a share of an average year's (for example "80% of an average year's rain"). The small white mark on the bar shows how much of the year has passed: a bar reaching past the mark means wetter than usual so far, a bar short of it drier. Point at or tap the bar for this explanation. Below it: the average year's rain and its number of wet days.
+- **Rain:** rain this month and this year; **wet days this year** (days with at least 0.01 in / 0.3 mm); **last rain** ("Today", "Yesterday" or "12 days ago", with that day's amount); and **by this date last year**, the rain on the same days of last year's month (for example 1–3 Dec last year when it is 3 Dec), so you can compare this month so far. Point at or tap that label to see which days are compared; it is left out when last year has no complete record for those days. In winter (home station in Japan) two more rows appear: **Snowfall this winter**, the new snow added up hour by hour since the winter began (JMA counts a winter from 1 August), and **Deepest this winter** with its date. Point at or tap "Snowfall this winter" to see the station and the day counting started; the site only counts from the day it started keeping the snow log. Once an average year exists, a blue bar shows this year's rain so far as a share of an average year's (for example "80% of an average year's rain"). The small white mark on the bar shows how much of the year has passed: a bar reaching past the mark means wetter than usual so far, a bar short of it drier. Point at or tap the bar for this explanation. Below it: the average year's rain and its number of wet days.
 - **Sunshine:** this month and this year, the **daily average this month** (completed days only, so this morning doesn't drag it down), the **sunniest day** on record with its date, and **by this date last year**, plus a yellow bar like the rain one once an average year exists (home station only). Sunshine is shown in hours and minutes ("61 h 12 min"); yearly totals in whole hours.
 - **Records:** hottest day, coldest day, highest gust and wettest day, each with its date (the year is added when it isn't this year), plus the average temperature of an average year. At the home station there is also **Most lightning**: the day with the most lightning strikes in the log and how many. Click or tap its name (⚡, underlined) to open the strike map on that day. The line at the bottom says when the records start ("Records since …") and which years the averages cover.
 - **Average year:** the averages come from every complete calendar year on record. Until there is one, the panel says "Averages appear after the first full calendar year of records." With only one or two complete years, an "average" would really be just one year, so the card compares with the newest complete year by name instead ("Total in 2026", "85% of 2026's rain", title "Totals, records & 2026") and says "Averages start once 3 full years are recorded." From three complete years on it shows the real average year.
@@ -295,7 +304,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
 - **Data credits:** links to every data source used by the page:
   - the Davis station and CumulusMX
   - Xweather and Open-Meteo
-  - JMA and USGS
+  - JMA (warnings; at the home station in Japan also the AMeDAS snow depth and heated rain gauge, processed by this site) and USGS
   - aviationweather.gov and OurAirports
   - NOAA SWPC, Windy.com and OpenStreetMap
 - **Privacy:**

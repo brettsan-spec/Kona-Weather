@@ -79,7 +79,7 @@ function reloadForPlace() {
   poll(true); loadStats(); loadHist(); if (ROSE.mode !== 'today') loadRose();
   // Forecast, outlook chips, air quality, quakes, airport and radar for the new place (each drops answers for an old place)
   aerisData = null; hourly = null; $('aeris').textContent = ''; outlookReset(); AQ.pm = AQ.dust = null; QK = null;
-  loadAeris(); loadAQ(); loadQuakes(); apForPlace(); setRadar(); loadAurora();   // aurora advice depends on the place's latitude
+  loadAeris(); loadAQ(); loadQuakes(); apForPlace(); setRadar(); loadAurora(); loadSnow();   // aurora advice depends on the place's latitude; loadSnow: JMA snow, home station only (forgets it for a place)
   setTimeout(xwTick, 3000);
   Object.assign(WARN, { items:[], codes:new Set(), status:'loading', at:0, rep:'', src:jmaHere() ? 'jma' : 'xw' }); renderWarn(); loadWarn();   // warnings for the new place   // outlook chips for the new place, like at start-up (the hourly forecast is there by then for the rain/thunder checks)
 }
@@ -196,7 +196,7 @@ $('camclose').addEventListener('click', () => $('camdlg').close());
 */
 
 if (!atHome()) apForPlace(true);   // a remembered visitor place: its nearest airport is "home" for the airport card
-labels(); render(MOCK); drawAstro(); loadAurora(); loadQuakes(); loadAirport(); loadAeris(); loadStats(); initHist(); renderWarn(); loadWarn(); loadAQ(); poll();
+labels(); render(MOCK); drawAstro(); loadAurora(); loadQuakes(); loadAirport(); loadAeris(); loadStats(); initHist(); renderWarn(); loadWarn(); loadAQ(); loadSnow(); poll();
 setTimeout(siteHit, 3000);   // site-early.js: one anonymous "page viewed" for the admin's Visitors page (after a shared link's place has had time to load)
-setInterval(poll, CFG.interval); setInterval(pollWindNow, CFG.windInterval); setInterval(drawAstro, 60000); setInterval(loadQuakes, 600000); setInterval(loadAirport, 300000); setInterval(loadAurora, 900000); setInterval(loadAeris, 3600000); setInterval(loadWarn, 300000); setInterval(loadAQ, 1800000); setInterval(loadStats, 300000); setInterval(() => { if (ROSE.mode !== 'today') loadRose(); }, ROSE_REFRESH);
+setInterval(poll, CFG.interval); setInterval(pollWindNow, CFG.windInterval); setInterval(drawAstro, 60000); setInterval(loadQuakes, 600000); setInterval(loadAirport, 300000); setInterval(loadAurora, 900000); setInterval(loadAeris, 3600000); setInterval(loadWarn, 300000); setInterval(loadAQ, 1800000); setInterval(loadStats, 300000); setInterval(loadSnow, 600000); setInterval(() => { if (ROSE.mode !== 'today') loadRose(); }, ROSE_REFRESH);
 

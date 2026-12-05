@@ -26,6 +26,7 @@ const CFG = {
   airport: 'RJSR',                 // home airport for the Local Airport Information card (Odate-Noshiro); visitors can look up others
   airportUrl: 'airport.php',       // aviationweather.gov proxy: METAR 5 min / TAF 20 min cache, nearest-airport fallback (see airport.php)
   ext: 'extdata.php',              // proxy for free outside data (Open-Meteo air quality + hourly fallback, NOAA Kp; see extdata.php)
+  snowJma: true,                   // snow on the ground + JMA's heated rain gauge (widgets/snow.js, snow.php; stations in station_config.php). Japan only: false elsewhere
   places: true,                    // "See your local weather" picker (place-picker.js); false hides it again (?places=1 still previews it)
   quakes: 'quakes.php',            // USGS earthquake proxy for the header chip (fixed search, cached 10 min; see quakes.php)
   webcam: '',                      // e.g. 'webcam.jpg'  (refreshed each time the viewer opens)

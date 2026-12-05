@@ -11,6 +11,7 @@ It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for a
 - **Station cards:** wind (two compass styles), barometer, rain and sunshine, UV and solar.
 - **Astronomy:** sunrise and sunset, a sun-and-moon sky chart, moon phase, aurora outlook and meteor showers.
 - **History:** a zoomable last-24-hours chart, history and comparison charts, a wind rose, records and the "average year".
+- **Snow (stations in Japan):** in winter, snow on the ground and new snow from the nearest JMA station, its heated rain gauge's total (and a hint when snow seems to block your own gauge), a Snow tab in the 24-hour chart, this winter's snowfall and deepest snow, and snowy ground in the sky animation.
 - **Warnings and alerts:** from the Japan Meteorological Agency (stations in Japan) or Xweather (elsewhere).
 - **Extras:** an earthquake chip and a local airport card, with METAR and TAF reports, a delay outlook and a runway estimate.
 - **Other places:** visitors can pick any town. The page then uses free model data, plus real readings from a nearby public weather station (Windy Open data) when there is one.
@@ -50,7 +51,7 @@ The code is under the MIT licence, but the data is not: each service has its own
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (Nominatim) | Place search and names | "© OpenStreetMap contributors" credit required; at most 1 request per second |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (Overpass API) | Strike map background (coast, borders, towns), fetched once by `tools/build_lightning_map.php` | ODbL; "Map data © OpenStreetMap contributors" shown under the map |
 | [Windy](https://www.windy.com/) | Radar map; nearby-station readings (optional) | Station readings need your own key. Show them only on your own site, with a credit and an "Add your own station" link, and remove a station's data if its operator asks. The [Installation Guide](documentation/installation-guide.md) explains how. |
-| [Japan Meteorological Agency](https://www.jma.go.jp/) | Warnings for stations in Japan | Public data |
+| [Japan Meteorological Agency](https://www.jma.go.jp/) | Warnings for stations in Japan; snow depth and a heated rain gauge (AMeDAS) for winter | Public data under JMA's terms: credit the source and say the data is processed ("processed by this site" in the footer) |
 | [USGS](https://earthquake.usgs.gov/) | Earthquakes | Public domain |
 | [aviationweather.gov](https://aviationweather.gov/) and [OurAirports](https://ourairports.com/) | Airport reports and the airport list | Public data; aviationweather.gov asks for a custom User-Agent |
 | [NOAA SWPC](https://www.swpc.noaa.gov/) | Aurora (Kp index) | Public domain |

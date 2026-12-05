@@ -67,3 +67,16 @@ CREATE TABLE IF NOT EXISTS lightning_check (
   found SMALLINT UNSIGNED NOT NULL,
   src   VARCHAR(4)        NOT NULL
 ) ENGINE=InnoDB;
+
+-- Snow log (2026-12-05, lib/jmasnow.php): one row per JMA AMeDAS station per hour, written by snow.php and the every-minute task
+-- (INSERT IGNORE). JMA keeps only recent days online, so this is what "Snowfall this winter" / "Deepest this winter" are worked
+-- out from. st = station number (station_config jma_snow / jma_precip), ts = end of the hour (Unix seconds); depth and new snow in
+-- cm (snow station), prec1h in mm (rain gauge). Never cleaned (small: about 17,500 rows a year for both stations).
+CREATE TABLE IF NOT EXISTS snow_hour (
+  st     INT UNSIGNED      NOT NULL,
+  ts     INT UNSIGNED      NOT NULL,
+  depth  SMALLINT          NULL,
+  snow1h SMALLINT          NULL,
+  prec1h DECIMAL(5,1)      NULL,
+  PRIMARY KEY (st, ts)
+) ENGINE=InnoDB;

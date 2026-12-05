@@ -142,6 +142,14 @@ function status_sections(): array {
         $nas ? 'It only checks while thunder is possible, so days without checks are normal.' : 'Normal until the first thunder risk. If thunder came and went, check the task (tools/lightning_watch.php, run with Web Station\'s PHP).');
       $T[] = st_item('Lightning today', 'info', number_format($today) . ' strike' . ($today === 1 ? '' : 's') . ' within 50 km' . ($any ? ' · last check ' . ago_txt((int)$any) : ''));
     } catch (Throwable $e) { $T[] = st_item('Lightning log', 'warn', 'tables not found', 'Paste the "Lightning log" part of tools/cache_setup.sql into phpMyAdmin (as root).'); }
+    // Snow log (lib/jmasnow.php): hourly JMA rows written by the page and the every-minute task; only when a JMA station is set
+    if (JMA_SNOW !== '' || JMA_PRECIP !== '') {
+      try {
+        $sl = $db->query('SELECT MAX(ts) FROM snow_hour')->fetchColumn();
+        $T[] = st_item('Snow log (JMA, hourly)', $sl ? st_age_state((int)$sl, 3 * 3600, 12 * 3600) : 'info', $sl ? 'newest hour ' . ago_txt((int)$sl) . ' (' . st_time((int)$sl) . ')' : 'nothing logged yet',
+          $sl && st_age_state((int)$sl, 3 * 3600, 12 * 3600) === 'ok' ? '' : 'The every-minute task (tools/lightning_watch.php) writes a row each hour. Run it with -v to see what it says about snow.');
+      } catch (Throwable $e) { $T[] = st_item('Snow log (JMA, hourly)', 'warn', 'table not found', 'Paste the "Snow log" part of tools/cache_setup.sql into phpMyAdmin (as root). Until then "Snowfall this winter" can\'t be shown.'); }
+    }
   }
   $out[] = ['Scheduled tasks', $T];
 

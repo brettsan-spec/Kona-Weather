@@ -15,7 +15,7 @@
 /* ================= HELPERS ================= */
 const $ = id => document.getElementById(id);
 /* set() also flashes a value when it changes (only the ids listed, and only for live updates, not unit/theme switches) */
-const FLASH = new Set(['summary','temp','feels','dew','hum','hi','lo','ttrend','press','ptxt','pl','ph','rtoday','rrate','wpk','wrun','rpeak','rmonth','ryear','sunh','sundiff','rcm','rcy','rca','rcwet','rcp','scm','scy','sca','scp','rch','rcc','rcg','rcw','rcat','rcwy','rclr','rcly','scda','scsd','scly','uv','uvlbl','uvmax','solar','solmax','solcur','wchill','ltn5','lthr','ltday','rclt']);
+const FLASH = new Set(['summary','temp','feels','dew','hum','hi','lo','ttrend','press','ptxt','pl','ph','rtoday','rrate','wpk','wrun','rpeak','rmonth','ryear','sunh','sundiff','rcm','rcy','rca','rcwet','rcp','scm','scy','sca','scp','rch','rcc','rcg','rcw','rcat','rcwy','rclr','rcly','scda','scsd','scly','uv','uvlbl','uvmax','solar','solmax','solcur','wchill','ltn5','lthr','ltday','rclt','snowd','sndep','sndch','snn24','snmax','snnorm','snpct','jpr','gaugetxt','rcsnw','rcsnd']);
 const FL = { on:false, quiet:0 }, FLASH_BOX = { temp:'tempbox' };   // temp flashes together with its °F / °C
 function flash(e) { e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); }
 const set = (id, v) => {

@@ -10,13 +10,15 @@
       core.js: P, R, T, W, rainU
    USES AT RUN TIME (from other files):
       widgets/rain-sunshine.js: sunHM (sunshine rows in hours + minutes)
+      widgets/snow.js: SNOW, snowOn, snowU, snowV (Snow tab; "Snowfall / Deepest this winter" rows)
       core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, placeKey, statsUrl, tl, lc, locToday, UTCd, LANG
       lucide (icons in the panel titles)
       widgets/wind-rose.js: DIRN (direction names in the Wind chart)
       config.js: CFG
       widgets/barometer.js: seedPress
       render.js: last, render
-   DOM IDs TOUCHED: br24, ch24, histnote, hv24, recs, rectitle, rg24, zc24 (+ the panels' rc… and sc… ids built inside #recs, and the
+   DOM IDs TOUCHED: br24, ch24, histnote, hv24, recs, rectitle, rg24, zc24 (+ the panels' rc… and sc… ids built inside #recs (snow rows rcsnw,
+      rcsnd, rcsndd, rcsnwn), and the
       "Most lightning" row ltrec / rclt / rcltd, whose data LMB comes from widgets/lightning-map.js, loaded before this file)
    ============================================================================= */
 /* ================= HISTORY (stats.php -> MySQL Monthly/Dayfile) ================= */
@@ -31,6 +33,11 @@ const D24 = {
   wind:  { n:'Wind',     k:['Windgust','Windspeed'],  cv:W, u:() => U.w, dp:() => U.w==='m/s'?1:0, c:['#fbbf24','#38bdf8'], ln:['Gust','Average'], dir:'Windbearing', lim:[0] },
   rain:  { n:'Rain',     k:['RainSinceMidnight','RainRate'], cv:R, u:rainU, dp:() => U.t==='C'?1:2, c:['#60a5fa','#2dd4bf'], zero:1, ln:['Rain today','Rate'], area:1,
            ax2:{ from:1, cv:R, u:() => rainU()+'/h', dp:() => U.t==='C'?1:2, lab:'Rate' } },
+  // Snow (2026-12-05, widgets/snow.js): JMA's hourly snow depth (area) and new snow per hour (right scale). Own rows (hourly, from
+  // snow.php) instead of S.day24; the tab only exists while there is snow (on).
+  snow:  { n:'Snow', k:['depth','n1'], cv:v => U.t==='F' ? v/2.54 : v, u:() => snowU(), dp:() => U.t==='F'?1:0, c:['#a78bfa','#38bdf8'], zero:1, lim:[0], area:0,
+           ln:['On the ground','New snow per hour'], rows:() => SNOW.h.map(r => ({ t:r[0], depth:r[1], n1:r[2] })), on:() => snowOn() && SNOW.h && SNOW.h.length > 1,
+           ax2:{ from:1, cv:v => U.t==='F' ? v/2.54 : v, u:() => snowU()+'/h', dp:() => U.t==='F'?1:0, lab:'New snow' } },
   solar: { n:'Solar / UV', k:['SolarRad','UVindex'],  cv:v => v, u:() => 'W/m²', dp:0, c:['#facc15','#c084fc'], zero:1, ln:['Solar','UV'], area:0,
            ax2:{ from:1, cv:v => v, u:() => '', dp:1, lab:'UV', int:1 } },
   hum:   { n:'Humidity', k:['Humidity'],              cv:v => v, u:() => '%', dp:0, c:['#34d399'], lim:[0, 100] }
@@ -48,7 +55,7 @@ function z24Win(rows) {   // [start, end] of the window, kept inside the data
   return [e - span, e];
 }
 function line24() {
-  const rows = S.day24, d = D24[tab24], el = $('ch24'), rd = $('hv24');
+  const d = D24[tab24], rows = d.rows ? d.rows() : S.day24, el = $('ch24'), rd = $('hv24');
   const empty = msg => { el.innerHTML = `<p class="m text-sm py-8 text-center">${msg}</p>`; $('br24').innerHTML = ''; $('zc24').innerHTML = ''; set('rg24', ''); rd.classList.remove('hot'); set('hv24', ''); };
   if (!rows.length) return empty(tl('No data in the last 24 h'));
   const sers = d.k.map((k, j) => rows.map(r => r[k] == null || r[k] === '' || !isFinite(+r[k]) ? null : (d.ax2 && j >= d.ax2.from ? d.ax2.cv : d.cv)(+r[k])));
@@ -204,7 +211,9 @@ function recs() {
   const av = S.avgYear, one = av && av.years < 3 && S.lastYear ? S.lastYear : null, a = av && (one || av), yN = one ? one.year : 0;
   const t = S.totals || {}, r = S.records || {}, sun = t.sunMonth != null, sunA = !!(a && a.sun != null && sun), ru = rainU();
   const lt = atHome() && typeof LMB !== 'undefined' && LMB && LMB.best ? LMB : null;   // "Most lightning" (lightning-map.js lmBest, home station only)
-  const has = x => x != null, k = [sun, !!a, sunA, yN, U.t, U.w, LANG, has(t.wetYear), has(t.lastRain), has(t.rainMonthLY), has(t.sunMonthLY), has(r.sun), !!lt].join('|'), el = $('recs');
+  // Snow this winter (JMA log, widgets/snow.js; home only, from the first logged snow until 1 August)
+  const sw = atHome() && SNOW && SNOW.season && (SNOW.season.total > 0 || SNOW.season.max > 0) ? SNOW.season : null;
+  const has = x => x != null, k = [!!sw, sun, !!a, sunA, yN, U.t, U.w, LANG, has(t.wetYear), has(t.lastRain), has(t.rainMonthLY), has(t.sunMonthLY), has(r.sun), !!lt].join('|'), el = $('recs');
   // Records rows (owner's report 2026-12-03: value + unit + "2 Sept 2025" squeezed the right-hand side): the date gets its own aligned middle
   // column (.rc3; the name cell is display:contents there), and goes under the name when the panel is narrow (container query in overlays.css).
   // date: 1 = this row has a date, 2 = an empty date slot so the 3 columns stay aligned
@@ -217,7 +226,8 @@ function recs() {
     el.innerHTML = `<div class="rcp rcrain">${head('cloud-rain', 'text-sky-400', 'Rain')}<div class="rcl">${row('This month', 'rcm', ru)}${row('This year', 'rcy', ru)}`
         + (has(t.wetYear) ? row('Wet days this year', 'rcwy', 'days') : '')
         + (has(t.lastRain) ? `<div class="rcn"><span class="m">${tl('Last rain')}</span></div><div class="rcv"><span id="rclr">--</span> <span class="m" id="rclra"></span></div>` : '')
-        + (has(t.rainMonthLY) ? row('By this date last year', 'rcly', ru) : '') + `</div>`
+        + (has(t.rainMonthLY) ? row('By this date last year', 'rcly', ru) : '')
+        + (sw ? row('Snowfall this winter', 'rcsnw', snowU()) + `<div class="rcn"><span class="m">${tl('Deepest this winter')}</span></div><div class="rcv"><span id="rcsnd">--</span> <span class="m">${snowU()}</span> <span class="m" id="rcsndd"></span></div>` : '') + `</div>`
         + (a ? bar('rcp') + `<div class="rcl">${row(one ? tl('Total in {y}', { y:yN }) : 'Average year', 'rca', ru)}${row(one ? tl('Wet days in {y}', { y:yN }) : 'Wet days in an average year', 'rcwet', 'days')}</div>` : '') + `</div>`
       + (sun ? `<div class="rcp rcsun">${head('sun', 'text-amber-400', 'Sunshine')}<div class="rcl rc3">${row('This month', 'scm', '', 2)}${row('This year', 'scy', 'h', 2)}${row('Daily average this month', 'scda', '', 2)}`
         + (has(r.sun) ? row('Sunniest day', 'scsd', '', 1) : '') + (has(t.sunMonthLY) ? row('By this date last year', 'scly', '', 2) : '') + `</div>`
@@ -247,6 +257,10 @@ function recs() {
     $('rclra').textContent = fx(R(t.lastRain.v), U.t === 'C' ? 1 : 2) + ' ' + ru;
   }
   if (has(t.rainMonthLY)) set('rcly', fx(R(t.rainMonthLY), U.t === 'C' ? 1 : 2));
+  if (sw) {   // sum of JMA's hourly new snow since the log (or the season) began; tooltip says where and since when
+    set('rcsnw', snowV(sw.total)); set('rcsnd', sw.max == null ? '--' : snowV(sw.max)); $('rcsndd').textContent = sw.maxd ? dt(sw.maxd) : '';
+    const e = $('rcsnwn'); if (e) { e.classList.add('tip'); e.tabIndex = 0; e.dataset.tip = tl('New snow added up hour by hour, measured by JMA at {st}. Counted since {d}.', { st:LANG === 'ja' && SNOW.snow && SNOW.snow.st && SNOW.snow.st.ja ? SNOW.snow.st.ja : (SNOW.snow && SNOW.snow.st ? SNOW.snow.st.en : 'JMA'), d:dt(sw.from) }); }
+  }
   // Tooltip on "By this date last year": which days are compared
   const dom1 = +td.slice(8), lyY = +yr - 1, lyM = td.slice(5, 7), lyLast = new Date(Date.UTC(lyY, +lyM, 0)).getUTCDate();
   const lyTxt = d => UTCd(`${lyY}-${lyM}-${String(d).padStart(2, '0')}`).toLocaleDateString(lc('en-GB'), { day:'numeric', month:'short', year:'numeric', timeZone:'UTC' });
@@ -276,7 +290,9 @@ function recs() {
 }
 function drawHist() {
   if (!S) return;
-  mkTabs('tabs24', D24, tab24, k => { tab24 = k; drawHist(); });
+  const tabs = Object.fromEntries(Object.entries(D24).filter(([, d]) => !d.on || d.on()));   // the Snow tab only while there is snow
+  if (!tabs[tab24]) tab24 = 'temp';
+  mkTabs('tabs24', tabs, tab24, k => { tab24 = k; drawHist(); });
   if (!$('hv24').classList.contains('hot') && !Z24.drag) line24(); recs();   // don't redraw under the pointer while hovering or dragging the zoom window
   
 }

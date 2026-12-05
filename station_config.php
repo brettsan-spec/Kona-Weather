@@ -13,6 +13,11 @@ return [
   'jma_feed'   => 'https://www.jma.go.jp/bosai/warning/data/r8/050000.json',
   // JMA town code inside that feed (Fujisato), same as CFG.warnArea; tools/lightning_watch.php reads the thunder advisory for it
   'jma_area'   => '0534600',
+  // Snow and precipitation from JMA's AMeDAS stations (Japan only; leave both '' elsewhere). Station numbers: see the installation
+  // guide ("Snow from JMA"). jma_snow = the nearest station that measures snow depth; jma_precip = the nearest rain gauge (heated in
+  // snowy regions, so it still counts precipitation when snow blocks the Davis gauge). Same switch on the page: CFG.snowJma in config.js.
+  'jma_snow'   => '32126',      // Takanosu (鷹巣), 12 km
+  'jma_precip' => '32071',      // Fujisato (藤里), 3 km
   // shortest admin password allowed (8 or more; the admin login also needs an authenticator code and only opens at home,
   // so 8 meets NIST SP 800-63B for a login with a second factor). Raise it if you like; values under 8 count as 8.
   'admin_pw_min' => 8,

@@ -378,6 +378,14 @@
      hard to read 2026-12-03; it used an inline #facc15, about 1.6:1 on white) */
   .chip.chipw{color:#fde047;background:rgba(250,204,21,.14);border-color:rgba(250,204,21,.45)}
   html.light .chip.chipw{color:#713f12;background:#fef08a;border-color:#eab308}
+  /* Snow from JMA (widgets/snow.js, 2026-12-05): a small sub-heading and a thin rule above the Rain card's Snow section; the gauge chip
+     may wrap on phones (long translations). */
+  .snowsec{border-top:1px solid rgba(255,255,255,.1);padding-top:.6rem}
+  html.light .snowsec{border-top-color:rgba(15,23,42,.12)}
+  .snhd{display:flex;align-items:center;gap:.4rem;font-size:.8rem;font-weight:600;margin-bottom:.4rem}
+  .snhd svg{color:#7dd3fc} html.light .snhd svg{color:#0369a1}
+  #gaugechip{white-space:normal;max-width:100%;border-radius:.75rem;align-items:flex-start;padding:.35rem .7rem;line-height:1.35}
+  #gaugechip svg{flex:none;margin-top:.1rem}
   /* Sunshine bars, light theme (owner 2026-12-03: the deep gold read as brown): keep a sunny yellow fill and give it a thin amber edge, which
      carries the 3:1 contrast against white that WCAG 1.4.11 asks of graphics; the sunshine running-total line is amber-orange (#d97706, 3.2:1) */
   html.light svg rect[fill="#facc15"]{fill:#fcd34d;stroke:#b45309;stroke-width:1}
