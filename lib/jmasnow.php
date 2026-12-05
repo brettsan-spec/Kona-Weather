@@ -16,7 +16,7 @@
    Everything goes through lib/cache.php (source 'jma', no request limit): finished blocks are kept 3 days (they never change),
    the current block 5 min, the combined answer (snow_data) 5 min.
    Logging (step 2): every hourly row seen is also written to pws_cache.snow_hour (tools/cache_setup.sql; INSERT IGNORE, so repeats
-   cost nothing). tools/lightning_watch.php calls snow_data() every minute, so the log keeps going with no page open. JMA only keeps
+   cost nothing). tools/every_minute.php calls snow_data() every minute, so the log keeps going with no page open. JMA only keeps
    recent days online, which is why the log matters: it gives "Snowfall this winter" and "Deepest this winter".
    ============================================================================= */
 require_once __DIR__ . '/station.php';

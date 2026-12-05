@@ -11,7 +11,7 @@ return [
   'user_agent' => 'fujisato-weather-page',   // short name sent to outside services (aviationweather.gov asks for a custom one)
   // JMA warning feed for the station's prefecture (Japan only; stations elsewhere use Xweather alerts), same as CFG.warnJma
   'jma_feed'   => 'https://www.jma.go.jp/bosai/warning/data/r8/050000.json',
-  // JMA town code inside that feed (Fujisato), same as CFG.warnArea; tools/lightning_watch.php reads the thunder advisory for it
+  // JMA town code inside that feed (Fujisato), same as CFG.warnArea; tools/every_minute.php reads the thunder advisory for it
   'jma_area'   => '0534600',
   // Snow and precipitation from JMA's AMeDAS stations (Japan only; leave both '' elsewhere). Station numbers: see the installation
   // guide ("Snow from JMA"). jma_snow = the nearest station that measures snow depth; jma_precip = the nearest rain gauge (heated in

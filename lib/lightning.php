@@ -4,8 +4,8 @@
 // hour · 312 today" and the data stays for later analysis (storm days, months, directions, cloud-to-ground share). Tables
 // lightning_strike and lightning_check (tools/cache_setup.sql) are never cleaned up: a busy year is only a few MB.
 // Xweather's standard plan only gives the last 5 minutes, so strikes are counted only while someone checks: the page (while thunder
-// is possible) or the NAS task tools/lightning_watch.php. lightning_check says which minutes were covered, so totals stay honest.
-// Visitor places are not logged (nobody checks for them while the page is closed). Used by xweather.php and tools/lightning_watch.php.
+// is possible) or the NAS task tools/every_minute.php. lightning_check says which minutes were covered, so totals stay honest.
+// Visitor places are not logged (nobody checks for them while the page is closed). Used by xweather.php and tools/every_minute.php.
 // Every function quietly does nothing when the database or the tables are missing (e.g. on the owner's PC).
 // History (2026-12-05): lt_range() / lt_best() for past days in the strike map popup and the Records panel's "Most lightning" row.
 

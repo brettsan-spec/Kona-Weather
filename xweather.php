@@ -84,7 +84,7 @@ $got = cache_remember($key, 'xweather', function () use ($url, $a, $home) {
   if (!is_array($j)) return null;                                  // unreachable: serve the last copy (marked stale) if there is one
   [$arr, $ttl] = xw_reduce($a, $j);
   if ($a === 'lightning' && $home && $arr['ok']) {                 // station: log the strikes (and this check), then add the totals
-    $r = $j['response'] ?? []; lt_record(is_array($r) && !isset($r['id']) ? $r : [$r], defined('LT_SRC') ? LT_SRC : 'web');   // LT_SRC 'nas' = tools/lightning_watch.php
+    $r = $j['response'] ?? []; lt_record(is_array($r) && !isset($r['id']) ? $r : [$r], defined('LT_SRC') ? LT_SRC : 'web');   // LT_SRC 'nas' = tools/every_minute.php
     if ($t = lt_tally()) $arr['tally'] = $t;
   }
   return [json_encode($arr), $ttl, $cost];

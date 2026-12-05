@@ -113,9 +113,12 @@ function status_sections(): array {
 
   // ---------------- Scheduled tasks (Synology Task Scheduler) ----------------
   $T = [];
-  $ran = (int)($HS['ran'] ?? 0);   // health_run() in tools/lightning_watch.php, every minute
-  $T[] = $ran ? st_item('Troubleshooting checks (every-minute task)', st_age_state($ran, 300, 1800), 'last run ' . ago_txt($ran), st_age_state($ran, 300, 1800) === 'ok' ? '' : 'The every-minute task (tools/lightning_watch.php) has stopped: check it in Task Scheduler.')
-              : st_item('Troubleshooting checks (every-minute task)', 'info', 'not running yet', 'Set up the every-minute task tools/lightning_watch.php (installation guide); it also notices missed uploads and services that stop answering.');
+  $ran = (int)($HS['ran'] ?? 0);   // health_run() in tools/every_minute.php, every minute
+  $T[] = $ran ? st_item('Troubleshooting checks (every-minute task)', st_age_state($ran, 300, 1800), 'last run ' . ago_txt($ran), st_age_state($ran, 300, 1800) === 'ok' ? '' : 'The every-minute task (tools/every_minute.php) has stopped: check it in Task Scheduler.')
+              : st_item('Troubleshooting checks (every-minute task)', 'info', 'not running yet', 'Set up the every-minute task tools/every_minute.php (installation guide); it also notices missed uploads and services that stop answering.');
+  // Renamed 2026-12-05 (lightning_watch.php → every_minute.php): the old name still works through a stand-in, but say so until the NAS task is changed
+  if ($ran && !empty($HS['oldname'])) $T[] = st_item('Every-minute task name', 'warn', 'still started as tools/lightning_watch.php (old name)',
+      'It works, but please change the command in Task Scheduler to tools/every_minute.php (same PHP path). Then tools/lightning_watch.php can be deleted.');
   $ap = "$root/airport_data/airports.json";
   $T[] = is_file($ap) ? st_item('Airport list (monthly task)', st_age_state(filemtime($ap), 35 * 86400, 62 * 86400), 'built ' . ago_txt(filemtime($ap)), st_age_state(filemtime($ap), 35 * 86400, 62 * 86400) === 'ok' ? '' : 'Check the monthly task running tools/build_airports.php.')
        : st_item('Airport list (monthly task)', 'bad', 'not built yet', 'Run tools/build_airports.php once by hand, then monthly (installation guide, step 7).');
@@ -129,7 +132,7 @@ function status_sections(): array {
   $T[] = ltmap_fits($mi) ? st_item('Strike map background', 'ok', 'built ' . ago_txt((int)$mi['built']) . ' (' . $mi['places'] . ' towns)')
        : st_item('Strike map background', $mi['err'] ? 'warn' : 'info', $mi['built'] ? 'made for an earlier station position' : 'not built yet',
            ($mi['err'] ? 'The last automatic try (' . ago_txt((int)$mi['try']) . ') failed: ' . $mi['err'] . ' The every-minute task tries again a day later. '
-                       : 'The every-minute task builds it by itself (tools/lightning_watch.php). ')
+                       : 'The every-minute task builds it by itself (tools/every_minute.php). ')
            . 'To build it now: php tools/build_lightning_map.php. Until then the strike map shows the distance rings only.');
   if ($db) {
     try {
@@ -138,8 +141,8 @@ function status_sections(): array {
       $any = $db->query('SELECT MAX(ts) FROM lightning_check')->fetchColumn();
       $q = $db->prepare('SELECT COUNT(*) FROM lightning_strike WHERE ts >= ?'); $q->execute([$mid]); $today = (int)$q->fetchColumn();
       // the task only checks while thunder is possible, so a long gap is normal: no warning colour for its age
-      $T[] = st_item('Lightning watch (every-minute task)', $nas ? 'ok' : 'info', $nas ? 'last check by the task ' . ago_txt((int)$nas) . ' (' . st_time((int)$nas) . ')' : 'no check by the task yet',
-        $nas ? 'It only checks while thunder is possible, so days without checks are normal.' : 'Normal until the first thunder risk. If thunder came and went, check the task (tools/lightning_watch.php, run with Web Station\'s PHP).');
+      $T[] = st_item('Lightning checks (every-minute task)', $nas ? 'ok' : 'info', $nas ? 'last check by the task ' . ago_txt((int)$nas) . ' (' . st_time((int)$nas) . ')' : 'no check by the task yet',
+        $nas ? 'It only checks while thunder is possible, so days without checks are normal.' : 'Normal until the first thunder risk. If thunder came and went, check the task (tools/every_minute.php, run with Web Station\'s PHP).');
       $T[] = st_item('Lightning today', 'info', number_format($today) . ' strike' . ($today === 1 ? '' : 's') . ' within 50 km' . ($any ? ' · last check ' . ago_txt((int)$any) : ''));
     } catch (Throwable $e) { $T[] = st_item('Lightning log', 'warn', 'tables not found', 'Paste the "Lightning log" part of tools/cache_setup.sql into phpMyAdmin (as root).'); }
     // Snow log (lib/jmasnow.php): hourly JMA rows written by the page and the every-minute task; only when a JMA station is set
@@ -147,7 +150,7 @@ function status_sections(): array {
       try {
         $sl = $db->query('SELECT MAX(ts) FROM snow_hour')->fetchColumn();
         $T[] = st_item('Snow log (JMA, hourly)', $sl ? st_age_state((int)$sl, 3 * 3600, 12 * 3600) : 'info', $sl ? 'newest hour ' . ago_txt((int)$sl) . ' (' . st_time((int)$sl) . ')' : 'nothing logged yet',
-          $sl && st_age_state((int)$sl, 3 * 3600, 12 * 3600) === 'ok' ? '' : 'The every-minute task (tools/lightning_watch.php) writes a row each hour. Run it with -v to see what it says about snow.');
+          $sl && st_age_state((int)$sl, 3 * 3600, 12 * 3600) === 'ok' ? '' : 'The every-minute task (tools/every_minute.php) writes a row each hour. Run it with -v to see what it says about snow.');
       } catch (Throwable $e) { $T[] = st_item('Snow log (JMA, hourly)', 'warn', 'table not found', 'Paste the "Snow log" part of tools/cache_setup.sql into phpMyAdmin (as root). Until then "Snowfall this winter" can\'t be shown.'); }
     }
   }

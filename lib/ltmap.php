@@ -4,7 +4,7 @@
 // through xweather.php?a=ltmap, so visitors' browsers never contact a map service. Coordinates are km east / north of the station
 // (1 decimal), lines simplified to about 0.2 km (the map is 100 km across in 300 points). Map data © OpenStreetMap contributors (ODbL):
 // the popup credits it under the map.
-// Built AUTOMATICALLY by the every-minute task (tools/lightning_watch.php → ltmap_auto, 2026-12-05) when the file is missing or the
+// Built AUTOMATICALLY by the every-minute task (tools/every_minute.php → ltmap_auto, 2026-12-05) when the file is missing or the
 // station has moved, trying at most once a day; tools/build_lightning_map.php builds it by hand. Web-blocked (lib/.htaccess).
 require_once __DIR__ . '/station.php';
 const LTMAP_R_KM = 56;           // a little past the 50 km ring, so lines run to the edge

@@ -1,32 +1,35 @@
 <?php
-// Once, it also builds the strike map's background (lib/ltmap.php) when lightning_data/map.json is missing or the station moved.
-// Every minute it ALSO runs the admin area's troubleshooting checks first (lib/health.php health_run, 2026-12-05): it writes an event
-// to admin_data/health.jsonl when the live uploads stop or come back, the history database stops getting rows, an outside service
-// stops answering, or the console loses contact / reports a low battery.
-// Keeps the station's lightning log complete while nobody has the page open (owner's request 2026-12-03). Xweather's standard plan
-// only shows the last 5 minutes of lightning, so strikes are only counted while something checks. The page checks while thunder is
-// possible; this task does the same from the NAS. Run it EVERY MINUTE from Synology DSM > Control Panel > Task Scheduler > Create >
-// Scheduled Task > User-defined script (Schedule: daily, Frequency every minute; if your DSM only offers every 5 minutes that also
-// works, with a little less overlap between checks), e.g.:
-//   /usr/local/bin/php82 /volume1/web/pws/tools/lightning_watch.php
+// tools/every_minute.php — the site's every-minute task (renamed from lightning_watch.php on 2026-12-05, when it had grown beyond
+// lightning; tools/lightning_watch.php is now a one-line stand-in that runs this file, so an old Task Scheduler command keeps working).
+// Run it EVERY MINUTE from Synology DSM > Control Panel > Task Scheduler > Create > Scheduled Task > User-defined script (run as root;
+// Schedule: daily, Frequency every minute, Last run time 23:59; every 5 minutes also works, with a little less overlap), e.g.:
+//   /usr/local/bin/php82 /volume1/web/pws/tools/every_minute.php
 // It needs a PHP with the MySQL driver (pdo_mysql): on the owner's NAS the plain "php" (/usr/bin/php 8.1, DSM's own) has none, so the
-// task uses Web Station's PHP 8.2 by its full path (found 2026-12-03). -v prints the PHP and the driver when the database can't be reached.
-// Most minutes it does nothing and makes no outside call. It only checks for lightning while thunder is possible:
-//   - strikes were logged in the last 30 minutes, or
-//   - the Xweather hourly forecast (the page's own saved copy; refreshed here at most once an hour, 1 access) shows thunder in the next 3 hours, or
-//   - JMA has a thunderstorm advisory (code 14) in force for the station's town (station_config.php jma_area; free, same saved copy as warnings.php).
-// The check itself goes through xweather.php, so the page and this task share one saved answer (4 min): never two calls for the same
-// minutes. Cost while thunder is possible: 10 accesses per check, about 130-150 an hour, out of the home page's share of 5,000/day.
-// Needs the pws_cache database with the lightning tables (tools/cache_setup.sql). Command line only (tools/.htaccess blocks the web).
+// task uses Web Station's PHP 8.2 by its full path (found 2026-12-03). -v prints what each job did, and the PHP and the driver when the
+// database can't be reached. Command line only (tools/.htaccess blocks the web). Its jobs, in order:
+//  1. Troubleshooting checks for the admin area (lib/health.php health_run, 2026-12-05): writes an event to admin_data/health.jsonl
+//     when the live uploads stop or come back, the history database stops getting rows, an outside service stops answering, or the
+//     console loses contact / reports a low battery. Runs also without an Xweather key or lightning tables.
+//  2. Snow log (lib/jmasnow.php, 2026-12-05; Japan only): JMA's hourly snow depth / new snow / rain gauge into pws_cache.snow_hour.
+//  3. Strike map background (lib/ltmap.php): built once when lightning_data/map.json is missing or the station moved (at the very end).
+//  4. Lightning log (owner's request 2026-12-03): keeps it complete while nobody has the page open. Xweather's standard plan only shows
+//     the last 5 minutes of lightning, so strikes are only counted while something checks. Most minutes it does nothing and makes no
+//     outside call. It only checks while thunder is possible:
+//       - strikes were logged in the last 30 minutes, or
+//       - the Xweather hourly forecast (the page's own saved copy; refreshed here at most once an hour, 1 access) shows thunder in the next 3 hours, or
+//       - JMA has a thunderstorm advisory (code 14) in force for the station's town (station_config.php jma_area; free, same saved copy as warnings.php).
+//     The check goes through xweather.php, so the page and this task share one saved answer (4 min): never two calls for the same
+//     minutes. Cost while thunder is possible: 10 accesses per check, about 130-150 an hour, out of the home page's share of 5,000/day.
+//     Needs the pws_cache database with the lightning tables (tools/cache_setup.sql).
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 $root = dirname(__DIR__);
 require_once "$root/lib/station.php"; require_once "$root/lib/cache.php"; require_once "$root/lib/lightning.php";
 require_once "$root/lib/secrets.php";                                         // keys set in the admin area win over the file
-$v = in_array('-v', $argv, true);   // php lightning_watch.php -v  prints why it did or didn't check (for testing by hand)
+$v = in_array('-v', $argv, true);   // php every_minute.php -v  prints what each job did (for testing by hand)
 if ($v) ob_start();                 // hold the printed lines until the end, so xweather.php can still set its headers (no "headers already sent" warnings)
 // Troubleshooting log first (2026-12-05, lib/health.php): live uploads, history rows, outside services, console. Runs every minute,
 // also without an Xweather key or lightning tables, and a failure there never stops the lightning check.
-try { require_once "$root/lib/health.php"; health_run($v); } catch (Throwable $e) { if ($v) echo 'health: ' . $e->getMessage() . "\n"; }
+try { require_once "$root/lib/health.php"; health_run($v, defined('EM_OLD_NAME')); } catch (Throwable $e) { if ($v) echo 'health: ' . $e->getMessage() . "\n"; }
 // Snow log (2026-12-05, lib/jmasnow.php): asks JMA at most every 5 min (saved answer) and writes new hourly rows to snow_hour, so
 // "Snowfall this winter" keeps counting with no page open. Off when station_config has no jma_snow / jma_precip.
 try { require_once "$root/lib/jmasnow.php"; $sn = snow_data(); if ($v) echo 'snow: ' . (!empty($sn['off']) ? 'off' : (!empty($sn['ok']) ? 'depth ' . ($sn['snow']['depth'] ?? '-') . ' cm' . (!empty($sn['season']) ? ', logged since ' . $sn['season']['from'] : ' (log empty or no snow_hour table)') : 'no answer')) . "\n"; } catch (Throwable $e) { if ($v) echo 'snow: ' . $e->getMessage() . "\n"; }
@@ -37,7 +40,7 @@ $cfg = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) exit(0);
 if (!cache_db()) {
-  fwrite(STDERR, "lightning_watch: pws_cache database not reachable\n");
+  fwrite(STDERR, "every_minute: pws_cache database not reachable\n");
   // -v: say why. The NAS often has several PHPs; the one called "php" on the command line may lack the MySQL driver (pdo_mysql)
   // that the website's PHP has. The error text names the user at most, never the password.
   if ($v) {

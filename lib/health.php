@@ -1,7 +1,7 @@
 <?php
 /* =============================================================================
    lib/health.php — troubleshooting log (owner's request 2026-12-05). Web-blocked by lib/.htaccess.
-   health_run() is called every minute by tools/lightning_watch.php (the NAS task that already runs every minute), so problems are
+   health_run() is called every minute by tools/every_minute.php (the NAS every-minute task), so problems are
    noticed even when nobody has a page open. It only writes when something CHANGES (stopped / back again), so the log stays small:
      admin_data/health.jsonl       one JSON line per event {t, k: 'down'|'up', src, what}; at 512 KB it moves to health.old.jsonl
                                    (one older file kept, so at most about 1 MB; a year of events is normally a few KB)
@@ -61,10 +61,10 @@ function health_flip(array &$S, string $id, bool $down, int $since, string $down
   elseif (!$was) $S['c'][$id] = ['down' => false];
 }
 
-function health_run(bool $v = false): void {
+function health_run(bool $v = false, bool $oldName = false): void {   // $oldName: started through tools/lightning_watch.php (the old name)
   $root = dirname(__DIR__);
   if (!is_dir("$root/admin_data") || !is_writable("$root/admin_data")) { if ($v) echo "health: admin_data/ is missing or not writable for this user: no troubleshooting log\n"; return; }
-  $S = health_state(); $now = time(); $S['ran'] = $now;
+  $S = health_state(); $now = time(); $S['ran'] = $now; $S['oldname'] = $oldName;
   // Which 5-minute slots of each station day the task ran in (2026-12-05): the lightning history uses it to say how complete a day's
   // log is (lib/lightning.php lt_range: slots / 288). Counted once per slot, so a 1- or 5-minute schedule both give a full day; 400 days kept.
   $slot = intdiv($now, 300);

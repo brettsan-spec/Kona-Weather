@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS rate_ip (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- Lightning log for the home station (added 2026-12-03; lib/lightning.php, tools/lightning_watch.php). Already set up the
+-- Lightning log for the home station (added 2026-12-03; lib/lightning.php, tools/every_minute.php). Already set up the
 -- tables above? Then paste only from here down. Kept for good (never cleaned up automatically): about 40 bytes a strike,
 -- so even a stormy year is only a few MB. Handy later for analysis: storm days per month, where storms come from, how close.
 CREATE TABLE IF NOT EXISTS lightning_strike (
