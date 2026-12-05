@@ -587,4 +587,11 @@ Object.assign(I18N, {
   '▼ {d} less than yesterday at this time': '▼ 昨日の同じ時刻より{d}少ない',
   'Yesterday by this time: {a}': '昨日の同じ時刻まで：{a}',
   'Yesterday, whole day: {a}': '昨日の合計：{a}',
+  // Astronomy: day length change in minutes and seconds (2026-12-05)
+  "{s} s": "{s}秒",
+  "{m} min {s} s": "{m}分{s}秒",
+  "▲ {d} longer than yesterday": "▲ 昨日より{d}長い",
+  "▼ {d} shorter than yesterday": "▼ 昨日より{d}短い",
+  "Days are getting shorter by about {d} per day.": "日の長さは1日に約{d}ずつ短くなっています。",
+  "Days are getting longer by about {d} per day.": "日の長さは1日に約{d}ずつ長くなっています。",
 });

@@ -951,4 +951,11 @@ Object.assign(I18N, {
   '▼ {d} less than yesterday at this time': '▼ {d} menos que ayer a esta hora',
   'Yesterday by this time: {a}': 'Ayer a esta hora: {a}',
   'Yesterday, whole day: {a}': 'Ayer, todo el día: {a}',
+  // Astronomy: day length change in minutes and seconds (2026-12-05)
+  "{s} s": "{s} s",
+  "{m} min {s} s": "{m} min {s} s",
+  "▲ {d} longer than yesterday": "▲ {d} más largo que ayer",
+  "▼ {d} shorter than yesterday": "▼ {d} más corto que ayer",
+  "Days are getting shorter by about {d} per day.": "Los días se acortan unos {d} al día.",
+  "Days are getting longer by about {d} per day.": "Los días se alargan unos {d} al día.",
 });

@@ -30,5 +30,5 @@ function renderRainSunshine(d, c) {
   el.className = 'tip text-xs ' + (Math.abs(df) <= 5 ? 'm' : df > 0 ? 'hsunny' : 'hdull');
   el.dataset.tip = tl('Yesterday by this time: {a}', { a:sunHM(yn) }) + (S.totals.sunYday != null ? '\n' + tl('Yesterday, whole day: {a}', { a:sunHM(S.totals.sunYday) }) : '');
 }
-// 3.25 -> "3 h 15 min", 0.4 -> "24 min", 0 -> "0 min"
-function sunHM(h) { const m = Math.round(h * 60); return m < 60 ? tl('{n} min', { n:m }) : tl('{h} h {m} min', { h:Math.floor(m / 60), m:m % 60 }); }
+// 3.25 -> "3 h 15 min", 48 -> "48 h", 0.4 -> "24 min", 0 -> "0 min". Also used by the records card and the History chart (no decimal hours anywhere).
+function sunHM(h) { const m = Math.round(h * 60); return m < 60 ? tl('{n} min', { n:m }) : m % 60 ? tl('{h} h {m} min', { h:Math.floor(m / 60), m:m % 60 }) : tl('{n} h', { n:m / 60 }); }

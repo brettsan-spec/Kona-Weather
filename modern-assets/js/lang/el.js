@@ -951,4 +951,11 @@ Object.assign(I18N, {
   '▼ {d} less than yesterday at this time': '▼ {d} λιγότερο από χθες την ίδια ώρα',
   'Yesterday by this time: {a}': 'Χθες μέχρι αυτή την ώρα: {a}',
   'Yesterday, whole day: {a}': 'Χθες, όλη η μέρα: {a}',
+  // Astronomy: day length change in minutes and seconds (2026-12-05)
+  "{s} s": "{s} δευτ.",
+  "{m} min {s} s": "{m} λ. {s} δευτ.",
+  "▲ {d} longer than yesterday": "▲ {d} μεγαλύτερη από χθες",
+  "▼ {d} shorter than yesterday": "▼ {d} μικρότερη από χθες",
+  "Days are getting shorter by about {d} per day.": "Οι μέρες μικραίνουν περίπου {d} τη μέρα.",
+  "Days are getting longer by about {d} per day.": "Οι μέρες μεγαλώνουν περίπου {d} τη μέρα.",
 });

@@ -10,6 +10,7 @@
       core.js: R, T, W, rainU
       shared/range-picker.js: rangePicker
    USES AT RUN TIME (from other files):
+      widgets/rain-sunshine.js: sunHM (sunshine values in fmtV)
       site-early.js: cardOn
       core.js: $, R, T, U, UTCd, W, addD, addY, esc, fetchJ, lc, mkTabs, monthsBack, rainU, set, span, locToday, val, atHome, placeKey, statsUrl, tl
       config.js: CFG
@@ -189,7 +190,7 @@ function histChart() {
   };
   if (HSEL.i >= 0 && HSEL.i < cur.length) pick(HSEL.i); else idle();
 }
-const fmtV = (v, dp, u) => v == null || !isFinite(v) ? '--' : `${v.toFixed(dp)}${u ? (u[0] === '°' ? '' : ' ') + u : ''}`;
+const fmtV = (v, dp, u) => v == null || !isFinite(v) ? '--' : u === 'h' ? sunHM(v) : `${v.toFixed(dp)}${u ? (u[0] === '°' ? '' : ' ') + u : ''}`;
 function hstats(rows) {
   const g = k => rows.map(r => r[k]).filter(v => v != null && v !== '').map(Number), sum = a => a.reduce((x, y) => x + y, 0), mxm = a => a.length ? Math.max(...a) : null, mnm = a => a.length ? Math.min(...a) : null;
   const t = g('AvgTemp'); return { avg:t.length ? sum(t) / t.length : null, max:mxm(g('MaxTemp')), min:mnm(g('MinTemp')), rain:sum(g('TotRainFall')), sun:sum(g('HoursSun')), gust:mxm(g('HighWindGust')) };

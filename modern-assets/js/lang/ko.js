@@ -951,4 +951,11 @@ Object.assign(I18N, {
   '▼ {d} less than yesterday at this time': '▼ 어제 같은 시각보다 {d} 적음',
   'Yesterday by this time: {a}': '어제 이 시각까지: {a}',
   'Yesterday, whole day: {a}': '어제 하루 전체: {a}',
+  // Astronomy: day length change in minutes and seconds (2026-12-05)
+  "{s} s": "{s}초",
+  "{m} min {s} s": "{m}분 {s}초",
+  "▲ {d} longer than yesterday": "▲ 어제보다 {d} 길어짐",
+  "▼ {d} shorter than yesterday": "▼ 어제보다 {d} 짧아짐",
+  "Days are getting shorter by about {d} per day.": "낮이 하루에 약 {d}씩 짧아지고 있습니다.",
+  "Days are getting longer by about {d} per day.": "낮이 하루에 약 {d}씩 길어지고 있습니다.",
 });

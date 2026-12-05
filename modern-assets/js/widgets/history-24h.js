@@ -9,6 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: P, R, T, W, rainU
    USES AT RUN TIME (from other files):
+      widgets/rain-sunshine.js: sunHM (sunshine rows in hours + minutes)
       core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, placeKey, statsUrl, tl, lc, locToday, UTCd, LANG
       lucide (icons in the panel titles)
       widgets/wind-rose.js: DIRN (direction names in the Wind chart)
@@ -216,8 +217,8 @@ function recs() {
         + (has(t.lastRain) ? `<div class="rcn"><span class="m">${tl('Last rain')}</span></div><div class="rcv"><span id="rclr">--</span> <span class="m" id="rclra"></span></div>` : '')
         + (has(t.rainMonthLY) ? row('By this date last year', 'rcly', ru) : '') + `</div>`
         + (a ? bar('rcp') + `<div class="rcl">${row(one ? tl('Total in {y}', { y:yN }) : 'Average year', 'rca', ru)}${row(one ? tl('Wet days in {y}', { y:yN }) : 'Wet days in an average year', 'rcwet', 'days')}</div>` : '') + `</div>`
-      + (sun ? `<div class="rcp rcsun">${head('sun', 'text-amber-400', 'Sunshine')}<div class="rcl rc3">${row('This month', 'scm', 'h', 2)}${row('This year', 'scy', 'h', 2)}${row('Daily average this month', 'scda', 'h', 2)}`
-        + (has(r.sun) ? row('Sunniest day', 'scsd', 'h', 1) : '') + (has(t.sunMonthLY) ? row('By this date last year', 'scly', 'h', 2) : '') + `</div>`
+      + (sun ? `<div class="rcp rcsun">${head('sun', 'text-amber-400', 'Sunshine')}<div class="rcl rc3">${row('This month', 'scm', '', 2)}${row('This year', 'scy', 'h', 2)}${row('Daily average this month', 'scda', '', 2)}`
+        + (has(r.sun) ? row('Sunniest day', 'scsd', '', 1) : '') + (has(t.sunMonthLY) ? row('By this date last year', 'scly', '', 2) : '') + `</div>`
         + (sunA ? bar('scp') + `<div class="rcl">${row(one ? tl('Total in {y}', { y:yN }) : 'Average year', 'sca', 'h')}</div>` : '') + `</div>` : '')
       + `<div class="rcp">${head('trophy', 'text-amber-400', 'Records')}<div class="rcl rc3">`
         + row('Hottest day', 'rch', '°' + U.t, 1) + row('Coldest day', 'rcc', '°' + U.t, 1) + row('Highest gust', 'rcg', U.w, 1) + row('Wettest day', 'rcw', ru, 1)
@@ -230,10 +231,12 @@ function recs() {
   const dt = d => d ? UTCd(d.slice(0, 10)).toLocaleDateString(lc('en-GB'), Object.assign({ day:'numeric', month:'short', timeZone:'UTC' }, d.slice(0, 4) === yr ? {} : { year:'numeric' })) : '';
   set('rcm', fx(R(t.rainMonth), 1)); set('rcy', fx(R(t.rainYear), U.t === 'C' ? 0 : 1));
   if (sun) {
-    set('scm', fx(t.sunMonth, 1)); set('scy', fx(t.sunYear, 0));
-    const dom = +td.slice(8); set('scda', fx(dom > 1 ? (t.sunMonth - (t.sunToday || 0)) / (dom - 1) : t.sunToday, 1));   // completed days only: this morning's few minutes would drag the average down
-    if (has(r.sun)) { set('scsd', fx(r.sun.v, 1)); $('scsdd').textContent = dt(r.sun.d); }
-    if (has(t.sunMonthLY)) set('scly', fx(t.sunMonthLY, 1));
+    // hours and minutes, not decimal hours (owner's request 2026-12-05; sunHM in rain-sunshine.js); year totals stay whole hours ("1432 h")
+    const hm = v => v == null || !isFinite(v) ? '--' : sunHM(v);
+    set('scm', hm(t.sunMonth)); set('scy', fx(t.sunYear, 0));
+    const dom = +td.slice(8); set('scda', hm(dom > 1 ? (t.sunMonth - (t.sunToday || 0)) / (dom - 1) : t.sunToday));   // completed days only: this morning's few minutes would drag the average down
+    if (has(r.sun)) { set('scsd', hm(r.sun.v)); $('scsdd').textContent = dt(r.sun.d); }
+    if (has(t.sunMonthLY)) set('scly', hm(t.sunMonthLY));
   }
   if (has(t.wetYear)) set('rcwy', fx(t.wetYear, 0));
   if (has(t.lastRain)) {   // "Today" / "Yesterday" / "12 days ago", with that day's amount

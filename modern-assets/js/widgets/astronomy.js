@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (14): astro, SKYC, skyX, skyY, sunAltAt, drawSky, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonSVG, loadAurora
+   DECLARES (15): minSec, astro, SKYC, skyX, skyY, sunAltAt, drawSky, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonSVG, loadAurora
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       site-early.js: cardOn
@@ -14,6 +14,8 @@
    DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moondot, moonill, moonname, moontip, mrise, mset, rise, set, skycurves, skyticks, sundot, sunpulse, tipmrise, tipmset, tiprise, tipset
    ============================================================================= */
 /* ================= ASTRONOMY (computed locally, no API) ================= */
+// Minutes as minutes and seconds (owner's request 2026-12-05: no decimal times): 1.6 -> "1 min 36 s", 0.4 -> "24 s"
+function minSec(m) { const s = Math.round(m * 60); return s < 60 ? tl('{s} s', { s }) : tl('{m} min {s} s', { m:Math.floor(s / 60), s:s % 60 }); }
 function astro(off = 0) {
   const now = new Date(Date.now() + off * 864e5), j = wall(now.getTime());          // the place's wall clock in UTC fields
   const N = Math.floor((Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate()) - Date.UTC(j.getUTCFullYear(),0,0)) / 864e5);
@@ -61,11 +63,11 @@ function drawAstro() {
   const dl = a.set-a.rise; set('daylen', tl('{h}h {m}m of daylight', { h:Math.floor(dl/60), m:Math.round(dl%60) }));
   const tm = astro(1), trend = (tm.set - tm.rise) - dl, yd = astro(-1), chg = dl - (yd.set - yd.rise);
   { const c = $('dlchg');
-    c.textContent = Math.abs(chg) < .05 ? tl('Same as yesterday') : tl(chg > 0 ? '▲ {n} min longer than yesterday' : '▼ {n} min shorter than yesterday', { n:Math.abs(chg).toFixed(1) });
-    c.className = 'text-xs ' + (Math.abs(chg) < .05 ? 'm' : chg > 0 ? 'text-emerald-400' : 'text-amber-400'); }
+    c.textContent = Math.round(Math.abs(chg) * 60) < 1 ? tl('Same as yesterday') : tl(chg > 0 ? '▲ {d} longer than yesterday' : '▼ {d} shorter than yesterday', { d:minSec(Math.abs(chg)) });
+    c.className = 'text-xs ' + (Math.round(Math.abs(chg) * 60) < 1 ? 'm' : chg > 0 ? 'text-emerald-400' : 'text-amber-400'); }
   $('tiprise').dataset.tip = tl('Sunrise, {t}', { t:`${hm(a.rise)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge appears on a flat horizon. {x} can delay when you actually see it.", { x:tl(LOC.mode === 'home' && LOC_HOME.horizon || 'Hills or buildings') });   // LOC_HOME.horizon (config.js) names the station's own skyline
   $('tipset').dataset.tip = tl('Sunset, {t}', { t:`${hm(a.set)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge disappears below a flat horizon. Afterglow and twilight last roughly another 30 minutes.");
-  $('daylen').dataset.tip = tl('Daylight: {h} h {m} min between sunrise and sunset.', { h:Math.floor(dl/60), m:Math.round(dl%60) }) + '\n' + tl('Solar noon, when the sun is highest, is at {t}.', { t:`${hm((a.rise + a.set) / 2)} ${tzAb()}` }) + '\n' + tl(trend < 0 ? 'Days are getting shorter by about {n} min per day.' : 'Days are getting longer by about {n} min per day.', { n:Math.abs(trend).toFixed(1) });
+  $('daylen').dataset.tip = tl('Daylight: {h} h {m} min between sunrise and sunset.', { h:Math.floor(dl/60), m:Math.round(dl%60) }) + '\n' + tl('Solar noon, when the sun is highest, is at {t}.', { t:`${hm((a.rise + a.set) / 2)} ${tzAb()}` }) + '\n' + tl(trend < 0 ? 'Days are getting shorter by about {d} per day.' : 'Days are getting longer by about {d} per day.', { d:minSec(Math.abs(trend)) });
 
   // Moon
   const jd = Date.now()/864e5 + 2440587.5, ph = (((jd - 2451550.1)/29.530588853) % 1 + 1) % 1, SYN = 29.530588853;

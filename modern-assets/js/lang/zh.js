@@ -951,4 +951,11 @@ Object.assign(I18N, {
   '▼ {d} less than yesterday at this time': '▼ 比昨天同一时间少{d}',
   'Yesterday by this time: {a}': '昨天到这个时间：{a}',
   'Yesterday, whole day: {a}': '昨天全天：{a}',
+  // Astronomy: day length change in minutes and seconds (2026-12-05)
+  "{s} s": "{s}秒",
+  "{m} min {s} s": "{m}分{s}秒",
+  "▲ {d} longer than yesterday": "▲ 比昨天长{d}",
+  "▼ {d} shorter than yesterday": "▼ 比昨天短{d}",
+  "Days are getting shorter by about {d} per day.": "白天每天缩短约{d}。",
+  "Days are getting longer by about {d} per day.": "白天每天延长约{d}。",
 });
