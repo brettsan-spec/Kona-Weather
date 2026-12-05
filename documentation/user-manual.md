@@ -340,6 +340,9 @@ That value isn't available right now. For example, a sensor isn't reporting, or 
 **The page looks out of date or oddly laid out after an update to the site.**
 Normally your browser picks up a new version by itself on your next visit. If something still looks wrong, do a full refresh: **Ctrl+F5** on Windows, **Cmd+Shift+R** on a Mac. On a phone, close the tab and open the page again.
 
+**How can I see what the snow displays look like when there's no snow?**
+Add `?snowdemo=1` to the end of the page address (for example `…/pws/?snowdemo=1`) and open it. The page then shows made-up snow: the snow line and snowy ground in the Now card, the Snow section in Rain & sunshine, the Snow tab in Last 24 hours, and the winter rows in the records card. It works only for the home station in Japan. It changes nothing for anyone else, and opening the page without `?snowdemo=1` brings back the real data.
+
 **"Use my location" doesn't work.**
 Check that your browser has permission to share your location with the site. You can always search for the place by name instead.
 
