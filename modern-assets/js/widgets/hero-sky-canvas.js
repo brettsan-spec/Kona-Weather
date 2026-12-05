@@ -14,7 +14,7 @@
    ============================================================================= */
 (function () {
   const cv = $('pcv'), cx = cv.getContext('2d'), box = cv.parentElement, rm = matchMedia('(prefers-reduced-motion: reduce)');
-  let w = 0, h = 0, ps = [], clouds = [], winds = [], prev = performance.now(), glow = 0, moon = 0, starA = 0, lastDir = 1, fogA = 0, frzA = 0, banks = [], glints = [], stormA = 0, hazeA = 0, hotA = 0, coldA = 0, bolt = null, flashT = -1e9, nextFlash = 0;
+  let w = 0, h = 0, ps = [], clouds = [], winds = [], prev = performance.now(), glow = 0, moon = 0, starA = 0, lastDir = 1, fogA = 0, frzA = 0, banks = [], glints = [], stormA = 0, hazeA = 0, hotA = 0, coldA = 0, icyA = 0, bolt = null, flashT = -1e9, nextFlash = 0;
   const rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
   /* The vista (owner's choice 2026-12-05): a low landscape along the bottom of the Now card, all year, in the strip the card keeps free
      under the High / Low chips (#hero padding-bottom = --vista, hero.css), so no text ever sits on it. Far hills, a nearer ridge with
@@ -38,6 +38,63 @@
   const farY = x => gb - gr * (.5 + .45 * nz(x / w, .4)), nearY = x => gb - gr * (.28 + .3 * nz(x / w, 2.1)), tr = t => t.r * Math.max(.6, gr / V);
   const line = (f, close) => { cx.beginPath(); if (close) cx.moveTo(0, h); for (let x = 0; x <= w + 6; x += 6) close || x ? cx.lineTo(x, f(x)) : cx.moveTo(x, f(x)); if (close) { cx.lineTo(w, h); cx.closePath(); } };
   const near = () => { line(nearY, true); TREES.forEach(t => { const x = t.u * w, r = tr(t), y = nearY(x) - r * .7 + t.dy; cx.moveTo(x + r, y); cx.arc(x, y, r, 0, TAU); cx.moveTo(x + r * 1.5, y + r * .5); cx.arc(x + r * .8, y + r * .5, r * .7, 0, TAU); }); };
+  /* Firs in the lower right (owner's mock-up 2026-12-06): a group of fir trees standing on the ground, dark green-grey all year, with
+     white ledges of snow on every tier while snow is lying. On wide cards they rise into the empty right side; they never reach the
+     card's own text: OBS = the text blocks' boxes (title, temperature, warnings, outlook, the summary lines), measured every 1.5 s, and a
+     tree is made shorter until its top clears them (any language, font or text size). The High / Low chips may stand in front of the
+     trees: they get a solid background while it's snowy (overlays.css #hero.snowy), and dark trees under the see-through dark chips
+     keep the text readable. The pole stays at the far right, the trees to its left. */
+  const FIRS = [[.73, .62], [.79, .95], [.845, .72], [.885, 1], [.925, .58]];   // [place across the card, relative height]
+  let OBS = [], obsAt = 0;
+  const obsUpdate = now => {
+    if (now - obsAt < 1500) return; obsAt = now; const hb = box.getBoundingClientRect();
+    // text lines by their TEXT (a Range), not the element: a <p> is as wide as the card even when its words fill half of it; chips by their own boxes
+    const rs = [...box.querySelectorAll('.t, p')].filter(e => e.offsetParent).flatMap(e => { const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()]; })
+      .concat([...box.querySelectorAll('#tempbox, #wstrip, #outlook > *')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()));
+    OBS = rs.filter(r => r.width > 1 && r.height > 1).map(r => [r.left - hb.left, r.right - hb.left, r.bottom - hb.top]);
+  };
+  const freeTop = (x0, x1) => OBS.reduce((m, r) => r[0] < x1 && r[1] > x0 ? Math.max(m, r[2] + 6) : m, 0);
+  function fir(x, base, H, light, sc, night) {
+    const W = H * .46, n = 5;
+    cx.fillStyle = light ? 'rgba(63,94,88,.78)' : night ? 'rgba(6,18,20,.92)' : 'rgba(10,30,32,.86)';
+    cx.fillRect(x - H * .025, base - H * .1, H * .05, H * .1);                                  // trunk
+    const tiers = [];
+    for (let i = 0; i < n; i++) {
+      const top = base - H + i * H * .17, bot = top + H * .32, hw = W / 2 * (.3 + .7 * (i + 1) / n);
+      tiers.push([top, bot, hw]);
+      cx.beginPath(); cx.moveTo(x, top);
+      cx.quadraticCurveTo(x - hw * .45, top + (bot - top) * .55, x - hw, bot);
+      for (let k = 1; k <= 4; k++) cx.lineTo(x - hw + hw * k / 2, bot - (k % 2 ? H * .025 : 0));   // a ragged lower edge
+      cx.quadraticCurveTo(x + hw * .45, top + (bot - top) * .55, x, top); cx.fill();
+    }
+    if (sc < .01) return;
+    cx.fillStyle = light ? `rgba(255,255,255,${.97 * sc})` : `rgba(232,238,246,${.93 * sc})`;
+    tiers.forEach(([top, bot, hw]) => {   // a ledge of snow lying on each tier, thickest in the middle
+      const th = H * .045; cx.beginPath(); cx.moveTo(x - hw * .95, bot - th * .3);
+      cx.quadraticCurveTo(x, bot - th * 2.6 - (bot - top) * .25, x + hw * .95, bot - th * .3);
+      cx.quadraticCurveTo(x, bot - (bot - top) * .2, x - hw * .95, bot - th * .3); cx.fill();
+    });
+    cx.beginPath(); cx.ellipse(x, base - H + H * .035, H * .03, H * .018, 0, Math.PI, TAU); cx.fill();   // a small cap on the tip (a round ball read as an ornament)
+    if (light) { cx.strokeStyle = `rgba(100,116,139,${.35 * sc})`; cx.lineWidth = .8; tiers.forEach(([top, bot, hw]) => { cx.beginPath(); cx.moveTo(x - hw * .95, bot - H * .014); cx.quadraticCurveTo(x, bot - H * .117 - (bot - top) * .25, x + hw * .95, bot - H * .014); cx.stroke(); }); }
+  }
+  /* Frost (2026-12-06): fine fern-like ice crystals growing in from the edges when it's at or below freezing (the frost / freezing-rain
+     looks). Kept within ~30 px of the edges and away from the top-left corner, where the title is. Grown once per card size into an
+     off-screen canvas, then drawn with the frost strength. */
+  let frostCv = null, frostLt = null;
+  function frostBuild(light) {
+    frostLt = light;
+    frostCv = document.createElement('canvas'); frostCv.width = w; frostCv.height = h; const f = frostCv.getContext('2d'); let seed = 7;
+    const rr = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    f.lineCap = 'round';
+    const grow = (x, y, ang, len, d) => { if (d > 4 || len < 2) return; const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+      f.lineWidth = Math.max(.4, 1.1 - d * .2); f.beginPath(); f.moveTo(x, y); f.lineTo(x2, y2); f.stroke();
+      for (let k = 0; k < 2; k++) grow(x + (x2 - x) * (.35 + .4 * rr()), y + (y2 - y) * (.35 + .4 * rr()), ang + (k ? 1 : -1) * (.5 + .5 * rr()), len * .55, d + 1);
+      grow(x2, y2, ang + (rr() - .5) * .5, len * .7, d + 1); };
+    const seedsFrom = [];   // [x, y, inward angle]
+    for (let i = 0; i < 9; i++) seedsFrom.push([w - rr() * w * .45, 0, Math.PI / 2], [w, rr() * h, Math.PI], [rr() * w, h, -Math.PI / 2]);
+    for (let i = 0; i < 4; i++) seedsFrom.push([0, h * (.55 + .45 * rr()), 0]);
+    f.strokeStyle = light ? '#3d6f99' : '#fff'; seedsFrom.forEach(([x, y, a]) => grow(x, y, a + (rr() - .5) * .6, 10 + rr() * 9, 0));
+  }
   function vista(light, a, wet, fr, still) {
     const dep = SKY.snowcm || 0, night = SKY.night && !light;
     // snow thickness first: the pole is as tall as the strip and spans 100 cm or 1.4 x the depth, so the snow fills at most 70 % of it
@@ -50,8 +107,11 @@
     near(); cx.fillStyle = light ? 'rgba(51,65,85,.3)' : night ? 'rgba(2,6,23,.55)' : 'rgba(2,6,23,.42)'; cx.fill();
     if (wet > .01) { line(nearY); cx.strokeStyle = light ? `rgba(30,64,175,${.28 * wet})` : `rgba(147,197,253,${.3 * wet})`; cx.lineWidth = 1.4; cx.stroke(); }
     if (fr > .01) { [farY, nearY].forEach(f => { line(f); cx.strokeStyle = light ? `rgba(100,116,139,${.55 * fr})` : `rgba(226,232,240,${.45 * fr})`; cx.lineWidth = 1.2; cx.stroke(); }); }
-    if (a < .01 || dep <= 0) return;
-    // snow: whitened hills, the pole, then the layer that buries it
+    const firs = () => { const night2 = SKY.night && !light, big = w >= 480 ? Math.min(h * .6, 230) : V * 2.1;
+      FIRS.forEach(([u, k]) => { const x = u * w; if (x > w - 30) return; let H = big * k; const room = (gb + 2) - freeTop(x - H * .25, x + H * .25);
+        if (H > room) H = Math.max(V * .9, room); fir(x, gb + 2, H, light, dep > 0 ? Math.min(1, dep / 8) * a : 0, night2); }); };
+    if (a < .01 || dep <= 0) { firs(); return; }
+    // snow: whitened hills, the pole, the firs, then the layer that buries their feet
     near(); cx.fillStyle = light ? `rgba(248,250,252,${.12 * sc})` : `rgba(203,213,225,${.12 * sc})`; cx.fill();   // trees stay darker than the snow, just frosted
     TREES.forEach(t => { const x = t.u * w, r = tr(t), y = nearY(x) - r * .7 + t.dy; cx.beginPath(); cx.arc(x, y, r, Math.PI * 1.1, Math.PI * 1.9); cx.strokeStyle = light ? `rgba(255,255,255,${.95 * sc})` : `rgba(226,232,240,${.75 * sc})`; cx.lineWidth = 1.6; cx.stroke(); });   // snow caps
     const px = w - 13, pw = 6;
@@ -59,6 +119,7 @@
     for (let c = 0, k = 0; c < maxCm; c += band, k++) { const y1 = h - c * cmPx, y0 = Math.max(h - P, y1 - band * cmPx); cx.fillStyle = k % 2 ? '#f8fafc' : '#dc2626'; cx.fillRect(px - pw / 2, y0, pw, y1 - y0); }
     cx.strokeStyle = light ? 'rgba(15,23,42,.45)' : 'rgba(15,23,42,.6)'; cx.lineWidth = 1; cx.strokeRect(px - pw / 2, h - P, pw, P);
     cx.globalAlpha = 1;
+    firs();
     const top = x => h - t * (.88 + .12 * nz(x / w, 3.7)) - (Math.abs(x - px) < 9 ? 2 * (1 - Math.abs(x - px) / 9) * a : 0);   // a little drift heaped against the pole
     line(top, true);
     const g = cx.createLinearGradient(0, h - t, 0, h);
@@ -74,7 +135,7 @@
   }
   const stars = Array.from({ length: 36 }, () => ({ x:Math.random(), y:Math.random() * .6, r:.5 + Math.random(), ph:Math.random() * TAU }));
   const PUFFS = [[-60, 8, 34], [-25, -10, 44], [15, -14, 50], [55, 0, 40], [85, 10, 28]];
-  function size() { const b = box.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2); w = b.width; h = b.height; cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); V = parseFloat(getComputedStyle(box).getPropertyValue('--vista')) || 40; }
+  function size() { const b = box.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2); w = b.width; h = b.height; cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); V = parseFloat(getComputedStyle(box).getPropertyValue('--vista')) || 40; frostCv = null; obsAt = 0; }
   new ResizeObserver(size).observe(box); size();
   const spawnDrop = init => {
     const t = SKY.type, sn = t === 'snow', z = t === 'frz', sl = t === 'sleet', hl = t === 'hail', fine = SKY.fine, flake = sn || (sl && Math.random() < .45), blow = sn ? 1 + SKY.wind * .8 : 1;
@@ -99,6 +160,7 @@
     cx.clearRect(0, 0, w, h);
     const isWet = SKY.level > 0 && ['rain', 'drizzle', 'sleet', 'frz'].includes(SKY.type) ? 1 : 0, isFr = Math.max(SKY.type === 'frz' ? 1 : 0, SKY.cold ? .8 : 0);
     gA += ((SKY.snowcm > 0 ? 1 : 0) - gA) * Math.min(1, dt * 1.5); wA += (isWet - wA) * Math.min(1, dt * 1.5);
+    obsUpdate(now);
     if (rm.matches || !w) { if (w) vista(document.documentElement.classList.contains('light'), SKY.snowcm > 0 ? 1 : 0, isWet, isFr, true); requestAnimationFrame(frame); return; }
     if (SKY.reset) { ps = []; SKY.reset = false; }
     if (lastDir !== SKY.dir) { winds = []; lastDir = SKY.dir; }
@@ -109,7 +171,7 @@
     moon += ((SKY.night && clear ? (SKY.kind === 'sunny' ? 1 : .6) : 0) - moon) * k;
     starA += ((SKY.night && clear ? (SKY.kind === 'sunny' ? 1 : .5) : 0) - starA) * k;
     fogA += ((SKY.fog || SKY.blz) - fogA) * k; frzA += ((SKY.type === 'frz' ? 1 : 0) - frzA) * k;
-    stormA += (SKY.storm - stormA) * k; hazeA += (SKY.haze - hazeA) * k; hotA += (SKY.hot - hotA) * k; coldA += (SKY.cold - coldA) * k;
+    stormA += (SKY.storm - stormA) * k; hazeA += (SKY.haze - hazeA) * k; hotA += (SKY.hot - hotA) * k; coldA += (SKY.cold - coldA) * k; icyA += ((SKY.icy || 0) - icyA) * k;
     const sx = w * .8, sy = h * .2, R0 = Math.min(w, h) * .75;
     if (glow > .01) {
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * (1 + .04 * Math.sin(now / 2500)));
@@ -200,7 +262,7 @@
     });
 
     // Rain / snow (light theme: deeper colours and a third stronger, to show on the light sky gradient)
-    const target = SKY.level ? Math.round([0, 40, 100, 210][SKY.level] * Math.max(.5, w * h / 150000) * (SKY.type === 'snow' ? .6 * (1 + SKY.wind * .45) : SKY.type === 'frz' ? .8 : SKY.type === 'hail' ? .7 : SKY.fine ? 1.5 : 1)) : 0;
+    const target = SKY.level ? Math.round([0, 40, 100, 210][SKY.level] * Math.max(.5, w * h / 150000) * (SKY.type === 'snow' ? 1 * (1 + SKY.wind * .45) : SKY.type === 'frz' ? .8 : SKY.type === 'hail' ? .7 : SKY.fine ? 1.5 : 1)) : 0;
     while (ps.length < Math.min(target, ps.length + 2)) ps.push(spawnDrop(ps.length < 5));
     if (ps.length > target) ps.splice(0, Math.min(3, ps.length - target));
     const sl = SKY.slant;
@@ -210,6 +272,8 @@
       if (p.y > h + 20 || p.x > w + 80 || p.x < -80) ps[i] = spawnDrop(false);
     });
     vista(light, gA, wA, Math.max(frzA, .8 * coldA), false);   // the landscape strip, in front of the falling rain and snow
+    const fz = Math.max(frzA, icyA);
+    if (fz > .05) { if (!frostCv || frostLt !== light) frostBuild(light); cx.save(); cx.globalAlpha = Math.min(1, fz) * (light ? .45 : .32); cx.drawImage(frostCv, 0, 0, w, h); cx.restore(); }   // light theme: blue-grey ice lines
     // Thunderstorm: flashes of sheet lightning and, most times, a jagged bolt
     if (stormA > .5 && now > nextFlash) { flashT = now; bolt = Math.random() < .65 ? makeBolt() : null; nextFlash = now + rnd(2500, 8000); }
     const fa = now - flashT;

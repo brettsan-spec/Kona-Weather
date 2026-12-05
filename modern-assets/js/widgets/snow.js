@@ -18,7 +18,7 @@
       render.js: last, render
       widgets/hero-sky.js: SKY
    DECLARES (6): SNOW, snowOn, snowU, snowV, loadSnow, renderSnow
-   DOM IDs TOUCHED: snowp, snowd, snowline, snowsec, sndep, sndch, snn24, snmax, snnorm, snpct, jpr, jprlbl, jprrow, jprtip, snowsrc, gaugehint, gaugechip, gaugetxt
+   DOM IDs TOUCHED: hero (class snowy), snowp, snowd, snowline, snowsec, sndep, sndch, snn24, snmax, snnorm, snpct, jpr, jprlbl, jprrow, jprtip, snowsrc, gaugehint, gaugechip, gaugetxt
    ============================================================================= */
 let SNOW = null;   // snow.php's answer: depths in cm, precipitation in mm, times in ms
 // Is there anything to show? (snow lying, snow in the last day, or snow logged this week)
@@ -51,7 +51,8 @@ function snowDemo() {   // ?snowdemo=1: a snowy day, so the look can be checked 
 function renderSnow(d, c) {
   const hide = id => { const e = $(id); if (e) e.hidden = true; };
   const home = !!(SNOW && SNOW.ok && atHome()), sn = home ? SNOW.snow : null, pr = home ? SNOW.prec : null;
-  if (typeof SKY !== 'undefined') SKY.snowcm = sn && sn.depth > 0 ? sn.depth : 0;   // snow-covered ground in the sky animation
+  if (typeof SKY !== 'undefined') SKY.snowcm = sn && sn.depth > 0 ? sn.depth : 0;
+  $('hero').classList.toggle('snowy', !!(sn && sn.depth > 0));   // solid chips with snow caps (overlays.css), to match the snowy scene
   const stN = s => s ? (LANG === 'ja' && s.ja ? s.ja : s.en) : '', dist = s => s ? `${Math.round(D(s.km))} ${distU()}` : '';
   const su = snowU(), rd = U.t === 'C' ? 1 : 2;
   // ---- Now card: "Snow on the ground 42 cm" (only while snow is lying)

@@ -28,7 +28,7 @@ const PV_GROUPS = [
 const PV_ALL = PV_GROUPS.flatMap(g => g[1]), PV_MODES = PV_ALL.map(x => x[0]);
 const PV_LABEL = PV_ALL.map(x => x[0] == null ? 'Live' : x[1]);
 let pvI = 0;
-const SKY = { kind:'sunny', night:false, wind:0, type:'none', level:0, slant:0, dir:1, reset:false, fog:0, storm:0, fine:0, blz:0, haze:0, hot:0, cold:0, snowcm:0 };   // snowcm: snow lying at the JMA station (widgets/snow.js), drawn as snowy ground
+const SKY = { kind:'sunny', night:false, wind:0, type:'none', level:0, slant:0, dir:1, reset:false, fog:0, storm:0, fine:0, blz:0, haze:0, hot:0, cold:0, icy:0, snowcm:0 };   // snowcm: snow lying at the JMA station (widgets/snow.js), drawn as snowy ground
 /* How "cloudy" is it? By day we compare measured solar radiation with the clear-sky maximum CumulusMX reports;
    at night / low sun we fall back to the forecast text. Thresholds have hysteresis so it doesn't flicker. */
 function liveSky(o, night) {
@@ -99,6 +99,7 @@ function precipUpdate(o) {
   const haze = m === 'haze' ? 1 : m === 'dust' ? 2 : (m || level || fog) ? 0 : AQ.dust >= 50 ? 2 : AQ.pm >= 35 ? 1 : 0;
   const hot = m === 'hot' ? 1 : (m || level) ? 0 : o.tF >= 95 ? 1 : 0;
   const cold = m === 'frost' ? 1 : (m || level || fog) ? 0 : o.tF <= 28 ? 1 : 0;
+  const icy = ['frost', 'snow', 'blizzard', 'frz'].includes(m) ? 1 : m ? 0 : o.tF != null && o.tF <= 32 ? 1 : 0;   // frost crystals on the card edges (canvas): at or below freezing, snowing included (2026-12-06)
   const kind = skyPrev ? m : (level || fog) ? 'overcast' : clearPrev ? 'sunny' : liveSky(o, night);
   // Wind: Windy ≈ 14+ mph average or 30+ mph gusts; Very windy ≈ 24+ mph average or 45+ mph gusts (a bit lower to stay windy once started)
   const lo = SKY.wind ? .85 : 1;
@@ -106,7 +107,7 @@ function precipUpdate(o) {
   const blz = type === 'snow' && wind === 2 && level >= 2 ? 1 : 0;
   if (SKY.type !== type || SKY.fine !== fine) SKY.reset = true;
   const east = -Math.sin(o.bearing * Math.PI / 180);               // >0: air moving toward the east
-  Object.assign(SKY, { kind, night, wind, type, level, fog, storm, fine, blz, haze, hot, cold, slant:Math.min(o.mph / 40, .6) * east, dir:east >= 0 ? 1 : -1 });
+  Object.assign(SKY, { kind, night, wind, type, level, fog, storm, fine, blz, haze, hot, cold, icy, slant:Math.min(o.mph / 40, .6) * east, dir:east >= 0 ? 1 : -1 });
 
   let skyN = fog ? (fog === 2 ? 'Dense fog' : 'Fog') : { sunny:night ? 'Clear' : 'Sunny', partly:night ? 'Partly cloudy' : 'Partly sunny', overcast:'Overcast' }[kind];
   if (haze && !level) skyN += haze === 2 ? ' · Dust' : ' · Haze';
