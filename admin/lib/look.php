@@ -26,6 +26,8 @@ const LOOK_FONTS = [
   'manrope'  => ['name' => 'Manrope (original)',        'css' => 'Manrope',                       'note' => 'Rounded and modern.'],
   'atkinson' => ['name' => 'Atkinson Hyperlegible Next', 'css' => "'Atkinson Hyperlegible Next'",  'note' => 'Made by the Braille Institute to be easy to read, also for people with low vision. Letters that look alike elsewhere (l, I, 1) are clearly different.'],
   'inter'    => ['name' => 'Inter',                      'css' => 'Inter',                         'note' => 'Plain and compact; also has Greek letters.'],
+  'nunito'   => ['name' => 'Nunito',                     'css' => 'Nunito',                        'note' => 'Soft and friendly, with rounded letter ends. Greek text uses the visitor\'s own font.'],
+  'slab'     => ['name' => 'Roboto Slab',                'css' => "'Roboto Slab'",                 'note' => 'A slab serif: small block-shaped feet on the letters give a classic, newspaper-like look. Also has Greek letters.'],
   'system'   => ['name' => 'The visitor\'s own font',    'css' => 'system-ui',                     'note' => 'Whatever the visitor\'s phone or computer uses (for example Segoe UI on Windows, San Francisco on Apple). Nothing to download.'],
 ];
 const LOOK_MODES = ['dark' => 'Dark (original)', 'light' => 'Light', 'auto' => 'Follow the visitor\'s device'];

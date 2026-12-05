@@ -168,6 +168,8 @@ select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline
 .afs-manrope{font-family:Manrope,system-ui,sans-serif}
 .afs-atkinson{font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif}
 .afs-inter{font-family:Inter,system-ui,sans-serif}
+.afs-nunito{font-family:Nunito,system-ui,sans-serif}
+.afs-slab{font-family:'Roboto Slab',Georgia,serif}
 .afs-system{font-family:system-ui,sans-serif}
 .aaccs{align-items:start}
 .acustom{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,20rem) minmax(0,1fr);gap:.4rem 1.2rem;align-items:start}
