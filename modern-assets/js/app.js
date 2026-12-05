@@ -25,7 +25,7 @@
       season-icon.js: setSeasonIcon
       i18n-early.js: LANG, LANGS, LANG_READY
    USES AT RUN TIME (from other files):
-      site-early.js: cardOn, siteOrder, siteNotice
+      site-early.js: cardOn, siteOrder, siteNotice, siteHit
       widgets/pws.js: pwsApply, pwsLoad, pwsReset
       core.js: $, FL, OPTS, U, set, store, unitsFor, str, toMph, tzAb, tl, lc, applyI18n, atHome, placeKey, statsUrl, esc
       config.js: CFG, K, MOCK, LOC
@@ -197,5 +197,6 @@ $('camclose').addEventListener('click', () => $('camdlg').close());
 
 if (!atHome()) apForPlace(true);   // a remembered visitor place: its nearest airport is "home" for the airport card
 labels(); render(MOCK); drawAstro(); loadAurora(); loadQuakes(); loadAirport(); loadAeris(); loadStats(); initHist(); renderWarn(); loadWarn(); loadAQ(); poll();
+setTimeout(siteHit, 3000);   // site-early.js: one anonymous "page viewed" for the admin's Visitors page (after a shared link's place has had time to load)
 setInterval(poll, CFG.interval); setInterval(pollWindNow, CFG.windInterval); setInterval(drawAstro, 60000); setInterval(loadQuakes, 600000); setInterval(loadAirport, 300000); setInterval(loadAurora, 900000); setInterval(loadAeris, 3600000); setInterval(loadWarn, 300000); setInterval(loadAQ, 1800000); setInterval(loadStats, 300000); setInterval(() => { if (ROSE.mode !== 'today') loadRose(); }, ROSE_REFRESH);
 

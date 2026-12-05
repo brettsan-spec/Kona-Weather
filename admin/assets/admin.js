@@ -7,7 +7,8 @@
    marked, "Use the original" puts the built-in wording back in its box, and leaving with unsaved changes asks first. Look page (step 4):
    picking your own accent colour shows at once how it will look and whether it passes the contrast checks (the server works out
    the shades: ?p=look&derive=, the same maths as saving). Status page (2026-12-05): the console chip's details open on hover too.
-   Notice page (2026-12-05): B / I / U buttons wrap the selected words in **, * or __ and the preview shows the result. */
+   Notice page (2026-12-05): B / I / U buttons wrap the selected words in **, * or __ and the preview shows the result.
+   Visitors page (2026-12-05): country codes in the lists (data-cc) get their English names. */
 (() => {
   const root = document.documentElement, get = () => { try { return localStorage.getItem('admintheme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } };
   const apply = t => { root.classList.toggle('dark', t === 'dark'); root.classList.toggle('light', t !== 'dark'); const b = document.getElementById('themebtn'); if (b) { b.textContent = t === 'dark' ? 'Light theme' : 'Dark theme'; b.setAttribute('aria-pressed', String(t === 'dark')); } };
@@ -24,6 +25,9 @@
     }));
     document.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
     layout(); langs(); look(); conChip(); notice();
+    // Visitors page: country codes → names, when the server has no PHP intl (the browser knows every country's name)
+    document.querySelectorAll('.vscroll').forEach(el => { el.scrollLeft = el.scrollWidth; });   // phones: charts open on the newest days
+    try { const dn = new Intl.DisplayNames(['en'], { type:'region' }); document.querySelectorAll('[data-cc]').forEach(td => { const n = dn.of(td.dataset.cc); if (n && n !== td.dataset.cc) td.textContent = n; }); } catch (e) {}
   });
 
   // ---------------- Status page: console chip (a <details>; works without script). Adds: opens while the mouse is over it,

@@ -16,4 +16,11 @@ return [
   // shortest admin password allowed (8 or more; the admin login also needs an authenticator code and only opens at home,
   // so 8 meets NIST SP 800-63B for a login with a second factor). Raise it if you like; values under 8 count as 8.
   'admin_pw_min' => 8,
+  // Where the admin area (admin/) may be opened from:
+  //   'home'      only from the home network the server is on (the safest; right for a NAS or PC at home)
+  //   ['203.0.113.7', '198.51.100.0/24']   the home network plus these internet addresses (e.g. your home's fixed address)
+  //   'anywhere'  from any address (for rented web space, where you are never on the server's network); the password, the
+  //               authenticator code and the lockout still apply, and outside the home network HTTPS is required.
+  // Anything but 'home' also needs admin/.htaccess changed: see the installation guide, "Hosted install".
+  'admin_from' => 'home',
 ];

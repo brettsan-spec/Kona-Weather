@@ -1,9 +1,10 @@
 /* =============================================================================
    modern-assets/js/site-early.js
    LOAD ORDER: in <head>, right after site-settings.php (which declares SITE) and before the dashboard scripts.
-   DECLARES (4): SITE (kept if site-settings.php already set it, else {} = the original layout and look), cardOn, siteOrder, siteNotice
+   DECLARES (8): SITE (kept if site-settings.php already set it, else {} = the original layout and look), cardOn, siteOrder, siteNotice,
+             SITE_V, siteSend, siteHit (anonymous visitor counts + error reports to hit.php, 2026-12-05)
    NEEDS AT LOAD TIME: nothing (SITE is optional: without PHP or a saved layout the page keeps its original order).
-   USES AT RUN TIME: nothing.
+   USES AT RUN TIME: siteHit only: core.js atHome, U; config.js LOC; i18n-early.js LANG (all checked with typeof).
    DOM IDs TOUCHED: sitecss (the <style> it adds); every <section data-card> in <main> (moved by siteOrder); qchip via CSS; the
                     <html> class "light" (look.mode, only when the visitor has never picked a theme); sitenote, sitenotetxt, sitenotex
                     (the header notice, siteNotice(), called by app.js after applyI18n).
@@ -42,6 +43,35 @@ function siteNotice() {
   document.getElementById('sitenotex').onclick = () => { el.hidden = true; try { localStorage.setItem('noticeclosed', n.id); } catch (e) {} };
   if (n.until) { const ms = n.until - Date.now(); if (ms < 2147483647) setTimeout(() => { el.hidden = true; }, ms); }   // end time reached while the page is open
 }
+// ---- Anonymous counting for the admin's Visitors page (owner's request 2026-12-05; lib/visits.php explains what is kept) ----
+// Sent to hit.php on this site (never an outside service). Nothing is sent when the browser asks not to be tracked (Global Privacy
+// Control / Do Not Track) or is driven by automation (navigator.webdriver: test tools). sendBeacon survives the page closing.
+var SITE_V = (((document.currentScript || {}).src || '').match(/[?&]v=([\w.-]+)/) || [])[1] || '';   // this release's ?v= tag, sent with error reports
+function siteSend(o) {
+  if (navigator.globalPrivacyControl || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.webdriver) return;
+  try { const b = new Blob([JSON.stringify(o)], { type:'text/plain' }); if (!(navigator.sendBeacon && navigator.sendBeacon('hit.php', b))) fetch('hit.php', { method:'POST', body:b, keepalive:true }).catch(() => {}); } catch (e) {}
+}
+// kind 'v' = the page was viewed (app.js, a few seconds after start-up, so a remembered place is known); 'p' = the visitor switched
+// to another place (place-picker.js setPlace), sent only after the view, so a place opened from a link isn't counted twice.
+// Only these choices go: place name + country (never a position), language, units, theme, phone/tablet/computer, the site that linked here.
+function siteHit(kind) {
+  const pl = typeof atHome === 'function' && !atHome() ? [LOC.name, LOC.country].filter(Boolean).join(', ') : '';
+  if (kind === 'p') { if (siteHit.done && pl) siteSend({ t:'p', pl }); return; }
+  if (siteHit.done) return; siteHit.done = true;
+  const touch = window.matchMedia && matchMedia('(pointer:coarse)').matches, sw = Math.min(screen.width, screen.height);
+  let r = ''; try { r = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
+  siteSend({ t:'v', pl, l:typeof LANG === 'string' ? LANG : '', u:typeof U === 'object' ? U.t + ' ' + U.w : '', th:document.documentElement.classList.contains('light') ? 'light' : 'dark',
+    dv:touch ? (sw < 600 ? 'phone' : 'tablet') : 'computer', r:r === location.hostname ? '' : r });
+}
+// Script errors (this site's own files only: browser add-ons and other sites' scripts are ignored), at most 5 different ones per page load
+(() => {
+  const here = location.origin, seen = new Set();
+  const send = (m, s, ln, c) => { const k = m + '|' + s + '|' + ln; if (seen.size >= 5 || seen.has(k)) return; seen.add(k);
+    siteSend({ t:'e', m:String(m).slice(0, 300), s:String(s).replace(here, '').replace(/[?#].*$/, ''), ln:ln || 0, c:c || 0, v:SITE_V, l:typeof LANG === 'string' ? LANG : '' }); };
+  addEventListener('error', e => { if (e.filename && e.filename.startsWith(here)) send(e.message, e.filename, e.lineno, e.colno); });
+  addEventListener('unhandledrejection', e => { const r = e.reason, st = String((r && r.stack) || ''), m = st.match(/(https?:\/\/[^\s)]+?):(\d+):(\d+)/);
+    if (m && m[1].startsWith(here)) send('Unhandled promise: ' + ((r && r.message) || r), m[1], +m[2], +m[3]); });
+})();
 function siteOrder() {
   const m = document.querySelector('main'), ord = (SITE.cards || {}).order || []; if (!m) return;
   ord.forEach(id => { const el = m.querySelector(':scope > [data-card="' + id + '"]'); if (el) m.appendChild(el); });

@@ -11,8 +11,8 @@
 require __DIR__ . '/lib/admin.php';
 admin_headers();
 
-// Layer 1: home network only. Kept short on purpose: no details for a stranger.
-if (!request_is_home()) {
+// Layer 1: home network only (or what station_config.php 'admin_from' allows, admin_allowed). Kept short on purpose: no details for a stranger.
+if (!admin_allowed()) {
   // what the check saw, so the owner can tell why (File Station: admin_data/denied.log, last 30; web-blocked). Addresses only.
   if (ad_ready()) { $s = ['t' => date('c'), 'remote' => (string)($_SERVER['REMOTE_ADDR'] ?? '')];
     foreach (['HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_FORWARDED', 'HTTP_CF_CONNECTING_IP', 'HTTP_CF_RAY', 'HTTP_TRUE_CLIENT_IP', 'HTTP_X_CLIENT_IP', 'HTTP_X_CLUSTER_CLIENT_IP'] as $k)
@@ -21,8 +21,12 @@ if (!request_is_home()) {
     @file_put_contents($f, implode("\n", array_merge($old, [json_encode($s, JSON_UNESCAPED_SLASHES)])) . "\n", LOCK_EX); @chmod($f, 0644); }   // 0644: the owner opens it in File Station; web-blocked
   $base = trim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php', 2)), '/'); $base = $base === '' ? '' : '/' . $base;
   page('Not available here', '<p>The admin area only opens from the home network the weather station is on.</p>'
-    . '<p class="amuted">Owner: open it with the server\'s home-network address, for example <code>http://192.168.1.20' . h($base) . '/admin/</code>, not the public web address (which goes through the internet, and through Cloudflare if you use it).</p>', 403);
+    . '<p class="amuted">Owner: open it with the server\'s home-network address, for example <code>http://192.168.1.20' . h($base) . '/admin/</code>, not the public web address (which goes through the internet, and through Cloudflare if you use it).</p>'
+    . '<p><a class="abtn aprimary" href="../">Go to the weather page</a></p>', 403);   // a way out for visitors who landed here (owner's choice 2026-12-05: a page, not a silent redirect)
 }
+// Allowed from outside the home network ('admin_from'): the password and code must never travel unencrypted
+if (!request_is_home() && !admin_https()) page('Use a secure address', '<p>Outside your home network the admin area only opens over a secure connection, so your password and code are never sent unencrypted.</p>'
+  . '<p>Open it with <code>https://</code> at the start of the address.</p><p><a class="abtn aprimary" href="../">Go to the weather page</a></p>', 403);
 if (!ad_ready()) page('One more step', '<p>The folder <code>admin_data/</code> is missing, or the web server is not allowed to write to it.</p>'
   . '<p>Create the folder next to <code>index.html</code> (File Station) and give the web server (user <b>http</b>) read/write permission, then reload this page.</p>', 500);
 
@@ -355,6 +359,120 @@ if ($p === 'keys') {
   }
   $html .= '<p class="amuted">A test makes one real request (Xweather counts it as one access). The database logins stay in their settings files (<code>stats_config.php</code>, <code>cache_config.php</code>): a typo there would cut the site off from its own database.</p>';
   page('Keys', $html);
+}
+
+// ---------------- visitors: anonymous page-view counts, script errors, outside-service use (owner's request 2026-12-05) ----------------
+// Data from lib/visits.php (hit.php) and the cache database's daily request counters (api_budget, kept 40 days). Read-only except
+// "Clear the list" for errors. Charts are plain SVG with attributes and classes (the admin's security policy allows no inline styles).
+if ($p === 'visits') {
+  require_once dirname(__DIR__) . '/lib/visits.php';
+  $GLOBALS['ADMIN_CUR'] = 'visits';
+  if ($post && ($_POST['do'] ?? '') === 'clearerr') { vis_errors_clear(); admin_log('Visitors: cleared the list of script errors'); flash('The list of script errors is empty now.'); go('./?p=visits#errors'); }
+  $n = (int)($_GET['d'] ?? 30); if (!in_array($n, [7, 30, 90, 365], true)) $n = 30;
+  $days = vis_days($n); $S = vis_sum($days); $first = vis_first();
+  $nf = fn($v) => number_format((int)$v);
+  $dl = fn(string $d, string $f = 'j M') => DateTime::createFromFormat('!Y-m-d', $d)->format($f);
+  $nice = function (float $v): float { if ($v <= 0) return 1; $p = 10 ** floor(log10($v)); foreach ([1, 2, 2.5, 5, 10] as $m) if ($m * $p >= $v) return $m * $p; return 10 * $p; };
+  // bars (views) + line with dots (visitors), one column per day; <title> gives each day's numbers on hover; the table below has them all
+  $chart = function (array $rows, string $label, string $kA, string $kB = '', ?float $limit = null) use ($nice, $dl, $nf): string {
+    $W = 860; $H = 190; $L = 44; $R = 8; $T = 10; $B = 26; $k = array_keys($rows); $c = count($rows);
+    $max = $nice(max(1, $limit ?? 0, ...array_values(array_map(fn($r) => max((int)($r[$kA] ?? 0), $kB !== '' ? (int)($r[$kB] ?? 0) : 0), $rows))));
+    $cw = ($W - $L - $R) / $c; $y = fn($v) => round($T + ($H - $T - $B) * (1 - $v / $max), 1);
+    $o = '<div class="vscroll"><svg class="vchart" viewBox="0 0 ' . $W . ' ' . $H . '" role="img" aria-label="' . h($label) . '">';
+    foreach ([0, .5, 1] as $g) { $yy = $y($max * $g); $o .= '<line class="vgrid" x1="' . $L . '" x2="' . ($W - $R) . '" y1="' . $yy . '" y2="' . $yy . '"/><text class="vax" x="' . ($L - 6) . '" y="' . ($yy + 4) . '" text-anchor="end">' . $nf($max * $g) . '</text>'; }
+    if ($limit) { $yy = $y($limit); $o .= '<line class="vlim" x1="' . $L . '" x2="' . ($W - $R) . '" y1="' . $yy . '" y2="' . $yy . '"/>'; }
+    $pts = [];
+    foreach ($k as $i => $d) {
+      $a = (int)($rows[$d][$kA] ?? 0); $x = $L + $i * $cw; $bw = max(1, $cw * .72);
+      $tip = $dl($d, 'D j M Y') . ': ' . $nf($a) . ($kB !== '' ? ' views, ' . $nf($rows[$d][$kB] ?? 0) . ' visitors' : ' requests');
+      $o .= '<g><title>' . h($tip) . '</title><rect class="vhit" x="' . round($x, 1) . '" y="' . $T . '" width="' . round($cw, 1) . '" height="' . ($H - $T - $B) . '"/>'
+        . ($a ? '<rect class="vbar" x="' . round($x + ($cw - $bw) / 2, 1) . '" y="' . $y($a) . '" width="' . round($bw, 1) . '" height="' . round($H - $B - $y($a), 1) . '" rx="' . min(3, round($bw / 3, 1)) . '"/>' : '') . '</g>';
+      if ($kB !== '') $pts[] = round($x + $cw / 2, 1) . ',' . $y((int)($rows[$d][$kB] ?? 0));
+    }
+    if ($pts) { $o .= '<polyline class="vline" points="' . implode(' ', $pts) . '"/>'; if ($c <= 31) foreach ($pts as $pt) { [$px, $py] = explode(',', $pt); $o .= '<circle class="vdot" cx="' . $px . '" cy="' . $py . '" r="3"/>'; } }
+    foreach (array_unique([0, intdiv($c - 1, 2), $c - 1]) as $i) $o .= '<text class="vax" x="' . round($L + ($i + .5) * $cw, 1) . '" y="' . ($H - 8) . '" text-anchor="' . ($i === 0 ? 'start' : ($i === $c - 1 ? 'end' : 'middle')) . '">' . h($dl($k[$i])) . '</text>';
+    return $o . '</svg></div>';
+  };
+  // a top-10 list with a small bar per row (bar width as an SVG attribute)
+  $list = function (string $title, array $m, callable $name, string $empty = 'Nothing yet.') use ($nf): string {
+    $tot = array_sum($m); $rows = array_slice($m, 0, 10, true);
+    $o = '<section class="acard vlist"><h3>' . h($title) . '</h3>';
+    if (!$tot) return $o . '<p class="amuted">' . h($empty) . '</p></section>';
+    $o .= '<table class="atbl vtbl"><tbody>';
+    foreach ($rows as $k => $v) $o .= '<tr><td' . ($name((string)$k) === (string)$k && preg_match('/^[A-Z]{2}$/', (string)$k) ? ' data-cc="' . h($k) . '"' : '') . '>' . h($k === 'other' ? 'Others' : $name((string)$k)) . '</td><td class="vnum">' . $nf($v) . '</td><td class="vpct">' . round($v / $tot * 100) . ' %</td>'
+      . '<td class="vbarc" aria-hidden="true"><svg viewBox="0 0 100 8" preserveAspectRatio="none"><rect class="vtrack" width="100" height="8" rx="4"/><rect class="vbar" width="' . max(2, round($v / max($rows) * 100)) . '" height="8" rx="4"/></svg></td></tr>';
+    if (count($m) > 10) $o .= '<tr><td colspan="4" class="amuted">and ' . (count($m) - 10) . ' more</td></tr>';
+    return $o . '</tbody></table></section>';
+  };
+  $ccName = fn($c) => class_exists('Locale') ? (Locale::getDisplayRegion('-' . $c, 'en') ?: $c) : $c;   // without PHP's intl the two letters stay, and admin.js names them (data-cc)
+  $langName = fn($c) => isset(LANG_ALL[$c]) ? LANG_ALL[$c]['en'] : $c;
+  $per = '<div class="aseg achips" role="group" aria-label="Period">' . implode('', array_map(fn($d) => '<a class="abtn" href="./?p=visits&amp;d=' . $d . '"' . ($d === $n ? ' aria-current="true"' : '') . '>' . ($d === 365 ? '1 year' : $d . ' days') . '</a>', [7, 30, 90, 365])) . '</div>';
+  $tile = fn($v, $l, $hint = '') => '<div class="vtile"><b>' . $v . '</b><span>' . h($l) . '</span>' . ($hint !== '' ? '<span class="ahint">' . h($hint) . '</span>' : '') . '</div>';
+  $html = '<p class="amuted">How the site is doing. Counted anonymously: only daily totals are kept, nothing that identifies a visitor (no cookies, no addresses). Browsers that ask not to be tracked, robots, and your own visits from the home network are left out.</p>'
+    . $per
+    . '<div class="vtiles">' . $tile($nf($S['views']), 'page views') . $tile($nf($S['uv']), 'visitors', 'added up day by day: someone who came on 3 days counts 3 times')
+    . $tile($nf(round($S['views'] / $n)), 'views a day on average') . $tile($nf($S['own']), 'your own visits', 'from the home network, not in the other numbers') . '</div>'
+    . '<section class="acard"><h2>Page views and visitors per day</h2>'
+    . '<p class="vkey"><span class="vk vkb" aria-hidden="true"></span> Page views <span class="vk vkl" aria-hidden="true"></span> Visitors</p>'
+    . $chart($days, "Page views and visitors per day, last $n days", 'views', 'uv')
+    . '<details class="adet"><summary>Show the numbers</summary><div class="atblwrap"><table class="atbl"><thead><tr><th>Day</th><th>Page views</th><th>Visitors</th><th>At the station</th><th>Other places</th><th>Your own</th></tr></thead><tbody>'
+    . implode('', array_map(fn($d) => '<tr><td>' . h($dl($d, 'D j M Y')) . '</td><td>' . $nf($days[$d]['views']) . '</td><td>' . $nf($days[$d]['uv']) . '</td><td>' . $nf($days[$d]['home']) . '</td><td>' . $nf($days[$d]['place']) . '</td><td>' . $nf($days[$d]['own']) . '</td></tr>', array_reverse(array_keys($days))))
+    . '</tbody></table></div></details>'
+    . ($first !== '' ? '<p class="ahint">Counting started on ' . h($dl($first, 'j M Y')) . '. Days are station time (' . h(STATION_TZ) . '); totals are kept for ' . VIS_KEEP . ' days.</p>' : '<p class="ahint">Nothing counted yet: the first visit after this update starts it.</p>')
+    . '</section>'
+    . '<h2 class="vh2">What visitors look at and use</h2><div class="vlists">'
+    . $list('The station or another place', array_filter(['At the station' => $S['home'], 'Another place' => $S['place']]), fn($k) => $k)
+    . $list('Places looked at', $S['pl'], fn($k) => $k, 'No visitor has looked at another place yet.')
+    . $list('Countries', $S['cc'], $ccName, 'Shown when the site is behind Cloudflare, which tells the server each visitor\'s country.')
+    . $list('Languages', $S['lang'], $langName)
+    . $list('Devices', $S['dev'], fn($k) => ucfirst($k))
+    . $list('Browsers', $S['br'], fn($k) => $k)
+    . $list('Units', $S['unit'], fn($k) => str_replace(['C ', 'F '], ['°C · ', '°F · '], $k))
+    . $list('Theme', $S['theme'], fn($k) => ucfirst($k))
+    . $list('Came from another site', $S['ref'], fn($k) => $k, 'Nobody has followed a link from another site yet (visits by typing the address or from a bookmark aren\'t listed).')
+    . '</div>';
+
+  // ---- script errors from visitors' browsers ----
+  $E = vis_errors();
+  $html .= '<section class="acard" id="errors"><h2>Script errors in visitors\' browsers</h2>'
+    . '<p class="amuted">When part of the page fails in someone\'s browser, the browser reports the error message, which file and line, and its name (for example "Chrome · Android"), at most 5 different errors per visit. Same error = one row. Errors from browser add-ons are left out.</p>';
+  if (!$E) $html .= '<p class="amuted">No errors reported. 🎉</p>';
+  else {
+    $html .= '<div class="atblwrap"><table class="atbl verr"><thead><tr><th>Last seen</th><th>Times</th><th>Error</th><th>Browsers</th></tr></thead><tbody>';
+    foreach ($E as $e) {
+      arsort($e['br']);
+      $html .= '<tr><td>' . h(ago_txt((int)$e['last'])) . '<span class="ahint">first ' . h(st_time((int)$e['first'], 'j M')) . '</span></td><td class="vnum">' . $nf($e['n']) . '</td>'
+        . '<td><code class="verrm">' . h($e['m']) . '</code><span class="ahint">' . h(($e['s'] !== '' ? $e['s'] : 'unknown file') . ($e['l'] ? ' line ' . $e['l'] . ($e['c'] ? ':' . $e['c'] : '') : '')) . (!empty($e['v']) ? ' · version ' . h($e['v']) : '') . (!empty($e['home']) ? ' · also on your home network' : '') . '</span></td>'
+        . '<td>' . implode('<br>', array_map(fn($b, $c) => h($b) . ' <span class="amuted">×' . $nf($c) . '</span>', array_keys($e['br']), $e['br'])) . '</td></tr>';
+    }
+    $html .= '</tbody></table></div><form method="post" action="./?p=visits" class="aactions">' . csrf_field() . '<input type="hidden" name="do" value="clearerr">'
+      . '<button class="abtn" type="submit" data-confirm="Empty the list of script errors? Do this after a fix, so only new reports show.">Clear the list</button><span class="ahint">After fixing something, clear the list so only new reports show.</span></form>';
+  }
+  $html .= '</section>';
+
+  // ---- requests to outside services (the cache database keeps 40 days of daily counters, UTC days like the services' own limits) ----
+  require_once dirname(__DIR__) . '/lib/cache.php';
+  $db = cache_db(); $html .= '<section class="acard"><h2>Requests to outside services</h2>';
+  if (!$db) $html .= '<p class="amuted">Not available: the cache database is not reachable (see Status).</p>';
+  else {
+    try {
+      $from = gmdate('Ymd', time() - 29 * 86400); $q = $db->prepare("SELECT src, period, calls FROM api_budget WHERE period LIKE 'd%' AND period >= ?"); $q->execute(["d$from"]);
+      $use = []; foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $use[$r['src']][substr($r['period'], 1)] = (int)$r['calls'];
+      $html .= '<p class="amuted">Requests per day over the last 30 days (UTC days, the services\' own counting); when a day comes near the daily limit, a dashed line shows the limit. Saved copies are shared by all visitors, so this grows much more slowly than page views.</p>';
+      $any = false;
+      foreach (CACHE_LIMITS as $src => $lim) {
+        if (empty($use[$src])) continue; $any = true;
+        $rows = []; for ($i = 29; $i >= 0; $i--) { $d = gmdate('Ymd', time() - $i * 86400); $rows[substr($d, 0, 4) . '-' . substr($d, 4, 2) . '-' . substr($d, 6)] = ['n' => $use[$src][$d] ?? 0]; }
+        $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations'][$src] ?? $src;
+        $mx = max(array_column($rows, 'n'));
+        $html .= '<h3>' . h($nm) . ' <span class="amuted vsub">busiest day ' . $nf($mx) . ' of ' . $nf($lim['day']) . ' (' . round($mx / max(1, $lim['day']) * 100) . ' %)</span></h3>'
+          . $chart($rows, "$nm requests per day, last 30 days", 'n', '', $mx > $lim['day'] * .25 ? (float)$lim['day'] : null);
+      }
+      if (!$any) $html .= '<p class="amuted">No requests counted yet.</p>';
+    } catch (Throwable $e) { $html .= '<p class="amuted">Could not read the counters.</p>'; }
+  }
+  $html .= '</section>';
+  page('Visitors', $html);
 }
 
 // ---------------- notice: a short note under the page header (2026-12-05) ----------------

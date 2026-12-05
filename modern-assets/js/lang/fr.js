@@ -958,4 +958,5 @@ Object.assign(I18N, {
   "▼ {d} shorter than yesterday": "▼ {d} de moins qu'hier",
   "Days are getting shorter by about {d} per day.": "Les jours raccourcissent d’environ {d} par jour.",
   "Days are getting longer by about {d} per day.": "Les jours rallongent d’environ {d} par jour.",
+  "Page views are counted anonymously for the site owner: only daily totals (such as language and phone or computer), never anything that identifies you, and nothing at all if your browser asks not to be tracked.": "Les pages vues sont comptées de façon anonyme pour le responsable du site : uniquement des totaux par jour (par exemple la langue, et téléphone ou ordinateur), jamais rien qui vous identifie, et rien du tout si votre navigateur demande à ne pas être suivi.",
 });

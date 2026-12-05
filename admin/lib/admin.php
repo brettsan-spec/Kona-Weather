@@ -3,7 +3,9 @@
    admin/lib/admin.php — shared code for the admin area (step 1, 2026-12-04). Web-blocked by admin/lib/.htaccess.
    Security layers (agreed with the owner, 2026-12-04; built for people who download the project, safe by default):
      1. Home network only: request_is_home() (lib/clientip.php) refuses anything not from a private address, or that passed through
-        Cloudflare or another proxy (admin/.htaccess also allows only private addresses, as a second lock).
+        Cloudflare or another proxy (admin/.htaccess also allows only private addresses, as a second lock). For rented web space
+        (2026-12-05) station_config.php 'admin_from' can add addresses or allow anywhere (admin_allowed); then HTTPS is required
+        from outside and admin/.htaccess must be changed by hand (installation guide, "Hosted install").
      2. Its own login, always on: password (password_hash) + 6-digit authenticator code (TOTP, RFC 6238), lockout after failed tries,
         session cookie HttpOnly + SameSite=Strict (+ Secure on HTTPS), idle 30 min / at most 12 h, a CSRF token on every form.
      3. Limited damage: settings are stored as data in admin_data/ (JSON, never PHP or JS), the folder is web-blocked, files are 0600,
@@ -14,14 +16,30 @@
 require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261205g');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261205h');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
 define('ADMIN_FAILS_ALL', 20);                 // wrong tries from everyone within 1 h before all logins pause (someone is guessing)
 
 function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-function admin_https(): bool { return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (string)($_SERVER['SERVER_PORT'] ?? '') === '443'; }
+// HTTPS? Directly, or as told by a proxy we can trust: one inside the home network (Synology's nginx, a hosting company's front
+// server) or Cloudflare (2026-12-05: needed once the admin area may be opened from outside, see admin_allowed)
+function admin_https(): bool {
+  if ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (string)($_SERVER['SERVER_PORT'] ?? '') === '443') return true;
+  $r = ip_unwrap((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+  if (!ip_in_any($r, PRIVATE_RANGES) && !ip_in_any($r, CLOUDFLARE_RANGES)) return false;
+  return strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0])) === 'https'
+      || str_contains((string)($_SERVER['HTTP_CF_VISITOR'] ?? ''), '"https"');
+}
+// Layer 1 (2026-12-05: station_config.php 'admin_from'): the home network always; also the listed addresses, or anywhere.
+// Outside the home network the login must travel over HTTPS (checked separately in index.php, so it can say so).
+function admin_allowed(): bool {
+  if (request_is_home()) return true;
+  if (ADMIN_FROM === 'anywhere') return true;
+  return is_array(ADMIN_FROM) && ADMIN_FROM && ip_in_any(client_ip(), ADMIN_FROM);
+}
+function admin_from_txt(): string { return ADMIN_FROM === 'anywhere' ? 'anywhere (password + code)' : (is_array(ADMIN_FROM) && ADMIN_FROM ? 'the home network and ' . implode(', ', ADMIN_FROM) : 'the home network only'); }
 
 // Headers for every admin page: never cached, never shown inside another site's frame, scripts and styles only from this site.
 function admin_headers(): void {
@@ -178,7 +196,7 @@ function ago_txt(int $ts): string {
 
 // ---- page frame: admin bar (indigo accent and the word "Admin" so it never looks like the public site), then the content ----
 // admin pages in the tab row under the bar: key => [label, address]; $GLOBALS['ADMIN_CUR'] marks the open one
-const ADMIN_PAGES = ['status' => ['Status', './'], 'layout' => ['Layout', './?p=layout'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'look' => ['Look', './?p=look'], 'keys' => ['Keys', './?p=keys']];
+const ADMIN_PAGES = ['status' => ['Status', './'], 'visits' => ['Visitors', './?p=visits'], 'layout' => ['Layout', './?p=layout'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'look' => ['Look', './?p=look'], 'keys' => ['Keys', './?p=keys']];
 // Tab icon: the site's seasonal icon with a wrench badge (owner's request 2026-12-05). Same rule as modern-assets/js/season-icon.js,
 // worked out here for the station (no inline scripts allowed by the admin's security policy): month in the station's zone, flipped south of the equator
 function admin_icon(): string {

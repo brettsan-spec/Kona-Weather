@@ -15,6 +15,7 @@
    USES AT RUN TIME (from other files):
       config.js: CFG, LOC, LOC_HOME
       core.js: $, esc, store, placePop, tl
+      site-early.js: siteHit
       app.js: showPlace, tickClock, reloadForPlace
       widgets/astronomy.js: drawAstro
       widgets/forecast.js: aKey
@@ -38,6 +39,7 @@ function setPlace(p) {
   const home = !plValid(p) || plKm(p, LOC_HOME) < 8;
   LOC = home ? LOC_HOME : plClean(p);
   store.set('loc', home ? '' : JSON.stringify(LOC));
+  if (!home) siteHit('p');                                // site-early.js: anonymous "place looked at" for the admin's Visitors page
   plWelcome(false);                                       // a place has been chosen: the welcome bar has done its job
   plUrl();
   showPlace(); tickClock(); drawAstro(); plLabel();

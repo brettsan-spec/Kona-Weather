@@ -958,4 +958,5 @@ Object.assign(I18N, {
   "▼ {d} shorter than yesterday": "▼ {d} μικρότερη από χθες",
   "Days are getting shorter by about {d} per day.": "Οι μέρες μικραίνουν περίπου {d} τη μέρα.",
   "Days are getting longer by about {d} per day.": "Οι μέρες μεγαλώνουν περίπου {d} τη μέρα.",
+  "Page views are counted anonymously for the site owner: only daily totals (such as language and phone or computer), never anything that identifies you, and nothing at all if your browser asks not to be tracked.": "Οι προβολές σελίδων μετρώνται ανώνυμα για τον διαχειριστή του ιστότοπου: μόνο ημερήσια σύνολα (όπως γλώσσα και κινητό ή υπολογιστής), ποτέ κάτι που σας ταυτοποιεί, και τίποτα απολύτως αν το πρόγραμμα περιήγησής σας ζητά να μην παρακολουθείται.",
 });

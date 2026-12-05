@@ -50,6 +50,17 @@ function client_ip(): string {
   return $r;
 }
 
+// The visitor's country as Cloudflare sees it (CF-IPCountry, two letters), for the admin's anonymous visitor counts (lib/visits.php).
+// Believed only when the connection really came from Cloudflare (directly, or through the home-network proxy), like CF-Connecting-IP.
+// '' when unknown (no Cloudflare, "XX" = unknown, "T1" = Tor).
+function cf_country(): string {
+  $r = ip_unwrap((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+  $xr = ip_unwrap(trim((string)($_SERVER['HTTP_X_REAL_IP'] ?? '')));
+  if ($xr !== '' && filter_var($xr, FILTER_VALIDATE_IP) && ip_in_any($r, PRIVATE_RANGES)) $r = $xr;
+  $c = strtoupper(trim((string)($_SERVER['HTTP_CF_IPCOUNTRY'] ?? '')));
+  return ip_in_any($r, CLOUDFLARE_RANGES) && preg_match('/^[A-Z]{2}$/', $c) && $c !== 'XX' && $c !== 'T1' ? $c : '';
+}
+
 // True only for a request from the home network: the connection AND every address any proxy says it forwarded for are private,
 // and nothing came through Cloudflare (CF-Ray / CF-Connecting-IP, also set by a Cloudflare Tunnel on the NAS). Why this is safe:
 // each proxy writes down the address that connected to IT, so a visitor from the internet always leaves a public address in the

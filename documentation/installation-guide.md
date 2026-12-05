@@ -10,21 +10,22 @@ This guide explains how to install the weather dashboard on your own web server 
 
 1. [What you need](#what-you-need)
 2. [How the pieces fit together](#how-the-pieces-fit-together)
-3. [Step 1: Download the files](#step-1-download-the-files)
-4. [Step 2: Copy the files to your web server](#step-2-copy-the-files-to-your-web-server)
-5. [Step 3: Send live data from CumulusMX](#step-3-send-live-data-from-cumulusmx)
-6. [Step 4: Connect the weather history (MySQL)](#step-4-connect-the-weather-history-mysql)
-7. [Step 5: Create the cache database](#step-5-create-the-cache-database)
-8. [Step 6: Add your Xweather key](#step-6-add-your-xweather-key)
-9. [Step 7: Build the airport list](#step-7-build-the-airport-list)
-10. [Step 8: Check that it works](#step-8-check-that-it-works)
-11. [Step 9: Make it your own station](#step-9-make-it-your-own-station)
-12. [The admin area](#the-admin-area)
-13. [Optional extras](#optional-extras)
-14. [Keeping it running](#keeping-it-running)
-15. [Security checklist](#security-checklist)
-16. [Troubleshooting](#troubleshooting)
-17. [Trying it on your own computer](#trying-it-on-your-own-computer)
+3. [Choosing where it runs](#choosing-where-it-runs)
+4. [Step 1: Download the files](#step-1-download-the-files)
+5. [Step 2: Copy the files to your web server](#step-2-copy-the-files-to-your-web-server)
+6. [Step 3: Send live data from CumulusMX](#step-3-send-live-data-from-cumulusmx)
+7. [Step 4: Connect the weather history (MySQL)](#step-4-connect-the-weather-history-mysql)
+8. [Step 5: Create the cache database](#step-5-create-the-cache-database)
+9. [Step 6: Add your Xweather key](#step-6-add-your-xweather-key)
+10. [Step 7: Build the airport list](#step-7-build-the-airport-list)
+11. [Step 8: Check that it works](#step-8-check-that-it-works)
+12. [Step 9: Make it your own station](#step-9-make-it-your-own-station)
+13. [The admin area](#the-admin-area)
+14. [Optional extras](#optional-extras)
+15. [Keeping it running](#keeping-it-running)
+16. [Security checklist](#security-checklist)
+17. [Troubleshooting](#troubleshooting)
+18. [Trying it on your own computer](#trying-it-on-your-own-computer)
 
 ---
 
@@ -55,6 +56,41 @@ Visitor's browser ──► index.html + JavaScript ──► small PHP files on
 ```
 
 The browser never talks to an outside weather service directly. Every outside request goes through a PHP file on your server. That file keeps your keys secret, only asks fixed, safe questions, and saves the answer for a while, so many visitors share one request.
+
+## Choosing where it runs
+
+The site needs four things wherever it runs: a web server with PHP that reads `.htaccess` files (Apache or LiteSpeed), CumulusMX delivering the live file, a MySQL/MariaDB database, and a few scheduled tasks. There are two usual set-ups.
+
+### At home (local install)
+
+Everything runs on one machine at home: a **Synology NAS** with Web Station (how this project is run), a **Raspberry Pi** with CumulusMX, Apache, PHP and MariaDB, or a **Windows PC** with a ready-made package such as XAMPP. CumulusMX copies the live file straight into the site's `data/` folder and writes the history into the local database.
+
+To let people on the internet see it, either forward a port on your router to the server, or (easier and safer) use a **Cloudflare Tunnel**: free, no open ports on your router, and HTTPS included. The admin area works as it is, because you are on the home network.
+
+### On rented web space (hosted install)
+
+The site's files live at a hosting company; the station and CumulusMX stay at home.
+- **Live data:** in CumulusMX's Internet settings, let it **upload** `realtimegauges.txt` by FTP/SFTP into the site's `data/` folder. Every 10 to 30 seconds is plenty; every few seconds is heavy for FTP.
+- **History:** let CumulusMX write to the host's MySQL database. The host must allow database connections **from outside** (often called "Remote MySQL" in cPanel, where you add your home's address); not every host does.
+- **Scheduled tasks:** set them up in the host's control panel (usually "Cron jobs"), with the host's path to the site, e.g. `php /home/you/public_html/tools/build_airports.php`.
+- **Check the server type first:** the host must use **Apache or LiteSpeed**. Hosts that use only Nginx ignore `.htaccess`, and then your settings files with keys could be read by anyone (see the [Security checklist](#security-checklist)).
+- **The admin area** only opens from the server's own network by default, and on rented space you are never on it. Two changes make it reachable:
+  1. In `station_config.php`, set `admin_from` to your home's internet address (e.g. `['203.0.113.7']`, or a range like `'203.0.113.0/24'`), or to `'anywhere'` if your address changes. The password, the authenticator code and the lockout still apply, and from outside the admin area only opens over **https://**.
+  2. In `admin/.htaccess`, replace the line starting with `Require ip` with `Require all granted` (or add your address to it). This file is a second lock that only allows home-network addresses; PHP can't change it for you. Keep a note: an update of the files puts the original line back.
+
+  The Status page's **Admin area opens from** row shows the setting in use.
+
+### Which web address: a folder, a subdomain or the whole domain
+
+All addresses inside the site are relative, so it works in any of these without changing a file:
+
+| Where | Example | Good to know |
+|---|---|---|
+| **A folder** | `https://example.com/pws/` | Easy to add beside an existing website. Browsers keep the visitor's settings (theme, language, place) per domain, so another app on the same domain using the same names could mix with them (unlikely). |
+| **A subdomain** (recommended) | `https://weather.example.com/` | The site gets a space of its own and a short address. Needs a DNS record for the subdomain and a "virtual host" pointing at the folder (Synology: Web Station → Web Portal; at a host: "Subdomains"). |
+| **The whole domain** | `https://example.com/` | Fine when the domain is only for the weather. Not if another site already lives there: the site's `.htaccess` rules and its folder names (`admin/`, `data/`, `tools/`, …) would then apply to the whole domain. |
+
+What changes with the address is outside the site: the folder path in the scheduled tasks (e.g. `/volume1/web/pws/tools/…` or `/volume1/web/weather/tools/…`), where CumulusMX copies or uploads the live file, and the DNS/HTTPS set-up for a subdomain. The home-network address the admin area suggests adjusts itself.
 
 ## Step 1: Download the files
 
@@ -210,6 +246,11 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
   - **CumulusMX version:** compared with the newest release on GitHub (asked at most every 12 hours). When a newer one exists the row turns red with an **Update** badge and links to the release notes and the download. Read the notes before updating.
   - **Console chip** (beside "Everything is working"): the console's battery and reception, for example "Console: OK · 4.7 V · reception 98 %". Click, tap or point at it for the details (transmitter battery, packets, CRC errors, firmware, CumulusMX's latest message). It turns amber or red when the battery is low or reception is poor. It needs the small extra file described in [Console details for the admin area](#console-details-for-the-admin-area); until then it says "Console: no details yet".
   - **Recent activity:** the 5 newest entries of two logs: admin changes and sign-ins, and **problems** the every-minute task noticed (live data stopped, no new history rows, an outside service not answering, the console losing contact or a low battery), each with a second "Fixed" line when it is over and how long it lasted. The filters show older entries: **Today / 7 days / 30 days / All**, **From / To** dates, **Show** (everything, admin changes, problems) and a **Search** box. The problem checks need the every-minute task in [Optional extras](#optional-extras) (Lightning log); without it only admin changes are listed. Both logs keep their own size down: at about 1 MB (admin) or 0.5 MB (problems) the file moves to one older copy (`log.old.jsonl`, `health.old.jsonl`), so they never grow past about 2 MB together. Only changes are logged, so years fit easily.
+- **Visitors:** how the site is doing, for the last 7 days, 30 days, 90 days or year: page views and visitors per day (a chart, and **Show the numbers** for the table), whether people look at your station or other places, which places, countries, languages, phones or computers, browsers, units, theme, and which sites linked to yours. Counted anonymously: only daily totals are kept, never addresses, and nothing at all from browsers that ask not to be tracked, from robots, or from your own home network (shown apart as **your own visits**). "Visitors" are added up day by day, so someone who came on 3 days counts 3 times. Countries appear when the site is behind Cloudflare, which tells the server each visitor's country. Also on this page:
+  - **Script errors in visitors' browsers:** when part of the page fails in someone's browser, the browser reports the error message, file and line, with its name (e.g. "Chrome · Android") and the site version. The same error is one row with a count. **Clear the list** after a fix, so only new reports show.
+  - **Requests to outside services:** requests per day to Xweather, Open-Meteo and the others over the last 30 days, with the daily limit drawn in when a day comes near it (needs the cache database).
+
+  The counts are kept in `admin_data/visits/` (one small file a day, kept 400 days); the page sends them to `hit.php`. Nothing needs setting up.
 - **Notice:** a short note for every visitor under the page header, for example "Site maintenance on Sunday from 10:00 to 12:00". Switch it on or off, choose **Information** (your accent colour) or **Warning** (amber), and optionally a start and end time in station time: with an end time it hides itself, also on pages already open. **B**, **I** and **U** wrap the selected words in `**bold**`, `*italic*` or `__underline__`; the site turns those marks into formatting and never accepts HTML. Up to 200 characters, one line, not translated; the count of characters left, top right of the box, turns amber with 40 left and red with 10 left. Visitors can close it; a changed notice shows again.
 - **Layout:** which cards your visitors see and in what order (tick boxes, ↑/↓ buttons or drag), with a preview for wide screens and tablets that warns when a hidden card leaves an empty space. Also the header extras: the earthquake chip, and whether visitors may look at other places. A hidden card also stops fetching its data (for example no airport reports while the airport card is hidden). Press **Save layout**; visitors get it on their next page load. **Back to the original layout** undoes everything.
 - **Languages:** which languages visitors can pick (tick boxes) and the **default** language, shown to visitors whose browser asks for a language you haven't switched on. With only one language on, the language button in the header is hidden. Below that, a **translation editor**: pick a language, find a text (search, or show "Changed by you" / "Not translated yet"), type your own wording in its box and press **Save this page**. You can reword the English too. Leave a box empty, or press **Use the original**, to go back. **Add a text that is not in the list** is for text the built-in translations don't have, such as your town's name in another language (type the English exactly as the page shows it). The editor refuses wording the page couldn't use safely: the characters `< > & "` where the English has none, and `{…}` slots the English doesn't have (a slot such as `{p}` is filled in by the page; leaving one out is allowed but that value then never shows). Texts that start or end with a space show it as ␣: keep it. **Download my changes** saves them as a file, for example to send better wording to the project so everyone gets it.
@@ -219,7 +260,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
 The admin area's settings are saved as data in `admin_data/site.json` (layout, languages and look) and `admin_data/lang-xx.json` (your own wording for language xx; the built-in translations in `modern-assets/js/lang/` are never changed), with the last 20 versions of each in `admin_data/backups/`. They reach the page through `site-settings.php` and `lang-custom.php`. `admin_data/` is not part of the download, so updates never overwrite your choices. Without the admin area the page simply uses the original layout, look and every language.
 
 **How it is protected:**
-- **Home network only.** It answers only to devices on your own network (addresses such as 192.168.x.x, 10.x.x.x, and Tailscale's 100.64–127.x.x). From the internet, and through Cloudflare or any other proxy, it says "Not available here". This holds even if your site is public.
+- **Home network only.** It answers only to devices on your own network (addresses such as 192.168.x.x, 10.x.x.x, and Tailscale's 100.64–127.x.x). From the internet, and through Cloudflare or any other proxy, it says "Not available here" (with a button back to the weather page). This holds even if your site is public. On rented web space you can allow your own address or any address instead: `admin_from` in `station_config.php`, see [On rented web space](#on-rented-web-space-hosted-install); from outside, the admin area then only opens over https://.
 - **Password and authenticator code.** Every login needs your password **and** a 6-digit code from an authenticator app on your phone.
 - **Wrong tries are slowed down.** After 5 wrong logins from one device it waits 15 minutes, and after 20 in an hour from anywhere it waits too.
 - It logs you out after 30 minutes without use (12 hours at most), and keeps a list of logins and changes.
@@ -237,7 +278,7 @@ Setup is then done and the code file deletes itself.
 
 **Lost your phone or password?** Delete `admin_data/account.json` in File Station and set up again from step 2 (a new setup code is made).
 
-**Away from home?** Use a VPN into your home network (Synology VPN Server, or Tailscale) and then the home-network address. Don't open the admin area to the internet.
+**Away from home?** Use a VPN into your home network (Synology VPN Server, or Tailscale) and then the home-network address. When the site runs at home, keep `admin_from` at `'home'`: there is no need to open the admin area to the internet.
 
 ## Optional extras
 
@@ -304,6 +345,7 @@ Setup is then done and the code file deletes itself.
 - [ ] **No settings files in Git:** if you keep your copy in Git, the included `.gitignore` already keeps the settings files out. Check before every upload anyway.
 - [ ] **`.htaccess` is read:** if your server ignores `.htaccess` (some Nginx setups, or Apache with `AllowOverride None`), copy its rules into the server's own configuration.
 - [ ] **HTTPS is on.**
+- [ ] **On rented web space:** the host runs Apache or LiteSpeed (not only Nginx), and if `admin_from` allows outside addresses, the admin area opens only over https:// ([Choosing where it runs](#choosing-where-it-runs)).
 - [ ] **The admin area is closed from outside:** over mobile data, `/admin/` says "Not available here", and `/admin_data/account.json` gives "Forbidden" ([The admin area](#the-admin-area)).
 
 ## Troubleshooting
@@ -318,6 +360,9 @@ Setup is then done and the code file deletes itself.
 | **Errors about writing files** | One of the folders in Step 2 isn't writable by the web server. |
 | **"Use my location" does nothing** | The site isn't on https://, or the visitor refused permission. |
 | **Admin area says "Not available here" at home** | You opened it by the public address. Use the server's home-network address (e.g. `http://192.168.1.20/…/admin/`). If it still says so, open `admin_data/denied.log` in File Station: each refused visit lists the addresses the site saw. Any address that isn't a home-network one (192.168.x.x, 10.x.x.x, 172.16–31.x.x) is the reason, e.g. a reverse proxy or VPN on the way. |
+| **Admin area says "Use a secure address"** | `admin_from` lets you in from outside, but the address starts with http://. Use https://. Behind a proxy that hides HTTPS from the server, it must send `X-Forwarded-Proto: https` (Cloudflare does this itself). |
+| **Hosted site: the admin area gives a plain "Forbidden"** | `admin/.htaccess` still only allows home-network addresses. See [On rented web space](#on-rented-web-space-hosted-install). |
+| **Visitors page stays empty** | Visits are counted from the next page load after the update, a few seconds after the page opens. Your own visits from home count only as "your own visits", and so do test tools. `admin_data/` must be writable. |
 | **Admin area says "That form had expired"** | You waited too long or logged in in another tab. Reload the page and try again. |
 | **Wrong times on the page** | `LOC_HOME.tz` in `config.js` or `timezone` in `station_config.php` isn't your station's. |
 

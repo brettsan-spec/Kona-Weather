@@ -303,6 +303,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
   - **Your settings stay in your browser:** your units, language, theme, compass style, chosen place and chosen airport are stored only in your own browser, never on the server.
   - **Locations are rounded:** any location is rounded (to about 1–10 km) before a weather service is asked, so your exact position is never sent or stored.
   - **Abuse protection:** to prevent abuse, a scrambled form of your internet address is kept for one day.
+  - **Anonymous page counts:** the site owner sees how many times the page was viewed each day, and daily totals of a few choices (language, units, theme, phone or computer, the place looked at, the country and the site that linked here). Nothing that identifies you is kept, and nothing at all is counted if your browser asks not to be tracked (Do Not Track or Global Privacy Control). If part of the page fails in your browser, the error message and the browser's name are sent so it can be fixed.
   - **Windy:** the radar map is a separate service from Windy.com, with its own privacy policy.
 
 ## 17. Station data and estimated data

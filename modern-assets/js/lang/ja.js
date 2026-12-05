@@ -594,4 +594,5 @@ Object.assign(I18N, {
   "▼ {d} shorter than yesterday": "▼ 昨日より{d}短い",
   "Days are getting shorter by about {d} per day.": "日の長さは1日に約{d}ずつ短くなっています。",
   "Days are getting longer by about {d} per day.": "日の長さは1日に約{d}ずつ長くなっています。",
+  "Page views are counted anonymously for the site owner: only daily totals (such as language and phone or computer), never anything that identifies you, and nothing at all if your browser asks not to be tracked.": "サイト管理者のため、ページの表示回数を匿名で数えています。記録するのは1日ごとの合計（言語、スマートフォンかパソコンか など）だけで、あなたを特定できる情報は一切残りません。ブラウザーが「トラッキング拒否」を送っている場合は何も数えません。",
 });

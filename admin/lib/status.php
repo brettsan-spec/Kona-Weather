@@ -158,7 +158,8 @@ function status_sections(): array {
     $V[] = st_item("Folder $d/", $ok ? 'ok' : ($d === 'stats_cache' && !is_dir($p) ? 'warn' : 'bad'), $ok ? 'writable' : (is_dir($p) ? 'exists but the web server cannot write to it' : 'missing'),
       $ok ? '' : 'Create it (File Station) and give the web server (user "http") read/write permission.');
   }
-  $V[] = st_item('This connection', admin_https() ? 'ok' : 'info', admin_https() ? 'HTTPS' : 'plain HTTP inside your home network', admin_https() ? '' : 'Fine at home: the admin area only answers to your home network.');
+  $V[] = st_item('This connection', admin_https() ? 'ok' : 'info', admin_https() ? 'HTTPS' : 'plain HTTP inside your home network', admin_https() ? '' : 'Fine at home: from outside, the admin area only opens over HTTPS.');
+  $V[] = st_item('Admin area opens from', ADMIN_FROM === 'home' ? 'ok' : 'info', admin_from_txt(), 'Set by admin_from in station_config.php' . (ADMIN_FROM === 'home' ? '.' : '; admin/.htaccess must allow it too (installation guide, "Hosted install").'));
   $out[] = ['Server', $V];
   return $out;
 }
