@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- ADMIN AUTUMN tab icon: copy of modern-assets/icons/favicon-autumn.svg plus a wrench badge; picked by admin_icon() in admin/lib/admin.php from the station's month (same seasons as season-icon.js). Rebuild from the site icon if that changes. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#16213a"/>
+      <stop offset="1" stop-color="#090d16"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="url(#bg)"/>
+    <circle cx="43" cy="19" r="10" fill="#fbbf24"/>
+    <path d="M17 34 a7 7 0 0 1 1.5-13.8 a10 10 0 0 1 19-1.2 a7.5 7.5 0 0 1 2.5 15 Z" fill="#f1f5f9"/>
+    <path d="M0 45 L9 38 L16 41 L29 29 L39 37 L48 32 L64 42 V64 H0 Z" fill="#38bdf8"/>
+    <!-- autumn beech leaves -->
+    <path d="M0 51 Q5 45 10 48 Q15 43 21 47 Q26 42 32 46 Q38 41 44 46 Q50 42 55 47 Q60 44 64 48 V64 H0 Z" fill="#f97316"/>
+    <g fill="#facc15">
+      <circle cx="10" cy="50" r="2.4"/><circle cx="32" cy="49" r="2.3"/><circle cx="54" cy="50" r="2.2"/>
+    </g>
+    <path d="M0 57 Q8 53 16 56 Q26 52 36 56 Q46 52 54 55 Q60 53 64 55 V64 H0 Z" fill="#b91c1c"/>
+  </g>
+  <!-- ADMIN badge (2026-12-05, owner's request): indigo disc with a white wrench (Lucide "wrench", ISC), so the admin tab is told apart from the site -->
+  <circle cx="47" cy="47" r="16" fill="#4f46e5" stroke="#0b1020" stroke-width="2.5"/>
+  <g transform="translate(36.5 36.5) scale(.875)" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+  </g>
+</svg>

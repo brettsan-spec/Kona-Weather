@@ -943,4 +943,12 @@ Object.assign(I18N, {
   'dir8|southwest': '西南',
   'dir8|west': '西',
   'dir8|northwest': '西北',
+  // Rain & sunshine card: sunshine in h/min and compared with yesterday at this time (2026-12-05)
+  'Sunshine today': '今日日照',
+  '{h} h {m} min': '{h}小时{m}分钟',
+  'About the same as yesterday at this time': '与昨天同一时间差不多',
+  '▲ {d} more than yesterday at this time': '▲ 比昨天同一时间多{d}',
+  '▼ {d} less than yesterday at this time': '▼ 比昨天同一时间少{d}',
+  'Yesterday by this time: {a}': '昨天到这个时间：{a}',
+  'Yesterday, whole day: {a}': '昨天全天：{a}',
 });

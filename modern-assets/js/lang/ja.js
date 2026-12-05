@@ -579,4 +579,12 @@ Object.assign(I18N, {
   'dir8|southwest': '南西',
   'dir8|west': '西',
   'dir8|northwest': '北西',
+  // Rain & sunshine card: sunshine in h/min and compared with yesterday at this time (2026-12-05)
+  'Sunshine today': '今日の日照',
+  '{h} h {m} min': '{h}時間{m}分',
+  'About the same as yesterday at this time': '昨日の同じ時刻とほぼ同じ',
+  '▲ {d} more than yesterday at this time': '▲ 昨日の同じ時刻より{d}多い',
+  '▼ {d} less than yesterday at this time': '▼ 昨日の同じ時刻より{d}少ない',
+  'Yesterday by this time: {a}': '昨日の同じ時刻まで：{a}',
+  'Yesterday, whole day: {a}': '昨日の合計：{a}',
 });

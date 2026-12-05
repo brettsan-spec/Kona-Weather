@@ -188,7 +188,7 @@ The wind card has two compass styles. Hover over the **style** chip at the top o
 - **Rate:** how hard it is raining now, per hour.
 - **Peak rate today:** the heaviest rate today, and when.
 - **This month and this year:** rain totals.
-- **Sunshine hours today:** home station only.
+- **Sunshine today:** in hours and minutes (home station only). Beside it, whether there has been more (▲) or less (▼) sunshine than **yesterday at the same time of day**, so a morning is never compared with yesterday's whole day; within 5 minutes it says "About the same". Hover over it or tap it to see yesterday's total by this time and for the whole day.
 
 ## 9. UV and solar
 

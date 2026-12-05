@@ -308,7 +308,7 @@ function mockStats() {
     const x = i*1.7, dt = new Date(wall(n) - i*864e5).toISOString().slice(0, 10);
     days30.push({ LogDate:dt, MaxTemp:52-i*.45+6*Math.sin(x), MinTemp:38-i*.4+4*Math.sin(x+1), TotRainFall:Math.max(0,.4*Math.sin(x*1.3)), HighWindGust:15+14*Math.abs(Math.sin(x)), HoursSun:Math.max(0,6*Math.sin(x+2)+2) });
   }
-  return { day24, days30, totals:{ rainToday:.26, sunToday:3.2, rainMonth:3.1, rainYear:54.5, sunMonth:61.2, sunYear:1432, wetYear:142, lastRain:{ d:new Date(n).toISOString().slice(0, 10), v:.26 }, rainMonthLY:2.4, sunMonthLY:48 },
+  return { day24, days30, totals:{ rainToday:.26, sunToday:3.2, rainMonth:3.1, rainYear:54.5, sunMonth:61.2, sunYear:1432, wetYear:142, lastRain:{ d:new Date(n).toISOString().slice(0, 10), v:.26 }, rainMonthLY:2.4, sunMonthLY:48, sunYday:5.4, sunYdayNow:2.1 },
     since:'2023-01-01', records:{ maxTemp:{v:97.2,d:'2026-08-06'}, minTemp:{v:-2.1,d:'2026-02-09'}, gust:{v:58,d:'2026-04-03'}, rain:{v:3.8,d:'2026-07-28'}, sun:{v:11.4,d:'2026-07-12'} },
     avgYear:{ years:3, from:2023, to:2025, temp:51.8, rain:68.4, sun:1580, wetDays:182, dryDays:183 } };
 }

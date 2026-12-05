@@ -29,7 +29,7 @@ if ($a !== 'live') {
   if ($from > $to) $fail(400, 'bad range');
 }
 $dir = __DIR__ . '/stats_cache'; if (!is_dir($dir)) @mkdir($dir, 0755);
-$cache = "$dir/" . md5("v8|$a|$from|$to") . '.json';   // v8: live adds lastYear (newest complete year on its own, shown instead of the average until 3 years exist, 2026-12-03); v7: totals add wetYear, lastRain, rainMonthLY/sunMonthLY, records add sun (2026-12-03); v6: live adds since (first Dayfile day, for "Records since …", 2026-12-03); v5: day24 adds RainRate and Windbearing (2026-12-01); v4: day24 in 5-minute steps (CumulusMX logs every 5 min since 2026-11-30, so the zoomed chart shows every reading); v3 added avgYear
+$cache = "$dir/" . md5("v9|$a|$from|$to") . '.json';   // v9: totals add sunYday / sunYdayNow (sunshine card compares with yesterday, 2026-12-05); v8: live adds lastYear (newest complete year on its own, shown instead of the average until 3 years exist, 2026-12-03); v7: totals add wetYear, lastRain, rainMonthLY/sunMonthLY, records add sun (2026-12-03); v6: live adds since (first Dayfile day, for "Records since …", 2026-12-03); v5: day24 adds RainRate and Windbearing (2026-12-01); v4: day24 in 5-minute steps (CumulusMX logs every 5 min since 2026-11-30, so the zoomed chart shows every reading); v3 added avgYear
 $ttl = ($a === 'live' || $to >= $today) ? 300 : 86400;
 if (is_file($cache) && time() - filemtime($cache) < $ttl) { readfile($cache); exit; }
 
@@ -77,6 +77,14 @@ try {
     $m = $sum($monthStart); $y = $sum($yearStart);
     $totals = ['rainToday' => $rainToday, 'sunToday' => $sunToday, 'rainMonth' => round($m['r'] + $rainToday, 2), 'rainYear' => round($y['r'] + $rainToday, 2),
                'sunMonth' => round($m['s'] + $sunToday, 1), 'sunYear' => round($y['s'] + $sunToday, 1)];
+    // Yesterday's sunshine (owner's request 2026-12-05): the whole day from Dayfile, and the running total at this time of day from the
+    // Monthly row nearest 24 h ago (HrsSunShine counts up from midnight), so the card compares like with like, not a morning with a full day.
+    // null when yesterday has no row, or no Monthly row within 30 min of 24 h ago (logging gap).
+    $yd = date('Y-m-d', time() - 86400);
+    $totals['sunYday'] = ($v = $q("SELECT HoursSun AS v FROM Dayfile WHERE LogDate = ?", [$yd])[0]['v'] ?? null) !== null ? round((float)$v, 2) : null;
+    $yn = $q("SELECT LogDateTime, HrsSunShine FROM Monthly WHERE LogDateTime <= ? AND LogDateTime >= ? ORDER BY LogDateTime DESC LIMIT 1",
+             [date('Y-m-d H:i:s', time() - 86400), date('Y-m-d H:i:s', time() - 88200)])[0] ?? null;
+    $totals['sunYdayNow'] = $yn && substr($yn['LogDateTime'], 0, 10) === $yd && $yn['HrsSunShine'] !== null ? round((float)$yn['HrsSunShine'], 2) : null;
     $rec = function ($col, $dir) use ($q) { $r = $q("SELECT LogDate, $col AS v FROM Dayfile WHERE $col IS NOT NULL ORDER BY $col $dir LIMIT 1")[0] ?? null; return $r ? ['v' => (float)$r['v'], 'd' => $r['LogDate']] : null; };
     $records = ['maxTemp' => $rec('MaxTemp', 'DESC'), 'minTemp' => $rec('MinTemp', 'ASC'), 'gust' => $rec('HighWindGust', 'DESC'), 'rain' => $rec('TotRainFall', 'DESC'), 'sun' => $rec('HoursSun', 'DESC')];
     /* Extra rows for the Rain and Sunshine panels (owner's request 2026-12-03). Wet day = 0.01 in or more (one tip of a Davis gauge), as for avgYear.

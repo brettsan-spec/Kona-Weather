@@ -14,7 +14,7 @@
 require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261205f');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261205g');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -179,12 +179,19 @@ function ago_txt(int $ts): string {
 // ---- page frame: admin bar (indigo accent and the word "Admin" so it never looks like the public site), then the content ----
 // admin pages in the tab row under the bar: key => [label, address]; $GLOBALS['ADMIN_CUR'] marks the open one
 const ADMIN_PAGES = ['status' => ['Status', './'], 'layout' => ['Layout', './?p=layout'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'look' => ['Look', './?p=look'], 'keys' => ['Keys', './?p=keys']];
+// Tab icon: the site's seasonal icon with a wrench badge (owner's request 2026-12-05). Same rule as modern-assets/js/season-icon.js,
+// worked out here for the station (no inline scripts allowed by the admin's security policy): month in the station's zone, flipped south of the equator
+function admin_icon(): string {
+  try { $m = (int)(new DateTime('now', new DateTimeZone(STATION_TZ)))->format('n') - 1; } catch (Throwable $e) { $m = (int)gmdate('n') - 1; }
+  if (STATION_LAT < 0) $m = ($m + 6) % 12;
+  return 'assets/favicon-' . ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][$m] . '.svg';
+}
 function page(string $title, string $body, int $code = 200): never {
   http_response_code($code);
   $authed = admin_authed(); $msg = $_SESSION['msg'] ?? ''; unset($_SESSION['msg']);
   echo '<!DOCTYPE html><html lang="en" class="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<meta name="robots" content="noindex, nofollow"><title>Admin – ' . h($title) . ' · ' . h(STATION_NAME) . '</title>'
-    . '<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">'
+    . '<link rel="icon" href="' . admin_icon() . '?v=' . ADMIN_V . '" type="image/svg+xml">'
     . '<link rel="stylesheet" href="../modern-assets/css/fonts.css?v=' . ADMIN_V . '"><link rel="stylesheet" href="assets/admin.css?v=' . ADMIN_V . '">'
     . '<script src="assets/admin.js?v=' . ADMIN_V . '"></script></head><body>'
     . '<header class="abar"><div class="awrap abarin"><span class="abadge">Admin</span><b class="aname">' . h(STATION_NAME) . '</b><nav class="anav">'

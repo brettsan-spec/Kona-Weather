@@ -943,4 +943,12 @@ Object.assign(I18N, {
   'dir8|southwest': 'νοτιοδυτικά',
   'dir8|west': 'δυτικά',
   'dir8|northwest': 'βορειοδυτικά',
+  // Rain & sunshine card: sunshine in h/min and compared with yesterday at this time (2026-12-05)
+  'Sunshine today': 'Ηλιοφάνεια σήμερα',
+  '{h} h {m} min': '{h} ώ. {m} λ.',
+  'About the same as yesterday at this time': 'Περίπου όσο χθες την ίδια ώρα',
+  '▲ {d} more than yesterday at this time': '▲ {d} περισσότερο από χθες την ίδια ώρα',
+  '▼ {d} less than yesterday at this time': '▼ {d} λιγότερο από χθες την ίδια ώρα',
+  'Yesterday by this time: {a}': 'Χθες μέχρι αυτή την ώρα: {a}',
+  'Yesterday, whole day: {a}': 'Χθες, όλη η μέρα: {a}',
 });

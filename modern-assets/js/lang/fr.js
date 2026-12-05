@@ -943,4 +943,12 @@ Object.assign(I18N, {
   'dir8|southwest': 'sud-ouest',
   'dir8|west': 'ouest',
   'dir8|northwest': 'nord-ouest',
+  // Rain & sunshine card: sunshine in h/min and compared with yesterday at this time (2026-12-05)
+  'Sunshine today': "Soleil aujourd'hui",
+  '{h} h {m} min': '{h} h {m} min',
+  'About the same as yesterday at this time': 'À peu près comme hier à la même heure',
+  '▲ {d} more than yesterday at this time': "▲ {d} de plus qu'hier à la même heure",
+  '▼ {d} less than yesterday at this time': "▼ {d} de moins qu'hier à la même heure",
+  'Yesterday by this time: {a}': 'Hier à la même heure : {a}',
+  'Yesterday, whole day: {a}': 'Hier, toute la journée : {a}',
 });
