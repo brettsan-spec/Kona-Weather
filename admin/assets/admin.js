@@ -43,7 +43,7 @@
   // ---------------- Notice page: B / I / U wrap the selection in marks; live preview with the same rules as the server
   // (site.php notice_html: escape first, then **b**, __u__, *i*), built from text nodes, never from typed HTML ----------------
   function notice() {
-    const ta = document.getElementById('nttext'), pv = document.getElementById('ntprevtxt'), box = document.getElementById('ntprev'), cnt = document.getElementById('ntcount'); if (!ta || !pv) return;
+    const ta = document.getElementById('nttext'), pv = document.getElementById('ntprevtxt'), box = document.getElementById('ntprev'), cnt = document.getElementById('ntcount'), live = document.getElementById('ntlive'); if (!ta || !pv) return;
     const max = +ta.getAttribute('maxlength') || 200;
     const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     const html = t => esc(t).replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/gs, '<b>$1</b>').replace(/__(?=\S)(.+?)(?<=\S)__/gs, '<u>$1</u>').replace(/(?<![*\w])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])/gs, '<i>$1</i>');
@@ -51,8 +51,14 @@
       const t = ta.value.replace(/[\r\n\t]+/g, ' ');
       if (t !== ta.value) { const p = ta.selectionStart; ta.value = t; ta.selectionStart = ta.selectionEnd = p; }   // one line: Enter / pasted line breaks become spaces
       if (t.trim()) pv.innerHTML = html(t.trim()); else { pv.textContent = ''; const s = document.createElement('span'); s.className = 'amuted'; s.textContent = 'Your notice appears here.'; pv.appendChild(s); }
-      const n = [...t].length; cnt.textContent = n + ' of ' + max + ' characters';
+      // Characters left, top right of the box (owner's request 2026-12-05): normal colour, amber from 20 % left, red from 10 left;
+      // screen readers hear it only when it changes band (every keystroke would be noisy), and the box describes the number
+      const left = Math.max(0, max - [...t].length), lv = left <= 10 ? 2 : left <= max * .2 ? 1 : 0;
+      cnt.textContent = left === 0 ? 'No characters left' : left + (left === 1 ? ' character left' : ' characters left');
+      cnt.className = 'ntcount' + (lv ? ' ntc' + lv : '');
+      if (lv !== band) { if (band !== null) live.textContent = cnt.textContent; band = lv; }
     };
+    let band = null;
     ta.addEventListener('input', upd); ta.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
     document.querySelectorAll('[data-mark]').forEach(b => b.addEventListener('click', () => {
       const m = b.dataset.mark, a = ta.selectionStart, z = ta.selectionEnd, v = ta.value;

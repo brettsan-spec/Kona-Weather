@@ -218,7 +218,14 @@ html.light .achk .aok b,html:not(.dark) .achk .aok b{color:#166534}   /* deeper 
 /* ---- Notice page (2026-12-05) ---- */
 .anon{display:flex;align-items:center;gap:.5rem;margin:0 0 .8rem;font-weight:600}
 .anon input{width:1.15rem;height:1.15rem;accent-color:var(--acc);margin:0}
-.ntbar{display:flex;gap:.35rem;margin:0 0 .35rem}
+.nttop{display:flex;align-items:flex-end;gap:.5rem;margin:0 0 .35rem}
+.ntbar{display:flex;gap:.35rem}
+/* characters left (owner's request 2026-12-05): top right of the box; amber / red text in the Check / Problem status colours (AA both themes) */
+.ntcount{margin-left:auto;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+/* amber and red as text looked alike in the light theme (owner, 2026-12-05): pills instead, a soft amber one and a SOLID red one */
+.ntcount.ntc1,.ntcount.ntc2{font-weight:700;padding:.05rem .55rem;border-radius:999px}
+.ntcount.ntc1{color:var(--warn);background:var(--warnbg);border:1px solid #f59e0b}
+.ntcount.ntc2{color:#fff;background:#b91c1c;border:1px solid #b91c1c}
 .ntbar .abtn{min-width:2.4rem;font-size:.95rem}
 .nttext{font:inherit;width:100%;box-sizing:border-box;font-size:.95rem;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:.5rem .7rem;resize:vertical}
 html.light .nttext,html:not(.dark) .nttext{border-color:rgba(15,23,42,.3)}
