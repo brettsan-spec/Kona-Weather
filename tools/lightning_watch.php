@@ -1,4 +1,5 @@
 <?php
+// Once, it also builds the strike map's background (lib/ltmap.php) when lightning_data/map.json is missing or the station moved.
 // Every minute it ALSO runs the admin area's troubleshooting checks first (lib/health.php health_run, 2026-12-05): it writes an event
 // to admin_data/health.jsonl when the live uploads stop or come back, the history database stops getting rows, an outside service
 // stops answering, or the console loses contact / reports a low battery.
@@ -26,6 +27,9 @@ if ($v) ob_start();                 // hold the printed lines until the end, so 
 // Troubleshooting log first (2026-12-05, lib/health.php): live uploads, history rows, outside services, console. Runs every minute,
 // also without an Xweather key or lightning tables, and a failure there never stops the lightning check.
 try { require_once "$root/lib/health.php"; health_run($v); } catch (Throwable $e) { if ($v) echo 'health: ' . $e->getMessage() . "\n"; }
+// The strike map's background (lib/ltmap.php, 2026-12-05): built by itself when it is missing or the station moved, at most one try a day.
+// Runs at the very end (also after the early exits below), so a slow answer from the map service never delays this minute's lightning check.
+register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/ltmap.php"; ltmap_auto($v); } catch (Throwable $e) { if ($v) echo 'map background: ' . $e->getMessage() . "\n"; } });
 $cfg = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(require "$root/xweather_config.php") : []);
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) exit(0);

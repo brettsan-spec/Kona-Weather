@@ -124,6 +124,13 @@ function status_sections(): array {
     $T[] = is_file($wl) ? st_item('Windy station list (daily task)', st_age_state(filemtime($wl), 2 * 86400, 4 * 86400), 'built ' . ago_txt(filemtime($wl)), st_age_state(filemtime($wl), 2 * 86400, 4 * 86400) === 'ok' ? '' : 'Check the daily task running tools/build_windy.php.')
          : st_item('Windy station list (daily task)', 'bad', 'not built yet', 'Run tools/build_windy.php once by hand, then daily.');
   }
+  // Strike map background (lib/ltmap.php): made once by the every-minute task, or by hand
+  require_once "$root/lib/ltmap.php"; $mi = ltmap_info();
+  $T[] = ltmap_fits($mi) ? st_item('Strike map background', 'ok', 'built ' . ago_txt((int)$mi['built']) . ' (' . $mi['places'] . ' towns)')
+       : st_item('Strike map background', $mi['err'] ? 'warn' : 'info', $mi['built'] ? 'made for an earlier station position' : 'not built yet',
+           ($mi['err'] ? 'The last automatic try (' . ago_txt((int)$mi['try']) . ') failed: ' . $mi['err'] . ' The every-minute task tries again a day later. '
+                       : 'The every-minute task builds it by itself (tools/lightning_watch.php). ')
+           . 'To build it now: php tools/build_lightning_map.php. Until then the strike map shows the distance rings only.');
   if ($db) {
     try {
       $mid = (new DateTime('today', new DateTimeZone(STATION_TZ)))->getTimestamp();
