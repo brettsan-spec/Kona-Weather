@@ -78,6 +78,7 @@ You don't need these files on the server:
    | `airport_data/` | Airport list (created by the tool in Step 7) |
    | `data/` | Where CumulusMX puts the live data files (Step 3) |
    | `admin_data/` | The admin area's account, settings, change log and problem log ([The admin area](#the-admin-area)) |
+   | `lightning_data/` | The strike map's background (coast, borders, towns), made once by a tool ([Optional extras](#optional-extras), Lightning log step 6; created automatically) |
 
    On a Synology NAS: right-click each folder in File Station → **Properties** → **Permission**, and give the `http` user **Read & Write**.
 3. **Apache must read `.htaccess` files**, which on a Synology Web Station happens automatically. These rules block anyone from opening your settings files and cache files in a browser. If your server ignores `.htaccess`, your passwords could be exposed: see the [Security checklist](#security-checklist).
@@ -200,6 +201,7 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 - **Favicon:** the browser-tab icons in `modern-assets/icons/` show a sun and cloud over mountains. Replace them with your own if you like.
 - **Road conditions chip:** set an optional `roadPlace` in `xweather_config.php` (a point on a road you care about) or leave it out.
 - **Place picker:** to show only your own station, set `CFG.places` in `config.js` to `false`.
+- **Strike map background:** after changing `lat`/`lon` in `station_config.php`, run `tools/build_lightning_map.php` once again (Optional extras, Lightning log step 6) so the map shows your own coast and towns.
 
 ## The admin area
 
@@ -249,6 +251,8 @@ Setup is then done and the code file deletes itself.
   3. **Cost:** about 130–150 Xweather requests an hour while thunder is possible, plus at most 24 a day to keep the forecast fresh. The page and the task share one saved answer, so they never pay twice.
   4. **The same task also runs the admin area's problem checks** every minute (also without an Xweather key): is CumulusMX's live file still arriving, does the history database get new rows, do the outside services answer (judged from the site's own requests, so no extra cost), and the console details. It writes only when something changes, to `admin_data/health.jsonl`, shown under **Recent activity** on the admin Status page. Run as `root`, it keeps those files readable for the web server.
   5. To test by hand: `php /path/to/your/site/tools/lightning_watch.php -v` says whether it checked and why. If it says the database isn't reachable, it also prints the reason: for example "pdo_mysql driver: MISSING" means the command-line `php` is a different PHP from your website's, so use that one's full path in the command instead.
+  6. **Map background for the strike map (once):** the strike map popup (today, past days, calendar, replay) can draw the coastline, state or prefecture borders and towns around your station. Make that map once by hand: `php /path/to/your/site/tools/build_lightning_map.php` (any PHP works, no database needed; it asks OpenStreetMap's free Overpass service once and writes `lightning_data/map.json`, about 10 KB). If it says the service is busy, try again a few minutes later. Run it again only if you move the station. Without it the map shows only the distance rings. The page credits "Map data © OpenStreetMap contributors" under the map.
+  7. **How complete the history is:** the strike map says when a past period may be missing strikes. Days before the every-minute task first ran were only counted while someone had the page open; after that the task notes every 5 minutes that it ran, so a day it was off is flagged too.
 - <a id="console-details-for-the-admin-area"></a>**Console details for the admin area:** the admin Status page's console chip (battery, reception) and the low-battery / lost-contact checks read a small file CumulusMX makes from its web tags. Set it up once in CumulusMX:
   1. **Copy the template to the computer that runs CumulusMX** (often a Raspberry Pi): `tools/cumulusmx/console.txt` from the download goes into the `web` folder inside the CumulusMX folder, for example `/opt/CumulusMX/web/console.txt` (the usual place on a Pi) or `/home/pi/CumulusMX/web/console.txt`. CumulusMX reads it from there; it is not enough to have it on the web server. On a Pi the name is case-sensitive: `console.txt`, all lower case.
   2. In CumulusMX's dashboard (version 5): **Settings → Extra Web Files**. In an empty row:

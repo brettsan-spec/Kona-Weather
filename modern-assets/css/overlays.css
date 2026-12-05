@@ -28,7 +28,7 @@
   #wread.hotpill{transition:background 1.8s ease-out,color 1.8s ease-out,box-shadow 1.8s ease-out,border-color 1.8s ease-out}
   #wread.hotpill.hot{font-weight:inherit;transition:background .12s,color .12s,box-shadow .12s,border-color .12s}
   /* Selected option in the unit / theme / clock popovers (independent of the compiled Tailwind file) */
-  [data-u][aria-pressed="true"],[data-th][aria-pressed="true"],[data-cp][aria-pressed="true"]{background:color-mix(in srgb,var(--acct) 40%,transparent)}
+  [data-u][aria-pressed="true"],[data-th][aria-pressed="true"],[data-cp][aria-pressed="true"],[data-lmper][aria-pressed="true"],[data-lmview][aria-pressed="true"]{background:color-mix(in srgb,var(--acct) 40%,transparent)}
   /* Wind compass styles: Modern (default, no attribute) or Simple. .cs = Simple only, .cm = Modern only */
   html[data-compass="simple"] .cm{display:none}
   html:not([data-compass="simple"]) .cs{display:none}
@@ -135,6 +135,50 @@
   .lmleg{display:flex;flex-wrap:wrap;gap:.25rem .9rem;margin:.5rem 0;font-size:.75rem}
   .lmleg span{display:inline-flex;align-items:center;gap:.3rem}
   .lmsum{display:flex;flex-direction:column;gap:.2rem;margin:.3rem 0 0}
+  /* History (owner's request 2026-12-05): period buttons, calendar, density grid, time colours, map background, replay, rose.
+     Time colours (earlier → later) dark #818cf8 #22d3ee #a3e635 #fde047 / light #4338ca #0e7490 #4d7c0f #a16207: all >= 4.9:1 on the popup.
+     Density ramp dark #ea580c → #fef9c3 / light #d97706 → #451a03 (>= 3.1:1). Calendar tints are amber at .12–.55 behind text that stays >= 5:1;
+     the count is written in each day too, so colour is never the only clue. */
+  .lmtabs{display:flex;flex-wrap:wrap;gap:.3rem;margin:.1rem 0 .4rem}
+  .lmtabs .btn{font-size:.75rem;padding-left:.6rem;padding-right:.6rem}
+  html .lmtabs .btn[aria-pressed="true"]{background:color-mix(in srgb,var(--acct) 40%,transparent)}html.light .lmtabs .btn[aria-pressed="true"]{background:color-mix(in srgb,var(--acct) 30%,#fff);border-color:var(--accl)}   /* beats html.light .btn (white) */
+  .lmview{justify-content:center;margin:.2rem 0 0}
+  .lmper{display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap;font-weight:600;margin:.1rem 0 .2rem}
+  .lmdot.lmt0{fill:#818cf8;stroke:#818cf8}.lmdot.lmt1{fill:#22d3ee;stroke:#22d3ee}.lmdot.lmt2{fill:#a3e635;stroke:#a3e635}.lmdot.lmt3{fill:#fde047;stroke:#fde047}
+  html.light .lmdot.lmt0{fill:#4338ca;stroke:#4338ca}html.light .lmdot.lmt1{fill:#0e7490;stroke:#0e7490}html.light .lmdot.lmt2{fill:#4d7c0f;stroke:#4d7c0f}html.light .lmdot.lmt3{fill:#a16207;stroke:#a16207}
+  .lmg1{fill:#ea580c}.lmg2{fill:#f59e0b}.lmg3{fill:#fbbf24}.lmg4{fill:#fcd34d}.lmg5{fill:#fef9c3}
+  html.light .lmg1{fill:#d97706}html.light .lmg2{fill:#b45309}html.light .lmg3{fill:#92400e}html.light .lmg4{fill:#78350f}html.light .lmg5{fill:#451a03}
+  .lmcoast{fill:none;stroke:#38bdf8;stroke-opacity:.6;stroke-width:1.1;stroke-linejoin:round}html.light .lmcoast{stroke:#0369a1}
+  .lmbnd{fill:none;stroke:currentColor;stroke-opacity:.35;stroke-width:.8;stroke-dasharray:3 2}
+  .lmtown{fill:currentColor;opacity:.7}
+  .lmtname{fill:currentColor;opacity:.82;font-size:8.5px}html.light .lmtname{opacity:.85}
+  .lmcredit{font-size:.68rem;text-align:center;margin:.1rem 0 0}
+  .lmplay{display:flex;align-items:center;gap:.6rem;margin:.35rem 0 0}
+  .lmplay .btn{font-size:.75rem;white-space:nowrap}
+  .lmplay input{flex:1;min-width:0;accent-color:var(--acc)}
+  .lmsumw{display:flex;gap:.8rem;align-items:flex-start;margin-top:.3rem}
+  .lmrose{flex:none;width:88px;height:88px}
+  .lmwedge{fill:#fbbf24;fill-opacity:.85}html.light .lmwedge{fill:#b45309}
+  .lmnote{font-size:.72rem;margin:.5rem 0 0}
+  .lmcalhd{display:flex;align-items:center;justify-content:space-between;margin:.2rem 0 .4rem}
+  .lmcal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  .lmwd{text-align:center;font-size:.7rem}
+  .lmday{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:2.6rem;border-radius:.45rem;border:1px solid rgba(148,163,184,.2);background:transparent;color:inherit;font-variant-numeric:tabular-nums;cursor:pointer;line-height:1.1}
+  .lmday small{font-size:.62rem;font-weight:700}
+  .lmday:disabled{cursor:default;opacity:.45;border-style:dashed}
+  .lmday:not(:disabled):hover{border-color:var(--acc)}
+  .lmday:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+  .lmday.lmtd{border-color:var(--acc)}
+  .lmc1{background:rgba(245,158,11,.12)}.lmc2{background:rgba(245,158,11,.22)}.lmc3{background:rgba(245,158,11,.32)}.lmc4{background:rgba(245,158,11,.42)}.lmc5{background:rgba(245,158,11,.55)}
+  html.light .lmc1{background:rgba(217,119,6,.12)}html.light .lmc2{background:rgba(217,119,6,.22)}html.light .lmc3{background:rgba(217,119,6,.32)}html.light .lmc4{background:rgba(217,119,6,.42)}html.light .lmc5{background:rgba(217,119,6,.55)}
+  .lmcalft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;margin-top:.5rem}
+  .lmcalft .btn{font-size:.75rem}
+  /* Records panel: "Most lightning" opens the strike map; looks like the other names, with an accent zap and underline on hover */
+  .rclink{display:inline-flex;align-items:center;gap:.3rem;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .rclink span{text-decoration:underline;text-decoration-color:var(--acct);text-underline-offset:3px}
+  .rclink svg{color:var(--acc)}
+  .rclink:hover span{text-decoration-color:currentColor}
+  .rclink:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:.25rem}
   /* Place picker (place-picker.js): header button #plbtn, its popup #plpop (a .qpop panel), and the preview note under the header */
   #plbtn{cursor:pointer}
   /* Astronomy sky chart (astronomy.js drawSky): darker band below the horizon; moon curve white in dark theme, slate in light theme

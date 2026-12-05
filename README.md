@@ -48,6 +48,7 @@ The code is under the MIT licence, but the data is not: each service has its own
 | [Xweather](https://www.xweather.com/) | Forecasts, air quality, lightning, rain next hour, alerts | Needs your own account and key |
 | [Open-Meteo](https://open-meteo.com/) | Weather for other places, history, fallback forecasts | Free for non-commercial use, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the credit must stay visible |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (Nominatim) | Place search and names | "© OpenStreetMap contributors" credit required; at most 1 request per second |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) (Overpass API) | Strike map background (coast, borders, towns), fetched once by `tools/build_lightning_map.php` | ODbL; "Map data © OpenStreetMap contributors" shown under the map |
 | [Windy](https://www.windy.com/) | Radar map; nearby-station readings (optional) | Station readings need your own key. Show them only on your own site, with a credit and an "Add your own station" link, and remove a station's data if its operator asks. The [Installation Guide](documentation/installation-guide.md) explains how. |
 | [Japan Meteorological Agency](https://www.jma.go.jp/) | Warnings for stations in Japan | Public data |
 | [USGS](https://earthquake.usgs.gov/) | Earthquakes | Public domain |

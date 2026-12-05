@@ -5,7 +5,8 @@
    noticed even when nobody has a page open. It only writes when something CHANGES (stopped / back again), so the log stays small:
      admin_data/health.jsonl       one JSON line per event {t, k: 'down'|'up', src, what}; at 512 KB it moves to health.old.jsonl
                                    (one older file kept, so at most about 1 MB; a year of events is normally a few KB)
-     admin_data/health-state.json  what each check found last time, and when the task last ran (the Status page shows it)
+     admin_data/health-state.json  what each check found last time, when the task last ran (the Status page shows it), and
+                                   'watch' {date: 5-minute slots the task ran in} (how complete each day's lightning log is)
    Checks: the CumulusMX live file (missed uploads), new rows in the history database (every 5 min), each outside service's last
    answers (no extra calls: the proxies note every success/failure through cache_note_health() in lib/cache.php), and the console
    details file (data/console.txt, see tools/cumulusmx/console.txt) when CumulusMX sends one: lost contact with the console, low battery.
@@ -64,6 +65,10 @@ function health_run(bool $v = false): void {
   $root = dirname(__DIR__);
   if (!is_dir("$root/admin_data") || !is_writable("$root/admin_data")) { if ($v) echo "health: admin_data/ is missing or not writable for this user: no troubleshooting log\n"; return; }
   $S = health_state(); $now = time(); $S['ran'] = $now;
+  // Which 5-minute slots of each station day the task ran in (2026-12-05): the lightning history uses it to say how complete a day's
+  // log is (lib/lightning.php lt_range: slots / 288). Counted once per slot, so a 1- or 5-minute schedule both give a full day; 400 days kept.
+  $slot = intdiv($now, 300);
+  if (($S['wslot'] ?? 0) !== $slot) { $S['wslot'] = $slot; $d = health_time($now, 'Y-m-d'); $S['watch'][$d] = ($S['watch'][$d] ?? 0) + 1; if (count($S['watch']) > 400) $S['watch'] = array_slice($S['watch'], -400, null, true); }
 
   // 1. Live data from CumulusMX (missed uploads)
   $rt = "$root/data/realtimegauges.txt"; $m = is_file($rt) ? (int)filemtime($rt) : 0;

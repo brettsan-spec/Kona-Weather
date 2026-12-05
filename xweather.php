@@ -6,6 +6,9 @@ require_once __DIR__ . '/lib/station.php';   // station position, time zone, Use
 //                  At the station every strike is also saved (lib/lightning.php) and the answer adds 'tally' (last hour / today).
 //   ?a=lttally     the station's saved lightning totals only (database, no Xweather call; nothing for visitor places)
 //   ?a=ltday       today's saved strikes for the strike map popup + the totals (database, no Xweather call; station only)
+//   ?a=ltrange&from=YYYY-MM-DD&to=YYYY-MM-DD   a past period for the strike map (lib/lightning.php lt_range; at most 366 days; station only)
+//   ?a=ltbest      the day with the most strikes ever, total and first day (Records panel row; station only)
+//   ?a=ltmap       the map background: coast, state/prefecture lines, towns (lightning_data/map.json, built once by tools/build_lightning_map.php)
 //   ?a=nowcast     minute-by-minute rain for the next 60 minutes     (1 access per hour of data, cached 9 min)
 //   ?a=alerts      official weather alerts in force at a visitor place (&lat=&lon=), or at the station when it is outside Japan
 //                  (no lat/lon: the fixed station place; a station in Japan uses JMA via warnings.php instead).
@@ -28,7 +31,7 @@ $place = $cfg['place'] ?? STATION_PLACE;             // station_config.php unles
 $base  = rtrim($cfg['base'] ?? 'https://data.api.xweather.com', '/');
 $a = $_GET['a'] ?? '';
 $roadPlace = $cfg['roadPlace'] ?? '40.20118,140.14220';   // the road to follow (the station itself is not near a mapped road); xweather_config.php can override it with a 'roadPlace' => 'lat,lon' line
-if (!in_array($a, ['aq', 'lightning', 'nowcast', 'roads', 'alerts', 'lttally', 'ltday'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
+if (!in_array($a, ['aq', 'lightning', 'nowcast', 'roads', 'alerts', 'lttally', 'ltday', 'ltrange', 'ltbest', 'ltmap'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
 $home = !isset($_GET['lat']) && !isset($_GET['lon']);
 if ($a === 'lttally' || $a === 'ltday') {                // read-only totals / today's strikes from our own database: no outside call, station only
   if (!$home) $out(['ok' => false, 'reason' => 'bad request'], 400);
@@ -36,6 +39,24 @@ if ($a === 'lttally' || $a === 'ltday') {                // read-only totals / t
   $t = lt_tally(); if (!$t) $out(['ok' => false, 'reason' => 'no log']);
   if ($a === 'ltday') { $d = lt_day(); if ($d === null) $out(['ok' => false, 'reason' => 'no log']); $t['s'] = $d; }
   $out(['ok' => true] + $t);
+}
+if ($a === 'ltrange' || $a === 'ltbest' || $a === 'ltmap') {   // lightning history (2026-12-05): our own database and files only, station only
+  if (!$home) $out(['ok' => false, 'reason' => 'bad request'], 400);
+  if ($a === 'ltmap') {
+    $f = __DIR__ . '/lightning_data/map.json'; if (!is_file($f)) $out(['ok' => false, 'reason' => 'no map']);
+    header('Cache-Control: public, max-age=86400'); echo '{"ok":true,"map":' . file_get_contents($f) . '}'; exit;
+  }
+  require_once __DIR__ . '/lib/cache.php'; require_once __DIR__ . '/lib/lightning.php';
+  if ($a === 'ltbest') { $b = lt_best(); if (!$b) $out(['ok' => false, 'reason' => 'no log']); header('Cache-Control: public, max-age=300'); $out(['ok' => true] + $b); }
+  $d = fn($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && checkdate((int)substr($v, 5, 2), (int)substr($v, 8, 2), (int)substr($v, 0, 4)) ? $v : null;
+  $from = $d($_GET['from'] ?? null); $to = $d($_GET['to'] ?? null);
+  if (!$from || !$to || $from > $to || (strtotime($to) - strtotime($from)) / 86400 > 366) $out(['ok' => false, 'reason' => 'bad request'], 400);
+  // past periods never change: kept a day; a period that includes today, 1 minute (the same saved copy for everyone)
+  [, $end] = lt_day_bounds($to); $k = "lt:r:$from:$to"; $c = cache_get($k);
+  if ($c && $c['expires_at'] > time()) { header('Cache-Control: public, max-age=60'); echo $c['body']; exit; }
+  $r = lt_range($from, $to); if (!$r) $out(['ok' => false, 'reason' => 'no log']);
+  $body = json_encode(['ok' => true] + $r); cache_put($k, 'local', $body, $end < time() - 600 ? 86400 : 60);
+  echo $body; exit;
 }
 if (!$home) {
   $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);

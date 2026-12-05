@@ -15,7 +15,8 @@
       config.js: CFG
       widgets/barometer.js: seedPress
       render.js: last, render
-   DOM IDs TOUCHED: br24, ch24, histnote, hv24, recs, rectitle, rg24, zc24 (+ the panels' rc… and sc… ids built inside #recs)
+   DOM IDs TOUCHED: br24, ch24, histnote, hv24, recs, rectitle, rg24, zc24 (+ the panels' rc… and sc… ids built inside #recs, and the
+      "Most lightning" row ltrec / rclt / rcltd, whose data LMB comes from widgets/lightning-map.js, loaded before this file)
    ============================================================================= */
 /* ================= HISTORY (stats.php -> MySQL Monthly/Dayfile) ================= */
 let S = null, tab24 = 'temp', tab30 = 'temp';
@@ -199,7 +200,8 @@ function recs() {
      instead of calling one or two years an "average year"; from 3 years on, the real average. `one` = that year (S.lastYear), else null. */
   const av = S.avgYear, one = av && av.years < 3 && S.lastYear ? S.lastYear : null, a = av && (one || av), yN = one ? one.year : 0;
   const t = S.totals || {}, r = S.records || {}, sun = t.sunMonth != null, sunA = !!(a && a.sun != null && sun), ru = rainU();
-  const has = x => x != null, k = [sun, !!a, sunA, yN, U.t, U.w, LANG, has(t.wetYear), has(t.lastRain), has(t.rainMonthLY), has(t.sunMonthLY), has(r.sun)].join('|'), el = $('recs');
+  const lt = atHome() && typeof LMB !== 'undefined' && LMB && LMB.best ? LMB : null;   // "Most lightning" (lightning-map.js lmBest, home station only)
+  const has = x => x != null, k = [sun, !!a, sunA, yN, U.t, U.w, LANG, has(t.wetYear), has(t.lastRain), has(t.rainMonthLY), has(t.sunMonthLY), has(r.sun), !!lt].join('|'), el = $('recs');
   // Records rows (owner's report 2026-12-03: value + unit + "2 Sept 2025" squeezed the right-hand side): the date gets its own aligned middle
   // column (.rc3; the name cell is display:contents there), and goes under the name when the panel is narrow (container query in overlays.css).
   // date: 1 = this row has a date, 2 = an empty date slot so the 3 columns stay aligned
@@ -219,6 +221,8 @@ function recs() {
         + (sunA ? bar('scp') + `<div class="rcl">${row(one ? tl('Total in {y}', { y:yN }) : 'Average year', 'sca', 'h')}</div>` : '') + `</div>` : '')
       + `<div class="rcp">${head('trophy', 'text-amber-400', 'Records')}<div class="rcl rc3">`
         + row('Hottest day', 'rch', '°' + U.t, 1) + row('Coldest day', 'rcc', '°' + U.t, 1) + row('Highest gust', 'rcg', U.w, 1) + row('Wettest day', 'rcw', ru, 1)
+        // the busiest lightning day; the name is a button that opens the strike map on that day (owner's choice 2026-12-05)
+        + (lt ? `<div class="rcn"><button type="button" id="ltrec" class="rclink" aria-haspopup="dialog" aria-expanded="false"><i data-lucide="zap" class="w-3.5 h-3.5"></i><span>${tl('Most lightning')}</span></button><span id="rcltd" class="rcdt"></span></div><div class="rcv"><span id="rclt">--</span> <span class="m">${tl('strikes')}</span></div>` : '')
         + (a ? row(one ? tl('Average temperature in {y}', { y:yN }) : 'Average temperature', 'rcat', '°' + U.t, 2) : '') + `</div><div class="m text-xs rcfoot" id="rcsince"></div></div>`;
     lucide.createIcons();
   }
@@ -244,6 +248,7 @@ function recs() {
   ['rclyn', 'sclyn'].forEach(id => { const e = $(id); if (e) { e.classList.add('tip'); e.tabIndex = 0; e.dataset.tip = tl('{a} to {b}, to compare with this month so far.', { a:lyTxt(1), b:lyTxt(Math.min(dom1, lyLast)) }); } });
   const g = (id, rec, cv, dp) => { set(id, rec ? fx(cv(rec.v), dp) : '--'); $(id + 'd').textContent = rec ? dt(rec.d) : ''; };
   g('rch', r.maxTemp, T, 1); g('rcc', r.minTemp, T, 1); g('rcg', r.gust, W, 0); g('rcw', r.rain, R, U.t === 'C' ? 1 : 2);
+  if (lt) { set('rclt', lt.best.n.toLocaleString(lc('en-GB'))); $('rcltd').textContent = dt(lt.best.d); $('ltrec').title = tl('Show the strike map for {d}', { d:dt(lt.best.d) }); }
   // How much of the year has passed (the place's calendar), for the white mark on the bars
   const y0 = UTCd(yr + '-01-01'), gone = Math.min(1, ((UTCd(td) - y0) / 864e5 + 1) / ((UTCd((+yr + 1) + '-01-01') - y0) / 864e5));
   const pct = (id, now, avg, what) => {

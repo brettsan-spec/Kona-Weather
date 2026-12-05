@@ -7,6 +7,7 @@
 // is possible) or the NAS task tools/lightning_watch.php. lightning_check says which minutes were covered, so totals stay honest.
 // Visitor places are not logged (nobody checks for them while the page is closed). Used by xweather.php and tools/lightning_watch.php.
 // Every function quietly does nothing when the database or the tables are missing (e.g. on the owner's PC).
+// History (2026-12-05): lt_range() / lt_best() for past days in the strike map popup and the Records panel's "Most lightning" row.
 
 // Save the strikes of one Xweather /lightning/closest answer ($r = its 'response' list) and the check itself.
 function lt_record(array $r, string $src): void {
@@ -53,6 +54,71 @@ function lt_day(): ?array {
     foreach ($s->fetchAll(PDO::FETCH_NUM) as $r) $out[] = [(int)$r[0], round((float)$r[1], 1), (int)$r[2], $r[3] === 'cg' ? 1 : 0];
     return array_reverse($out);
   } catch (Throwable $e) { return null; }
+}
+
+// ---------------- History (owner's request 2026-12-05): the strike map popup can show any past day or period ----------------
+// Station-zone day 'YYYY-MM-DD' → [start, end) in Unix seconds (daylight saving included)
+function lt_day_bounds(string $d): array { $tz = new DateTimeZone(STATION_TZ); $a = new DateTime($d, $tz); $b = (clone $a)->modify('+1 day'); return [$a->getTimestamp(), $b->getTimestamp()]; }
+// Local date and hour of a time; the zone's offset is looked up once per hour of time, so 100,000 strikes stay quick
+function lt_local(int $ts, array &$memo): array {
+  $h = intdiv($ts, 3600);
+  if (!isset($memo[$h])) { $memo[$h] = (new DateTimeZone(STATION_TZ))->getOffset(new DateTime('@' . $ts)); if (count($memo) > 5000) $memo = [$h => $memo[$h]]; }
+  $l = $ts + $memo[$h]; return [gmdate('Y-m-d', $l), (int)gmdate('G', $l)];
+}
+const LT_CELL = 2.5;         // km: the density grid's squares (used when a period has too many strikes for dots)
+const LT_LIST_MAX = 20000;   // strikes sent one by one (dots, replay); above this only the grid and the totals
+
+// Everything the popup shows for the days $from..$to (station dates, inclusive):
+//   n, cg, days {date: n}, hours [24] (by hour of the day), dirs [8] (N, NE … NW: where the strikes were), bands [<10, 10-25, 25-50 km],
+//   near [ts, km, bearing, cg], busy [date, hour, n], s [[ts, km, bearing, cg] …] oldest first (null above LT_LIST_MAX),
+//   grid [[ix, iy, n] …] (LT_CELL squares, x east / y north of the station; only when s is null), watch {date: share of the day the
+//   every-minute task was running (lib/health.php)}, watchFrom (first day it was recorded), logFrom (first check ever).
+function lt_range(string $from, string $to): ?array {
+  if (!($db = cache_db())) return null;
+  [$t0] = lt_day_bounds($from); [, $t1] = lt_day_bounds($to);
+  try {
+    $s = $db->prepare('SELECT ts, km, bearing, type FROM lightning_strike WHERE ts >= ? AND ts < ? AND km IS NOT NULL AND bearing IS NOT NULL ORDER BY ts');
+    $s->execute([$t0, $t1]);
+    $o = ['from' => $from, 'to' => $to, 'n' => 0, 'cg' => 0, 'days' => [], 'hours' => array_fill(0, 24, 0), 'dirs' => array_fill(0, 8, 0), 'bands' => [0, 0, 0], 'near' => null, 'busy' => null, 's' => [], 'grid' => null];
+    $memo = []; $hk = []; $grid = [];
+    while ($r = $s->fetch(PDO::FETCH_NUM)) {
+      $ts = (int)$r[0]; $km = round((float)$r[1], 1); $b = (int)$r[2]; $cg = $r[3] === 'cg' ? 1 : 0;
+      [$d, $h] = lt_local($ts, $memo);
+      $o['n']++; $o['cg'] += $cg; $o['days'][$d] = ($o['days'][$d] ?? 0) + 1; $o['hours'][$h]++; $o['dirs'][intdiv(($b + 22) % 360, 45)]++;
+      $o['bands'][$km < 10 ? 0 : ($km < 25 ? 1 : 2)]++;
+      if (!$o['near'] || $km < $o['near'][1]) $o['near'] = [$ts, $km, $b, $cg];
+      $k = $d . ' ' . $h; $hk[$k] = ($hk[$k] ?? 0) + 1;
+      $x = $km * sin(deg2rad($b)); $y = $km * cos(deg2rad($b)); $g = (int)floor($x / LT_CELL) . ',' . (int)floor($y / LT_CELL); $grid[$g] = ($grid[$g] ?? 0) + 1;
+      if ($o['s'] !== null) { if ($o['n'] > LT_LIST_MAX) $o['s'] = null; else $o['s'][] = [$ts, $km, $b, $cg]; }
+    }
+    if ($hk) { arsort($hk); $k = array_key_first($hk); [$bd, $bh] = explode(' ', $k); $o['busy'] = [$bd, (int)$bh, $hk[$k]]; }
+    if ($o['s'] === null) foreach ($grid as $g => $n) { [$ix, $iy] = explode(',', $g); $o['grid'][] = [(int)$ix, (int)$iy, $n]; }
+    $o['cell'] = LT_CELL;
+    $f = $db->query('SELECT MIN(ts) FROM lightning_check')->fetchColumn(); $o['logFrom'] = $f ? (int)$f : null;
+  } catch (Throwable $e) { return null; }
+  $o['watch'] = []; $o['watchFrom'] = null;                       // how much of each day the every-minute task was running
+  if (is_file(__DIR__ . '/health.php')) {
+    require_once __DIR__ . '/health.php'; $W = (array)(health_state()['watch'] ?? []);
+    if ($W) { $o['watchFrom'] = min(array_keys($W)); $today = health_time(time(), 'Y-m-d');
+      for ($d = $from; $d <= $to; $d = date('Y-m-d', strtotime($d . ' +1 day'))) if (isset($W[$d])) {
+        $slots = $d === $today ? max(1, intdiv(time() - lt_day_bounds($d)[0], 300)) : 288; $o['watch'][$d] = round(min(1, $W[$d] / $slots), 3); }
+    }
+  }
+  return $o;
+}
+// The day with the most strikes ever (the Records panel's "Most lightning" row), the total, and the first day of the log
+function lt_best(): ?array {
+  if (!($db = cache_db())) return null;
+  $c = cache_get('lt:best'); if ($c && $c['expires_at'] > time()) return json_decode((string)$c['body'], true);
+  try {
+    $s = $db->query('SELECT ts FROM lightning_strike'); $memo = []; $days = []; $n = 0;
+    while ($r = $s->fetch(PDO::FETCH_NUM)) { [$d] = lt_local((int)$r[0], $memo); $days[$d] = ($days[$d] ?? 0) + 1; $n++; }
+    $f = $db->query('SELECT MIN(ts) FROM lightning_check')->fetchColumn();
+    $o = ['n' => $n, 'best' => null, 'from' => $f ? (new DateTime('@' . (int)$f))->setTimezone(new DateTimeZone(STATION_TZ))->format('Y-m-d') : null];
+    if ($days) { arsort($days); $d = array_key_first($days); $o['best'] = ['d' => $d, 'n' => $days[$d]]; }
+  } catch (Throwable $e) { return null; }
+  cache_put('lt:best', 'local', json_encode($o), 600);
+  return $o;
 }
 
 // Strikes saved in the last $sec seconds (the NAS task keeps watching for 30 min after the last one)
