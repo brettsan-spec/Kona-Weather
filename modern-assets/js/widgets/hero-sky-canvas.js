@@ -41,12 +41,13 @@
      own text: OBS = the text measured every 1.5 s, and a tree is made shorter until its top clears it (any language, font or text size).
      The High / Low chips may stand in front of the trees: they get a solid background while it's snowy (overlays.css #hero.snowy). */
   const FIRS = [[.75, .62], [.8, .95], [.85, .72], [.89, 1], [.935, .66]];   // [place across the card, relative height]
-  let OBS = [], obsAt = 0, obsSig = '';
+  let OBS = [], obsAt = 0, obsSig = '', HILO = 0;   // HILO = bottom of the High / Low chips (the small broadleaf trees stay under it)
   const obsUpdate = now => {
     if (now - obsAt < 1500) return; obsAt = now; const hb = box.getBoundingClientRect();
     // text lines by their TEXT (a Range), not the element: a <p> is as wide as the card even when its words fill half of it; chips by their own boxes
     const rs = [...box.querySelectorAll('.t, p')].filter(e => e.offsetParent).flatMap(e => { const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()]; })
       .concat([...box.querySelectorAll('#tempbox, #wstrip, #outlook > *')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()));
+    const hl = box.querySelector('#hilo'); HILO = hl && hl.offsetParent ? hl.getBoundingClientRect().bottom - hb.top : 0;
     OBS = rs.filter(r => r.width > 1 && r.height > 1).map(r => [r.left - hb.left, r.right - hb.left, r.bottom - hb.top, r.top - hb.top]);
     const sig = OBS.map(r => r.map(Math.round).join()).join(';'); if (sig !== obsSig) { obsSig = sig; frostCv = null; }   // text moved: regrow the frost around it
   };
@@ -158,63 +159,72 @@
   };
   // distant broadleaf trees among the misty firs (round crowns), fixed spots, both rows
   const DEC = []; for (let i = 0; i < 14; i++) DEC.push({ u:.3 + .68 * pr(i + 2400), far:i % 2 === 0, k:.5 + .4 * pr(i + 2500), c:i });
-  /* The broadleaf tree in front of the firs (owner's review 2026-12-06: one blob of strong pink / orange looked flat, and summer swapped it
-     for a bush): ONE tree all year, painted like an illustration. A fixed branching structure (TREE, seeded, in units of the tree's height),
-     bark drawn as tapered strokes, then the crown as small leaf clusters at the branch tips and along the branches, each cluster in three
-     values (shadow below right, mid, light on the upper left, lit from the sun's side) and its own colour from a muted seasonal palette, with
-     gaps where branches show through:
-       spring  pale blossom (almost white with a blush of pink) and a little fresh green
-       summer  several greens, full
-       autumn  rust, ochre, brick and olive mixed, a few gaps
-       winter  bare branches; white along the upper side of the branches while snow lies */
-  const TREE = (() => {
-    let sd = 11; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  /* The broadleaf trees at the foot of the firs (owner's review 2026-12-06: one big tree was out of proportion and grabbed the eye; the
+     background must blend in, not compete with the weather). Three small trees of different kinds, sized like real ones next to
+     tall firs (a quarter to a third of their height): they stand fully in the strip under the High / Low chips, never cut by them), each with its own shape and its own seasonal colours, so the season reads from the group:
+       cherry  low, wide, spreading; spring = pale sakura blossom with the dark branches showing through; summer green; autumn orange-brown
+       maple   rounded (Japanese maple); spring fresh green with reddish new leaves; summer green; autumn deep red
+       ginkgo  upright; spring light yellow-green; summer green; autumn gold
+       winter  all three bare; white along the sloping branches while snow lies
+     Each is a seeded branch structure (makeTree: segs + leaf-cluster tips, in units of its height), bark strokes, then leaf clusters in
+     three soft values (shadow, mid, a gentle light on the upper left) from muted palettes. */
+  function makeTree(seed, o) {
+    let sd = seed; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
     const segs = [], tips = [];
     const br = (x, y, a, len, wd, d) => {
-      const x2 = x + Math.sin(a) * len, y2 = y - Math.cos(a) * len; segs.push([x, y, x2, y2, wd]);
+      const x2 = x + Math.sin(a) * len, y2 = y - Math.cos(a) * len; segs.push([x, y, x2, y2, wd, d]);
       if (d >= 2) tips.push([x2, y2, r(), r()]);
       if (d >= 1 && d < 4) tips.push([(x + x2) / 2 + (r() - .5) * .04, (y + y2) / 2, r(), r()]);
       if (d >= 4) return;
       const n = d === 0 ? 3 : 2 + (r() < .4 ? 1 : 0);
-      for (let k = 0; k < n; k++) br(x2, y2, a * .6 + (k - (n - 1) / 2) * (d === 0 ? .62 : .5) + (r() - .5) * .3, len * (.62 + .18 * r()), wd * .62, d + 1);
+      for (let k = 0; k < n; k++) br(x2, y2, a * o.lean + (k - (n - 1) / 2) * (d === 0 ? o.spread * 1.2 : o.spread) + (r() - .5) * .3, len * (o.shrink + .16 * r()), wd * .62, d + 1);
     };
-    br(0, 0, 0, .42, .06, 0);
-    const top = Math.min(...segs.map(s => s[3])), k = .88 / -top;   // normalise: branches reach 88 % of the height, the leaves the rest
-    const kx = k * 1.3;   // a broad, rounded crown (a broadleaf tree is wider than a fir)
+    br(0, 0, 0, o.trunk, .07, 0);
+    const top = Math.min(...segs.map(s => s[3])), k = .88 / -top, kx = k * o.kx;
     segs.forEach(s => { s[0] *= kx; s[1] *= k; s[2] *= kx; s[3] *= k; }); tips.forEach(t => { t[0] *= kx; t[1] *= k; });
-    const half = Math.max(...tips.map(t => Math.abs(t[0]))) + .14;   // the crown's real half-width (tips + their leaf clusters), for fit()
-    return { segs, tips, half };
-  })();
-  const TPAL = {   // muted leaf / blossom colours [light theme, dark theme]
-    spring:[[[241, 215, 225], [236, 203, 216], [247, 230, 236], [238, 222, 226], [243, 210, 222], [233, 199, 212], [245, 224, 231], [186, 204, 150]], [[204, 176, 188], [190, 158, 172], [216, 194, 204], [206, 190, 196], [200, 170, 184], [186, 156, 170], [212, 188, 198], [132, 150, 108]]],   // mostly blossom, a hint of new leaves
-    summer:[[[74, 122, 80], [92, 138, 88], [62, 108, 72], [110, 150, 96]], [[34, 72, 46], [46, 86, 56], [28, 62, 40], [60, 100, 64]]],
-    autumn:[[[178, 104, 64], [196, 150, 82], [150, 74, 56], [160, 150, 90], [186, 124, 70]], [[146, 84, 54], [160, 122, 64], [122, 60, 46], [124, 116, 70], [150, 100, 58]]],
-  };
+    return { segs, tips, half:Math.max(...tips.map(t => Math.abs(t[0]))) + .12 };
+  }
+  // [light theme, dark theme] colour lists per season; muted on purpose
+  const G_L = [[86, 128, 86], [102, 140, 94], [74, 114, 80], [116, 150, 100]], G_D = [[38, 74, 50], [48, 86, 58], [32, 64, 44], [60, 96, 66]];
+  const SPECIES = [
+    { kind:'cherry', u:.705, k:.52, rc:.05, t:makeTree(11, { trunk:.3, spread:.72, lean:.75, shrink:.66, kx:1.75 }),
+      pal:{ spring:[[[246, 222, 230], [240, 210, 221], [250, 234, 239], [232, 192, 208]], [[212, 186, 197], [200, 172, 184], [220, 200, 208], [186, 150, 166]]],
+            summer:[G_L, G_D], autumn:[[[176, 116, 76], [162, 100, 66], [188, 136, 88], [150, 108, 72]], [[146, 96, 64], [132, 84, 56], [156, 112, 74], [124, 90, 60]]] },
+      dens:{ spring:.72, summer:.95, autumn:.8 } },
+    { kind:'maple', u:.83, k:.47, rc:.07, t:makeTree(23, { trunk:.38, spread:.55, lean:.6, shrink:.64, kx:1.3 }),
+      pal:{ spring:[[[150, 184, 112], [166, 192, 122], [160, 160, 112], [140, 172, 104]], [[96, 128, 76], [110, 136, 84], [112, 110, 74], [90, 118, 70]]],
+            summer:[G_L, G_D], autumn:[[[166, 64, 52], [182, 84, 60], [148, 54, 48], [174, 100, 66]], [[136, 54, 46], [150, 70, 52], [120, 46, 40], [146, 84, 56]]] },
+      dens:{ spring:.9, summer:1, autumn:.92 } },
+    { kind:'ginkgo', u:.93, k:.55, rc:.065, t:makeTree(37, { trunk:.46, spread:.36, lean:.5, shrink:.68, kx:.95 }),
+      pal:{ spring:[[[178, 202, 128], [190, 210, 140], [166, 192, 118], [196, 214, 150]], [[118, 138, 84], [128, 146, 92], [108, 128, 76], [134, 152, 98]]],
+            summer:[[[96, 138, 90], [110, 150, 98], [84, 126, 82], [122, 158, 104]], [[44, 82, 54], [54, 92, 62], [38, 72, 48], [64, 100, 68]]],
+            autumn:[[[212, 176, 78], [198, 160, 66], [222, 190, 100], [190, 152, 70]], [[172, 144, 66], [160, 132, 56], [182, 156, 82], [150, 124, 54]]] },
+      dens:{ spring:.88, summer:1, autumn:.9 } },
+  ];
   const mixc = (c, t, f, a) => `rgba(${c.map((v, i) => Math.round(v + (t[i] - v) * f)).join()},${a})`;
-  function tree(sea, x, base, S, light, sc, night) {
-    const dim = night ? .4 : 0, K = [0, 0, 0], Wt = [255, 255, 255];
-    cx.lineCap = 'round'; cx.strokeStyle = light ? 'rgb(96,78,66)' : night ? 'rgb(26,21,18)' : 'rgb(52,42,35)';
-    TREE.segs.forEach(([x1, y1, x2, y2, wd]) => { cx.lineWidth = Math.max(.7, wd * S); cx.beginPath(); cx.moveTo(x + x1 * S, base + y1 * S); cx.lineTo(x + x2 * S, base + y2 * S); cx.stroke(); });
+  function tree(sp, sea, x, base, S, light, sc, night) {
+    const T = sp.t, dim = night ? .4 : 0, K = [0, 0, 0], Wt = [255, 255, 255];
+    const bark = light ? 'rgb(98,82,72)' : night ? 'rgb(24,20,17)' : 'rgb(50,41,35)';
+    const strokes = (seg, col, wf, dy) => { cx.strokeStyle = col; seg.forEach(([x1, y1, x2, y2, wd]) => { cx.lineWidth = Math.max(.6, wd * S * wf); cx.beginPath(); cx.moveTo(x + x1 * S, base + y1 * S - dy(wd)); cx.lineTo(x + x2 * S, base + y2 * S - dy(wd)); cx.stroke(); }); };
+    cx.lineCap = 'round'; strokes(T.segs, bark, 1, () => 0);
     if (sea === 'winter') {
-      if (sc > .01) { cx.strokeStyle = light ? `rgba(255,255,255,${sc})` : `rgba(232,238,246,${.9 * sc})`;
-        TREE.segs.forEach(([x1, y1, x2, y2, wd]) => { if (Math.abs(x2 - x1) < Math.abs(y2 - y1) * .25) return; const o = wd * S * .55;   // snow lies on the sloping branches, not the upright trunk
-          cx.lineWidth = Math.max(.8, wd * S * .55); cx.beginPath(); cx.moveTo(x + x1 * S, base + y1 * S - o); cx.lineTo(x + x2 * S, base + y2 * S - o); cx.stroke(); }); }
+      if (sc > .01) strokes(T.segs.filter(([x1, y1, x2, y2]) => Math.abs(x2 - x1) > Math.abs(y2 - y1) * .25), light ? `rgba(255,255,255,${sc})` : `rgba(232,238,246,${.9 * sc})`, .55, wd => wd * S * .55);   // snow on the sloping branches, not the upright trunk
       return;
     }
-    const pal = TPAL[sea][light ? 0 : 1], dens = sea === 'spring' ? .82 : sea === 'autumn' ? .9 : 1, al = light ? .97 : .94;
+    const pal = sp.pal[sea][light ? 0 : 1], dens = sp.dens[sea], al = light ? .95 : .9;
     const C4 = [[0, 0, 1], [-.55, .22, .72], [.55, .18, .74], [0, -.48, .7], [-.3, -.3, .5]];
-    for (let pass = 0; pass < 3; pass++) TREE.tips.forEach(([tx, ty, ra, rb], i) => {
+    for (let pass = 0; pass < 3; pass++) T.tips.forEach(([tx, ty, ra, rb]) => {
       if (ra > dens) return;
-      const c = pal[Math.floor(rb * pal.length)], rc = S * (.075 + .045 * ra), px = x + tx * S, py = base + ty * S;
-      const lit = Math.max(0, Math.min(1, .55 - tx * .9 + (-ty - .55) * 1.2));   // upper left catches the light
+      const c = pal[Math.floor(rb * pal.length)], rc = S * (sp.rc + sp.rc * .6 * ra), px = x + tx * S, py = base + ty * S;
+      const lit = Math.max(0, Math.min(1, .55 - tx * .9 + (-ty - .55) * 1.2));
       let col, ox = 0, oy = 0, sz = 1;
-      if (pass === 0) { col = mixc(mixc0(c, K, (light ? .3 : .42) + dim), K, 0, al); ox = rc * .22; oy = rc * .28; }
-      else if (pass === 1) { col = mixc(c, lit > .5 ? Wt : K, Math.abs(lit - .5) * (light ? .18 : .14) + dim, al); }
-      else { if (lit < .45) return; col = mixc(c, Wt, (light ? .32 : .2) * (1 - dim), al); ox = -rc * .3; oy = -rc * .34; sz = .5; }
+      if (pass === 0) { col = mixc(c, K, (light ? .2 : .3) + dim, al); ox = rc * .2; oy = rc * .25; }
+      else if (pass === 1) col = mixc(c, lit > .5 ? Wt : K, Math.abs(lit - .5) * (light ? .12 : .1) + dim, al);
+      else { if (lit < .5) return; col = mixc(c, Wt, (light ? .2 : .12) * (1 - dim), al); ox = -rc * .3; oy = -rc * .34; sz = .5; }
       cx.fillStyle = col; cx.beginPath(); C4.forEach(([a, b, s]) => lump(px + a * rc + ox, py + b * rc + oy, rc * s * sz, rc * s * sz * .9)); cx.fill();
     });
+    if (sp.kind === 'cherry' && sea === 'spring') strokes(T.segs.filter(s => s[5] >= 1 && s[5] <= 2), light ? 'rgba(98,82,72,.55)' : 'rgba(40,32,28,.6)', .8, () => 0);   // sakura: the dark branches show through the blossom
   }
-  const mixc0 = (c, t, f) => c.map((v, i) => v + (t[i] - v) * f);
   let drift = [], flies = [], ffA = 0;
   const DRC = { leaf:[['#a85a34', '#b8893c', '#8f3a2c', '#7f7d44'], ['#c27a48', '#c9a050', '#a8503c', '#9a9a5a']] };   // the tree's muted autumn colours
   const spawnDrift = (kind, init) => ({ kind, x:init ? rnd(0, w) : SKY.dir > 0 ? -12 : w + 12, y:rnd(.08 * h, .75 * h), vx:SKY.dir * rnd(35, 80) * (SKY.wind === 2 ? 1.7 : 1), vy:rnd(10, 26),
@@ -271,9 +281,10 @@
     if (sc > .01) { line(back, true); cx.fillStyle = snowG(gb - V * .14, h, 0); cx.fill(); }
     if (wet > .01) { line(back); cx.strokeStyle = light ? `rgba(30,64,175,${.28 * wet})` : `rgba(147,197,253,${.3 * wet})`; cx.lineWidth = 1.4; cx.stroke(); }
     if (fr > .01 && sc < .5) { line(back); cx.strokeStyle = light ? `rgba(100,116,139,${.55 * fr})` : `rgba(226,232,240,${.45 * fr})`; cx.lineWidth = 1.2; cx.stroke(); }
-    // 3. the firs, then the broadleaf tree in front of them
+    // 3. the firs, then the three small broadleaf trees in front of them
     FIRS.forEach(([u, k]) => { const x = u * w; if (x > w - 14) return; fir(x, gb + 2, fit(x, gb + 2, big * k, .25), light, sc, night); });
-    const tx = w * .715; tree(sea, tx, gb + 3, fit(tx, gb + 3, Math.max(V * 1.1, big * .75), TREE.half), light, sc, night);   // the same broadleaf tree all year
+    const under = gb + 3 - HILO - 4;   // room between the chips and the ground
+    SPECIES.forEach(sp => { const x = sp.u * w; if (x > w - 6) return; const H = Math.max(V * .75, Math.min(big * sp.k, under * sp.k / .55)); tree(sp, sea, x, gb + 3, fit(x, gb + 3, H, sp.t.half), light, sc, night); });   // small broadleaf trees at the firs' feet, in proportion to them
     // 4. the nearer rise of ground covering the trees' feet
     line(front, true); cx.fillStyle = P.gf[th]; cx.fill(); if (night) { cx.fillStyle = 'rgba(2,6,23,.45)'; cx.fill(); }
     if (sea === 'summer' || sea === 'spring') {   // grass tufts along the nearer ground
