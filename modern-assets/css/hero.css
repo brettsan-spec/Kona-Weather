@@ -83,6 +83,11 @@
      so the animation stays fully visible on the right. */
   #hero::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(9,13,22,.44),rgba(9,13,22,.22) 40%,rgba(9,13,22,0) 75%)}
   html:not(.light) #hero:is([data-look=sunny],[data-look=partly])::after{background:linear-gradient(90deg,rgba(9,13,22,.3),rgba(9,13,22,.14) 40%,rgba(9,13,22,0) 75%)}   /* dark-theme day: lighter shade (AA re-checked 2026-12-06) */
+  @media (min-width:768px){   /* wide screens (owner's request 2026-12-06): more AA headroom there (≥ 1.46× the minimum vs ~1.14× on phones), so the dark-theme day is brighter still */
+    html:not(.light) #hero[data-look=sunny]{background-image:linear-gradient(0deg,rgba(147,197,253,.4),rgba(147,197,253,.15) 34%,transparent 66%),linear-gradient(200deg,rgba(59,130,246,.6),rgba(56,189,248,.24) 52%,transparent 90%)}
+    html:not(.light) #hero[data-look=partly]{background-image:linear-gradient(0deg,rgba(148,180,220,.32),rgba(148,180,220,.12) 34%,transparent 66%),linear-gradient(200deg,rgba(96,165,250,.46),rgba(125,150,190,.2) 55%,rgba(100,116,139,.06))}
+    html:not(.light) #hero:is([data-look=sunny],[data-look=partly])::after{background:linear-gradient(90deg,rgba(9,13,22,.2),rgba(9,13,22,.08) 40%,rgba(9,13,22,0) 75%)}
+  }
   html.light #hero::after{background:linear-gradient(90deg,rgba(255,255,255,.42),rgba(255,255,255,.2) 40%,rgba(255,255,255,0) 75%)}
   /* Text on the animated sky needs more margin than on a plain card: muted text and the title row a little stronger here (2026-12-03) */
   #hero .m{opacity:.8}html.light #hero .m{opacity:.84}

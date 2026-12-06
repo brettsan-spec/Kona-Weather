@@ -35,6 +35,7 @@
   // the distant forest: fixed spots from 28 % across to the right edge, far row first
   const MIST = []; for (let i = 0; i < 48; i++) MIST.push({ u:.28 + .72 * pr(i + 900), far:i % 2 === 0, k:.55 + .45 * pr(i + 1200) });
   MIST.sort((p, q) => q.far - p.far);
+  let fogV = null, fogVk = '';   // fog veil in front of the trees (off-screen, rebuilt on resize / theme)
   let gb = 0;   // where the firs stand (raised by the snow: the trees stand on it, never buried)
   const line = (f, close) => { cx.beginPath(); if (close) cx.moveTo(0, h); for (let x = 0; x <= w + 6; x += 6) close || x ? cx.lineTo(x, f(x)) : cx.moveTo(x, f(x)); if (close) { cx.lineTo(w, h); cx.closePath(); } };
   /* Firs at the lower right (owner's mock-up 2026-12-06). On wide cards they rise into the empty right side; they never reach the card's
@@ -461,6 +462,31 @@
     });
     vista(light, gA, wA, Math.max(frzA, .8 * coldA), false);   // the landscape strip, in front of the falling rain and snow
     seasonLife(dt, now, light);   // petals / leaves / fireflies (not with reduced motion: the early return above skips them)
+    /* Fog in front of the landscape (owner's request 2026-12-06: the trees stood crisp in front of the fog): a veil from the tops of the tallest
+       firs down to the ground, heaviest at their feet, plus low wisps drifting along the ground with the first fog banks. Dense fog veils more. */
+    if (fogA > .01) {
+      const f1 = Math.min(1, fogA), f2 = Math.max(0, fogA - 1), fc = light ? '205,213,225' : '150,162,180', top = Math.max(gb - (w >= 480 ? Math.min(h * .45, 150) : V * 2.1) * 1.12, Math.min(gb - V * .5, freeTop(0, w)));   // starts under the lowest text (dense fog: AA)
+      const va = (light ? .34 : .27) * f1 + (light ? .26 : .08) * f2;
+      /* The veil's shape (alpha 0..1) is drawn once per size / theme / ground line into an off-screen canvas: vertical = clear at the fir tops,
+         heaviest at their feet; horizontal = thinner on the left, where the text is (dense fog failed AA behind "Feels like…" on a 620 px card),
+         full from the trees (≥ .7 w). Then drawn with globalAlpha = strength. */
+      const vk = [w, h, Math.round(top), Math.round(gb), light].join();
+      if (fogVk !== vk) {
+        fogVk = vk; fogV = fogV || document.createElement('canvas'); fogV.width = Math.max(1, Math.round(w)); fogV.height = Math.max(1, Math.round(h));
+        const vx = fogV.getContext('2d'), g = vx.createLinearGradient(0, top, 0, gb);
+        g.addColorStop(0, `rgba(${fc},0)`); g.addColorStop(.15, `rgba(${fc},.35)`); g.addColorStop(.6, `rgba(${fc},.7)`); g.addColorStop(1, `rgba(${fc},1)`);
+        vx.clearRect(0, 0, w, h); vx.fillStyle = g; vx.fillRect(0, top, w, gb - top); vx.fillStyle = `rgba(${fc},.85)`; vx.fillRect(0, gb, w, h - gb);
+        const m = vx.createLinearGradient(0, 0, w, 0); m.addColorStop(0, 'rgba(0,0,0,.25)'); m.addColorStop(.42, 'rgba(0,0,0,.25)'); m.addColorStop(.7, '#000'); m.addColorStop(1, '#000');
+        vx.globalCompositeOperation = 'destination-in'; vx.fillStyle = m; vx.fillRect(0, 0, w, gb); vx.globalCompositeOperation = 'source-over';
+      }
+      cx.globalAlpha = Math.min(1, va); cx.drawImage(fogV, 0, 0, w, h); cx.globalAlpha = 1;
+      for (let i = 0; i < 3 && i < banks.length; i++) {
+        const b = banks[i], rx = Math.max(w * .3, 160), yy = gb - V * .25 + Math.sin(now / 5000 + b.ph) * 4;
+        cx.save(); cx.translate(b.x, yy); cx.scale(1, V * .5 / rx);
+        const gg = cx.createRadialGradient(0, 0, 0, 0, 0, rx); gg.addColorStop(0, `rgba(${fc},${(.22 * f1 * b.o).toFixed(3)})`); gg.addColorStop(1, `rgba(${fc},0)`);
+        cx.fillStyle = gg; cx.beginPath(); cx.arc(0, 0, rx, 0, TAU); cx.fill(); cx.restore();
+      }
+    }
     const fz = Math.max(frzA, icyA);
     if (fz > .05) { if (!frostCv || frostLt !== light) frostBuild(light); cx.save(); cx.globalAlpha = Math.min(1, fz) * (light ? .45 : .32); cx.drawImage(frostCv, 0, 0, w, h); cx.restore(); }   // light theme: blue-grey ice lines
     // Thunderstorm: flashes of sheet lightning and, most times, a jagged bolt
