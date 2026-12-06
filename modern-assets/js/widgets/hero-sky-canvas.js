@@ -9,7 +9,8 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      widgets/hero-sky.js: SKY (SKY.snowcm = snow on the ground in cm, set by widgets/snow.js; drawn by vista(); SKY.icy = frost on the card edges)
+      season-icon.js: seasonAt (the season at LOC, for the seasonal scene); config.js: LOC
+      widgets/hero-sky.js: SKY (SKY.tF / SKY.hum for the fireflies; SKY.snowcm = snow on the ground in cm, set by widgets/snow.js; drawn by vista(); SKY.icy = frost on the card edges)
    DOM IDs TOUCHED: pcv
    ============================================================================= */
 (function () {
@@ -140,6 +141,81 @@
     edge(h, t => [0, h - t], 0, clearTL);
     f.globalAlpha = 1;
   }
+  /* Seasons (owner's request 2026-12-06): the same scene all year; only colours and a few details change with the season at the place shown
+     (seasonAt() in season-icon.js: month in the place's zone, reversed south of the equator; ?season=spring|summer|autumn|winter previews).
+     Within 23.5° of the equator it is always summer (no autumn colours there). Snow lying always wins: white drifts, the winter bush, bare
+     distant trees. Neutral, natural colours only (never the accent); the ground strip and the trees never sit under text (fit / OBS).
+       spring  fresh green ground, the bush becomes a pink-blossom tree, petals drift on dry breezy days
+       summer  deep green ground with grass tufts, blue-green distant haze, fireflies on warm (≥ 64 °F), humid (≥ 55 %), calm, dry nights
+               (dark theme only: they don't show on the light sky)
+       autumn  golden-brown ground, the bush becomes a red-orange maple, distant broadleaf trees turn amber/red, leaves drift on dry windy days
+       winter  bare grey-brown ground, the evergreen bush, distant broadleaf trees bare (frost and snow as before)
+     Petals, leaves and fireflies are left out with reduced motion. */
+  let SEA = 'winter', seaAt = -1e9, seaK = '';
+  const seaUpdate = now => { const L = typeof LOC !== 'undefined' && LOC ? LOC : { lat:40.3, tz:'Asia/Tokyo' }, k = L.lat + ',' + L.tz;
+    if (now - seaAt < 60000 && k === seaK) return; seaAt = now; seaK = k;
+    SEA = Math.abs(L.lat) < 23.5 && !/[?&]season=/.test(location.search) ? 'summer' : typeof seasonAt === 'function' ? seasonAt(L.lat, L.tz) : 'winter'; };
+  const SEAP = {   // ground behind / in front of the firs [light, dark], distant haze rgb [light, dark], distant broadleaf crowns (rgb lists) [light, dark]
+    winter:{ gb:['rgba(87,83,78,.3)', 'rgba(14,12,10,.46)'], gf:['rgba(68,64,60,.38)', 'rgba(10,8,7,.56)'], mist:['100,116,139', '148,163,184'], dec:null },
+    spring:{ gb:['rgba(132,184,110,.55)', 'rgba(46,84,52,.62)'], gf:['rgba(104,160,88,.62)', 'rgba(34,66,40,.72)'], mist:['96,132,114', '150,180,162'],
+             dec:[['150,192,120', '150,192,120', '226,160,186'], ['150,196,140', '150,196,140', '236,176,200']] },
+    summer:{ gb:['rgba(74,138,78,.58)', 'rgba(18,58,34,.68)'], gf:['rgba(56,118,64,.66)', 'rgba(12,44,26,.76)'], mist:['70,122,122', '120,172,172'],
+             dec:[['62,128,76', '82,140,90'], ['80,150,100', '96,160,112']] },
+    autumn:{ gb:['rgba(196,150,82,.52)', 'rgba(80,56,24,.62)'], gf:['rgba(172,124,62,.6)', 'rgba(62,42,16,.72)'], mist:['120,108,98', '172,160,148'],
+             dec:[['214,140,50', '190,80,50', '200,160,60'], ['234,150,60', '220,100,70', '220,180,80']] },
+  };
+  // distant broadleaf trees among the misty firs (round crowns), fixed spots, both rows
+  const DEC = []; for (let i = 0; i < 14; i++) DEC.push({ u:.3 + .68 * pr(i + 2400), far:i % 2 === 0, k:.5 + .4 * pr(i + 2500), c:i });
+  function crown(x, cy, R, cols, sd) {   // a round, lumpy crown wider than tall: shade, main colour, then light catching the upper left rim
+    const L = [[x, cy - R * .25, R * .5, R * .42]];
+    for (let j = 0; j < 10; j++) { const s = pr(sd + j), an = TAU * j / 10 + s * .4; L.push([x + Math.cos(an) * R * .68, cy + Math.sin(an) * R * .4, R * (.3 + .12 * s), R * (.26 + .1 * pr(sd + j + 20))]); }
+    cx.fillStyle = cols[0]; cx.beginPath(); L.forEach(([a, b, rx, ry]) => lump(a, b + R * .08, rx, ry)); cx.fill();
+    cx.fillStyle = cols[1]; cx.beginPath(); L.forEach(([a, b, rx, ry]) => lump(a, b, rx * .93, ry * .93)); cx.fill();
+    cx.fillStyle = cols[2]; cx.beginPath();
+    for (let j = 0; j < 14; j++) { const s = pr(sd + j + 50), an = Math.PI * (1.0 + .65 * pr(sd + j + 80)), r = .25 + .55 * pr(sd + j + 90); lump(x + Math.cos(an) * R * r * 1.2, cy - R * .15 + Math.sin(an) * R * r * .8, R * (.05 + .04 * s), R * (.035 + .03 * s)); }   // scattered texture, not spots in a row
+    cx.globalAlpha = .7; cx.fill(); cx.globalAlpha = 1;
+  }
+  function seasonBush(sea, x, base, R, light, sc, night) {
+    if (sea === 'spring' || sea === 'autumn') {   // a small broadleaf tree: trunk, then the crown (blossom / maple)
+      cx.fillStyle = light ? 'rgba(87,64,52,.9)' : night ? 'rgba(24,18,15,.95)' : 'rgba(44,33,27,.95)';
+      cx.beginPath(); cx.moveTo(x - R * .1, base); cx.lineTo(x - R * .05, base - R * 1.05); cx.lineTo(x + R * .05, base - R * 1.05); cx.lineTo(x + R * .12, base); cx.fill();
+      const cols = sea === 'spring'
+        ? (light ? ['rgba(190,94,134,.9)', 'rgba(240,164,196,.97)', 'rgba(253,214,230,.98)'] : ['rgba(120,56,88,.92)', 'rgba(214,136,172,.9)', 'rgba(246,196,218,.9)'])
+        : (light ? ['rgba(150,48,22,.92)', 'rgba(214,88,36,.96)', 'rgba(240,160,60,.96)'] : ['rgba(100,30,16,.94)', 'rgba(190,74,32,.92)', 'rgba(226,140,52,.9)']);
+      crown(x, base - R * 1.2, R, cols, 300); return;
+    }
+    if (sea === 'summer') { crown(x, base - R * .45, R * .85, light ? ['rgba(30,80,44,.9)', 'rgba(56,120,66,.94)', 'rgba(110,170,96,.94)'] : ['rgba(6,30,16,.94)', 'rgba(16,56,32,.94)', 'rgba(42,94,58,.92)'], 400); return; }
+    bush(x, base, R, light, sc, night);
+  }
+  let drift = [], flies = [], ffA = 0;
+  const DRC = { leaf:[['#c2410c', '#b45309', '#b91c1c', '#a16207'], ['#ea580c', '#d97706', '#dc2626', '#ca8a04']] };
+  const spawnDrift = (kind, init) => ({ kind, x:init ? rnd(0, w) : SKY.dir > 0 ? -12 : w + 12, y:rnd(.08 * h, .75 * h), vx:SKY.dir * rnd(35, 80) * (SKY.wind === 2 ? 1.7 : 1), vy:rnd(10, 26),
+    rot:rnd(0, TAU), spin:rnd(-3, 3), ph:rnd(0, TAU), c:Math.floor(rnd(0, 4)), s:rnd(.8, 1.25) });
+  function seasonLife(dt, now, light) {   // drifting petals / leaves and fireflies, drawn in front of the landscape
+    const snowy = (SKY.snowcm || 0) > 0, kind = snowy || SKY.level ? null : SEA === 'spring' ? 'petal' : SEA === 'autumn' ? 'leaf' : null;
+    const want = kind && SKY.wind ? Math.round((SKY.wind === 2 ? 16 : 8) * Math.max(.6, w / 560)) : 0;
+    if (drift.length < want && Math.random() < dt * 4) drift.push(spawnDrift(kind, !drift.length));
+    drift = drift.filter(q => q.x > -30 && q.x < w + 30 && q.y < h + 20);   // those in the air fly on when the wind drops
+    drift.forEach(q => {
+      q.x += q.vx * dt; q.y += (q.vy + Math.sin(now / 500 + q.ph) * 14) * dt; q.rot += q.spin * dt;
+      cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); cx.scale(q.s, q.s * (.45 + .55 * Math.abs(Math.sin(now / 380 + q.ph))));   // flutter: turning edge-on
+      if (q.kind === 'petal') { cx.fillStyle = light ? 'rgba(214,104,152,.9)' : 'rgba(249,190,215,.85)'; cx.beginPath(); cx.ellipse(0, 0, 3.2, 2, 0, 0, TAU); cx.fill(); }
+      else { cx.fillStyle = DRC.leaf[light ? 0 : 1][q.c]; cx.beginPath(); cx.moveTo(-5, 0); cx.quadraticCurveTo(0, -3.4, 5, 0); cx.quadraticCurveTo(0, 3.4, -5, 0); cx.fill();
+        cx.strokeStyle = light ? 'rgba(68,40,20,.6)' : 'rgba(40,24,12,.6)'; cx.lineWidth = .7; cx.beginPath(); cx.moveTo(-6.5, 0); cx.lineTo(4, 0); cx.stroke(); }
+      cx.restore();
+    });
+    // fireflies: a soft yellow-green glow that blinks, wandering low over the ground
+    ffA += ((SEA === 'summer' && SKY.night && !light && !SKY.level && !SKY.wind && !snowy && SKY.tF >= 64 && SKY.hum >= 55 ? 1 : 0) - ffA) * Math.min(1, dt * .8);
+    if (ffA < .01) { flies = []; return; }
+    while (flies.length < Math.round(10 * Math.max(.6, w / 560))) flies.push({ x:rnd(.1 * w, w), y:rnd(gb - V * 1.6, h - V * .25), vx:rnd(-8, 8), vy:rnd(-5, 5), ph:rnd(0, TAU), p:rnd(1800, 3400) });
+    flies.forEach(f => {
+      f.vx = Math.max(-14, Math.min(14, f.vx + rnd(-20, 20) * dt)); f.vy = Math.max(-8, Math.min(8, f.vy + rnd(-14, 14) * dt));
+      f.x += f.vx * dt; f.y += f.vy * dt; if (f.x < 4 || f.x > w - 4) f.vx *= -1; if (f.y < gb - V * 1.8 || f.y > h - V * .15) f.vy *= -1;
+      const b = Math.pow(Math.max(0, Math.sin(now / f.p * TAU + f.ph)), 3) * ffA; if (b < .02) return;
+      const g = cx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 7); g.addColorStop(0, `rgba(214,255,120,${.55 * b})`); g.addColorStop(1, 'rgba(214,255,120,0)');
+      cx.fillStyle = g; cx.fillRect(f.x - 7, f.y - 7, 14, 14); cx.fillStyle = `rgba(240,255,190,${.95 * b})`; cx.beginPath(); cx.arc(f.x, f.y, 1.2, 0, TAU); cx.fill();
+    });
+  }
   function vista(light, a, wet, fr, still) {
     const dep = SKY.snowcm || 0, night = SKY.night && !light;
     const t = dep > 0 ? Math.max(2, dep * V / Math.max(100, dep * 1.4)) * a : 0;   // snow thickness: 100 cm (or 1.4 x the depth) = the strip, so ≤ 71 %
@@ -147,27 +223,37 @@
     gb = h - V * .3 - t * .6;
     const back = x => gb - V * .2 * nz(x / w, 1.3), front = x => h - V * .06 - (V * .14 + t * .7) * nz(x / w, 3.7) - t * .15;   // rolling drifts
     const big = w >= 480 ? Math.min(h * .6, 230) : V * 2.1;
+    const sea = sc > .3 ? 'winter' : SEA, P = SEAP[sea], th = light ? 0 : 1;   // snow lying: the winter look under the drifts
     // 1. the misty forest far away, taller towards the right
     [true, false].forEach(far => {
       cx.beginPath();
       MIST.forEach(m => { if (m.far !== far) return; const x = m.u * w, base = gb - V * (far ? .1 : .03), H0 = V * (.5 + 1.5 * (m.u - .28) / .72) * m.k * (far ? .75 : 1) * (w >= 480 ? 1 : .7); sil(x, base, fit(x, base, H0, .19)); });
-      cx.fillStyle = light ? `rgba(100,116,139,${far ? .16 : .26})` : night ? `rgba(148,163,184,${far ? .08 : .13})` : `rgba(148,163,184,${far ? .11 : .18})`; cx.fill();
+      cx.fillStyle = `rgba(${P.mist[th]},${light ? (far ? .16 : .26) : night ? (far ? .08 : .13) : (far ? .11 : .18)})`; cx.fill();
+      // broadleaf trees among them: bare (winter / snow) = a faint grey haze of the same mist colour, otherwise the season's crowns
+      DEC.forEach(d => { if (d.far !== far) return; const x = d.u * w, base = gb - V * (far ? .1 : .03), H = fit(x, base, V * (.45 + 1.1 * (d.u - .3) / .68) * d.k * (far ? .75 : 1) * (w >= 480 ? 1 : .7), .35);
+        const c = P.dec ? P.dec[th][d.c % P.dec[th].length] : P.mist[th], al = (P.dec ? (light ? .5 : .32) : light ? .14 : .09) * (far ? .7 : 1) * (night ? .6 : 1);
+        cx.fillStyle = `rgba(${c},${al})`; cx.beginPath(); lump(x, base - H * .5, H * .3, H * .42); lump(x - H * .26, base - H * .26, H * .26, H * .28); lump(x + H * .27, base - H * .3, H * .27, H * .3); lump(x, base - H * .15, H * .4, H * .16); cx.fill(); });
     });
     // 2. the ground behind the firs
     const snowG = (y0, y1, k) => { const g = cx.createLinearGradient(0, y0, 0, y1);
       if (light) { g.addColorStop(0, `rgba(255,255,255,${.96 * sc})`); g.addColorStop(1, `rgba(${k ? '226,232,240' : '214,224,236'},${.96 * sc})`); }
       else { g.addColorStop(0, `rgba(${k ? '226,232,240' : '203,213,225'},${(k ? .86 : .7) * sc})`); g.addColorStop(1, `rgba(148,163,184,${(k ? .8 : .62) * sc})`); }
       return g; };
-    line(back, true); cx.fillStyle = light ? 'rgba(51,65,85,.28)' : night ? 'rgba(2,6,23,.55)' : 'rgba(2,6,23,.42)'; cx.fill();
+    line(back, true); cx.fillStyle = P.gb[th]; cx.fill(); if (night) { cx.fillStyle = 'rgba(2,6,23,.4)'; cx.fill(); }
     if (sc > .01) { line(back, true); cx.fillStyle = snowG(gb - V * .14, h, 0); cx.fill(); }
     if (wet > .01) { line(back); cx.strokeStyle = light ? `rgba(30,64,175,${.28 * wet})` : `rgba(147,197,253,${.3 * wet})`; cx.lineWidth = 1.4; cx.stroke(); }
     if (fr > .01 && sc < .5) { line(back); cx.strokeStyle = light ? `rgba(100,116,139,${.55 * fr})` : `rgba(226,232,240,${.45 * fr})`; cx.lineWidth = 1.2; cx.stroke(); }
     // 3. the firs, then the bush in front of them
     FIRS.forEach(([u, k]) => { const x = u * w; if (x > w - 14) return; fir(x, gb + 2, fit(x, gb + 2, big * k, .25), light, sc, night); });
-    const bx = w * .7, R = fit(bx, gb + 4, Math.max(V * .5, big * .3), .9) * .5;
-    bush(bx, gb + 4 + R * .15, R * 2 > V * .6 ? R : V * .3, light, sc, night);
+    const tree = sea === 'spring' || sea === 'autumn', bx = w * (tree ? .69 : .7);
+    const R = tree ? fit(bx, gb + 4, Math.max(V * .9, big * .42), .5) / 1.75 : fit(bx, gb + 4, Math.max(V * .5, big * .3), .9) * .5;   // the blossom tree / maple stands taller than the bush
+    seasonBush(sea, bx, gb + 4 + R * .15, R * 2 > V * .6 ? R : V * .3, light, sc, night);
     // 4. the nearer rise of ground covering the trees' feet
-    line(front, true); cx.fillStyle = light ? 'rgba(51,65,85,.34)' : night ? 'rgba(2,6,23,.62)' : 'rgba(2,6,23,.5)'; cx.fill();
+    line(front, true); cx.fillStyle = P.gf[th]; cx.fill(); if (night) { cx.fillStyle = 'rgba(2,6,23,.45)'; cx.fill(); }
+    if (sea === 'summer' || sea === 'spring') {   // grass tufts along the nearer ground
+      cx.strokeStyle = light ? (sea === 'summer' ? 'rgba(34,90,46,.5)' : 'rgba(66,126,60,.45)') : night ? 'rgba(8,30,16,.7)' : 'rgba(30,76,44,.7)'; cx.lineWidth = .9; cx.beginPath();
+      for (let x = 3, i = 0; x < w; x += 3 + 5 * pr(i + 3000), i++) { if (nz(x / w, 6.1) < .55) continue; const y = front(x) + 1.5, l = (sea === 'summer' ? 3 : 2.5) + 3 * pr(i + 3100), lean = (pr(i + 3200) - .5) * 3;
+        cx.moveTo(x, y); cx.lineTo(x + lean, y - l); cx.moveTo(x + 1.5, y); cx.lineTo(x + 1.5 + lean * .6 + 1.2, y - l * .7); } cx.stroke(); }
     if (sc > .01) { line(front, true); cx.fillStyle = snowG(h - V * .14 - t * .85, h, 1); cx.fill();
       line(front); cx.strokeStyle = light ? `rgba(100,116,139,${.5 * sc})` : `rgba(255,255,255,${.55 * sc})`; cx.lineWidth = 1.2; cx.stroke(); }
     if (wet > .01) { line(front); cx.strokeStyle = light ? `rgba(30,64,175,${.28 * wet})` : `rgba(147,197,253,${.3 * wet})`; cx.lineWidth = 1.4; cx.stroke(); }
@@ -204,7 +290,7 @@
     cx.clearRect(0, 0, w, h);
     const isWet = SKY.level > 0 && ['rain', 'drizzle', 'sleet', 'frz'].includes(SKY.type) ? 1 : 0, isFr = Math.max(SKY.type === 'frz' ? 1 : 0, SKY.cold ? .8 : 0);
     gA += ((SKY.snowcm > 0 ? 1 : 0) - gA) * Math.min(1, dt * 1.5); wA += (isWet - wA) * Math.min(1, dt * 1.5);
-    obsUpdate(now);
+    obsUpdate(now); seaUpdate(now);
     if (rm.matches || !w) { if (w) vista(document.documentElement.classList.contains('light'), SKY.snowcm > 0 ? 1 : 0, isWet, isFr, true); requestAnimationFrame(frame); return; }
     if (SKY.reset) { ps = []; SKY.reset = false; }
     if (lastDir !== SKY.dir) { winds = []; lastDir = SKY.dir; }
@@ -316,6 +402,7 @@
       if (p.y > h + 20 || p.x > w + 80 || p.x < -80) ps[i] = spawnDrop(false);
     });
     vista(light, gA, wA, Math.max(frzA, .8 * coldA), false);   // the landscape strip, in front of the falling rain and snow
+    seasonLife(dt, now, light);   // petals / leaves / fireflies (not with reduced motion: the early return above skips them)
     const fz = Math.max(frzA, icyA);
     if (fz > .05) { if (!frostCv || frostLt !== light) frostBuild(light); cx.save(); cx.globalAlpha = Math.min(1, fz) * (light ? .45 : .32); cx.drawImage(frostCv, 0, 0, w, h); cx.restore(); }   // light theme: blue-grey ice lines
     // Thunderstorm: flashes of sheet lightning and, most times, a jagged bolt

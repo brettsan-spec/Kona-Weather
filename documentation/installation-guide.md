@@ -253,7 +253,7 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 ### Nice to have
 
 - **Aurora advice:** automatic. A station in Japan (`cc: 'JP'`) gets Japan-specific wording; anywhere else, the advice is worked out from your latitude, as it is for visitor places.
-- **Favicon:** the browser-tab icons in `modern-assets/icons/` show a sun and cloud over mountains, one for each season. Replace them with your own if you like. The admin area uses copies of the same four with a wrench badge (`admin/assets/favicon-<season>.svg`); if you replace the site's icons, copy them there too and keep the badge part at the end of each file.
+- **Favicon:** the browser-tab icons in `modern-assets/icons/` show a sun and cloud over mountains, one for each season. The Now card's landscape changes with the same seasons; add `?season=spring` (or `summer`, `autumn`, `winter`) to the address to check how both look. Replace them with your own if you like. The admin area uses copies of the same four with a wrench badge (`admin/assets/favicon-<season>.svg`); if you replace the site's icons, copy them there too and keep the badge part at the end of each file.
 - **Road conditions chip:** set an optional `roadPlace` in `xweather_config.php` (a point on a road you care about) or leave it out.
 - **Place picker:** to show only your own station, set `CFG.places` in `config.js` to `false`.
 - **Strike map background:** nothing to do. The every-minute task makes a new map of your coast and towns by itself after you change `lat`/`lon` in `station_config.php` (Optional extras, Lightning log step 6).
