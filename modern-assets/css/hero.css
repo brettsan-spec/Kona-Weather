@@ -35,8 +35,10 @@
   /* Dark-theme day (owner's request 2026-12-06: the amber tint on navy looked muddy olive, more dusk than day): a clear blue sky from the
      top right, where the sun is; the warm light now comes only from the sun itself (hero-sky-canvas.js). The left (text side) keeps the
      #hero::after shade. */
-  #hero[data-look=sunny]{background-image:linear-gradient(200deg,rgba(59,130,246,.52),rgba(56,189,248,.2) 50%,transparent 88%)}
-  #hero[data-look=partly]{background-image:linear-gradient(200deg,rgba(96,165,250,.38),rgba(125,150,190,.17) 55%,rgba(100,116,139,.06))}
+  /* + a pale horizon glow from the bottom (owner, 2026-12-06: the bottom left still looked like night): a real day sky is lightest near the
+     horizon; the left text shade is eased for these two looks only (below). */
+  #hero[data-look=sunny]{background-image:linear-gradient(0deg,rgba(147,197,253,.3),rgba(147,197,253,.11) 32%,transparent 60%),linear-gradient(200deg,rgba(59,130,246,.52),rgba(56,189,248,.2) 50%,transparent 88%)}
+  #hero[data-look=partly]{background-image:linear-gradient(0deg,rgba(148,180,220,.24),rgba(148,180,220,.09) 32%,transparent 60%),linear-gradient(200deg,rgba(96,165,250,.38),rgba(125,150,190,.17) 55%,rgba(100,116,139,.06))}
   #hero[data-look=overcast]{background-image:linear-gradient(180deg,rgba(148,163,184,.24),rgba(100,116,139,.08))}
   #hero[data-look=sunny-night]{background-image:linear-gradient(200deg,rgba(99,102,241,.28),rgba(30,27,75,.22))}
   #hero[data-look=partly-night]{background-image:linear-gradient(200deg,rgba(99,102,241,.17),rgba(100,116,139,.12))}
@@ -80,6 +82,7 @@
      just under 4.5:1. ::after paints above the animation canvas (same z-index, later) and below the content (z-index 1); it fades out by 75 %,
      so the animation stays fully visible on the right. */
   #hero::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(9,13,22,.44),rgba(9,13,22,.22) 40%,rgba(9,13,22,0) 75%)}
+  html:not(.light) #hero:is([data-look=sunny],[data-look=partly])::after{background:linear-gradient(90deg,rgba(9,13,22,.3),rgba(9,13,22,.14) 40%,rgba(9,13,22,0) 75%)}   /* dark-theme day: lighter shade (AA re-checked 2026-12-06) */
   html.light #hero::after{background:linear-gradient(90deg,rgba(255,255,255,.42),rgba(255,255,255,.2) 40%,rgba(255,255,255,0) 75%)}
   /* Text on the animated sky needs more margin than on a plain card: muted text and the title row a little stronger here (2026-12-03) */
   #hero .m{opacity:.8}html.light #hero .m{opacity:.84}
