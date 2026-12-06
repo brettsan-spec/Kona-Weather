@@ -367,6 +367,8 @@
   @media (max-width:767px){.rcg{gap:.6rem}.rcp{gap:.4rem;padding:.7rem .85rem}.rcl{row-gap:.2rem}}   /* phones: the panels stack, keep them tight */
   /* History & comparison (history-period.js, 2026-12-03): chart drawn at real size, crosshair, key and the summary list */
   .hsvg{display:block;cursor:crosshair;outline-offset:3px;border-radius:.5rem}
+  .hdayh{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem;margin-bottom:.4rem;font-size:.875rem}   /* History day view: Back button + the two dates (2026-12-06) */
+  .hdayh .btn{display:inline-flex;align-items:center;gap:.35rem}
   .hleg span{display:inline-flex;align-items:center;gap:.4rem}
   #hread{min-height:1.6rem;display:inline-flex;align-items:center}
   .hsl{border-radius:1rem;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);padding:.8rem 1rem}

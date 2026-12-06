@@ -11,6 +11,7 @@ define('DB_DSN', $cfg['dsn']); define('DB_USER', $cfg['user']); define('DB_PASS'
 //   ?a=live                      today, last 24 h, totals, records, average year   (default)
 //   ?a=period&from=&to=          Dayfile rows; monthly roll-up when the range is > 200 days
 //   ?a=rose&from=&to=            wind-direction x speed-bin counts from the Monthly table
+//   ?a=day&d=YYYY-MM-DD          one day's Monthly readings in 10-minute steps (History card's day view, 2026-12-06)
 
 date_default_timezone_set(STATION_TZ);   // the CumulusMX history is in the station's time zone (station_config.php)
 header('Content-Type: application/json');
@@ -18,10 +19,13 @@ header('Cache-Control: public, max-age=60');
 $fail = function ($code, $msg) { http_response_code($code); exit(json_encode(['error' => $msg])); };
 
 $a = $_GET['a'] ?? 'live'; $today = date('Y-m-d');
-if (!in_array($a, ['live', 'period', 'rose'], true)) $fail(400, 'bad request');
+if (!in_array($a, ['live', 'period', 'rose', 'day'], true)) $fail(400, 'bad request');
 $vd = function ($s) { $d = is_string($s) ? DateTime::createFromFormat('!Y-m-d', $s) : false; return $d && $d->format('Y-m-d') === $s ? $s : null; };
 $from = $to = '';
-if ($a !== 'live') {
+if ($a === 'day') {
+  $from = $to = $vd($_GET['d'] ?? null);
+  if (!$from || $from < '1990-01-01' || $from > $today) $fail(400, 'bad date');
+} elseif ($a !== 'live') {
   $from = $vd($_GET['from'] ?? null); $to = $vd($_GET['to'] ?? null);
   if (!$from || !$to) $fail(400, 'bad dates');
   if ($from < '1990-01-01') $from = '1990-01-01';
@@ -49,6 +53,15 @@ try {
             FROM Dayfile WHERE LogDate BETWEEN ? AND ? GROUP BY DATE_FORMAT(LogDate,'%Y-%m-01') ORDER BY MIN(LogDate)", [$from, $to])
       : $q("SELECT LogDate, MaxTemp, MinTemp, AvgTemp, TotRainFall, HighWindGust, HoursSun" . $runD . " FROM Dayfile WHERE LogDate BETWEEN ? AND ? ORDER BY LogDate", [$from, $to]);
     $out = json_encode(['gran' => $month ? 'month' : 'day', 'from' => $from, 'to' => $to, 'rows' => $rnd($rows)]);
+
+  } elseif ($a === 'day') {
+    // One day, 10-minute steps (CumulusMX logged every 10 min before 2026-11-30, every 5 since): temperature, wind, rain so far today,
+    // sunshine so far today. Cumulative columns (RainSinceMidnight, HrsSunShine) take the step's MAX.
+    $lo = "$from 00:00:00"; $hi = date('Y-m-d', strtotime("$from +1 day")) . ' 00:00:00';
+    $rows = $rnd($q("SELECT MIN(LogDateTime) AS t, AVG(Temp) AS Temp, AVG(Windspeed) AS Windspeed, MAX(Windgust) AS Windgust,
+        MAX(RainSinceMidnight) AS Rain, MAX(HrsSunShine) AS Sun
+      FROM Monthly WHERE LogDateTime >= ? AND LogDateTime < ? GROUP BY FLOOR(UNIX_TIMESTAMP(LogDateTime)/600) ORDER BY t", [$lo, $hi]));
+    $out = json_encode(['d' => $from, 'rows' => $rows]);
 
   } elseif ($a === 'rose') {
     $lo = "$from 00:00:00"; $hi = date('Y-m-d', strtotime("$to +1 day")) . ' 00:00:00';

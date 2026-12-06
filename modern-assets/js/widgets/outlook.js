@@ -4,9 +4,9 @@
    PURPOSE: "Outlook" strip in the Now widget: a rain line (station rain sensor + the hourly forecast), air quality and, only
             while thunder is plausible, lightning, and on cold or wintry days the road surface forecast for the user's road. Air quality, lightning and roads
             come from xweather.php (see that file for costs).
-   DECLARES: XW, LT_IDS, XW_AQ, hl, ltSlots, ltText, thunderGate, ncGate, roadGate, roadChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
+   DECLARES: XW, LT_IDS, XW_AQ, hl, ltSlots, ltText, thunderGate, ncGate, roadGate, roadChip, meteorChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
-   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, placeKey, placeQs, tl, tlc), i18n-early.js (LANG), config.js (CFG), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last), lightning-map.js (LM, lmPlace, lmRender)
+   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, placeKey, placeQs, tl, tlc), i18n-early.js (LANG), config.js (CFG, LOC), astronomy.js (astro, meteorInfo), hero-sky.js (SKY), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last), lightning-map.js (LM, lmPlace, lmRender)
    DOM IDs TOUCHED: outlook, ltn5, lthr, ltday, ltchip
    ============================================================================= */
 const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, ty:null, tyAt:0, tyTry:0, html:'' };
@@ -99,10 +99,27 @@ function rainLine(d) {
   return null;
 }
 
+/* Meteor shower chip (owner's request 2026-12-06): at night at the place shown (LOC), while a shower is active and this hemisphere can see it
+   (meteorInfo() in astronomy.js: rough rate from a dark place today = ZHR × hemisphere share × distance from the peak). The tooltip adds the
+   moon's glare, the clouds and the shower's own advice. The sky animation also draws a few shooting stars then (hero-sky-canvas.js). */
+function meteorChip() {
+  if (typeof meteorInfo !== 'function' || !astro().night) return null;
+  const M = meteorInfo(); if (!M.act || M.rate < 3) return null;
+  const name = tl(M.act[0]), peak = Math.abs(M.dpk) <= 1;
+  const cloudy = SKY.kind === 'overcast' || SKY.level > 0 || SKY.fog > 0;
+  const tip = [tl('From a dark place, up to about {n} meteors an hour tonight; fewer near town lights.', { n:M.rate }),
+    tl(LOC.lat < 0 && M.act[7] ? M.act[7] : M.act[6]),
+    tl(M.ill > .6 ? 'The moon is {n}% lit tonight, so its glare will hide the fainter meteors.' : 'The moon is only {n}% lit tonight, which is good for spotting fainter meteors.', { n:Math.round(M.ill * 100) }),
+    ...(cloudy ? [tl('Clouds will probably hide them right now.')] : [])].join('\n');
+  return { tip, text:tl(peak ? '{n} meteor shower peaks tonight' : '{n} meteor shower tonight', { n:name }) + ' · ' + tl('~{n}/h', { n:M.rate }) };
+}
+
 function renderOutlook(d) {
   const el = $('outlook'); if (!el) return;
   const chips = [], r = rainLine(d || last);
   if (r) chips.push(`<span class="chip" title="${esc(r.title)}"><i data-lucide="${r.icon}" class="w-3.5 h-3.5"></i>${esc(r.text)}</span>`);
+  const mc = meteorChip();
+  if (mc) chips.push(`<span class="chip" title="${esc(mc.tip)}"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i>${esc(mc.text)}</span>`);
   const rc = roadChip();
   if (rc) chips.push(`<span class="chip${rc.warn ? ' chipw' : ''}" title="${esc(rc.title)}"><i data-lucide="${rc.icon}" class="w-3.5 h-3.5"></i>${esc(rc.text)}</span>`);
   const a = XW.aq;

@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      season-icon.js: seasonAt (the season at LOC, for the seasonal scene); config.js: LOC
+      season-icon.js: seasonAt (the season at LOC, for the seasonal scene); config.js: LOC; astronomy.js: meteorInfo (shooting stars during a meteor shower)
       widgets/hero-sky.js: SKY (SKY.tF / SKY.hum for the fireflies; SKY.snowcm = snow on the ground in cm, set by widgets/snow.js; drawn by vista(); SKY.icy = frost on the card edges)
    DOM IDs TOUCHED: pcv
    ============================================================================= */
@@ -35,6 +35,7 @@
   // the distant forest: fixed spots from 28 % across to the right edge, far row first
   const MIST = []; for (let i = 0; i < 48; i++) MIST.push({ u:.28 + .72 * pr(i + 900), far:i % 2 === 0, k:.55 + .45 * pr(i + 1200) });
   MIST.sort((p, q) => q.far - p.far);
+  let mets = [], metAt = -1e9, metRate = 0;   // shooting stars during a meteor shower
   let fogV = null, fogVk = '';   // fog veil in front of the trees (off-screen, rebuilt on resize / theme)
   let gb = 0;   // where the firs stand (raised by the snow: the trees stand on it, never buried)
   const line = (f, close) => { cx.beginPath(); if (close) cx.moveTo(0, h); for (let x = 0; x <= w + 6; x += 6) close || x ? cx.lineTo(x, f(x)) : cx.moveTo(x, f(x)); if (close) { cx.lineTo(w, h); cx.closePath(); } };
@@ -378,6 +379,19 @@
       cx.fillStyle = `rgba(236,241,255,${.75 * moon})`; cx.beginPath(); cx.arc(sx, sy, 13, 0, TAU); cx.fill();
     }
     if (starA > .01) stars.forEach(st => { cx.fillStyle = `rgba(255,255,255,${starA * (.3 + .5 * (.5 + .5 * Math.sin(now / 900 + st.ph))) * (light ? .3 : 1)})`; cx.beginPath(); cx.arc(st.x * w, st.y * h, st.r, 0, TAU); cx.fill(); });
+    /* Shooting stars (owner's request 2026-12-06): while a meteor shower is active at the place shown (astronomy.js meteorInfo, checked once a
+       minute), on clear nights in the dark theme: a brief white streak now and then, more often for stronger showers (every ~6–90 s; real rates
+       are lower, but on a small card a real rate would hardly ever show one). Not with reduced motion (frame returns early). */
+    if (now - metAt > 6e4) { metAt = now; try { const M = typeof meteorInfo === 'function' ? meteorInfo() : null; metRate = M && M.act ? M.rate : 0; } catch (e) { metRate = 0; } }
+    if (!light && starA > .3 && metRate >= 3 && w) {
+      if (Math.random() < dt * Math.min(1 / 6, Math.max(1 / 90, metRate / 900))) { const dir = Math.random() < .5 ? -1 : 1; mets.push({ x:rnd(.15, .95) * w, y:rnd(.03, .4) * h, vx:dir * rnd(260, 420), vy:rnd(120, 220), t:0, life:rnd(.5, .9), len:rnd(50, 110) }); }
+      mets = mets.filter(m => (m.t += dt) < m.life);
+      for (const m of mets) {
+        const q = m.t / m.life, a = Math.sin(Math.PI * q) * starA, hx = m.x + m.vx * m.t, hy = m.y + m.vy * m.t, sp = Math.hypot(m.vx, m.vy), tx = hx - m.vx / sp * m.len, ty = hy - m.vy / sp * m.len;
+        const g = cx.createLinearGradient(hx, hy, tx, ty); g.addColorStop(0, `rgba(255,255,255,${(.9 * a).toFixed(3)})`); g.addColorStop(1, 'rgba(200,220,255,0)');
+        cx.strokeStyle = g; cx.lineWidth = 1.6; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(hx, hy); cx.lineTo(tx, ty); cx.stroke();
+      }
+    } else mets = [];
 
     // Drifting clouds (partly = a few, overcast = a blanket)
     const ct = Math.round({ sunny:0, partly:3, overcast:6 }[SKY.kind] * Math.max(.7, sc) * (1 + .5 * stormA));
@@ -466,7 +480,7 @@
        firs down to the ground, heaviest at their feet, plus low wisps drifting along the ground with the first fog banks. Dense fog veils more. */
     if (fogA > .01) {
       const f1 = Math.min(1, fogA), f2 = Math.max(0, fogA - 1), fc = light ? '205,213,225' : '150,162,180', top = Math.max(gb - (w >= 480 ? Math.min(h * .45, 150) : V * 2.1) * 1.12, Math.min(gb - V * .5, freeTop(0, w)));   // starts under the lowest text (dense fog: AA)
-      const va = (light ? .34 : .27) * f1 + (light ? .26 : .08) * f2;
+      const va = (light ? .44 : .27) * f1 + (light ? .24 : .08) * f2;
       /* The veil's shape (alpha 0..1) is drawn once per size / theme / ground line into an off-screen canvas: vertical = clear at the fir tops,
          heaviest at their feet; horizontal = thinner on the left, where the text is (dense fog failed AA behind "Feels like…" on a 620 px card),
          full from the trees (≥ .7 w). Then drawn with globalAlpha = strength. */
@@ -474,12 +488,17 @@
       if (fogVk !== vk) {
         fogVk = vk; fogV = fogV || document.createElement('canvas'); fogV.width = Math.max(1, Math.round(w)); fogV.height = Math.max(1, Math.round(h));
         const vx = fogV.getContext('2d'), g = vx.createLinearGradient(0, top, 0, gb);
-        g.addColorStop(0, `rgba(${fc},0)`); g.addColorStop(.15, `rgba(${fc},.35)`); g.addColorStop(.6, `rgba(${fc},.7)`); g.addColorStop(1, `rgba(${fc},1)`);
-        vx.clearRect(0, 0, w, h); vx.fillStyle = g; vx.fillRect(0, top, w, gb - top); vx.fillStyle = `rgba(${fc},.85)`; vx.fillRect(0, gb, w, h - gb);
+        g.addColorStop(0, `rgba(${fc},0)`); g.addColorStop(.15, `rgba(${fc},.35)`); g.addColorStop(.55, `rgba(${fc},.75)`); g.addColorStop(.85, `rgba(${fc},1)`); g.addColorStop(1, `rgba(${fc},1)`);
+        vx.clearRect(0, 0, w, h); vx.fillStyle = g; vx.fillRect(0, top, w, gb - top); vx.fillStyle = `rgb(${fc})`; vx.fillRect(0, gb, w, h - gb);   // full down to the card's bottom edge
         const m = vx.createLinearGradient(0, 0, w, 0); m.addColorStop(0, 'rgba(0,0,0,.25)'); m.addColorStop(.42, 'rgba(0,0,0,.25)'); m.addColorStop(.7, '#000'); m.addColorStop(1, '#000');
         vx.globalCompositeOperation = 'destination-in'; vx.fillStyle = m; vx.fillRect(0, 0, w, gb); vx.globalCompositeOperation = 'source-over';
       }
       cx.globalAlpha = Math.min(1, va); cx.drawImage(fogV, 0, 0, w, h); cx.globalAlpha = 1;
+      // Ground haze (owner's report 2026-12-06: the fog stopped above the ground, the bottom strip and tree bases stayed sharp): fog is thickest at
+      // ground level, so an extra layer from the tree bases to the bottom edge; no text sits there, so it may be stronger than the veil
+      const gh = cx.createLinearGradient(0, gb - V * .6, 0, h), ga = ((light ? .3 : .2) * f1 + (light ? .15 : .1) * f2).toFixed(3);
+      gh.addColorStop(0, `rgba(${fc},0)`); gh.addColorStop(.45, `rgba(${fc},${ga})`); gh.addColorStop(1, `rgba(${fc},${Math.min(.75, ga * 1.9).toFixed(3)})`);   // thickest along the bottom edge, over the nearest ground
+      cx.fillStyle = gh; cx.fillRect(0, gb - V * .6, w, h - gb + V * .6);
       for (let i = 0; i < 3 && i < banks.length; i++) {
         const b = banks[i], rx = Math.max(w * .3, 160), yy = gb - V * .25 + Math.sin(now / 5000 + b.ph) * 4;
         cx.save(); cx.translate(b.x, yy); cx.scale(1, V * .5 / rx);

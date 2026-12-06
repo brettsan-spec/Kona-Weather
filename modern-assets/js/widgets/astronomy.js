@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (15): minSec, astro, SKYC, skyX, skyY, sunAltAt, drawSky, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonSVG, loadAurora
+   DECLARES (17): METEORS, meteorInfo, minSec, astro, SKYC, skyX, skyY, sunAltAt, drawSky, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonSVG, loadAurora
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       site-early.js: cardOn
@@ -55,6 +55,28 @@ function drawSky(a) {
 }
 const hm = m => { const t = Math.round(m); return `${String(Math.floor(t/60) % 24).padStart(2,'0')}:${String(t % 60).padStart(2,'0')}`; };
 
+/* Meteor showers: [name, start, peak, end, parent body, ZHR, note, southern-hemisphere note (when different), [north, south] visibility
+   (share of the ZHR a watcher in that hemisphere can expect: the radiant's height; 2026-12-06 for the Now card's meteor chip / shooting stars)],
+   dates as [month, day]. meteorInfo() = the shower active today at the place shown (LOC), or the next one. */
+const METEORS = [
+  ['Quadrantids',[12,28],[1,3],[1,12],'asteroid 2003 EH1',80,'A short, sharp peak lasting only a few hours. Best before dawn.', 'Hardly visible from the southern hemisphere: the radiant stays at or below the horizon.', [1, 0], .5],
+  ['Lyrids',[4,16],[4,22],[4,25],'comet Thatcher (C/1861 G1)',18,'Occasional bright fireballs. Best after midnight.', 'The radiant stays low from the southern hemisphere, so expect fewer meteors. Best before dawn.', [1, .5], 1.5],
+  ['Eta Aquariids',[4,19],[5,6],[5,28],'comet 1P/Halley',50,'Stronger in the southern hemisphere. In the northern hemisphere, watch just before dawn.', 'One of the best showers from the southern hemisphere. Watch in the hours before dawn.', [.5, 1], 5],
+  ['Perseids',[7,17],[8,12],[8,24],'comet 109P/Swift-Tuttle',100,'Many bright meteors on warm summer nights. Best after midnight.', 'Low from the southern hemisphere, so far fewer meteors. Look low in the north before dawn.', [1, .3], 3],
+  ['Orionids',[10,2],[10,21],[11,7],'comet 1P/Halley',20,'Fast meteors. Best after midnight, once Orion is high.', null, [1, 1], 4],
+  ['Leonids',[11,6],[11,17],[11,30],'comet 55P/Tempel-Tuttle',15,'Very fast meteors, best after midnight when Leo is high. Rare storms about every 33 years.', null, [1, .8], 2],
+  ['Geminids',[12,4],[12,14],[12,20],'asteroid 3200 Phaethon',150,"Often the year's best shower. Active all night, best near 2 AM.", 'Fewer meteors from the southern hemisphere, where the radiant stays lower. Best around 2 AM.', [1, .6], 2]];
+/* index 9 = how many days either side of the peak the rate stays near half (rate ≈ ZHR × 2^(−|days from peak| / that)). */
+function meteorInfo() {
+  const jn = wall(Date.now()), doy = (m, d) => Math.round((Date.UTC(2001, m-1, d) - Date.UTC(2001, 0, 1)) / 864e5), today = doy(jn.getUTCMonth()+1, jn.getUTCDate());
+  const inWin = x => { const s0 = doy(...x[1]), e0 = doy(...x[3]); return s0 <= e0 ? today >= s0 && today <= e0 : today >= s0 || today <= e0; };
+  const act = METEORS.find(inWin) || null, nxt = act ? null : METEORS.map(x => [x, (doy(...x[2]) - today + 365) % 365]).sort((p, q) => p[1] - q[1])[0];
+  let dpk = null, rate = 0;
+  if (act) { dpk = doy(...act[2]) - today; if (dpk < -182) dpk += 365; if (dpk > 182) dpk -= 365;
+    rate = Math.round(act[5] * act[8][LOC.lat < 0 ? 1 : 0] * 2 ** (-Math.abs(dpk) / act[9])); }   // a rough "per hour from a dark place" at this place, today
+  const jd = Date.now() / 864e5 + 2440587.5, ph = (((jd - 2451550.1) / 29.530588853) % 1 + 1) % 1, ill = (1 - Math.cos(2 * Math.PI * ph)) / 2;   // moon lit share (as the card's moon)
+  return { act, nxt, dpk, rate, ill, today, doy };
+}
 function drawAstro() {
   if (!cardOn('astro')) return;   // card hidden in the admin area
   const a = astro();
@@ -86,19 +108,8 @@ function drawAstro() {
   $('moon').style.transform = LOC.lat < 0 ? 'rotate(180deg)' : '';   // seen from the southern hemisphere the moon is upside down (waxing = lit on the left)
   moonTimes();
 
-  // Meteor showers: [name, start, peak, end, parent body, ZHR, note, southern-hemisphere note (when different)], dates as [month, day]
   const fd = x => new Date(Date.UTC(2001, x[0]-1, x[1])).toLocaleDateString(lc('en-US'), { month:'short', day:'numeric', timeZone:'UTC' });   // "Jan 3" / 1月3日
-  const SH = [
-    ['Quadrantids',[12,28],[1,3],[1,12],'asteroid 2003 EH1',80,'A short, sharp peak lasting only a few hours. Best before dawn.', 'Hardly visible from the southern hemisphere: the radiant stays at or below the horizon.'],
-    ['Lyrids',[4,16],[4,22],[4,25],'comet Thatcher (C/1861 G1)',18,'Occasional bright fireballs. Best after midnight.', 'The radiant stays low from the southern hemisphere, so expect fewer meteors. Best before dawn.'],
-    ['Eta Aquariids',[4,19],[5,6],[5,28],'comet 1P/Halley',50,'Stronger in the southern hemisphere. In the northern hemisphere, watch just before dawn.', 'One of the best showers from the southern hemisphere. Watch in the hours before dawn.'],
-    ['Perseids',[7,17],[8,12],[8,24],'comet 109P/Swift-Tuttle',100,'Many bright meteors on warm summer nights. Best after midnight.', 'Low from the southern hemisphere, so far fewer meteors. Look low in the north before dawn.'],
-    ['Orionids',[10,2],[10,21],[11,7],'comet 1P/Halley',20,'Fast meteors. Best after midnight, once Orion is high.'],
-    ['Leonids',[11,6],[11,17],[11,30],'comet 55P/Tempel-Tuttle',15,'Very fast meteors, best after midnight when Leo is high. Rare storms about every 33 years.'],
-    ['Geminids',[12,4],[12,14],[12,20],'asteroid 3200 Phaethon',150,"Often the year's best shower. Active all night, best near 2 AM.", 'Fewer meteors from the southern hemisphere, where the radiant stays lower. Best around 2 AM.']];
-  const jn = wall(Date.now()), doy = (m, d) => Math.round((Date.UTC(2001, m-1, d) - Date.UTC(2001, 0, 1)) / 864e5), today = doy(jn.getUTCMonth()+1, jn.getUTCDate());
-  const inWin = x => { const s0 = doy(...x[1]), e0 = doy(...x[3]); return s0 <= e0 ? today >= s0 && today <= e0 : today >= s0 || today <= e0; };
-  const act = SH.find(inWin), nxt = act ? null : SH.map(x => [x, (doy(...x[2]) - today + 365) % 365]).sort((p, q) => p[1] - q[1])[0];
+  const MI = meteorInfo(), today = MI.today, doy = MI.doy, act = MI.act, nxt = MI.nxt;
   const sh = act || nxt[0], moonPct = Math.round(ill*100);
   const moonNote = tl(ill > .6 ? 'The moon is {n}% lit tonight, so its glare will hide the fainter meteors.' : 'The moon is only {n}% lit tonight, which is good for spotting fainter meteors.', { n:moonPct });
   let when = '';

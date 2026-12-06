@@ -6,6 +6,7 @@ require_once __DIR__ . '/lib/station.php';   // station position, time zone, Use
 //   ?a=live&lat=&lon=                like stats.php?a=live   (day24, days30, totals, records, avgYear) + "model":{since}
 //   ?a=period&lat=&lon=&from=&to=    like stats.php?a=period (daily rows, monthly roll-up over 200 days)
 //   ?a=rose&lat=&lon=&from=&to=      like stats.php?a=rose   (from each day's prevailing direction and mean speed)
+//   ?a=day&lat=&lon=&d=YYYY-MM-DD    like stats.php?a=day: one day hour by hour (History card's day view)
 //   ?a=aq | hourly | daily &lat=&lon= free stand-ins for Xweather air quality / hourly / daily forecast (see that section below)
 // Values are MODEL ESTIMATES for a grid square, not a weather station. Sources:
 //   recent  api.open-meteo.com forecast: current + hourly for yesterday/today, point rounded to 0.1° (~10 km), kept 10 min
@@ -23,7 +24,7 @@ const HIST_FROM = 2001, HIST_PER_VIEW = 2, HIST_CAP = 6000;
 const UNITS = '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto';
 $out = function ($arr, $code = 200) { http_response_code($code); echo json_encode($arr); exit; };
 $a = $_GET['a'] ?? 'now';
-if (!in_array($a, ['now', 'live', 'period', 'rose', 'aq', 'hourly', 'daily'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
+if (!in_array($a, ['now', 'live', 'period', 'rose', 'aq', 'hourly', 'daily', 'day'], true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
 $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
 if ($lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180) $out(['ok' => false, 'reason' => 'bad request'], 400);
 require __DIR__ . '/lib/cache.php';
@@ -176,6 +177,31 @@ $maxAt = function ($rows, $k) { $best = null; foreach ($rows as $r) if ($r[$k] !
 $nz = fn($a) => array_values(array_filter($a, fn($v) => $v !== null));
 
 // ============ a=now: a CumulusMX-style reading ============
+// ---- one day hour by hour (History card's day view, 2026-12-06): 4 hourly variables for one day = 1 Open-Meteo call. Days in the last
+// 60 days come from the forecast API (the ERA5 archive lags ~5 days), older ones from the archive at 0.25°; a finished day is kept 180 days.
+if ($a === 'day') {
+  $d = $_GET['d'] ?? ''; $dt = is_string($d) ? DateTime::createFromFormat('!Y-m-d', $d) : false;
+  if (!$dt || $dt->format('Y-m-d') !== $d || $d < '1990-01-01' || $d > gmdate('Y-m-d', time() + 86400)) $out(['error' => 'bad date'], 400);
+  $la = sprintf('%.2f', round($lat * 4) / 4); $lo = sprintf('%.2f', round($lon * 4) / 4);
+  $recentDay = $d >= gmdate('Y-m-d', time() - 60 * 86400);
+  $got = cache_remember("om:day:$d:$la,$lo", 'openmeteo', function () use ($d, $la, $lo, $recentDay) {
+    $v = 'temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m';
+    $j = om_get(($recentDay ? 'https://api.open-meteo.com/v1/forecast' : 'https://archive-api.open-meteo.com/v1/archive') . "?latitude=$la&longitude=$lo&start_date=$d&end_date=$d&hourly=$v" . UNITS);
+    $h = $j['hourly'] ?? null; if (!$h || empty($h['time'])) return null;
+    $rows = []; $rain = 0;
+    foreach ($h['time'] as $i => $t) {
+      if ($h['temperature_2m'][$i] === null) continue;
+      if ($i > 0) $rain += (float)($h['precipitation'][$i] ?? 0);   // Open-Meteo's value at hh:00 is the hour BEFORE it, so 00:00 belongs to the previous day
+      $rows[] = ['t' => str_replace('T', ' ', $t) . ':00', 'Temp' => round($h['temperature_2m'][$i], 1), 'Windspeed' => round((float)$h['wind_speed_10m'][$i], 1),
+                 'Windgust' => round((float)$h['wind_gusts_10m'][$i], 1), 'Rain' => round($rain, 2), 'Sun' => null];
+    }
+    $done = $d < gmdate('Y-m-d', time() - 2 * 86400);
+    return [json_encode(['d' => $d, 'rows' => $rows, 'hourly' => true]), $done ? 180 * 86400 : 3600, 1];
+  }, ['ipLimit' => true]);
+  if (!$got) $out(['error' => 'unavailable'], 502);
+  echo $got['body']; exit;
+}
+
 if ($a === 'now') {
   $back = function ($k, $h) use ($H, $nowTs) { foreach (array_reverse($H) as $r) if ($r['ts'] <= $nowTs - $h * 3600 + 900) return $r[$k]; return null; };
   $t3 = $back('temperature_2m', 3); $p3 = $back('pressure_msl', 3);

@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (19): H, HM, histPk, hRange, cRange, dailyMock, mockPeriod, loadHist, HSEL, niceScale, hDate, hSpan, hPair, histChart, fmtV, hstats, histSummary, drawPeriod, initHist
+   DECLARES (28): H, HM, histPk, hRange, cRange, dailyMock, mockPeriod, loadHist, HSEL, niceScale, hDate, hSpan, hPair, histChart, fmtV, hstats, histSummary, drawPeriod, initHist, hTm, dayMock, hDayLoad, hDaySeries, hDayKey, hDayFocus, hDayOpen, hDayClose, dayChart
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: R, T, W, rainU
       shared/range-picker.js: rangePicker
@@ -15,10 +15,12 @@
       core.js: $, R, T, U, UTCd, W, addD, addY, esc, fetchJ, lc, mkTabs, monthsBack, rainU, set, span, locToday, val, atHome, placeKey, statsUrl, tl
       config.js: CFG
       widgets/wind-rose.js: loadRose
-   DOM IDs TOUCHED: cH, hc, hleg, hnote, hp, hread, hsum
+      app.js: clock12 (12 / 24 h times in the day view)
+      lucide (icon in the day view's Back button)
+   DOM IDs TOUCHED: cH, hc, hleg, hnote, hp, hread, hsum, hback, hdx, hdxa, hdxb
    ============================================================================= */
 /* ================= LONG HISTORY + COMPARISON ================= */
-const H = { preset:'30d', cmp:'year', metric:'temp', cur:null, prev:null, ranges:null };
+const H = { preset:'30d', cmp:'year', metric:'temp', cur:null, prev:null, ranges:null, day:null, dd:null };   // day = index of the slot opened in the day view (null = the period chart); dd = its loaded readings
 const HM = {
   temp:{ n:'Temp range', hi:'MaxTemp', lo:'MinTemp', cv:T, u:() => '°' + U.t, dp:1, c:'#fb923c' },
   rain:{ n:'Rain',       hi:'TotRainFall',  sum:1, lc:['#bfdbfe', '#1d4ed8'], cv:R, u:rainU, dp:() => U.t === 'C' ? 1 : 2, c:'#60a5fa' },
@@ -30,7 +32,7 @@ const histPk = rangePicker('hpick', { get:() => H.custom || [addD(locToday(), -2
 function hRange() {
   const t = locToday();
   switch (H.preset) {
-    case '30d': return [addD(t, -29), t]; case '90d': return [addD(t, -89), t]; case 'ytd': return [t.slice(0, 4) + '-01-01', t];
+    case '30d': return [addD(t, -29), t]; case '60d': return [addD(t, -59), t]; case '90d': return [addD(t, -89), t]; case 'ytd': return [t.slice(0, 4) + '-01-01', t];
     case '12m': return [monthsBack(t, 11), t]; case '5y': return [monthsBack(t, 59), t]; case 'all': return ['2000-01-01', t];
     default: { let [f, e] = H.custom || [addD(t, -29), t]; if (f > e) [f, e] = [e, f]; return [f, e]; }
   }
@@ -50,7 +52,7 @@ function mockPeriod(f, t, k) {
 }
 async function loadHist() {
   if (!cardOn('history')) return;   // card hidden in the admin area: fetch nothing
-  const [f, t] = hRange(), c = cRange(f, t); H.ranges = { f, t, c };
+  const [f, t] = hRange(), c = cRange(f, t); H.ranges = { f, t, c }; H.day = null; H.dd = null;   // a new period / comparison / place closes the day view
   const po = $('hc').querySelector('option[value=prev]'); if (po) po.textContent = tl('Compare with the previous {n} days', { n:span(f, t) });   // was the vague "previous period"
   const key = placeKey(), get = (a, b) => fetchJ(statsUrl(`a=period&from=${a}&to=${b}`)).then(j => { if (!j.rows) throw 0; return j; });
   try {
@@ -105,6 +107,8 @@ function hPair() {
   H.slots = slots.map(s => { const bd = back ? back(s) : null; return { d:s, a:ma.get(key(s)) || null, bd, b:bd ? mb.get(key(bd)) || null : null }; });
 }
 function histChart() {
+  if (H.day != null && H.cur && H.cur.gran === 'day' && H.slots && H.slots[H.day]) return dayChart();
+  H.day = null;
   const d = HM[H.metric], el = $('cH'), rd = $('hread'), SL = H.slots || [];
   if (!SL.some(x => x.a)) { el.innerHTML = `<p class="m text-sm py-8 text-center">${tl('No data for this period')}</p>`; $('hleg').innerHTML = ''; rd.textContent = ''; rd.classList.remove('hot'); return; }
   const dp = val(d.dp), u = val(d.u), month = H.cur.gran === 'month', cmpN = H.cmp === 'year' ? tl('last year') : tl('the previous {n} days', { n:span(H.ranges.f, H.ranges.t) });
@@ -152,7 +156,7 @@ function histChart() {
   }
   svg += `<line id="hxl" y1="${Tp}" y2="${pb}" stroke="currentColor" stroke-opacity=".9" stroke-width="1.5" style="display:none"/>`;
   if (d.sum) svg += `<circle id="hxa" r="4.5" fill="${lcol}" stroke="currentColor" stroke-width="1.5" style="display:none"/>` + (cb ? `<circle id="hxb" r="4" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none"/>` : '');
-  el.innerHTML = `<svg viewBox="0 0 ${Wd} ${Hh}" width="100%" class="hsvg" tabindex="0" style="touch-action:pan-y" role="img" aria-label="${esc(tl('{n} history', { n:tl(d.n) }) + '. ' + tl('Use the arrow keys to read each day.'))}">${svg}</svg>`;
+  el.innerHTML = `<svg viewBox="0 0 ${Wd} ${Hh}" width="100%" class="hsvg" tabindex="0" style="touch-action:pan-y" role="img" aria-label="${esc(tl('{n} history', { n:tl(d.n) }) + '. ' + tl(month ? 'Use the arrow keys to read each day.' : 'Use the arrow keys to read each day, Enter to see it hour by hour.'))}">${svg}</svg>`;
   // Key in words
   const rg = H.ranges, gran = tl(month ? 'monthly' : 'daily');
   const sw = (st) => `<svg width="22" height="10" aria-hidden="true">${st}</svg>`;
@@ -177,18 +181,132 @@ function histChart() {
     rd.classList.add('hot'); rd.textContent = show(i);
   };
   const idle = () => { HSEL.i = -1; hx.style.display = 'none'; if (da) da.style.display = 'none'; if (db) db.style.display = 'none'; rd.classList.remove('hot');
-    rd.textContent = tl(month ? 'Hover or tap the chart to read a month' : 'Hover or tap the chart to read a day'); };
+    rd.textContent = tl(month ? 'Hover or tap the chart to read a month' : 'Hover to read a day, click it to see the day hour by hour'); };
   const at = e => { const bb = sv.getBoundingClientRect(); return Math.floor(((e.clientX - bb.left) / bb.width * Wd - L) / bw); };
   sv.onpointermove = e => { if (e.pointerType !== 'touch' || e.buttons) pick(at(e)); };
-  sv.onpointerdown = e => pick(at(e));
+  let dn = null;
+  sv.onpointerdown = e => { dn = [e.clientX, e.clientY]; pick(at(e)); };
+  // A click (not a drag) on a day opens it hour by hour (owner's request 2026-12-06); monthly views have no day view
+  sv.onclick = e => { if (month || !dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 8) return; const i = at(e); if (i >= 0 && i < cur.length && SL[i] && SL[i].a) hDayOpen(i); };
   sv.onpointerleave = e => { if (e.pointerType === 'mouse') idle(); };   // a tap keeps its reading on touch screens
   sv.onkeydown = e => {
     const k = e.key, i = HSEL.i < 0 ? cur.length - 1 : HSEL.i;
     if (k === 'ArrowLeft') pick(HSEL.i < 0 ? i : i - 1); else if (k === 'ArrowRight') pick(HSEL.i < 0 ? i : i + 1);
-    else if (k === 'Home') pick(0); else if (k === 'End') pick(cur.length - 1); else if (k === 'Escape') idle(); else return;
+    else if (k === 'Home') pick(0); else if (k === 'End') pick(cur.length - 1); else if (k === 'Escape') idle();
+    else if (k === 'Enter' && !month && HSEL.i >= 0 && SL[HSEL.i] && SL[HSEL.i].a) hDayOpen(HSEL.i); else return;
     e.preventDefault();
   };
   if (HSEL.i >= 0 && HSEL.i < cur.length) pick(HSEL.i); else idle();
+}
+/* ================= DAY VIEW (owner's request 2026-12-06) =================
+   Clicking a day in a daily view (30 / 60 / 90 days, custom ≤ 200 days) swaps the chart for that day, midnight to midnight, against the
+   comparison's day (same date last year, or N days earlier): lines instead of bars, this day solid in the tab's colour, the comparison
+   dashed grey (like its outlines). Temperature = the curve with high / low marked; rain, sunshine and wind run = how the total built up
+   through the day; peak gust = the gusts. Hover / tap / ←→ read both at a time of day; a second click, the Back button or Esc returns
+   to the period with the day still picked. Data: stats.php?a=day (station, 10-minute steps) or wx.php?a=day (places, hourly). */
+const hTm = m => { const h = Math.floor(m / 60) % 24, mi = String(Math.round(m % 60)).padStart(2, '0'); return clock12 ? `${h % 12 || 12}:${mi} ${h < 12 ? 'AM' : 'PM'}` : `${String(h).padStart(2, '0')}:${mi}`; };
+function dayMock(r, d) {   // demo day (stats.php not reachable, e.g. on the owner's PC): shaped from that day's Dayfile row
+  if (!r) return [];
+  const o = [], n = Math.sin(+d.slice(8, 10) * 2.3) * .5 + .5, lo = +r.MinTemp, hi = +r.MaxTemp;
+  for (let m = 0; m < 1440; m += 10) {
+    const dy = m < 300 ? .1 * (1 - m / 300) : .5 - .5 * Math.cos(2 * Math.PI * (m - 300) / 1440), g = (+r.HighWindGust || 10) * (.45 + .55 * Math.abs(Math.sin(m / 1440 * Math.PI * (1.5 + n))));
+    o.push({ t:`${d} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`, Temp:lo + (hi - lo) * dy, Windspeed:g * .45, Windgust:g,
+      Rain:(+r.TotRainFall || 0) * Math.min(1, Math.max(0, (m - 400 * n) / 600)), Sun:r.HoursSun == null ? null : (+r.HoursSun || 0) * Math.min(1, Math.max(0, (m - 360) / 720)) });
+  }
+  return o;
+}
+const hDayKey = sl => placeKey() + '|' + sl.d + '|' + (H.prev && sl.bd || '');
+async function hDayLoad(sl) {
+  const k = hDayKey(sl);
+  if (H.dd && H.dd.k === k) return H.dd;
+  const get = d => fetchJ(statsUrl(`a=day&d=${d}`)).then(j => Array.isArray(j.rows) ? j.rows : null).catch(() => null);
+  let [a, b] = await Promise.all([get(sl.d), H.prev && sl.bd ? get(sl.bd) : null]);
+  if (a == null && atHome()) { a = dayMock(sl.a, sl.d); b = H.prev && sl.bd ? dayMock(sl.b, sl.bd) : null; }   // local demo
+  H.dd = { k, a:a || [], b:b || null }; return H.dd;
+}
+function hDaySeries(rows, metric) {   // [{m (minutes after midnight), v (display units)}]
+  const d = HM[metric], o = []; let run = 0, pm = null;
+  for (const r of rows || []) {
+    if (!r || typeof r.t !== 'string') continue;
+    const m = +r.t.slice(11, 13) * 60 + +r.t.slice(14, 16), n = k => r[k] == null || r[k] === '' ? null : +r[k];
+    let v = null;
+    if (metric === 'temp') v = n('Temp'); else if (metric === 'rain') v = n('Rain'); else if (metric === 'gust') v = n('Windgust'); else if (metric === 'sun') v = n('Sun');
+    else if (metric === 'run') { const w = n('Windspeed'); if (w != null) run += w * (pm == null ? 0 : m - pm) / 60; v = w == null ? null : run; }   // miles = mph × hours
+    pm = m; if (v != null && isFinite(v)) o.push({ m, v:metric === 'sun' ? v : d.cv(v) });
+  }
+  return o;
+}
+function hDayFocus() { const sv = $('cH').querySelector('svg.hsvg'); if (sv) sv.focus({ preventScroll:true }); }
+function hDayOpen(i) { H.day = i; HSEL.i = i; drawPeriod(); hDayFocus(); }
+function hDayClose() { const i = H.day; H.day = null; HSEL.i = i == null ? -1 : i; drawPeriod(); hDayFocus(); }
+async function dayChart() {
+  const d = HM[H.metric], el = $('cH'), rd = $('hread'), sl = H.slots[H.day], idx = H.day, metric = H.metric;
+  const full = s => hDate(s, { weekday:'short', day:'numeric', month:'short', year:'numeric' }), per = ($('hp').selectedOptions[0] || {}).textContent || '';
+  const head = `<div class="hdayh"><button type="button" class="btn" id="hback"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>${esc(tl('Back to {p}', { p:per }))}</button>`
+    + `<span><b>${esc(full(sl.d))}</b>${H.prev && sl.bd ? ` <span class="m">${esc(tl('compared with {d}', { d:full(sl.bd) }))}</span>` : ''}</span></div>`;
+  const wire = () => { const b = $('hback'); if (b) b.onclick = hDayClose; if (typeof lucide !== 'undefined') lucide.createIcons(); };
+  if (!(H.dd && H.dd.k === hDayKey(sl))) {
+    const hadFocus = el.contains(document.activeElement);
+    el.innerHTML = head + `<p class="m text-sm py-8 text-center">${esc(tl('Loading {d}…', { d:full(sl.d) }))}</p>`; wire(); rd.textContent = ''; rd.classList.remove('hot'); $('hleg').innerHTML = '';
+    if (hadFocus) $('hback').focus({ preventScroll:true });
+    await hDayLoad(sl); if (H.day !== idx || H.metric !== metric || !H.slots || H.slots[idx] !== sl) return;
+    histChart(); if (hadFocus) hDayFocus(); return;
+  }
+  const A = hDaySeries(H.dd.a, metric), B = H.dd.b ? hDaySeries(H.dd.b, metric) : [];
+  if (!A.length && !B.length) { el.innerHTML = head + `<p class="m text-sm py-8 text-center">${esc(tl('No readings for this day'))}</p>`; wire(); $('hleg').innerHTML = ''; rd.textContent = ''; rd.classList.remove('hot'); return; }
+  const dp = val(d.dp), u = val(d.u), lcol = d.lc ? d.lc[document.documentElement.classList.contains('light') ? 1 : 0] : d.c, col = d.sum ? lcol : d.c;
+  const Wd = Math.max(300, Math.round(el.clientWidth || 640)), Hh = Math.round(Math.min(340, Math.max(230, Wd * .28))), L = 46, Rm = 14, Tp = 22, Bm = 26, pb = Hh - Bm;
+  const fs = Wd > 700 ? 12 : 11, X = m => L + m / 1440 * (Wd - L - Rm);
+  const vv = [...A, ...B].map(p => p.v), s = niceScale(metric === 'temp' ? Math.min(...vv) : 0, Math.max(...vv, metric === 'temp' ? -Infinity : .01));
+  const Y = v => Tp + (1 - (v - s.a) / (s.b - s.a)) * (pb - Tp);
+  let svg = `<text x="4" y="12" font-size="${fs}" fill="currentColor" opacity=".55">${esc(d.sum ? tl('Total ({u})', { u }) : u)}</text>`;
+  s.ticks.forEach(v => { const y = Y(v).toFixed(1); svg += `<line x1="${L}" x2="${Wd - Rm}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".1"/><text x="${L - 8}" y="${+y + 4}" text-anchor="end" font-size="${fs}" fill="currentColor" opacity=".55">${v.toFixed(s.dp)}</text>`; });
+  const hs = Wd < 520 ? 6 : 3;
+  for (let h = 0; h <= 24; h += hs) svg += `<text x="${X(h * 60).toFixed(1)}" y="${Hh - 8}" text-anchor="${h === 0 ? 'start' : h === 24 ? 'end' : 'middle'}" font-size="${fs}" fill="currentColor" opacity=".55">${esc(hTm(h * 60))}</text>`
+    + (h > 0 && h < 24 ? `<line x1="${X(h * 60).toFixed(1)}" x2="${X(h * 60).toFixed(1)}" y1="${Tp}" y2="${pb}" stroke="currentColor" stroke-opacity=".06"/>` : '');
+  const path = P => P.map((p, i) => (i ? 'L' : 'M') + X(p.m).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join('');
+  if (B.length) svg += `<path d="${path(B)}" fill="none" stroke="currentColor" stroke-opacity=".75" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>`;
+  if (A.length) svg += `<path d="${path(A)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (metric === 'temp' && A.length) {   // the day's high and low, marked
+    const hi = A.reduce((m, p) => p.v > m.v ? p : m), lo = A.reduce((m, p) => p.v < m.v ? p : m);
+    [[hi, -10], [lo, 19]].forEach(([p, dy]) => { const x = Math.min(Wd - Rm - 20, Math.max(L + 20, X(p.m))), y = Math.min(pb - 4, Math.max(Tp + 10, Y(p.v) + dy));
+      svg += `<circle cx="${X(p.m).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4" fill="${col}" stroke="currentColor" stroke-width="1.2"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="currentColor">${p.v.toFixed(dp)}°</text>`; });
+  }
+  svg += `<line id="hdx" y1="${Tp}" y2="${pb}" stroke="currentColor" stroke-opacity=".9" stroke-width="1.5" style="display:none"/><circle id="hdxa" r="4.5" fill="${col}" stroke="currentColor" stroke-width="1.5" style="display:none"/><circle id="hdxb" r="4" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none"/>`;
+  el.innerHTML = head + `<svg viewBox="0 0 ${Wd} ${Hh}" width="100%" class="hsvg" tabindex="0" style="touch-action:pan-y" role="img" aria-label="${esc(tl('{n} on {d}', { n:tl(d.n), d:full(sl.d) }) + '. ' + tl('Use the arrow keys to read the day. Enter or Escape goes back.'))}">${svg}</svg>`;
+  wire();
+  // Key
+  const sw = st => `<svg width="22" height="10" aria-hidden="true">${st}</svg>`;
+  $('hleg').innerHTML = `<span>${sw(`<line x1="1" y1="5" x2="21" y2="5" stroke="${col}" stroke-width="2.6"/>`)}${esc(full(sl.d))}${d.sum ? ' · ' + esc(tl('running total through the day')) : ''}</span>`
+    + (B.length ? `<span>${sw('<line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/>')}${esc(full(sl.bd))}</span>` : '')
+    + (H.prev && sl.bd && !B.length ? `<span>${esc(tl('No readings for {d}', { d:full(sl.bd) }))}</span>` : '')
+    + (!atHome() ? `<span>${esc(tl('Hourly model values'))}</span>` : '');
+  // Crosshair + readout
+  const sv = el.querySelector('svg.hsvg'), hx = sv.querySelector('#hdx'), ca = sv.querySelector('#hdxa'), cb = sv.querySelector('#hdxb');
+  const near = (P, m) => { let b = null; for (const p of P) if (!b || Math.abs(p.m - m) < Math.abs(b.m - m)) b = p; return b && Math.abs(b.m - m) <= 70 ? b : null; };
+  const steps = [...new Set([...A, ...B].map(p => p.m))].sort((x, y) => x - y);
+  let cm = -1;
+  const pick = m => {
+    cm = m; const pa = near(A, m), pbb = near(B, m), x = X(m).toFixed(1);
+    hx.setAttribute('x1', x); hx.setAttribute('x2', x); hx.style.display = '';
+    [[ca, pa], [cb, pbb]].forEach(([c, p]) => { if (!p) { c.style.display = 'none'; return; } c.setAttribute('cx', X(p.m)); c.setAttribute('cy', Y(p.v)); c.style.display = ''; });
+    rd.classList.add('hot');
+    rd.textContent = `${hTm(m)} · ${pa ? fmtV(pa.v, dp, u) : '--'}` + (H.prev && sl.bd ? ` · ${hDate(sl.bd, { day:'numeric', month:'short', year:'numeric' })}: ${pbb ? fmtV(pbb.v, dp, u) : '--'}` : '');
+  };
+  const idle = () => { cm = -1; hx.style.display = ca.style.display = cb.style.display = 'none'; rd.classList.remove('hot'); rd.textContent = tl('Hover to read the day, click again to go back'); };
+  const at = e => { const bb = sv.getBoundingClientRect(), m = ((e.clientX - bb.left) / bb.width * Wd - L) / (Wd - L - Rm) * 1440; return steps.reduce((b, x) => Math.abs(x - m) < Math.abs(b - m) ? x : b, steps[0]); };
+  let dn = null;
+  sv.onpointermove = e => { if (e.pointerType !== 'touch' || e.buttons) pick(at(e)); };
+  sv.onpointerdown = e => { dn = [e.clientX, e.clientY]; };
+  sv.onpointerleave = e => { if (e.pointerType === 'mouse') idle(); };
+  sv.onclick = e => { if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) <= 8) hDayClose(); };   // a second click goes back (a drag only reads)
+  sv.onkeydown = e => {
+    const k = e.key, i = cm < 0 ? -1 : steps.indexOf(cm);
+    if (k === 'ArrowLeft') pick(steps[Math.max(0, i < 0 ? steps.length - 1 : i - 1)]); else if (k === 'ArrowRight') pick(steps[Math.min(steps.length - 1, i + 1)]);
+    else if (k === 'Home') pick(steps[0]); else if (k === 'End') pick(steps[steps.length - 1]); else if (k === 'Escape' || k === 'Enter' || k === 'Backspace') hDayClose(); else return;
+    e.preventDefault();
+  };
+  idle();
 }
 const fmtV = (v, dp, u) => v == null || !isFinite(v) ? '--' : u === 'h' ? sunHM(v) : `${v.toFixed(dp)}${u ? (u[0] === '°' ? '' : ' ') + u : ''}`;
 function hstats(rows) {
@@ -198,7 +316,7 @@ function hstats(rows) {
 /* E: the summary as one compact list in plain words ("1.9° warmer", "27% drier"), coloured warm / cold / wet / dry, saying what it is
    compared with; percentage changes only where they mean something (rain, sunshine), the gust as a difference in its own unit. */
 function histSummary() {
-  const SL = H.slots || [], a = hstats(SL.map(x => x.a).filter(Boolean)), b = H.prev ? hstats(SL.map(x => x.b).filter(Boolean)) : null, k = U.t === 'C' ? 5 / 9 : 1, c = (fn, x) => x == null ? null : fn(x);
+  const one = H.day != null && H.slots && H.slots[H.day], SL = one ? [one] : H.slots || [], a = hstats(SL.map(x => x.a).filter(Boolean)), b = H.prev ? hstats(SL.map(x => x.b).filter(Boolean)) : null, k = U.t === 'C' ? 5 / 9 : 1, c = (fn, x) => x == null ? null : fn(x);
   const same = `<span class="hsd m">${tl('About the same')}</span>`;
   const dT = (x, y, up, dn) => { if (!b || x == null || y == null) return ''; const v = (x - y) * k; if (Math.abs(v) < .05) return same;
     return `<span class="hsd ${v > 0 ? 'hwarm' : 'hcold'}">${tl(v > 0 ? up : dn, { v:Math.abs(v).toFixed(1) + '°' })}</span>`; };
@@ -208,7 +326,8 @@ function histSummary() {
     return `<span class="hsd m">${tl(v > 0 ? '{v} stronger' : '{v} weaker', { v:Math.abs(v).toFixed(0) + ' ' + U.w })}</span>`; };
   const item = (l, v, u, dp, dd) => `<div class="hsi"><span class="m">${tl(l)}</span><span class="hsv"><b>${v == null || !isFinite(v) ? '--' : v.toFixed(dp)}</b> <span class="m">${u}</span></span>${dd || '<span></span>'}</div>`;
   const n = span(H.ranges.f, H.ranges.t);
-  const vs = !b ? '' : `<div class="hsvs m text-xs">${tl(H.cmp === 'year' ? 'Compared with the same days last year' : 'Compared with the previous {n} days', { n })}</div>`;
+  const fd = x => hDate(x, { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+  const vs = !b ? '' : `<div class="hsvs m text-xs">${one ? tl('{a} compared with {b}', { a:fd(one.d), b:fd(one.bd) }) : tl(H.cmp === 'year' ? 'Compared with the same days last year' : 'Compared with the previous {n} days', { n })}</div>`;
   const el = $('hsum'); el.className = 'hsl';
   el.innerHTML = vs + `<div class="hsg">` + [
     item('Average temperature', c(T, a.avg), '°' + U.t, 1, dT(a.avg, b && b.avg, '{v} warmer', '{v} colder')),
@@ -225,7 +344,7 @@ function drawPeriod() {
   const tabs = Object.fromEntries(Object.entries(HM).filter(([k]) => (k !== 'run' || runOk) && (k !== 'sun' || sunOk)));
   if (!tabs[H.metric]) H.metric = 'temp';
   if (!tabs[H.metric]) H.metric = 'temp';                      // wind run is only offered when stats.php returns it
-  mkTabs('tabsH', tabs, H.metric, k => { H.metric = k; HSEL.i = -1; drawPeriod(); });
+  mkTabs('tabsH', tabs, H.metric, k => { H.metric = k; if (H.day == null) HSEL.i = -1; drawPeriod(); });   // the day view stays open on another tab
   hPair(); histChart(); histSummary();
 }
 function initHist() {

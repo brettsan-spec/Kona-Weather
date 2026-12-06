@@ -70,6 +70,7 @@
   .petal{transform-origin:150px 150px;animation:grow .7s cubic-bezier(.2,.9,.3,1) both}
   @media (prefers-reduced-motion:reduce){.petal{animation:none}}
   :focus-visible{outline:2px solid var(--acc);outline-offset:2px}   /* light theme: the deeper accent (sky-400 on white was 2.1:1, under the 3:1 a focus outline needs) */
+  :focus:not(:focus-visible){outline:none}   /* (2026-12-06) the browser's own 'auto' ring (dark, rounded) is drawn on ANY focus of an SVG / tabindex element, also from a mouse click (History chart, earlier the strike map): mouse focus shows nothing, the keyboard keeps the accent ring above */
   .btn:disabled{opacity:.4;pointer-events:none}
   .rz{position:relative;z-index:20}
   .rzo{z-index:50}
