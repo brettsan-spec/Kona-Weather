@@ -21,11 +21,11 @@
      and the red-and-white snow pole looked out of place next to the firs): a landscape along the bottom of the Now card, all year, in the
      strip the card keeps free under the High / Low chips (#hero padding-bottom = --vista, hero.css). From back to front: a misty fir forest
      in the distance (two rows, paler and smaller far away, taller towards the right), rolling ground, a group of tall firs at the lower
-     right with a bush in front of them, then a lower rise of ground covering their feet. Generic shapes, no real skyline. It follows the weather:
+     right with a broadleaf tree in front of them, then a lower rise of ground covering their feet. Generic shapes, no real skyline. It follows the weather:
        wet (rain, drizzle, sleet, freezing rain)  a soft glossy edge on the ground
        frost / cold / freezing rain               a pale silver edge
        snow lying (SKY.snowcm, JMA via widgets/snow.js)  the ground turns into white drifts whose thickness follows the depth (at most
-                                                  ~70 % of the strip), and clumps of snow sit on every fir tier and on the bush. The exact
+                                                  ~70 % of the strip), and clumps of snow sit on every fir tier and along the bare tree's branches. The exact
                                                   depth is in the "Snow on the ground" line.
      Neutral colours only (never the accent), so every admin accent / theme / auto mode fits. With reduced motion it is drawn still
      (no glints). gA / wA eases snow and wet in and out. */
@@ -93,14 +93,6 @@
     L.push([x, base - H + H * .06, H * .02 + .4, H * .009 + .4]);   // a little on the tip (a round ball read as an ornament)
     clumps(L, light, sc);
   }
-  function bush(x, base, R, light, sc, night) {   // a round shrub in front of the firs, its top heaped with snow while snow lies
-    cx.fillStyle = treeCol(light, night); cx.beginPath();
-    for (let j = 0; j < 7; j++) { const s = pr(j + 40); lump(x + R * (-.85 + 1.7 * j / 6), base - R * (.3 + .45 * Math.sin(Math.PI * j / 6)), R * (.34 + .14 * s), R * (.3 + .12 * s)); }
-    cx.fill();
-    if (sc < .01) return;
-    const L = []; for (let j = 0; j < 9; j++) { const s = pr(j + 70), an = Math.PI * (1.08 + .84 * (j + .5) / 9); L.push([x + Math.cos(an) * R * .95, base - R * .42 + Math.sin(an) * R * .62, R * (.17 + .08 * s), R * (.12 + .06 * s)]); }
-    clumps(L, light, sc);
-  }
   /* Frost (2026-12-06; made irregular the same day, owner: the first version looked evenly spaced): fern-like ice crystals growing in from
      the edges when it's at or below freezing. Like frost on a real window it gathers thickest in the corners and comes in uneven patches
      with bare gaps between them: each edge is walked in random steps, the chance of a patch rises towards the corners, and every crystal
@@ -143,13 +135,13 @@
   }
   /* Seasons (owner's request 2026-12-06): the same scene all year; only colours and a few details change with the season at the place shown
      (seasonAt() in season-icon.js: month in the place's zone, reversed south of the equator; ?season=spring|summer|autumn|winter previews).
-     Within 23.5° of the equator it is always summer (no autumn colours there). Snow lying always wins: white drifts, the winter bush, bare
+     Within 23.5° of the equator it is always summer (no autumn colours there). Snow lying always wins: white drifts, the bare winter tree, bare
      distant trees. Neutral, natural colours only (never the accent); the ground strip and the trees never sit under text (fit / OBS).
-       spring  fresh green ground, the bush becomes a pink-blossom tree, petals drift on dry breezy days
+       spring  fresh green ground, the tree in pale blossom, petals drift on dry breezy days
        summer  deep green ground with grass tufts, blue-green distant haze, fireflies on warm (≥ 64 °F), humid (≥ 55 %), calm, dry nights
                (dark theme only: they don't show on the light sky)
-       autumn  golden-brown ground, the bush becomes a red-orange maple, distant broadleaf trees turn amber/red, leaves drift on dry windy days
-       winter  bare grey-brown ground, the evergreen bush, distant broadleaf trees bare (frost and snow as before)
+       autumn  golden-brown ground, the tree in mixed rust / ochre / brick / olive, distant broadleaf trees turn amber/red, leaves drift on dry windy days
+       winter  bare grey-brown ground, the tree bare, distant broadleaf trees bare (frost and snow as before)
      Petals, leaves and fireflies are left out with reduced motion. */
   let SEA = 'winter', seaAt = -1e9, seaK = '';
   const seaUpdate = now => { const L = typeof LOC !== 'undefined' && LOC ? LOC : { lat:40.3, tz:'Asia/Tokyo' }, k = L.lat + ',' + L.tz;
@@ -158,37 +150,73 @@
   const SEAP = {   // ground behind / in front of the firs [light, dark], distant haze rgb [light, dark], distant broadleaf crowns (rgb lists) [light, dark]
     winter:{ gb:['rgba(87,83,78,.3)', 'rgba(14,12,10,.46)'], gf:['rgba(68,64,60,.38)', 'rgba(10,8,7,.56)'], mist:['100,116,139', '148,163,184'], dec:null },
     spring:{ gb:['rgba(132,184,110,.55)', 'rgba(46,84,52,.62)'], gf:['rgba(104,160,88,.62)', 'rgba(34,66,40,.72)'], mist:['96,132,114', '150,180,162'],
-             dec:[['150,192,120', '150,192,120', '226,160,186'], ['150,196,140', '150,196,140', '236,176,200']] },
+             dec:[['150,192,120', '150,192,120', '226,200,210'], ['150,196,140', '150,196,140', '226,204,214']] },
     summer:{ gb:['rgba(74,138,78,.58)', 'rgba(18,58,34,.68)'], gf:['rgba(56,118,64,.66)', 'rgba(12,44,26,.76)'], mist:['70,122,122', '120,172,172'],
              dec:[['62,128,76', '82,140,90'], ['80,150,100', '96,160,112']] },
     autumn:{ gb:['rgba(196,150,82,.52)', 'rgba(80,56,24,.62)'], gf:['rgba(172,124,62,.6)', 'rgba(62,42,16,.72)'], mist:['120,108,98', '172,160,148'],
-             dec:[['214,140,50', '190,80,50', '200,160,60'], ['234,150,60', '220,100,70', '220,180,80']] },
+             dec:[['190,130,78', '168,98,72', '186,160,96'], ['200,140,90', '180,110,80', '196,170,110']] },
   };
   // distant broadleaf trees among the misty firs (round crowns), fixed spots, both rows
   const DEC = []; for (let i = 0; i < 14; i++) DEC.push({ u:.3 + .68 * pr(i + 2400), far:i % 2 === 0, k:.5 + .4 * pr(i + 2500), c:i });
-  function crown(x, cy, R, cols, sd) {   // a round, lumpy crown wider than tall: shade, main colour, then light catching the upper left rim
-    const L = [[x, cy - R * .25, R * .5, R * .42]];
-    for (let j = 0; j < 10; j++) { const s = pr(sd + j), an = TAU * j / 10 + s * .4; L.push([x + Math.cos(an) * R * .68, cy + Math.sin(an) * R * .4, R * (.3 + .12 * s), R * (.26 + .1 * pr(sd + j + 20))]); }
-    cx.fillStyle = cols[0]; cx.beginPath(); L.forEach(([a, b, rx, ry]) => lump(a, b + R * .08, rx, ry)); cx.fill();
-    cx.fillStyle = cols[1]; cx.beginPath(); L.forEach(([a, b, rx, ry]) => lump(a, b, rx * .93, ry * .93)); cx.fill();
-    cx.fillStyle = cols[2]; cx.beginPath();
-    for (let j = 0; j < 14; j++) { const s = pr(sd + j + 50), an = Math.PI * (1.0 + .65 * pr(sd + j + 80)), r = .25 + .55 * pr(sd + j + 90); lump(x + Math.cos(an) * R * r * 1.2, cy - R * .15 + Math.sin(an) * R * r * .8, R * (.05 + .04 * s), R * (.035 + .03 * s)); }   // scattered texture, not spots in a row
-    cx.globalAlpha = .7; cx.fill(); cx.globalAlpha = 1;
-  }
-  function seasonBush(sea, x, base, R, light, sc, night) {
-    if (sea === 'spring' || sea === 'autumn') {   // a small broadleaf tree: trunk, then the crown (blossom / maple)
-      cx.fillStyle = light ? 'rgba(87,64,52,.9)' : night ? 'rgba(24,18,15,.95)' : 'rgba(44,33,27,.95)';
-      cx.beginPath(); cx.moveTo(x - R * .1, base); cx.lineTo(x - R * .05, base - R * 1.05); cx.lineTo(x + R * .05, base - R * 1.05); cx.lineTo(x + R * .12, base); cx.fill();
-      const cols = sea === 'spring'
-        ? (light ? ['rgba(190,94,134,.9)', 'rgba(240,164,196,.97)', 'rgba(253,214,230,.98)'] : ['rgba(120,56,88,.92)', 'rgba(214,136,172,.9)', 'rgba(246,196,218,.9)'])
-        : (light ? ['rgba(150,48,22,.92)', 'rgba(214,88,36,.96)', 'rgba(240,160,60,.96)'] : ['rgba(100,30,16,.94)', 'rgba(190,74,32,.92)', 'rgba(226,140,52,.9)']);
-      crown(x, base - R * 1.2, R, cols, 300); return;
+  /* The broadleaf tree in front of the firs (owner's review 2026-12-06: one blob of strong pink / orange looked flat, and summer swapped it
+     for a bush): ONE tree all year, painted like an illustration. A fixed branching structure (TREE, seeded, in units of the tree's height),
+     bark drawn as tapered strokes, then the crown as small leaf clusters at the branch tips and along the branches, each cluster in three
+     values (shadow below right, mid, light on the upper left, lit from the sun's side) and its own colour from a muted seasonal palette, with
+     gaps where branches show through:
+       spring  pale blossom (almost white with a blush of pink) and a little fresh green
+       summer  several greens, full
+       autumn  rust, ochre, brick and olive mixed, a few gaps
+       winter  bare branches; white along the upper side of the branches while snow lies */
+  const TREE = (() => {
+    let sd = 11; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const segs = [], tips = [];
+    const br = (x, y, a, len, wd, d) => {
+      const x2 = x + Math.sin(a) * len, y2 = y - Math.cos(a) * len; segs.push([x, y, x2, y2, wd]);
+      if (d >= 2) tips.push([x2, y2, r(), r()]);
+      if (d >= 1 && d < 4) tips.push([(x + x2) / 2 + (r() - .5) * .04, (y + y2) / 2, r(), r()]);
+      if (d >= 4) return;
+      const n = d === 0 ? 3 : 2 + (r() < .4 ? 1 : 0);
+      for (let k = 0; k < n; k++) br(x2, y2, a * .6 + (k - (n - 1) / 2) * (d === 0 ? .62 : .5) + (r() - .5) * .3, len * (.62 + .18 * r()), wd * .62, d + 1);
+    };
+    br(0, 0, 0, .42, .06, 0);
+    const top = Math.min(...segs.map(s => s[3])), k = .88 / -top;   // normalise: branches reach 88 % of the height, the leaves the rest
+    const kx = k * 1.3;   // a broad, rounded crown (a broadleaf tree is wider than a fir)
+    segs.forEach(s => { s[0] *= kx; s[1] *= k; s[2] *= kx; s[3] *= k; }); tips.forEach(t => { t[0] *= kx; t[1] *= k; });
+    const half = Math.max(...tips.map(t => Math.abs(t[0]))) + .14;   // the crown's real half-width (tips + their leaf clusters), for fit()
+    return { segs, tips, half };
+  })();
+  const TPAL = {   // muted leaf / blossom colours [light theme, dark theme]
+    spring:[[[241, 215, 225], [236, 203, 216], [247, 230, 236], [238, 222, 226], [243, 210, 222], [233, 199, 212], [245, 224, 231], [186, 204, 150]], [[204, 176, 188], [190, 158, 172], [216, 194, 204], [206, 190, 196], [200, 170, 184], [186, 156, 170], [212, 188, 198], [132, 150, 108]]],   // mostly blossom, a hint of new leaves
+    summer:[[[74, 122, 80], [92, 138, 88], [62, 108, 72], [110, 150, 96]], [[34, 72, 46], [46, 86, 56], [28, 62, 40], [60, 100, 64]]],
+    autumn:[[[178, 104, 64], [196, 150, 82], [150, 74, 56], [160, 150, 90], [186, 124, 70]], [[146, 84, 54], [160, 122, 64], [122, 60, 46], [124, 116, 70], [150, 100, 58]]],
+  };
+  const mixc = (c, t, f, a) => `rgba(${c.map((v, i) => Math.round(v + (t[i] - v) * f)).join()},${a})`;
+  function tree(sea, x, base, S, light, sc, night) {
+    const dim = night ? .4 : 0, K = [0, 0, 0], Wt = [255, 255, 255];
+    cx.lineCap = 'round'; cx.strokeStyle = light ? 'rgb(96,78,66)' : night ? 'rgb(26,21,18)' : 'rgb(52,42,35)';
+    TREE.segs.forEach(([x1, y1, x2, y2, wd]) => { cx.lineWidth = Math.max(.7, wd * S); cx.beginPath(); cx.moveTo(x + x1 * S, base + y1 * S); cx.lineTo(x + x2 * S, base + y2 * S); cx.stroke(); });
+    if (sea === 'winter') {
+      if (sc > .01) { cx.strokeStyle = light ? `rgba(255,255,255,${sc})` : `rgba(232,238,246,${.9 * sc})`;
+        TREE.segs.forEach(([x1, y1, x2, y2, wd]) => { if (Math.abs(x2 - x1) < Math.abs(y2 - y1) * .25) return; const o = wd * S * .55;   // snow lies on the sloping branches, not the upright trunk
+          cx.lineWidth = Math.max(.8, wd * S * .55); cx.beginPath(); cx.moveTo(x + x1 * S, base + y1 * S - o); cx.lineTo(x + x2 * S, base + y2 * S - o); cx.stroke(); }); }
+      return;
     }
-    if (sea === 'summer') { crown(x, base - R * .45, R * .85, light ? ['rgba(30,80,44,.9)', 'rgba(56,120,66,.94)', 'rgba(110,170,96,.94)'] : ['rgba(6,30,16,.94)', 'rgba(16,56,32,.94)', 'rgba(42,94,58,.92)'], 400); return; }
-    bush(x, base, R, light, sc, night);
+    const pal = TPAL[sea][light ? 0 : 1], dens = sea === 'spring' ? .82 : sea === 'autumn' ? .9 : 1, al = light ? .97 : .94;
+    const C4 = [[0, 0, 1], [-.55, .22, .72], [.55, .18, .74], [0, -.48, .7], [-.3, -.3, .5]];
+    for (let pass = 0; pass < 3; pass++) TREE.tips.forEach(([tx, ty, ra, rb], i) => {
+      if (ra > dens) return;
+      const c = pal[Math.floor(rb * pal.length)], rc = S * (.075 + .045 * ra), px = x + tx * S, py = base + ty * S;
+      const lit = Math.max(0, Math.min(1, .55 - tx * .9 + (-ty - .55) * 1.2));   // upper left catches the light
+      let col, ox = 0, oy = 0, sz = 1;
+      if (pass === 0) { col = mixc(mixc0(c, K, (light ? .3 : .42) + dim), K, 0, al); ox = rc * .22; oy = rc * .28; }
+      else if (pass === 1) { col = mixc(c, lit > .5 ? Wt : K, Math.abs(lit - .5) * (light ? .18 : .14) + dim, al); }
+      else { if (lit < .45) return; col = mixc(c, Wt, (light ? .32 : .2) * (1 - dim), al); ox = -rc * .3; oy = -rc * .34; sz = .5; }
+      cx.fillStyle = col; cx.beginPath(); C4.forEach(([a, b, s]) => lump(px + a * rc + ox, py + b * rc + oy, rc * s * sz, rc * s * sz * .9)); cx.fill();
+    });
   }
+  const mixc0 = (c, t, f) => c.map((v, i) => v + (t[i] - v) * f);
   let drift = [], flies = [], ffA = 0;
-  const DRC = { leaf:[['#c2410c', '#b45309', '#b91c1c', '#a16207'], ['#ea580c', '#d97706', '#dc2626', '#ca8a04']] };
+  const DRC = { leaf:[['#a85a34', '#b8893c', '#8f3a2c', '#7f7d44'], ['#c27a48', '#c9a050', '#a8503c', '#9a9a5a']] };   // the tree's muted autumn colours
   const spawnDrift = (kind, init) => ({ kind, x:init ? rnd(0, w) : SKY.dir > 0 ? -12 : w + 12, y:rnd(.08 * h, .75 * h), vx:SKY.dir * rnd(35, 80) * (SKY.wind === 2 ? 1.7 : 1), vy:rnd(10, 26),
     rot:rnd(0, TAU), spin:rnd(-3, 3), ph:rnd(0, TAU), c:Math.floor(rnd(0, 4)), s:rnd(.8, 1.25) });
   function seasonLife(dt, now, light) {   // drifting petals / leaves and fireflies, drawn in front of the landscape
@@ -199,7 +227,7 @@
     drift.forEach(q => {
       q.x += q.vx * dt; q.y += (q.vy + Math.sin(now / 500 + q.ph) * 14) * dt; q.rot += q.spin * dt;
       cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); cx.scale(q.s, q.s * (.45 + .55 * Math.abs(Math.sin(now / 380 + q.ph))));   // flutter: turning edge-on
-      if (q.kind === 'petal') { cx.fillStyle = light ? 'rgba(214,104,152,.9)' : 'rgba(249,190,215,.85)'; cx.beginPath(); cx.ellipse(0, 0, 3.2, 2, 0, 0, TAU); cx.fill(); }
+      if (q.kind === 'petal') { cx.fillStyle = light ? 'rgba(212,150,174,.92)' : 'rgba(234,206,218,.85)'; cx.beginPath(); cx.ellipse(0, 0, 3.2, 2, 0, 0, TAU); cx.fill(); }
       else { cx.fillStyle = DRC.leaf[light ? 0 : 1][q.c]; cx.beginPath(); cx.moveTo(-5, 0); cx.quadraticCurveTo(0, -3.4, 5, 0); cx.quadraticCurveTo(0, 3.4, -5, 0); cx.fill();
         cx.strokeStyle = light ? 'rgba(68,40,20,.6)' : 'rgba(40,24,12,.6)'; cx.lineWidth = .7; cx.beginPath(); cx.moveTo(-6.5, 0); cx.lineTo(4, 0); cx.stroke(); }
       cx.restore();
@@ -243,11 +271,9 @@
     if (sc > .01) { line(back, true); cx.fillStyle = snowG(gb - V * .14, h, 0); cx.fill(); }
     if (wet > .01) { line(back); cx.strokeStyle = light ? `rgba(30,64,175,${.28 * wet})` : `rgba(147,197,253,${.3 * wet})`; cx.lineWidth = 1.4; cx.stroke(); }
     if (fr > .01 && sc < .5) { line(back); cx.strokeStyle = light ? `rgba(100,116,139,${.55 * fr})` : `rgba(226,232,240,${.45 * fr})`; cx.lineWidth = 1.2; cx.stroke(); }
-    // 3. the firs, then the bush in front of them
+    // 3. the firs, then the broadleaf tree in front of them
     FIRS.forEach(([u, k]) => { const x = u * w; if (x > w - 14) return; fir(x, gb + 2, fit(x, gb + 2, big * k, .25), light, sc, night); });
-    const tree = sea === 'spring' || sea === 'autumn', bx = w * (tree ? .69 : .7);
-    const R = tree ? fit(bx, gb + 4, Math.max(V * .9, big * .42), .5) / 1.75 : fit(bx, gb + 4, Math.max(V * .5, big * .3), .9) * .5;   // the blossom tree / maple stands taller than the bush
-    seasonBush(sea, bx, gb + 4 + R * .15, R * 2 > V * .6 ? R : V * .3, light, sc, night);
+    const tx = w * .715; tree(sea, tx, gb + 3, fit(tx, gb + 3, Math.max(V * 1.1, big * .75), TREE.half), light, sc, night);   // the same broadleaf tree all year
     // 4. the nearer rise of ground covering the trees' feet
     line(front, true); cx.fillStyle = P.gf[th]; cx.fill(); if (night) { cx.fillStyle = 'rgba(2,6,23,.45)'; cx.fill(); }
     if (sea === 'summer' || sea === 'spring') {   // grass tufts along the nearer ground
