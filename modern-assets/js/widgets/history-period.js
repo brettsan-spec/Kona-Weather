@@ -70,9 +70,8 @@ async function loadHist() {
    A: round axis numbers with the unit above the scale, friendly dates ("4 Nov", "Nov 25"), a plain key, and the chart drawn at the size it
       is shown (viewBox = real pixels), so the text stays readable on phones instead of shrinking to ~5 px.
    B: the comparison is a hollow outlined "ghost" bar behind each day's / month's solid bar, on every tab (it used to be unlabelled dashed
-      lines). Rain / sunshine / wind run (HM.sum) also get RUNNING TOTALS on a right-hand scale sharing the grid lines: solid in the bars'
-      colour = this period, dashed grey = the comparison (owner's choice 2026-12-03; a version with the daily amounts in a separate strip
-      under the totals was dropped as confusing).
+      lines). Rain / sunshine / wind run (HM.sum) had running-total lines on a right-hand scale (2026-12-03); removed at the owner's
+      request 2026-12-06, the totals stay in the readout.
    C: crosshair + readout (#hread, like Last 24 hours / Hourly): mouse hover, tap (stays on touch), ←/→/Home/End/Esc on the keyboard. */
 const HSEL = { i:-1 };   // the picked day / month (keyboard and touch keep it)
 function niceScale(lo, hi, n = 4) {   // round tick values: steps of 1, 2, 2.5 or 5 × 10^k
@@ -106,37 +105,30 @@ function hPair() {
   }
   H.slots = slots.map(s => { const bd = back ? back(s) : null; return { d:s, a:ma.get(key(s)) || null, bd, b:bd ? mb.get(key(bd)) || null : null }; });
 }
+// The chart's height depends on the card width only, and #cH keeps it as a minimum in every state (period, day, loading, no data), so
+// switching tabs or opening a day never changes the card's size (owner's request 2026-12-06)
+const hDims = el => { const Wd = Math.max(300, Math.round(el.clientWidth || 640)); return [Wd, Math.round(Math.min(340, Math.max(230, Wd * .28)))]; };
 function histChart() {
+  $('cH').style.minHeight = hDims($('cH'))[1] + 'px';
   if (H.day != null && H.cur && H.cur.gran === 'day' && H.slots && H.slots[H.day]) return dayChart();
   H.day = null;
   const d = HM[H.metric], el = $('cH'), rd = $('hread'), SL = H.slots || [];
   if (!SL.some(x => x.a)) { el.innerHTML = `<p class="m text-sm py-8 text-center">${tl('No data for this period')}</p>`; $('hleg').innerHTML = ''; rd.textContent = ''; rd.classList.remove('hot'); return; }
-  const dp = val(d.dp), u = val(d.u), month = H.cur.gran === 'month', cmpN = H.cmp === 'year' ? tl('last year') : tl('the previous {n} days', { n:span(H.ranges.f, H.ranges.t) });
+  const dp = val(d.dp), u = val(d.u), month = H.cur.gran === 'month';
   const cv = (r, k) => r && r[k] != null && r[k] !== '' ? d.cv(+r[k]) : null;
   const cur = SL.map(x => ({ d:x.d, hi:cv(x.a, d.hi), lo:d.lo ? cv(x.a, d.lo) : null })), prv = H.prev ? SL.map(x => ({ d:x.bd, hi:cv(x.b, d.hi), lo:d.lo ? cv(x.b, d.lo) : null })) : [];
-  // Rain / sunshine / wind run (HM.sum): running totals too (owner's choice 2026-12-03, on top of the paired bars), on a RIGHT-hand scale
+  // Rain / sunshine / wind run (HM.sum): running totals, now only in the readout ("total …"): the total lines and their right-hand scale
+  // were removed at the owner's request 2026-12-06 (the bars alone read more clearly)
   const run = sr => { let t = 0, any = false; return sr.map(x => { if (x.hi != null) { t += x.hi; any = true; } return any ? t : null; }); };
   const ca = d.sum ? run(cur) : null, cb = d.sum && prv.length ? run(prv) : null;
-  // The solid total line: a lighter shade of the bar colour (a darker one in the light theme), so it stands out where it crosses the bars
-  // without an outline (owner, 2026-12-03: a dark edge looked odd; white would be confused with the grey dashed comparison line)
-  const lcol = d.lc ? d.lc[document.documentElement.classList.contains('light') ? 1 : 0] : d.c;
   // Drawn at the size it is shown: width = the card's inner width, height in proportion (230–340 px)
-  const Wd = Math.max(300, Math.round(el.clientWidth || 640)), Hh = Math.round(Math.min(340, Math.max(230, Wd * .28))), L = 46, Rm = d.sum ? 48 : 14, Tp = 22, Bm = 26;
+  const [Wd, Hh] = hDims(el), L = 46, Rm = 14, Tp = 22, Bm = 26;
   const fs = Wd > 700 ? 12 : 11, N = Math.max(cur.length, prv.length), bw = (Wd - L - Rm) / N, X = i => L + (i + .5) * bw, pb = Hh - Bm;
   const vv = [...cur, ...prv].flatMap(x => [x.hi, x.lo]).filter(v => v != null && isFinite(v));
   const s = niceScale(d.lo ? Math.min(...vv) : 0, Math.max(...vv, d.lo ? -Infinity : .01));
   const Y = v => Tp + (1 - (v - s.a) / (s.b - s.a)) * (pb - Tp);
   let svg = `<text x="4" y="12" font-size="${fs}" fill="currentColor" opacity=".55">${esc(u)}</text>`;
   s.ticks.forEach(v => { const y = Y(v).toFixed(1); svg += `<line x1="${L}" x2="${Wd - Rm}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".1"/><text x="${L - 8}" y="${+y + 4}" text-anchor="end" font-size="${fs}" fill="currentColor" opacity=".55">${v.toFixed(s.dp)}</text>`; });
-  // Right-hand scale for the running totals, on the SAME grid lines: its step is a round number and its top = step × (number of gaps)
-  let Y2 = null;
-  if (d.sum) {
-    const gaps = s.ticks.length - 1, mt = Math.max(...ca, ...(cb || []).filter(v => v != null), .01), raw = mt / gaps, p10 = 10 ** Math.floor(Math.log10(raw)), m10 = raw / p10;
-    const st2 = (m10 <= 1 ? 1 : m10 <= 2 ? 2 : m10 <= 2.5 ? 2.5 : m10 <= 5 ? 5 : 10) * p10, top2 = st2 * gaps, dp2 = st2 >= 1 ? 0 : st2 >= .1 ? 1 : 2;
-    Y2 = v => Tp + (1 - v / top2) * (pb - Tp);
-    svg += `<text x="${Wd - 4}" y="12" text-anchor="end" font-size="${fs}" fill="currentColor" opacity=".55">${esc(tl('Total ({u})', { u }))}</text>`;
-    for (let g = 0; g <= gaps; g++) svg += `<text x="${Wd - Rm + 8}" y="${(Y2(g * st2) + 4).toFixed(1)}" font-size="${fs}" fill="currentColor" opacity=".55">${(g * st2).toFixed(dp2)}</text>`;
-  }
   // Date labels at least ~70 px apart
   const stp = Math.max(1, Math.ceil(70 / bw)), xl = i => month ? hDate(cur[i].d, { month:'short', year:'2-digit' }) : hDate(cur[i].d, { day:'numeric', month:'short' });
   for (let i = 0; i < cur.length; i += stp) svg += `<text x="${X(i).toFixed(1)}" y="${Hh - 8}" text-anchor="middle" font-size="${fs}" fill="currentColor" opacity=".55">${esc(xl(i))}</text>`;
@@ -149,38 +141,28 @@ function histChart() {
   cur.forEach((x, i) => { if (x.hi == null) return; const y1 = Y(x.hi), y2 = d.lo && x.lo != null ? Y(x.lo) : base;
     if (!d.lo && !(x.hi > 0)) return;
     svg += `<rect x="${(X(i) - bw * thin / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${Math.max(bw * thin, .8).toFixed(1)}" height="${Math.max(y2 - y1, 1.5).toFixed(1)}" rx="${bw > 8 ? 2.5 : 0}" fill="${d.c}" opacity=".9"/>`; });
-  if (d.sum) {   // running totals over the bars: solid in the bars' colour = this period, dashed grey = the comparison (like its outlines)
-    const line = (c, st) => { let p = ''; c.forEach((v, i) => { if (v != null) p += (p ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y2(v).toFixed(1); }); return `<path d="${p}" fill="none" ${st} stroke-linejoin="round" stroke-linecap="round"/>`; };
-    if (cb) svg += line(cb, 'stroke="currentColor" stroke-opacity=".75" stroke-width="2" stroke-dasharray="6 4"');
-    svg += line(ca, `stroke="${lcol}" stroke-width="2.6"`);
-  }
   svg += `<line id="hxl" y1="${Tp}" y2="${pb}" stroke="currentColor" stroke-opacity=".9" stroke-width="1.5" style="display:none"/>`;
-  if (d.sum) svg += `<circle id="hxa" r="4.5" fill="${lcol}" stroke="currentColor" stroke-width="1.5" style="display:none"/>` + (cb ? `<circle id="hxb" r="4" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none"/>` : '');
   el.innerHTML = `<svg viewBox="0 0 ${Wd} ${Hh}" width="100%" class="hsvg" tabindex="0" style="touch-action:pan-y" role="img" aria-label="${esc(tl('{n} history', { n:tl(d.n) }) + '. ' + tl(month ? 'Use the arrow keys to read each day.' : 'Use the arrow keys to read each day, Enter to see it hour by hour.'))}">${svg}</svg>`;
   // Key in words
   const rg = H.ranges, gran = tl(month ? 'monthly' : 'daily');
   const sw = (st) => `<svg width="22" height="10" aria-hidden="true">${st}</svg>`;
   const sp = (a, b) => month ? hSpan(a, b) : hSpan(a, b), last = cur.length - 1;
   $('hleg').innerHTML = `<span>${sw(`<rect x="6" y="0" width="10" height="10" rx="2" fill="${d.c}"/>`)}${esc(month ? hSpan(rg.f, rg.t) : sp(cur[0].d, cur[last].d))} (${gran}, ${esc(u)})</span>`
-    + (H.prev ? `<span>${sw('<rect x="3.5" y=".5" width="15" height="9" rx="2" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".6"/>')}${esc(tl('Outline: {r}', { r:month ? hSpan(rg.c[0], rg.c[1]) : sp(prv[0].d, prv[last].d) }))}</span>` : '')
-    + (d.sum ? `<span>${sw(`<line x1="1" y1="5" x2="21" y2="5" stroke="${lcol}" stroke-width="2.6"/>`)}${esc(tl('Running total (right scale): {v}', { v:fmtV(ca[ca.length - 1], dp, u) }))}</span>`
-      + (cb ? `<span>${sw('<line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3"/>')}${esc(tl('Running total, {c}: {v}', { c:cmpN, v:fmtV(cb[Math.min(cb.length, cur.length) - 1], dp, u) }))}</span>` : '') : '');
+    + (H.prev ? `<span>${sw('<rect x="3.5" y=".5" width="15" height="9" rx="2" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".6"/>')}${esc(tl('Outline: {r}', { r:month ? hSpan(rg.c[0], rg.c[1]) : sp(prv[0].d, prv[last].d) }))}</span>` : '');
   // Crosshair + readout
-  const sv = el.firstChild, hx = sv.querySelector('#hxl'), da = sv.querySelector('#hxa'), db = sv.querySelector('#hxb'), yr = locToday().slice(0, 4);
+  const sv = el.firstChild, hx = sv.querySelector('#hxl'), yr = locToday().slice(0, 4);
   const dLab = i => month ? hDate(cur[i].d, { month:'long', year:'numeric' }) : hDate(cur[i].d, Object.assign({ weekday:'short', day:'numeric', month:'short' }, cur[i].d.slice(0, 4) === yr ? {} : { year:'numeric' }));
   const one = x => !x || x.hi == null ? '--' : d.lo && x.lo != null ? `${x.lo.toFixed(dp)}–${x.hi.toFixed(dp)} ${u}` : fmtV(x.hi, dp, u);
   const cLab = i => { const s = prv[i].d; return month ? hDate(s, { month:'short', year:'numeric' })
     : hDate(s, Object.assign({ day:'numeric', month:'short' }, H.cmp === 'year' || s.slice(0, 4) !== cur[i].d.slice(0, 4) ? { year:'numeric' } : {})); };
   const show = i => `${dLab(i)} · ${one(cur[i])}` + (prv[i] && prv[i].d ? ` · ${cLab(i)}: ${one(prv[i])}` : '')   // e.g. "Thu 12 Nov · 32.1–50.5 °F · 13 Oct: 48.7–80.0 °F"
     + (d.sum && ca[i] != null ? ` · ${tl('total {v}', { v:fmtV(ca[i], dp, u) })}` + (cb && cb[i] != null ? ` (${cLab(i)}: ${fmtV(cb[i], dp, u)})` : '') : '');
-  const dot = (c, v, x) => { if (!c) return; if (v == null) { c.style.display = 'none'; return; } c.setAttribute('cx', x); c.setAttribute('cy', Y2(v)); c.style.display = ''; };
   const pick = i => {
     i = Math.max(0, Math.min(cur.length - 1, i)); HSEL.i = i; const x = X(i).toFixed(1);
     hx.setAttribute('x1', x); hx.setAttribute('x2', x); hx.style.display = '';
-    if (d.sum) { dot(da, ca[i], x); dot(db, cb && cb[i], x); }
     rd.classList.add('hot'); rd.textContent = show(i);
   };
-  const idle = () => { HSEL.i = -1; hx.style.display = 'none'; if (da) da.style.display = 'none'; if (db) db.style.display = 'none'; rd.classList.remove('hot');
+  const idle = () => { HSEL.i = -1; hx.style.display = 'none'; rd.classList.remove('hot');
     rd.textContent = tl(month ? 'Hover or tap the chart to read a month' : 'Hover to read a day, click it to see the day hour by hour'); };
   const at = e => { const bb = sv.getBoundingClientRect(); return Math.floor(((e.clientX - bb.left) / bb.width * Wd - L) / bw); };
   sv.onpointermove = e => { if (e.pointerType !== 'touch' || e.buttons) pick(at(e)); };
@@ -243,7 +225,7 @@ async function dayChart() {
   const d = HM[H.metric], el = $('cH'), rd = $('hread'), sl = H.slots[H.day], idx = H.day, metric = H.metric;
   const full = s => hDate(s, { weekday:'short', day:'numeric', month:'short', year:'numeric' }), per = ($('hp').selectedOptions[0] || {}).textContent || '';
   const head = `<div class="hdayh"><button type="button" class="btn" id="hback"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>${esc(tl('Back to {p}', { p:per }))}</button>`
-    + `<span><b>${esc(full(sl.d))}</b>${H.prev && sl.bd ? ` <span class="m">${esc(tl('compared with {d}', { d:full(sl.bd) }))}</span>` : ''}</span></div>`;
+    + `<span><b>${esc(full(sl.d))}</b>${H.prev && sl.bd ? ` <span class="m hdcmp">${esc(tl('compared with {d}', { d:full(sl.bd) }))}</span>` : ''}</span></div>`;
   const wire = () => { const b = $('hback'); if (b) b.onclick = hDayClose; if (typeof lucide !== 'undefined') lucide.createIcons(); };
   if (!(H.dd && H.dd.k === hDayKey(sl))) {
     const hadFocus = el.contains(document.activeElement);
@@ -255,7 +237,9 @@ async function dayChart() {
   const A = hDaySeries(H.dd.a, metric), B = H.dd.b ? hDaySeries(H.dd.b, metric) : [];
   if (!A.length && !B.length) { el.innerHTML = head + `<p class="m text-sm py-8 text-center">${esc(tl('No readings for this day'))}</p>`; wire(); $('hleg').innerHTML = ''; rd.textContent = ''; rd.classList.remove('hot'); return; }
   const dp = val(d.dp), u = val(d.u), lcol = d.lc ? d.lc[document.documentElement.classList.contains('light') ? 1 : 0] : d.c, col = d.sum ? lcol : d.c;
-  const Wd = Math.max(300, Math.round(el.clientWidth || 640)), Hh = Math.round(Math.min(340, Math.max(230, Wd * .28))), L = 46, Rm = 14, Tp = 22, Bm = 26, pb = Hh - Bm;
+  // the Back / dates row sits inside the same height: the day chart is drawn that much shorter, so the card keeps its size
+  el.innerHTML = head; const hd = Math.ceil(el.firstElementChild.getBoundingClientRect().height + parseFloat(getComputedStyle(el.firstElementChild).marginBottom));
+  const [Wd, H0] = hDims(el), Hh = Math.max(150, H0 - hd), L = 46, Rm = 14, Tp = 22, Bm = 26, pb = Hh - Bm;
   const fs = Wd > 700 ? 12 : 11, X = m => L + m / 1440 * (Wd - L - Rm);
   const vv = [...A, ...B].map(p => p.v), s = niceScale(metric === 'temp' ? Math.min(...vv) : 0, Math.max(...vv, metric === 'temp' ? -Infinity : .01));
   const Y = v => Tp + (1 - (v - s.a) / (s.b - s.a)) * (pb - Tp);
@@ -267,10 +251,18 @@ async function dayChart() {
   const path = P => P.map((p, i) => (i ? 'L' : 'M') + X(p.m).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join('');
   if (B.length) svg += `<path d="${path(B)}" fill="none" stroke="currentColor" stroke-opacity=".75" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>`;
   if (A.length) svg += `<path d="${path(A)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
-  if (metric === 'temp' && A.length) {   // the day's high and low, marked
-    const hi = A.reduce((m, p) => p.v > m.v ? p : m), lo = A.reduce((m, p) => p.v < m.v ? p : m);
-    [[hi, -10], [lo, 19]].forEach(([p, dy]) => { const x = Math.min(Wd - Rm - 20, Math.max(L + 20, X(p.m))), y = Math.min(pb - 4, Math.max(Tp + 10, Y(p.v) + dy));
-      svg += `<circle cx="${X(p.m).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4" fill="${col}" stroke="currentColor" stroke-width="1.2"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="currentColor">${p.v.toFixed(dp)}°</text>`; });
+  if (metric === 'temp') {   // the day's high and low marked, and the comparison day's too (hollow dots, labels in its dashed-line grey; owner 2026-12-06)
+    const mk = P => P.length ? [P.reduce((m, p) => p.v > m.v ? p : m), P.reduce((m, p) => p.v < m.v ? p : m)] : null, ma = mk(A), mb = mk(B), used = [];
+    const lab = (p, dy, cmp) => {
+      // above a high, below a low; the other side of the dot when that runs off the chart or onto another label (the two days' highs / lows can be close)
+      const x = Math.min(Wd - Rm - 20, Math.max(L + 20, X(p.m))), yd = Y(p.v), ok = y => y >= Tp + 10 && y <= pb - 4 && !used.some(u => Math.abs(u[0] - x) < 40 && Math.abs(u[1] - y) < 14);
+      const y = [yd + dy, yd + (dy < 0 ? 19 : -10), yd + dy + (dy < 0 ? -15 : 15), yd + (dy < 0 ? 34 : -25)].find(ok) ?? Math.min(pb - 4, Math.max(Tp + 10, yd + dy));
+      used.push([x, y]);
+      return `<circle cx="${X(p.m).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4" ${cmp ? 'fill="var(--pbg)" stroke="currentColor" stroke-opacity=".8"' : `fill="${col}" stroke="currentColor"`} stroke-width="1.4"/>`
+        + `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="${cmp ? 600 : 700}" fill="currentColor"${cmp ? ' opacity=".8"' : ''}>${p.v.toFixed(dp)}°</text>`;
+    };
+    if (ma) svg += lab(ma[0], -10) + lab(ma[1], 19);
+    if (mb) svg += lab(mb[0], -10, 1) + lab(mb[1], 19, 1);
   }
   svg += `<line id="hdx" y1="${Tp}" y2="${pb}" stroke="currentColor" stroke-opacity=".9" stroke-width="1.5" style="display:none"/><circle id="hdxa" r="4.5" fill="${col}" stroke="currentColor" stroke-width="1.5" style="display:none"/><circle id="hdxb" r="4" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none"/>`;
   el.innerHTML = head + `<svg viewBox="0 0 ${Wd} ${Hh}" width="100%" class="hsvg" tabindex="0" style="touch-action:pan-y" role="img" aria-label="${esc(tl('{n} on {d}', { n:tl(d.n), d:full(sl.d) }) + '. ' + tl('Use the arrow keys to read the day. Enter or Escape goes back.'))}">${svg}</svg>`;

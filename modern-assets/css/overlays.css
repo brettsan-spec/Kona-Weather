@@ -162,7 +162,7 @@
   #aqchip,#rdchip{cursor:pointer}
   .aqnow{display:flex;align-items:center;gap:.45rem;font-weight:600;margin:.1rem 0 .45rem}
   .aqdot{width:.7rem;height:.7rem;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(148,163,184,.6)}
-  .aqmap{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto;border-radius:.75rem;overflow:hidden;background:var(--track)}
+  .aqmap{position:relative;width:100%;max-width:clamp(220px,calc(100dvh - 400px),340px);aspect-ratio:1;margin:0 auto;border-radius:.75rem;overflow:hidden;background:var(--track)}
   .aqmap img,.aqmap svg{position:absolute;inset:0;width:100%;height:100%}
   .aqmap .aqbase{filter:grayscale(1)}
   .aqwait{display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem}
@@ -172,8 +172,16 @@
   .aqtag text{font-size:19px}.aqsb text{font-size:17px}.aqsb path{fill:none;stroke:#fff;stroke-width:3}
   html.light .aqtag rect,html.light .aqsb rect{fill:rgba(255,255,255,.94)}html.light .aqtag text,html.light .aqsb text{fill:#0f172a}html.light .aqsb path{stroke:#0f172a}
   .aqvalid{font-size:.72rem;margin:.4rem 0 .1rem;text-align:center}
-  .qpop ul.aqleg{gap:.2rem;margin:.5rem 0;padding:0;list-style:none}
-  .aqleg li{display:flex;gap:.6rem;align-items:flex-start;padding:.3rem .45rem;border-radius:.6rem}
+  /* Fits without scrolling (owner's request 2026-12-06). Phones: the key is two columns of name + range, and only the current category,
+     across the full width, keeps its advice sentence. Wide screens (.aqwide, set by cpPlace from 720 px): map left, the full key right. */
+  .qpop ul.aqleg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.15rem .3rem;margin:.45rem 0;padding:0;list-style:none}
+  .aqleg li{display:flex;gap:.5rem;align-items:flex-start;padding:.25rem .4rem;border-radius:.6rem;line-height:1.3;overflow-wrap:anywhere;hyphens:auto}
+  .aqleg li.aqcur{grid-column:1/-1}
+  .aqadv{display:block}.aqleg li:not(.aqcur) .aqadv{display:none}
+  .qpop.aqwide .aqbody{display:grid;grid-template-columns:340px minmax(0,1fr);gap:1.1rem;align-items:start}
+  .qpop.aqwide .aqmap{max-width:340px}
+  .qpop.aqwide ul.aqleg{grid-template-columns:minmax(0,1fr);margin-top:0}
+  .qpop.aqwide .aqleg li:not(.aqcur) .aqadv{display:block}
   .aqleg li.aqcur{background:color-mix(in srgb,var(--acct) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
   .aqsw{flex:none;width:1.5rem;height:1rem;margin-top:.12rem;border-radius:.25rem;overflow:hidden;background:#4a4a4a;box-shadow:inset 0 0 0 1px rgba(148,163,184,.45)}
   html.light .aqsw{background:#e6e6e6}
@@ -400,6 +408,7 @@
   .hdayh .btn{display:inline-flex;align-items:center;gap:.35rem}
   .hleg span{display:inline-flex;align-items:center;gap:.4rem}
   #hread{min-height:1.6rem;display:inline-flex;align-items:center}
+  @media (max-width:639px){#hread{width:100%;min-height:2.6rem;justify-content:center;text-align:center;border-radius:1rem}.hleg{min-height:2.25rem}.hdcmp{display:none}}   /* the comparison date is in the key and the reading */   /* phones: room for a two-line reading and key, so reading or switching never moves the card (2026-12-06) */
   .hsl{border-radius:1rem;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);padding:.8rem 1rem}
   html.light .hsl{border-color:rgba(15,23,42,.12);background:rgba(255,255,255,.55)}
   .hsvs{margin-bottom:.5rem}

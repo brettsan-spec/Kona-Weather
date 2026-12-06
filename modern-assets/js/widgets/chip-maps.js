@@ -55,6 +55,7 @@ function aqmHtml() {
   let h = `<div class="aphd tphd"><b id="cph">${esc(tl('Air quality around {p}', { p:LOC.name }))}</b><button type="button" class="btn !py-0.5" data-cpclose aria-label="${esc(tl('Close the map'))}">✕</button></div>`;
   // visitor places get their number from Open-Meteo (wx.php?a=aq) but the map from Xweather: the two models can differ, so say where each comes from
   const other = !!(a && a.src && a.src !== 'Xweather');
+  h += '<div class="aqbody"><div>';
   if (a) h += `<p class="aqnow"><span class="aqdot" style="background:#${esc(a.color || '9ca3af')}"></span>${esc(other ? tl('Here now ({s}): AQI {n} · {c}', { s:a.src, n:a.aqi, c:tlc('aq', cat) }) : tl('Here now: AQI {n} · {c}', { n:a.aqi, c:tlc('aq', cat) }))}</p>`;
   if (M.base && M.aq && M.lab && M.aq.c.length === 2) {
     const c = M.aq.c, [x, y] = aqmXY(c, LOC.lat, LOC.lon), mpp = 156543.034 * Math.cos(c[0] * Math.PI / 180) / 2 ** AQM_Z;
@@ -66,9 +67,10 @@ function aqmHtml() {
       + `<g class="aqsb"><rect x="12" y="458" width="${(sb + 28).toFixed(1)}" height="42" rx="8"/><path d="M26 490v-9h${sb.toFixed(1)}v9"/><text x="${(26 + sb / 2).toFixed(1)}" y="477">${lab}</text></g></svg></div>`;
     h += `<p class="m aqvalid">${other ? esc(tl('The number above is from {s} and the map from Xweather; the two models can differ.', { s:a.src })) + ' ' : ''}${esc(M.aq.v ? tl('Modelled for {t} (US Air Quality Index, Xweather). Each colour covers a wide area, so one street can differ.', { t:locHM(M.aq.v * 1000) }) : tl('Modelled US Air Quality Index (Xweather). Each colour covers a wide area, so one street can differ.'))}</p>`;
   } else h += `<div class="aqmap aqwait"><p class="m">${esc(CP.busy || !M.fail ? tl('Loading the map…') : tl("The map isn't available right now. Please try again later."))}</p></div>`;
+  h += '</div><div>';
   h += `<ul class="aqleg" aria-label="${esc(tl('What the colours mean'))}">` + AQ_CATS.map(([n, col, rng, mean]) =>
-    `<li${n === cat ? ' class="aqcur" aria-current="true"' : ''}><span class="aqsw"><i style="background:${col};opacity:${AQM_OP[th]}"></i></span><span><b>${esc(tlc('aq', n))}</b> <span class="m">${rng}</span>${n === cat ? ` <span class="aqhere">${esc(tl('now here'))}</span>` : ''}<br><span class="m">${esc(tl(mean))}</span></span></li>`).join('') + '</ul>';
-  return h + `<p class="lmcredit m">${esc(tl('Map and air quality: Xweather.'))}</p>`;
+    `<li${n === cat ? ' class="aqcur" aria-current="true"' : ''}><span class="aqsw"><i style="background:${col};opacity:${AQM_OP[th]}"></i></span><span><b>${esc(tlc('aq', n))}</b> <span class="m">${rng}</span>${n === cat ? ` <span class="aqhere">${esc(tl('now here'))}</span>` : ''}<span class="m aqadv">${esc(tl(mean))}</span></span></li>`).join('') + '</ul>';
+  return h + `<p class="lmcredit m">${esc(tl('Map and air quality: Xweather.'))}</p></div></div>`;
 }
 
 /* ---- Road timeline ---- */
@@ -132,7 +134,9 @@ function cpClose(refocus) {
 }
 // Same placement as the strike map: under / over the chip; when too tall it moves up over what is above it
 function cpPlace() {
-  if (!CP.open) return; const c = $(CP.from), p = $('chippop'); if (!c || !placePop(p, c, 400)) { cpClose(); return; }
+  if (!CP.open) return; const c = $(CP.from), p = $('chippop'), wide = CP.kind === 'aq' && document.documentElement.clientWidth >= 720;
+  p.classList.toggle('aqwide', wide);   // air-quality map on wide screens: map left, key right (no scrolling); phones: compact key under the map
+  if (!c || !placePop(p, c, wide ? 700 : 400)) { cpClose(); return; }
   const vh = document.documentElement.clientHeight, edge = 8, st = p.scrollTop, h = Math.min(p.scrollHeight + 2, vh - 2 * edge);
   if (p.getBoundingClientRect().top + h > vh - edge || p.clientHeight < p.scrollHeight) {
     p.style.maxHeight = h + 'px'; p.style.top = Math.max(edge, Math.min(parseFloat(p.style.top), vh - edge - h)) + 'px'; p.scrollTop = st;
