@@ -160,8 +160,8 @@
   // distant broadleaf trees among the misty firs (round crowns), fixed spots, both rows
   const DEC = []; for (let i = 0; i < 14; i++) DEC.push({ u:.3 + .68 * pr(i + 2400), far:i % 2 === 0, k:.5 + .4 * pr(i + 2500), c:i });
   /* The broadleaf trees at the foot of the firs (owner's review 2026-12-06: one big tree was out of proportion and grabbed the eye; the
-     background must blend in, not compete with the weather). Three small trees of different kinds, sized like real ones next to
-     tall firs (a quarter to a third of their height): they stand fully in the strip under the High / Low chips, never cut by them), each with its own shape and its own seasonal colours, so the season reads from the group:
+     background must blend in, not compete with the weather). Three small trees of different kinds, sized in proportion to the
+     firs (about 40 % of the tallest; the firs were lowered so this works): they stand in the strip under the High / Low chips, never cut by them), each with its own shape and its own seasonal colours, so the season reads from the group:
        cherry  low, wide, spreading; spring = pale sakura blossom with the dark branches showing through; summer green; autumn orange-brown
        maple   rounded (Japanese maple); spring fresh green with reddish new leaves; summer green; autumn deep red
        ginkgo  upright; spring light yellow-green; summer green; autumn gold
@@ -260,7 +260,7 @@
     const sc = dep > 0 ? Math.min(1, dep / 8) * a : 0;                              // how white things are (a dusting already shows)
     gb = h - V * .3 - t * .6;
     const back = x => gb - V * .2 * nz(x / w, 1.3), front = x => h - V * .06 - (V * .14 + t * .7) * nz(x / w, 3.7) - t * .15;   // rolling drifts
-    const big = w >= 480 ? Math.min(h * .6, 230) : V * 2.1;
+    const big = w >= 480 ? Math.min(h * .45, 150) : V * 2.1;   // tallest fir (was 230 px: the small trees in front looked tiny next to it, owner 2026-12-06)
     const sea = sc > .3 ? 'winter' : SEA, P = SEAP[sea], th = light ? 0 : 1;   // snow lying: the winter look under the drifts
     // 1. the misty forest far away, taller towards the right
     [true, false].forEach(far => {
@@ -283,7 +283,7 @@
     if (fr > .01 && sc < .5) { line(back); cx.strokeStyle = light ? `rgba(100,116,139,${.55 * fr})` : `rgba(226,232,240,${.45 * fr})`; cx.lineWidth = 1.2; cx.stroke(); }
     // 3. the firs, then the three small broadleaf trees in front of them
     FIRS.forEach(([u, k]) => { const x = u * w; if (x > w - 14) return; fir(x, gb + 2, fit(x, gb + 2, big * k, .25), light, sc, night); });
-    const under = gb + 3 - HILO - 4;   // room between the chips and the ground
+    const under = gb + 3 - HILO + 6;   // room between the chips and the ground (crowns may tuck 6 px behind the chips' lower edge)
     SPECIES.forEach(sp => { const x = sp.u * w; if (x > w - 6) return; const H = Math.max(V * .75, Math.min(big * sp.k, under * sp.k / .55)); tree(sp, sea, x, gb + 3, fit(x, gb + 3, H, sp.t.half), light, sc, night); });   // small broadleaf trees at the firs' feet, in proportion to them
     // 4. the nearer rise of ground covering the trees' feet
     line(front, true); cx.fillStyle = P.gf[th]; cx.fill(); if (night) { cx.fillStyle = 'rgba(2,6,23,.45)'; cx.fill(); }

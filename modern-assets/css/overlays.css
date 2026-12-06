@@ -198,7 +198,7 @@
      最 / 高); on small phones the chips also get tighter padding so "Tiefst 25.5°" still fits a third of the card. */
   /* The vista (2026-12-05, hero-sky-canvas.js vista()): a landscape strip along the bottom of the Now card, all year. The card keeps it
      free with extra bottom padding, so the High / Low chips stand above the hills and snow and no text is drawn over them. */
-  #hero{--vista:44px;padding-bottom:calc(1.25rem + var(--vista))}
+  #hero{--vista:52px;padding-bottom:calc(1.25rem + var(--vista))}
   @media (max-width:639px){ #hero{--vista:34px} }
   /* While snow is lying (#hero.snowy, widgets/snow.js; owner's mock-up 2026-12-06): the chips in the Now card get a solid background, so
      the snowy firs and drifts behind them never weaken their text. (Snow caps on the chips were tried and dropped: they read as stray bars.) */
