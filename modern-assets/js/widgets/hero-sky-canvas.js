@@ -339,15 +339,36 @@
     starA += ((SKY.night && clear ? (SKY.kind === 'sunny' ? 1 : .5) : 0) - starA) * k;
     fogA += ((SKY.fog || SKY.blz) - fogA) * k; frzA += ((SKY.type === 'frz' ? 1 : 0) - frzA) * k;
     stormA += (SKY.storm - stormA) * k; hazeA += (SKY.haze - hazeA) * k; hotA += (SKY.hot - hotA) * k; coldA += (SKY.cold - coldA) * k; icyA += ((SKY.icy || 0) - icyA) * k;
-    const sx = w * .8, sy = h * .2, R0 = Math.min(w, h) * .75;
-    if (glow > .01) {
+    const sx = w * (w < 480 ? .86 : .8), sy = h * (w < 480 ? .15 : .2), R0 = Math.min(w, h) * .75;   // phones: further into the corner, away from the temperature
+    if (glow > .01 && !light) {
+      /* Dark-theme sun (owner's request 2026-12-06: a pale beige disc in a brownish glow looked dim and muddy): drawn with 'screen' so it ADDS
+         light instead of laying a translucent tint over the navy card: a wide soft gold glow, a tight bright halo, rays bright near the sun and
+         fading out (one radial gradient as the stroke), a white-hot core with a warm rim. Text stays readable: the left shade (#hero::after)
+         sits above the canvas. */
+      const pulse = 1 + .04 * Math.sin(now / 2500);
+      cx.save(); cx.globalCompositeOperation = 'screen';
+      let g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * pulse);
+      g.addColorStop(0, `rgba(255,210,120,${.42 * glow})`); g.addColorStop(.3, `rgba(255,190,100,${.18 * glow})`); g.addColorStop(1, 'rgba(255,170,80,0)');
+      cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+      g = cx.createRadialGradient(sx, sy, 12, sx, sy, 75 * pulse);
+      g.addColorStop(0, `rgba(255,244,210,${.75 * glow})`); g.addColorStop(.35, `rgba(255,226,150,${.3 * glow})`); g.addColorStop(1, 'rgba(255,214,120,0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, 75 * pulse, 0, TAU); cx.fill();
+      g = cx.createRadialGradient(sx, sy, 22, sx, sy, R0 * .62);
+      g.addColorStop(0, `rgba(255,236,180,${.34 * glow})`); g.addColorStop(.4, `rgba(255,226,160,${.1 * glow})`); g.addColorStop(1, 'rgba(255,220,150,0)');
+      cx.strokeStyle = g; cx.lineWidth = 1.6;
+      const rot = now / 70000 * TAU;
+      for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6, L = R0 * (i % 2 ? .45 : .62); cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 22, sy + Math.sin(a) * 22); cx.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); cx.stroke(); }   // long and short rays
+      cx.fillStyle = `rgba(255,214,110,${.55 * glow})`; cx.beginPath(); cx.arc(sx, sy, 18, 0, TAU); cx.fill();   // warm rim
+      cx.fillStyle = `rgba(255,252,238,${.97 * glow})`; cx.beginPath(); cx.arc(sx, sy, 15, 0, TAU); cx.fill();
+      cx.restore();
+    } else if (glow > .01) {
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * (1 + .04 * Math.sin(now / 2500)));
       g.addColorStop(0, `rgba(255,214,102,${.5 * glow})`); g.addColorStop(.3, `rgba(255,190,80,${.2 * glow})`); g.addColorStop(1, 'rgba(255,170,60,0)');
       cx.fillStyle = g; cx.fillRect(0, 0, w, h);
-      cx.strokeStyle = light ? `rgba(234,179,8,${.22 * glow})` : `rgba(255,225,150,${.07 * glow})`; cx.lineWidth = 2;
+      cx.strokeStyle = `rgba(234,179,8,${.22 * glow})`; cx.lineWidth = 2;
       const rot = now / 70000 * TAU;
       for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6; cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 26, sy + Math.sin(a) * 26); cx.lineTo(sx + Math.cos(a) * R0 * .6, sy + Math.sin(a) * R0 * .6); cx.stroke(); }
-      cx.fillStyle = light ? `rgba(250,204,21,${.9 * glow})` : `rgba(255,238,175,${.55 * glow})`; cx.beginPath(); cx.arc(sx, sy, light ? 17 : 15, 0, TAU); cx.fill();   // light theme: a golden sun, not a pale disc
+      cx.fillStyle = `rgba(250,204,21,${.9 * glow})`; cx.beginPath(); cx.arc(sx, sy, 17, 0, TAU); cx.fill();   // light theme: a golden sun, not a pale disc
     }
     if (moon > .01) {
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * .5);

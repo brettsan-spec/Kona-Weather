@@ -32,8 +32,11 @@
      76 % muted text (≥ 4.5:1). Hues: sun = gold + blue, cloud = neutral grey, rain = steel blue, drizzle = paler blue, storm = violet,
      hail = teal, snow = lavender, sleet = indigo, freezing rain = cyan, frost = ice, fog = milky grey, haze = sand, dust = ochre, heat = orange,
      night = indigo / periwinkle. */
-  #hero[data-look=sunny]{background-image:linear-gradient(200deg,rgba(251,191,36,.24),rgba(56,189,248,.10) 55%,transparent)}
-  #hero[data-look=partly]{background-image:linear-gradient(200deg,rgba(251,191,36,.13),rgba(96,165,250,.14) 60%,rgba(100,116,139,.06))}
+  /* Dark-theme day (owner's request 2026-12-06: the amber tint on navy looked muddy olive, more dusk than day): a clear blue sky from the
+     top right, where the sun is; the warm light now comes only from the sun itself (hero-sky-canvas.js). The left (text side) keeps the
+     #hero::after shade. */
+  #hero[data-look=sunny]{background-image:linear-gradient(200deg,rgba(59,130,246,.52),rgba(56,189,248,.2) 50%,transparent 88%)}
+  #hero[data-look=partly]{background-image:linear-gradient(200deg,rgba(96,165,250,.38),rgba(125,150,190,.17) 55%,rgba(100,116,139,.06))}
   #hero[data-look=overcast]{background-image:linear-gradient(180deg,rgba(148,163,184,.24),rgba(100,116,139,.08))}
   #hero[data-look=sunny-night]{background-image:linear-gradient(200deg,rgba(99,102,241,.28),rgba(30,27,75,.22))}
   #hero[data-look=partly-night]{background-image:linear-gradient(200deg,rgba(99,102,241,.17),rgba(100,116,139,.12))}

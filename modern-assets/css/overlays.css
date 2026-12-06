@@ -207,6 +207,7 @@
   html.light #hero.snowy .chip{background:#fff;border-color:rgba(15,23,42,.18)}
   html.light #hero.snowy .chip.chipw{background:#fef08a}
   html:not(.light) #hilo .chip{background:rgba(15,23,42,.88);border-color:rgba(255,255,255,.2)}   /* High / Low / trend: solid all year, because the scene's trees (blossom, maple, firs) can stand behind them */
+  html:not(.light) #pv:not(:hover){background:rgba(15,23,42,.72)}   /* the Live / preview button sits where the brighter dark-theme sun glows (2026-12-06); solid enough for AA on phones */
   #hilo .chip{white-space:nowrap;min-width:0}
   @media (max-width:479px){ #hilo .chip{padding-left:.4rem;padding-right:.4rem;gap:.25rem} #hilo{display:flex;flex-wrap:wrap} #hilo .chip{flex:1 1 auto} }   /* phones: the three chips wrap to two lines instead of overlapping (German, large text; 2026-12-05) */
   .pwsnote a{text-decoration:underline;text-underline-offset:2px}   /* nearby-station credit under the Now numbers (pws.js) */
