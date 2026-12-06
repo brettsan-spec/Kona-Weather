@@ -157,6 +157,35 @@
   .lmplay{display:flex;align-items:center;gap:.6rem;margin:.35rem 0 0}
   .lmplay .btn{font-size:.75rem;white-space:nowrap}
   .lmplay input{flex:1;min-width:0;accent-color:var(--acc)}
+  /* Air-quality map and road timeline popup (#chippop, chip-maps.js, owner's request 2026-12-06). The map's background is shown in grey so
+     land and sea don't change the AQI colours; the key repeats each colour at the same strength over the same grey, with words and ranges. */
+  #aqchip,#rdchip{cursor:pointer}
+  .aqnow{display:flex;align-items:center;gap:.45rem;font-weight:600;margin:.1rem 0 .45rem}
+  .aqdot{width:.7rem;height:.7rem;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(148,163,184,.6)}
+  .aqmap{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto;border-radius:.75rem;overflow:hidden;background:var(--track)}
+  .aqmap img,.aqmap svg{position:absolute;inset:0;width:100%;height:100%}
+  .aqmap .aqbase{filter:grayscale(1)}
+  .aqwait{display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem}
+  .aqwait p{position:static}
+  .aqme circle{fill:#fff;stroke:#0f172a;stroke-width:3}.aqme .aqring{fill:none;stroke:#fff;stroke-width:3}
+  .aqtag rect,.aqsb rect{fill:rgba(15,23,42,.88)}.aqtag text,.aqsb text{fill:#fff;font-weight:700;text-anchor:middle}
+  .aqtag text{font-size:19px}.aqsb text{font-size:17px}.aqsb path{fill:none;stroke:#fff;stroke-width:3}
+  html.light .aqtag rect,html.light .aqsb rect{fill:rgba(255,255,255,.94)}html.light .aqtag text,html.light .aqsb text{fill:#0f172a}html.light .aqsb path{stroke:#0f172a}
+  .aqvalid{font-size:.72rem;margin:.4rem 0 .1rem;text-align:center}
+  .qpop ul.aqleg{gap:.2rem;margin:.5rem 0;padding:0;list-style:none}
+  .aqleg li{display:flex;gap:.6rem;align-items:flex-start;padding:.3rem .45rem;border-radius:.6rem}
+  .aqleg li.aqcur{background:color-mix(in srgb,var(--acct) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent)}
+  .aqsw{flex:none;width:1.5rem;height:1rem;margin-top:.12rem;border-radius:.25rem;overflow:hidden;background:#4a4a4a;box-shadow:inset 0 0 0 1px rgba(148,163,184,.45)}
+  html.light .aqsw{background:#e6e6e6}
+  .aqsw i{display:block;height:100%}
+  .aqhere{display:inline-block;font-size:.68rem;font-weight:700;padding:0 .45rem;border-radius:9999px;background:var(--accb);color:#fff}
+  .rdsvg{display:block;width:100%;max-width:360px;margin:.35rem auto 0;outline-offset:2px;touch-action:manipulation}
+  .rdsvg:focus{outline:none}.rdsvg:focus-visible{outline:2px solid var(--acc);border-radius:.5rem}
+  .rdline{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+  .rdfz{stroke:#38bdf8;stroke-width:1.3;stroke-dasharray:4 3}html.light .rdfz{stroke:#0369a1}
+  .rdlab{fill:currentColor;opacity:.75;font-size:10px}html.light .rdlab{opacity:.82}
+  .rdx{stroke:currentColor;stroke-width:1.3}
+  .cplink{display:inline-flex;align-items:center;gap:.3rem;color:var(--acc);text-decoration:underline;text-underline-offset:2px}
   .lmsumw{display:flex;gap:.8rem;align-items:flex-start;margin-top:.3rem}
   .lmrose{flex:none;width:88px;height:88px}
   .lmwedge{fill:#fbbf24;fill-opacity:.85}html.light .lmwedge{fill:#b45309}

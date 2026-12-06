@@ -36,7 +36,7 @@ This guide explains how to install the weather dashboard on your own web server 
 | **A weather station with CumulusMX** | CumulusMX (version 4 or 5) is free software that reads your station and writes the live data files and the history database. The dashboard was built with a Davis Vantage Pro2 and CumulusMX 5.2. |
 | **A web server with PHP** | Apache with PHP 8.0 or newer. A Synology NAS with Web Station works well. PHP needs these features switched on: **PDO MySQL**, **OpenSSL** (for HTTPS calls), **mbstring**, **zlib** and `allow_url_fopen`. Most PHP installations have them by default. |
 | **MySQL or MariaDB** | One database holds CumulusMX's weather history, and a second, small database is a cache. MariaDB on a Synology NAS is fine. |
-| **An Xweather account** | Xweather supplies the forecasts, air quality, lightning, rain-next-hour and alerts. Weather-station owners who share their data with Xweather can get a free "PWS contributor" plan (5,000 requests a day). |
+| **An Xweather account** | Xweather supplies the forecasts, air quality (and its map), lightning, rain-next-hour and alerts. Weather-station owners who share their data with Xweather can get a free "PWS contributor" plan (5,000 requests a day). |
 | **HTTPS (recommended)** | Browsers only allow "Use my location" on secure (https://) sites. |
 
 **Free services with no key needed:** Open-Meteo (weather for other places and history), JMA (Japanese warnings), USGS (earthquakes), aviationweather.gov (airport reports), OurAirports (airport list), NOAA SWPC (aurora), Windy (radar map) and OpenStreetMap (place names).
