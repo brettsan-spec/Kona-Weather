@@ -6,11 +6,11 @@ It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for a
 
 ## Features
 
-- **Now:** temperature, feels like, dew point, humidity, high/low, the last-hour change, a live description of conditions, and a background that animates the real sky (rain, snow, fog, wind, thunder and more).
+- **Now:** temperature, feels like, dew point, humidity, high/low, the last-hour change, a live description of conditions, and a background that animates the real sky (rain, snow, fog, wind, thunder and more). Chips for rain in the next hour, air quality (with a map of the area and a colour key), lightning (with a strike map and history), meteor showers at night, and on cold days the road surface for the next 24 hours.
 - **Forecast:** 5 days or 2 weeks, with an hour-by-hour view, plus a live radar map.
 - **Station cards:** wind (two compass styles), barometer, rain and sunshine, UV and solar.
 - **Astronomy:** sunrise and sunset, a sun-and-moon sky chart, moon phase, aurora outlook and meteor showers.
-- **History:** a zoomable last-24-hours chart, history and comparison charts, a wind rose, records and the "average year".
+- **History:** a zoomable last-24-hours chart, history and comparison charts (click a day to see it hour by hour next to the same day last year), a wind rose, records and the "average year".
 - **Snow (stations in Japan):** in winter, snow on the ground and new snow from the nearest JMA station, its heated rain gauge's total (and a hint when snow seems to block your own gauge), a Snow tab in the 24-hour chart, this winter's snowfall and deepest snow, and snowy ground in the sky animation.
 - **Warnings and alerts:** from the Japan Meteorological Agency (stations in Japan) or Xweather (elsewhere).
 - **Extras:** an earthquake chip and a local airport card, with METAR and TAF reports, a delay outlook and a runway estimate.
@@ -46,7 +46,7 @@ The code is under the MIT licence, but the data is not: each service has its own
 
 | Service | Used for | Terms |
 |---|---|---|
-| [Xweather](https://www.xweather.com/) | Forecasts, air quality, lightning, rain next hour, alerts | Needs your own account and key |
+| [Xweather](https://www.xweather.com/) | Forecasts, air quality and its map, lightning, rain next hour, road surface, alerts | Needs your own account and key |
 | [Open-Meteo](https://open-meteo.com/) | Weather for other places, history, fallback forecasts | Free for non-commercial use, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the credit must stay visible |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (Nominatim) | Place search and names | "© OpenStreetMap contributors" credit required; at most 1 request per second |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (Overpass API) | Strike map background (coast, borders, towns), fetched once by `tools/build_lightning_map.php` | ODbL; "Map data © OpenStreetMap contributors" shown under the map |

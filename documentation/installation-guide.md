@@ -177,7 +177,7 @@ If this database can't be reached, the site keeps working using files in `xw_cac
 
    **Or, once the admin area is set up:** paste the two values on its **Keys** page instead (see "The admin area" below). A key saved there wins over the file.
 
-**How many requests does it use?** Every answer is saved and shared between visitors. The home page uses a few hundred requests a day. Visitor places may use up to 3,500 a day before the page switches them to free Open-Meteo forecasts. The limits are in `lib/cache.php` (`CACHE_LIMITS`). If your plan has a different allowance, change them there.
+**How many requests does it use?** Every answer is saved and shared between visitors. The home page uses a few hundred requests a day. The air-quality map (opened from the Now card's air quality chip, through `aqmap.php`, which needs no setup) costs 4 requests per picture; the colours are saved for 3 hours and the background map for 30 days, so it adds at most about 30 a day, and only when someone opens it. Visitor places may use up to 3,500 a day before the page switches them to free Open-Meteo forecasts. The limits are in `lib/cache.php` (`CACHE_LIMITS`). If your plan has a different allowance, change them there.
 
 ## Step 7: Build the airport list
 
