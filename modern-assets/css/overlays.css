@@ -201,16 +201,11 @@
   #hero{--vista:44px;padding-bottom:calc(1.25rem + var(--vista))}
   @media (max-width:639px){ #hero{--vista:34px} }
   /* While snow is lying (#hero.snowy, widgets/snow.js; owner's mock-up 2026-12-06): the chips in the Now card get a solid background, so
-     the snowy firs and snowbank behind them never weaken their text, and a small cap of snow sits on each one's top edge (decoration only,
-     CSS, any font). Not on the temperature digits (they change every few seconds). */
-  #hero.snowy .chip{position:relative;background:rgba(15,23,42,.88);border-color:rgba(255,255,255,.2)}
+     the snowy firs and drifts behind them never weaken their text. (Snow caps on the chips were tried and dropped: they read as stray bars.) */
+  #hero.snowy .chip{background:rgba(15,23,42,.88);border-color:rgba(255,255,255,.2)}
   #hero.snowy .chip.chipw{background:#3a3315}
-  html.light #hero.snowy .chip{background:#eef2f7;border-color:rgba(15,23,42,.2)}   /* a faint blue-grey, so the white cap shows where it lies on the chip */
+  html.light #hero.snowy .chip{background:#fff;border-color:rgba(15,23,42,.18)}
   html.light #hero.snowy .chip.chipw{background:#fef08a}
-  #hero.snowy .chip::before{content:"";position:absolute;top:-6px;left:10%;right:30%;height:9px;pointer-events:none;background:radial-gradient(ellipse 34% 100% at 22% 100%,#fff 96%,transparent 100%),radial-gradient(ellipse 42% 120% at 58% 100%,#fff 96%,transparent 100%),radial-gradient(ellipse 26% 70% at 88% 100%,#fff 96%,transparent 100%)}
-  #hero.snowy .chip:nth-child(2n)::before{left:36%;right:8%}
-  #hero.snowy .chip:nth-child(3n)::before{left:18%;right:20%;height:7px}
-  html.light #hero.snowy .chip::before{filter:drop-shadow(0 0 .5px rgba(71,85,105,.8))}
   #hilo .chip{white-space:nowrap;min-width:0}
   @media (max-width:479px){ #hilo .chip{padding-left:.4rem;padding-right:.4rem;gap:.25rem} #hilo{display:flex;flex-wrap:wrap} #hilo .chip{flex:1 1 auto} }   /* phones: the three chips wrap to two lines instead of overlapping (German, large text; 2026-12-05) */
   .pwsnote a{text-decoration:underline;text-underline-offset:2px}   /* nearby-station credit under the Now numbers (pws.js) */

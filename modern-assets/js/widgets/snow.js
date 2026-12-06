@@ -18,7 +18,7 @@
       render.js: last, render
       widgets/hero-sky.js: SKY
    DECLARES (6): SNOW, snowOn, snowU, snowV, loadSnow, renderSnow
-   DOM IDs TOUCHED: hero (class snowy), snowp, snowd, snowline, snowsec, sndep, sndch, snn24, snmax, snnorm, snpct, jpr, jprlbl, jprrow, jprtip, snowsrc, gaugehint, gaugechip, gaugetxt
+   DOM IDs TOUCHED: hero (class snowy: solid chips), snowp, snowd, snowline, snowsec, sndep, sndch, snn24, snmax, snnorm, snpct, jpr, jprlbl, jprrow, jprtip, snowsrc, gaugehint, gaugechip, gaugetxt
    ============================================================================= */
 let SNOW = null;   // snow.php's answer: depths in cm, precipitation in mm, times in ms
 // Is there anything to show? (snow lying, snow in the last day, or snow logged this week)
