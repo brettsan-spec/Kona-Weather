@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (28): H, HM, histPk, hRange, cRange, dailyMock, mockPeriod, loadHist, HSEL, niceScale, hDate, hSpan, hPair, histChart, fmtV, hstats, histSummary, drawPeriod, initHist, hTm, dayMock, hDayLoad, hDaySeries, hDayKey, hDayFocus, hDayOpen, hDayClose, dayChart
+   DECLARES (31): H, HM, histPk, hRange, cRange, dailyMock, mockPeriod, loadHist, HSEL, niceScale, hDate, hSpan, hPair, histChart, fmtV, hstats, histSummary, drawPeriod, initHist, hTm, dayMock, hDayLoad, hDaySeries, hDayKey, hDayFocus, hDayOpen, hDayClose, dayChart, hDims, hDayNext, hDayStep
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: R, T, W, rainU
       shared/range-picker.js: rangePicker
@@ -17,10 +17,10 @@
       widgets/wind-rose.js: loadRose
       app.js: clock12 (12 / 24 h times in the day view)
       lucide (icon in the day view's Back button)
-   DOM IDs TOUCHED: cH, hc, hleg, hnote, hp, hread, hsum, hback, hdx, hdxa, hdxb
+   DOM IDs TOUCHED: cH, hc, hleg, hnote, hp, hread, hsum, hback, hdprev, hdnext, hdsvg, hdx, hdxa, hdxb
    ============================================================================= */
 /* ================= LONG HISTORY + COMPARISON ================= */
-const H = { preset:'30d', cmp:'year', metric:'temp', cur:null, prev:null, ranges:null, day:null, dd:null };   // day = index of the slot opened in the day view (null = the period chart); dd = its loaded readings
+const H = { preset:'30d', cmp:'year', metric:'temp', cur:null, prev:null, ranges:null, day:null, dd:null, dm:null, dcm:-1 };   // day = index of the slot opened in the day view (null = the period chart); dd = its loaded readings; dcm = the day view's reading minute (-1 none), dm = the minute to restore after ‹ ›
 const HM = {
   temp:{ n:'Temp range', hi:'MaxTemp', lo:'MinTemp', cv:T, u:() => '°' + U.t, dp:1, c:'#fb923c' },
   rain:{ n:'Rain',       hi:'TotRainFall',  sum:1, lc:['#bfdbfe', '#1d4ed8'], cv:R, u:rainU, dp:() => U.t === 'C' ? 1 : 2, c:'#60a5fa' },
@@ -220,19 +220,33 @@ function hDaySeries(rows, metric) {   // [{m (minutes after midnight), v (displa
 }
 function hDayFocus() { const sv = $('cH').querySelector('svg.hsvg'); if (sv) sv.focus({ preventScroll:true }); }
 function hDayOpen(i) { H.day = i; HSEL.i = i; drawPeriod(); hDayFocus(); }
+// ‹ › beside the date (owner's request 2026-12-06): the previous / next day of the period that has data; the comparison day moves with it,
+// the reading line stays at the same time of day, and Back returns with the day you ended on marked. Page Up / Page Down do the same.
+const hDayNext = dir => { const SL = H.slots || []; for (let i = H.day + dir; i >= 0 && i < SL.length; i += dir) if (SL[i] && SL[i].a) return i; return -1; };
+function hDayStep(dir, fid) {
+  const i = H.day == null ? -1 : hDayNext(dir); if (i < 0) return;
+  H.dm = H.dcm >= 0 ? H.dcm : null; H.day = i; HSEL.i = i; drawPeriod();
+  const f = fid && $(fid); if (f && !f.disabled) f.focus({ preventScroll:true }); else hDayFocus();
+}
 function hDayClose() { const i = H.day; H.day = null; HSEL.i = i == null ? -1 : i; drawPeriod(); hDayFocus(); }
 async function dayChart() {
   const d = HM[H.metric], el = $('cH'), rd = $('hread'), sl = H.slots[H.day], idx = H.day, metric = H.metric;
   const full = s => hDate(s, { weekday:'short', day:'numeric', month:'short', year:'numeric' }), per = ($('hp').selectedOptions[0] || {}).textContent || '';
   const head = `<div class="hdayh"><button type="button" class="btn" id="hback"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>${esc(tl('Back to {p}', { p:per }))}</button>`
-    + `<span><b>${esc(full(sl.d))}</b>${H.prev && sl.bd ? ` <span class="m hdcmp">${esc(tl('compared with {d}', { d:full(sl.bd) }))}</span>` : ''}</span></div>`;
-  const wire = () => { const b = $('hback'); if (b) b.onclick = hDayClose; if (typeof lucide !== 'undefined') lucide.createIcons(); };
+    + `<span class="hdstep"><button type="button" class="btn hdarr" id="hdprev" aria-label="${esc(tl('Previous day'))}" title="${esc(tl('Previous day'))}"${hDayNext(-1) < 0 ? ' disabled' : ''}>‹</button>`
+    + `<b>${esc(full(sl.d))}</b><button type="button" class="btn hdarr" id="hdnext" aria-label="${esc(tl('Next day'))}" title="${esc(tl('Next day'))}"${hDayNext(1) < 0 ? ' disabled' : ''}>›</button></span>`
+    + `<span>${H.prev && sl.bd ? ` <span class="m hdcmp">${esc(tl('compared with {d}', { d:full(sl.bd) }))}</span>` : ''}</span></div>`;
+  const pg = e => { if (e.key !== 'PageUp' && e.key !== 'PageDown') return false; e.preventDefault(); hDayStep(e.key === 'PageUp' ? -1 : 1, e.target.id === 'hdprev' || e.target.id === 'hdnext' ? e.target.id : ''); return true; };
+  const wire = () => { const b = $('hback'); if (b) b.onclick = hDayClose; const hd = el.querySelector('.hdayh'); if (hd) hd.onkeydown = pg;
+    [['hdprev', -1], ['hdnext', 1]].forEach(([id, d]) => { const x = $(id); if (x) x.onclick = () => hDayStep(d, id); });
+    if (typeof lucide !== 'undefined') lucide.createIcons(); };
   if (!(H.dd && H.dd.k === hDayKey(sl))) {
-    const hadFocus = el.contains(document.activeElement);
+    const want = el.contains(document.activeElement) ? document.activeElement.id || 'hdsvg' : '';   // keep focus on the same control (or the chart) across the reload
     el.innerHTML = head + `<p class="m text-sm py-8 text-center">${esc(tl('Loading {d}…', { d:full(sl.d) }))}</p>`; wire(); rd.textContent = ''; rd.classList.remove('hot'); $('hleg').innerHTML = '';
-    if (hadFocus) $('hback').focus({ preventScroll:true });
+    if (want) { const f = $(want); (f && !f.disabled ? f : $('hback')).focus({ preventScroll:true }); }
     await hDayLoad(sl); if (H.day !== idx || H.metric !== metric || !H.slots || H.slots[idx] !== sl) return;
-    histChart(); if (hadFocus) hDayFocus(); return;
+    histChart();
+    if (want) { const f = $(want); if (f && !f.disabled) f.focus({ preventScroll:true }); else hDayFocus(); } return;
   }
   const A = hDaySeries(H.dd.a, metric), B = H.dd.b ? hDaySeries(H.dd.b, metric) : [];
   if (!A.length && !B.length) { el.innerHTML = head + `<p class="m text-sm py-8 text-center">${esc(tl('No readings for this day'))}</p>`; wire(); $('hleg').innerHTML = ''; rd.textContent = ''; rd.classList.remove('hot'); return; }
@@ -241,7 +255,8 @@ async function dayChart() {
   el.innerHTML = head; const hd = Math.ceil(el.firstElementChild.getBoundingClientRect().height + parseFloat(getComputedStyle(el.firstElementChild).marginBottom));
   const [Wd, H0] = hDims(el), Hh = Math.max(150, H0 - hd), L = 46, Rm = 14, Tp = 22, Bm = 26, pb = Hh - Bm;
   const fs = Wd > 700 ? 12 : 11, X = m => L + m / 1440 * (Wd - L - Rm);
-  const vv = [...A, ...B].map(p => p.v), s = niceScale(metric === 'temp' ? Math.min(...vv) : 0, Math.max(...vv, metric === 'temp' ? -Infinity : .01));
+  const vv = [...A, ...B].map(p => p.v), vlo = Math.min(...vv), vhi = Math.max(...vv), pad = metric === 'temp' ? Math.max(1, (vhi - vlo) * .2) : 0;   // temp: room above the highs and below the lows for their labels
+  const s = niceScale(metric === 'temp' ? vlo - pad : 0, metric === 'temp' ? vhi + pad : Math.max(vhi, .01));
   const Y = v => Tp + (1 - (v - s.a) / (s.b - s.a)) * (pb - Tp);
   let svg = `<text x="4" y="12" font-size="${fs}" fill="currentColor" opacity=".55">${esc(d.sum ? tl('Total ({u})', { u }) : u)}</text>`;
   s.ticks.forEach(v => { const y = Y(v).toFixed(1); svg += `<line x1="${L}" x2="${Wd - Rm}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".1"/><text x="${L - 8}" y="${+y + 4}" text-anchor="end" font-size="${fs}" fill="currentColor" opacity=".55">${v.toFixed(s.dp)}</text>`; });
@@ -252,20 +267,23 @@ async function dayChart() {
   if (B.length) svg += `<path d="${path(B)}" fill="none" stroke="currentColor" stroke-opacity=".75" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>`;
   if (A.length) svg += `<path d="${path(A)}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
   if (metric === 'temp') {   // the day's high and low marked, and the comparison day's too (hollow dots, labels in its dashed-line grey; owner 2026-12-06)
-    const mk = P => P.length ? [P.reduce((m, p) => p.v > m.v ? p : m), P.reduce((m, p) => p.v < m.v ? p : m)] : null, ma = mk(A), mb = mk(B), used = [];
-    const lab = (p, dy, cmp) => {
-      // above a high, below a low; the other side of the dot when that runs off the chart or onto another label (the two days' highs / lows can be close)
-      const x = Math.min(Wd - Rm - 20, Math.max(L + 20, X(p.m))), yd = Y(p.v), ok = y => y >= Tp + 10 && y <= pb - 4 && !used.some(u => Math.abs(u[0] - x) < 40 && Math.abs(u[1] - y) < 14);
-      const y = [yd + dy, yd + (dy < 0 ? 19 : -10), yd + dy + (dy < 0 ? -15 : 15), yd + (dy < 0 ? 34 : -25)].find(ok) ?? Math.min(pb - 4, Math.max(Tp + 10, yd + dy));
-      used.push([x, y]);
-      return `<circle cx="${X(p.m).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4" ${cmp ? 'fill="var(--pbg)" stroke="currentColor" stroke-opacity=".8"' : `fill="${col}" stroke="currentColor"`} stroke-width="1.4"/>`
-        + `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="${cmp ? 600 : 700}" fill="currentColor"${cmp ? ' opacity=".8"' : ''}>${p.v.toFixed(dp)}°</text>`;
+    const mk = P => P.length ? [P.reduce((m, p) => p.v > m.v ? p : m), P.reduce((m, p) => p.v < m.v ? p : m)] : null, ma = mk(A), mb = mk(B);
+    const dot = (p, cmp) => `<circle cx="${X(p.m).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4" ${cmp ? 'fill="var(--pbg)" stroke="currentColor" stroke-opacity=".8"' : `fill="${col}" stroke="currentColor"`} stroke-width="1.4"/>`;
+    const txt = (p, y, cmp) => `<text x="${Math.min(Wd - Rm - 20, Math.max(L + 20, X(p.m))).toFixed(1)}" y="${Math.min(pb - 4, Math.max(Tp + 10, y)).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="${cmp ? 600 : 700}" fill="currentColor"${cmp ? ' opacity=".8"' : ''}>${p.v.toFixed(dp)}°</text>`;
+    // Highs above their dots, lows below (the scale has room for them). When the two days' highs (or lows) are close, both labels are
+    // stacked on the outside of the pair, the more extreme value outermost, so neither sits on the lines (owner's screenshot 2026-12-06).
+    const pair = (a, b, up) => {
+      if (b && Wd < 520) return (a ? dot(a[0]) + txt(a[0], Y(a[0].v) + (up ? -10 : 19)) : '') + dot(b[0], 1);   // phones: the short chart has no room for four labels; last year's high/low is in the summary below
+      if (!a || !b) return (a ? dot(a[0]) + txt(a[0], Y(a[0].v) + (up ? -10 : 19)) : '') + (b ? dot(b[0], 1) + txt(b[0], Y(b[0].v) + (up ? -10 : 19), 1) : '');
+      const pa = a[0], pb2 = b[0], near = Math.abs(X(pa.m) - X(pb2.m)) < 44 && Math.abs(Y(pa.v) - Y(pb2.v)) < 18;
+      if (!near) return dot(pa) + txt(pa, Y(pa.v) + (up ? -10 : 19)) + dot(pb2, 1) + txt(pb2, Y(pb2.v) + (up ? -10 : 19), 1);
+      const [o, n] = (up ? pa.v >= pb2.v : pa.v <= pb2.v) ? [[pa, 0], [pb2, 1]] : [[pb2, 1], [pa, 0]], edge = up ? Math.min(Y(pa.v), Y(pb2.v)) : Math.max(Y(pa.v), Y(pb2.v));
+      return dot(pa) + dot(pb2, 1) + txt(n[0], edge + (up ? -10 : 19), n[1]) + txt(o[0], edge + (up ? -25 : 34), o[1]);
     };
-    if (ma) svg += lab(ma[0], -10) + lab(ma[1], 19);
-    if (mb) svg += lab(mb[0], -10, 1) + lab(mb[1], 19, 1);
+    svg += pair(ma && [ma[0]], mb && [mb[0]], true) + pair(ma && [ma[1]], mb && [mb[1]], false);
   }
   svg += `<line id="hdx" y1="${Tp}" y2="${pb}" stroke="currentColor" stroke-opacity=".9" stroke-width="1.5" style="display:none"/><circle id="hdxa" r="4.5" fill="${col}" stroke="currentColor" stroke-width="1.5" style="display:none"/><circle id="hdxb" r="4" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none"/>`;
-  el.innerHTML = head + `<svg viewBox="0 0 ${Wd} ${Hh}" width="100%" class="hsvg" tabindex="0" style="touch-action:pan-y" role="img" aria-label="${esc(tl('{n} on {d}', { n:tl(d.n), d:full(sl.d) }) + '. ' + tl('Use the arrow keys to read the day. Enter or Escape goes back.'))}">${svg}</svg>`;
+  el.innerHTML = head + `<svg viewBox="0 0 ${Wd} ${Hh}" width="100%" class="hsvg" id="hdsvg" tabindex="0" style="touch-action:pan-y" role="img" aria-label="${esc(tl('{n} on {d}', { n:tl(d.n), d:full(sl.d) }) + '. ' + tl('Use the arrow keys to read the day, Page Up and Page Down for the day before or after. Enter or Escape goes back.'))}">${svg}</svg>`;
   wire();
   // Key
   const sw = st => `<svg width="22" height="10" aria-hidden="true">${st}</svg>`;
@@ -279,13 +297,13 @@ async function dayChart() {
   const steps = [...new Set([...A, ...B].map(p => p.m))].sort((x, y) => x - y);
   let cm = -1;
   const pick = m => {
-    cm = m; const pa = near(A, m), pbb = near(B, m), x = X(m).toFixed(1);
+    cm = m; H.dcm = m; const pa = near(A, m), pbb = near(B, m), x = X(m).toFixed(1);
     hx.setAttribute('x1', x); hx.setAttribute('x2', x); hx.style.display = '';
     [[ca, pa], [cb, pbb]].forEach(([c, p]) => { if (!p) { c.style.display = 'none'; return; } c.setAttribute('cx', X(p.m)); c.setAttribute('cy', Y(p.v)); c.style.display = ''; });
     rd.classList.add('hot');
     rd.textContent = `${hTm(m)} · ${pa ? fmtV(pa.v, dp, u) : '--'}` + (H.prev && sl.bd ? ` · ${hDate(sl.bd, { day:'numeric', month:'short', year:'numeric' })}: ${pbb ? fmtV(pbb.v, dp, u) : '--'}` : '');
   };
-  const idle = () => { cm = -1; hx.style.display = ca.style.display = cb.style.display = 'none'; rd.classList.remove('hot'); rd.textContent = tl('Hover to read the day, click again to go back'); };
+  const idle = () => { cm = -1; H.dcm = -1; hx.style.display = ca.style.display = cb.style.display = 'none'; rd.classList.remove('hot'); rd.textContent = tl('Hover to read the day, click again to go back'); };
   const at = e => { const bb = sv.getBoundingClientRect(), m = ((e.clientX - bb.left) / bb.width * Wd - L) / (Wd - L - Rm) * 1440; return steps.reduce((b, x) => Math.abs(x - m) < Math.abs(b - m) ? x : b, steps[0]); };
   let dn = null;
   sv.onpointermove = e => { if (e.pointerType !== 'touch' || e.buttons) pick(at(e)); };
@@ -295,10 +313,11 @@ async function dayChart() {
   sv.onkeydown = e => {
     const k = e.key, i = cm < 0 ? -1 : steps.indexOf(cm);
     if (k === 'ArrowLeft') pick(steps[Math.max(0, i < 0 ? steps.length - 1 : i - 1)]); else if (k === 'ArrowRight') pick(steps[Math.min(steps.length - 1, i + 1)]);
-    else if (k === 'Home') pick(steps[0]); else if (k === 'End') pick(steps[steps.length - 1]); else if (k === 'Escape' || k === 'Enter' || k === 'Backspace') hDayClose(); else return;
+    else if (k === 'Home') pick(steps[0]); else if (k === 'End') pick(steps[steps.length - 1]); else if (k === 'Escape' || k === 'Enter' || k === 'Backspace') hDayClose(); else if (k === 'PageUp' || k === 'PageDown') { e.preventDefault(); hDayStep(k === 'PageUp' ? -1 : 1); return; } else return;
     e.preventDefault();
   };
   idle();
+  if (H.dm != null && steps.length) { const want = H.dm; H.dm = null; pick(steps.reduce((b, x) => Math.abs(x - want) < Math.abs(b - want) ? x : b, steps[0])); }   // after ‹ ›: same time of day
 }
 const fmtV = (v, dp, u) => v == null || !isFinite(v) ? '--' : u === 'h' ? sunHM(v) : `${v.toFixed(dp)}${u ? (u[0] === '°' ? '' : ' ') + u : ''}`;
 function hstats(rows) {

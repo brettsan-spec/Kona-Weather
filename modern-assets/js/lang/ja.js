@@ -630,7 +630,7 @@ Object.assign(I18N, {
   "Loading {d}…": "{d}を読み込み中…",
   "No readings for this day": "この日の記録はありません",
   "{n} on {d}": "{d}の{n}",
-  "Use the arrow keys to read the day. Enter or Escape goes back.": "矢印キーで時刻ごとの値を表示します。EnterキーかEscキーで戻ります。",
+  "Use the arrow keys to read the day, Page Up and Page Down for the day before or after. Enter or Escape goes back.": "矢印キーで時刻ごとの値を、Page UpキーとPage Downキーで前日・翌日を表示します。EnterキーかEscキーで戻ります。",
   "running total through the day": "その日の累計",
   "No readings for {d}": "{d}の記録はありません",
   "Hourly model values": "1時間ごとのモデル値",

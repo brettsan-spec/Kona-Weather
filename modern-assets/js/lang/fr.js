@@ -994,7 +994,7 @@ Object.assign(I18N, {
   "Loading {d}…": "Chargement du {d}…",
   "No readings for this day": "Aucune mesure pour ce jour",
   "{n} on {d}": "{n} le {d}",
-  "Use the arrow keys to read the day. Enter or Escape goes back.": "Utilisez les flèches pour lire la journée. Entrée ou Échap pour revenir.",
+  "Use the arrow keys to read the day, Page Up and Page Down for the day before or after. Enter or Escape goes back.": "Utilisez les flèches pour lire la journée, Page préc. et Page suiv. pour le jour d’avant ou d’après. Entrée ou Échap pour revenir.",
   "running total through the day": "cumul de la journée",
   "No readings for {d}": "Aucune mesure pour le {d}",
   "Hourly model values": "Valeurs horaires du modèle",

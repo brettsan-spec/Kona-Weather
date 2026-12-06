@@ -994,7 +994,7 @@ Object.assign(I18N, {
   "Loading {d}…": "{d} 불러오는 중…",
   "No readings for this day": "이날의 기록이 없습니다",
   "{n} on {d}": "{d}의 {n}",
-  "Use the arrow keys to read the day. Enter or Escape goes back.": "화살표 키로 시간별 값을 봅니다. Enter 또는 Esc 키로 돌아갑니다.",
+  "Use the arrow keys to read the day, Page Up and Page Down for the day before or after. Enter or Escape goes back.": "화살표 키로 시간별 값을, Page Up·Page Down 키로 전날과 다음 날을 봅니다. Enter 또는 Esc 키로 돌아갑니다.",
   "running total through the day": "하루 누적",
   "No readings for {d}": "{d}의 기록이 없습니다",
   "Hourly model values": "시간별 모델 값",

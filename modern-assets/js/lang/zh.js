@@ -994,7 +994,7 @@ Object.assign(I18N, {
   "Loading {d}…": "正在加载{d}…",
   "No readings for this day": "这一天没有记录",
   "{n} on {d}": "{d}的{n}",
-  "Use the arrow keys to read the day. Enter or Escape goes back.": "用方向键查看当天各时刻。按 Enter 或 Esc 返回。",
+  "Use the arrow keys to read the day, Page Up and Page Down for the day before or after. Enter or Escape goes back.": "用方向键查看当天各时刻，用 Page Up 和 Page Down 切换到前一天或后一天。按 Enter 或 Esc 返回。",
   "running total through the day": "当天累计",
   "No readings for {d}": "{d}没有记录",
   "Hourly model values": "逐时模式数值",

@@ -994,7 +994,7 @@ Object.assign(I18N, {
   "Loading {d}…": "Φόρτωση {d}…",
   "No readings for this day": "Δεν υπάρχουν μετρήσεις για αυτή την ημέρα",
   "{n} on {d}": "{n} στις {d}",
-  "Use the arrow keys to read the day. Enter or Escape goes back.": "Χρησιμοποιήστε τα βέλη για να διαβάσετε την ημέρα. Το Enter ή το Esc επιστρέφει.",
+  "Use the arrow keys to read the day, Page Up and Page Down for the day before or after. Enter or Escape goes back.": "Χρησιμοποιήστε τα βέλη για να διαβάσετε την ημέρα και τα Page Up / Page Down για την προηγούμενη ή την επόμενη. Το Enter ή το Esc επιστρέφει.",
   "running total through the day": "αθροιστικά μέσα στην ημέρα",
   "No readings for {d}": "Δεν υπάρχουν μετρήσεις για {d}",
   "Hourly model values": "Ωριαίες τιμές μοντέλου",

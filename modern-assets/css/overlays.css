@@ -406,6 +406,9 @@
   .hsvg{display:block;cursor:crosshair;outline-offset:3px;border-radius:.5rem}
   .hdayh{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .75rem;margin-bottom:.4rem;font-size:.875rem}   /* History day view: Back button + the two dates (2026-12-06) */
   .hdayh .btn{display:inline-flex;align-items:center;gap:.35rem}
+  .hdstep{display:inline-flex;align-items:center;gap:.45rem}   /* ‹ date › in the day view (2026-12-06): 2rem tap targets; a disabled end is faded but keeps its place */
+  .hdayh .hdarr{justify-content:center;min-width:2rem;min-height:2rem;padding:0 .5rem;font-size:1.1rem;line-height:1}
+  .hdayh .hdarr:disabled{opacity:.4;cursor:default}
   .hleg span{display:inline-flex;align-items:center;gap:.4rem}
   #hread{min-height:1.6rem;display:inline-flex;align-items:center}
   @media (max-width:639px){#hread{width:100%;min-height:2.6rem;justify-content:center;text-align:center;border-radius:1rem}.hleg{min-height:2.25rem}.hdcmp{display:none}}   /* the comparison date is in the key and the reading */   /* phones: room for a two-line reading and key, so reading or switching never moves the card (2026-12-06) */
