@@ -465,3 +465,11 @@
 .tdnd{fill:#fff;stroke:#0284c7;stroke-width:2}.tdnl{stroke:currentColor;stroke-opacity:.35;stroke-dasharray:3 3}.tdg{stroke:currentColor;stroke-opacity:.08}
 html.light .tdln{stroke:#0369a1}html.light .tdar{fill:rgba(3,105,161,.12)}html.light .tddot{fill:#0369a1}html.light .tdnd{stroke:#0369a1}
 
+/* Astronomy card beside the Last 24 hours card (4-column screens, owner 2026-12-07): the 24 h chart keeps its fixed shape, so the
+   Astronomy card fills the shared row height instead: the sky chart gets 3/5 of the width (taller), the moon is bigger, and the
+   remaining room goes evenly above and below the sky/moon block, with the aurora / meteor chips at the bottom like the 24 h zoom chips. */
+@media (min-width:1280px){
+  [data-card=astro]>.grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr);margin-block:auto}
+  [data-card=astro] #moon{width:7.5rem;height:7.5rem}
+  [data-card=astro] .flex:has(>#moon){flex-direction:column;gap:.75rem} [data-card=astro] .flex:has(>#moon)>div{flex:none;text-align:center} [data-card=astro] #moontip+div{justify-content:center}   /* narrower column: picture above, text centred under it */
+}
