@@ -228,7 +228,12 @@ function hDayStep(dir, fid) {
   H.dm = H.dcm >= 0 ? H.dcm : null; H.day = i; HSEL.i = i; drawPeriod();
   const f = fid && $(fid); if (f && !f.disabled) f.focus({ preventScroll:true }); else hDayFocus();
 }
-function hDayClose() { const i = H.day; H.day = null; HSEL.i = i == null ? -1 : i; drawPeriod(); hDayFocus(); }
+// Back to the period chart. Keyboard / mouse: the day you were on stays marked and the chart keeps focus (arrow keys carry on).
+// Touch (owner's report 2026-12-07): nothing stays picked or focused, else the pinned reading line waited for another tap and made it hard to move on.
+function hDayClose(e) {
+  const i = H.day, touch = !!(e && e.pointerType === 'touch'); H.day = null; HSEL.i = touch || i == null ? -1 : i; drawPeriod();
+  if (!touch) hDayFocus(); else if ($('cH').contains(document.activeElement) || document.activeElement === $('hback')) document.activeElement.blur();
+}
 async function dayChart() {
   const d = HM[H.metric], el = $('cH'), rd = $('hread'), sl = H.slots[H.day], idx = H.day, metric = H.metric;
   const full = s => hDate(s, { weekday:'short', day:'numeric', month:'short', year:'numeric' }), per = ($('hp').selectedOptions[0] || {}).textContent || '';
@@ -237,7 +242,7 @@ async function dayChart() {
     + `<b>${esc(full(sl.d))}</b><button type="button" class="btn hdarr" id="hdnext" aria-label="${esc(tl('Next day'))}" title="${esc(tl('Next day'))}"${hDayNext(1) < 0 ? ' disabled' : ''}>›</button></span>`
     + `<span>${H.prev && sl.bd ? ` <span class="m hdcmp">${esc(tl('compared with {d}', { d:full(sl.bd) }))}</span>` : ''}</span></div>`;
   const pg = e => { if (e.key !== 'PageUp' && e.key !== 'PageDown') return false; e.preventDefault(); hDayStep(e.key === 'PageUp' ? -1 : 1, e.target.id === 'hdprev' || e.target.id === 'hdnext' ? e.target.id : ''); return true; };
-  const wire = () => { const b = $('hback'); if (b) b.onclick = hDayClose; const hd = el.querySelector('.hdayh'); if (hd) hd.onkeydown = pg;
+  const wire = () => { const b = $('hback'); if (b) b.onclick = hDayClose;   // a click's event says whether it was a touch const hd = el.querySelector('.hdayh'); if (hd) hd.onkeydown = pg;
     [['hdprev', -1], ['hdnext', 1]].forEach(([id, d]) => { const x = $(id); if (x) x.onclick = () => hDayStep(d, id); });
     if (typeof lucide !== 'undefined') lucide.createIcons(); };
   if (!(H.dd && H.dd.k === hDayKey(sl))) {
@@ -307,9 +312,9 @@ async function dayChart() {
   const at = e => { const bb = sv.getBoundingClientRect(), m = ((e.clientX - bb.left) / bb.width * Wd - L) / (Wd - L - Rm) * 1440; return steps.reduce((b, x) => Math.abs(x - m) < Math.abs(b - m) ? x : b, steps[0]); };
   let dn = null;
   sv.onpointermove = e => { if (e.pointerType !== 'touch' || e.buttons) pick(at(e)); };
-  sv.onpointerdown = e => { dn = [e.clientX, e.clientY]; };
+  sv.onpointerdown = e => { dn = [e.clientX, e.clientY, e.pointerType]; };
   sv.onpointerleave = e => { if (e.pointerType === 'mouse') idle(); };
-  sv.onclick = e => { if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) <= 8) hDayClose(); };   // a second click goes back (a drag only reads)
+  sv.onclick = e => { if (dn && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) <= 8) hDayClose({ pointerType:dn[2] }); };   // a second click goes back (a drag only reads)
   sv.onkeydown = e => {
     const k = e.key, i = cm < 0 ? -1 : steps.indexOf(cm);
     if (k === 'ArrowLeft') pick(steps[Math.max(0, i < 0 ? steps.length - 1 : i - 1)]); else if (k === 'ArrowRight') pick(steps[Math.min(steps.length - 1, i + 1)]);

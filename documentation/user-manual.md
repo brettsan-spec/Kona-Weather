@@ -300,7 +300,7 @@ Charts of the station's past weather.
    - **Rain, Sunshine, Wind run:** how the total built up through the day, so you can see when it rained or the sun shone.
    - **Peak gust:** the gusts through the day.
    The **‹ ›** buttons either side of the date step to the day before or after (the comparison day moves along too, and a reading you have picked stays at the same time of day); Page Up and Page Down do the same from the keyboard. They stay within the chosen period, and the arrow is greyed out at its first or last day. **Back** then returns to the period with the day you ended on marked.
-   Point at it or use the arrow keys to read both days at any time of day. You can switch tabs and stay on the same day. The summary below shows that day against the comparison day. To go back, click the chart again, press **Back to …** or press Esc. The day you looked at stays marked. At the home station the day has a reading every 5 or 10 minutes; for other places the model gives one an hour.
+   Point at it or use the arrow keys to read both days at any time of day. You can switch tabs and stay on the same day. The summary below shows that day against the comparison day. To go back, click or tap the chart again, press **Back to …** or press Esc. With a mouse or keyboard the day you looked at stays marked; on a touch screen nothing stays selected, so you can scroll on straight away. At the home station the day has a reading every 5 or 10 minutes; for other places the model gives one an hour.
 
 The key under the chart says which dates each colour or line covers. The scale shows round numbers with the unit at the top.
 
