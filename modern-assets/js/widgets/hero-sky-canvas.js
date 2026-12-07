@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      season-icon.js: seasonAt (the season at LOC, for the seasonal scene); config.js: LOC; astronomy.js: meteorInfo (shooting stars during a meteor shower), moonSVG (the moon picture with its real phase)
+      season-icon.js: seasonAt (the season at LOC, for the seasonal scene); config.js: LOC; astronomy.js: meteorInfo (shooting stars during a meteor shower), moonSVG (the moon picture with its real phase), astro / moonEq / moonAlt (where the sun and moon are)
       widgets/hero-sky.js: SKY (SKY.tF / SKY.hum for the fireflies; SKY.snowcm = snow on the ground in cm, set by widgets/snow.js; drawn by vista(); SKY.icy = frost on the card edges)
    DOM IDs TOUCHED: pcv (reads its card's class nite: night sky in the light theme too, drawn as the dark scene)
    ============================================================================= */
@@ -318,6 +318,64 @@
     }
     return moonImg;
   }
+  /* Sun and moon along their real paths (owner's request 2026-12-07, build step 3). skyPos() works out both bodies' height (alt) and compass
+     direction (az, from north) every 20 s from astronomy.js (astro(): the sun's noon and declination; moonEq/moonAlt: the moon). skyXY() puts
+     a body on the card: x from its direction, facing south in the north (east on the left, so it rises left and sets right) and facing north
+     in the south (east on the right), using the right part of the card only (text lives on the left); y from its height (50° and up = top
+     of the arc), so it sinks behind the far ground and trees (drawn after it) at the real rise and set times. Without astronomy.js: the old
+     fixed corner, night by SKY.night. */
+  const POS = { k:'', sun:{ alt:30, az:180 }, moon:{ alt:-30, az:0 } };
+  function altAz(dec, H) {   // radians in, degrees out (az from north, clockwise)
+    const rad = Math.PI / 180, la = LOC.lat * rad, alt = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H));
+    return { alt:alt / rad, az:((Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(la) - Math.tan(dec) * Math.cos(la)) / rad + 180) % 360 + 360) % 360 };
+  }
+  function skyPos() {
+    POS.k = LOC.lat + ',' + LOC.lon + ',' + Math.floor(Date.now() / 2e4);
+    if (typeof astro !== 'function' || typeof moonEq !== 'function') { POS.sun = { alt:SKY.night ? -20 : 30, az:180 }; POS.moon = { alt:SKY.night ? 30 : -30, az:180 }; return; }
+    const a = astro(), rad = Math.PI / 180; POS.sun = altAz(a.dec, (a.cur - a.noon) / 4 * rad);
+    const ms = Date.now(), jd = ms / 864e5 + 2440587.5, m = moonEq(jd);
+    POS.moon = altAz(m.dec, (280.46061837 + 360.98564736629 * (jd - 2451545) + LOC.lon) * rad - m.ra); POS.moon.alt = moonAlt(ms);
+  }
+  const txtGap = (x, y) => OBS.reduce((d, r) => Math.min(d, Math.hypot(Math.max(r[0] - x, 0, x - r[1]), Math.max(r[3] - y, 0, y - r[2]))), 1e9);   // px from (x, y) to the nearest text box
+  function skyXY(b, m = 30) {   // m = clearance from the card's text in px (the sun's bright halo needs more)
+    const ph = w < 480, x0 = w * (ph ? .5 : .44), x1 = w * .95, yT = h * (ph ? .12 : .16), yH = h - V * .5;
+    const az = LOC.lat < 0 ? (b.az + 180) % 360 : b.az, u = Math.min(1, Math.max(0, (az - 45) / 270)), f = Math.max(-.4, Math.min(1, b.alt / 50));
+    let x = LOC.lat < 0 ? x1 - u * (x1 - x0) : x0 + u * (x1 - x0), y = yH - (yH - yT) * Math.sign(f) * Math.pow(Math.abs(f), .7);
+    /* Never behind the card's text (OBS, as for the trees): moved to the right of it, or, when there is no room there (phones: the lines run
+       almost the full width), down below it towards the horizon (a low sun is nearly there anyway). */
+    for (const r of OBS) if (x + m > r[0] && x - m < r[1] && y + m > r[3] && y - m < r[2]) { if (r[1] + m <= w - 14) x = r[1] + m; else y = Math.max(y, r[2] + m); }
+    return [x, y];
+  }
+  /* The moon's lit part as a path around (0, 0) (as moonSVG draws it: waxing lit on the right; the caller rotates it for the south): the lit
+     edge's half circle, then back along the terminator (an ellipse, rx = r·|cos 2π·phase|), bulging towards the lit side before half moon. */
+  function litPath(r, ph) {
+    const wax = ph < .5, s = wax ? 1 : -1, rx = r * Math.abs(Math.cos(2 * Math.PI * ph)), ill = (1 - Math.cos(2 * Math.PI * ph)) / 2;
+    cx.beginPath(); cx.save(); cx.scale(s, 1);
+    cx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false); cx.ellipse(0, 0, Math.max(.01, rx), r, 0, Math.PI / 2, -Math.PI / 2, ill < .5);
+    cx.restore();
+  }
+  /* Sunrise / sunset colours: a warm glow along the horizon, strongest under the sun as it touches the horizon, from the sun at +10° (gold)
+     through 0° (orange-rose) to −9° (violet, fading out); none behind cloud (overcast ×.25, partly ×.75), fog or a storm. Dark scene: added
+     with 'screen' (it brightens the navy); light theme: a translucent tint. Drawn before the sun, the trees and the ground. The left text
+     shade (#hero::after) sits above the canvas; AA checked with the pixel audit. */
+  const DUSK = [[10, 255, 200, 110], [3, 255, 170, 90], [0, 255, 130, 90], [-3, 235, 110, 130], [-6, 170, 100, 180], [-9, 110, 90, 170]];
+  function duskGlow(alt, x, light) {
+    let st = alt > 0 ? 1 - alt / 10 : 1 + alt / 9;
+    st *= { sunny:1, partly:.75, overcast:.25 }[SKY.kind] * (1 - .7 * Math.min(1, fogA)) * (1 - stormA);
+    if (!(st > .01)) return;
+    let i = 0; while (i < DUSK.length - 2 && alt < DUSK[i + 1][0]) i++;
+    const A = DUSK[i], B = DUSK[i + 1], q = Math.min(1, Math.max(0, (A[0] - alt) / (A[0] - B[0]))), col = [1, 2, 3].map(j => Math.round(A[j] + (B[j] - A[j]) * q)).join(',');
+    const yH = h - V * .5, a = st * (light ? .42 : .36);
+    cx.save(); if (!light) cx.globalCompositeOperation = 'screen';
+    let g = cx.createLinearGradient(0, yH, 0, yH - h * .45);
+    g.addColorStop(0, `rgba(${col},${a * .5})`); g.addColorStop(1, `rgba(${col},0)`);
+    cx.fillStyle = g; cx.fillRect(0, 0, w, yH + 2);
+    cx.translate(x, yH); cx.scale(1, .5); const r = w * .7;
+    g = cx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(.5, `rgba(${col},${a * .4})`); g.addColorStop(1, `rgba(${col},0)`);
+    cx.fillStyle = g; cx.fillRect(-r, -r, 2 * r, r + 2);
+    cx.restore();
+  }
   function size() { const b = box.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2); w = b.width; h = b.height; cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); V = parseFloat(getComputedStyle(box).getPropertyValue('--vista')) || 40; frostCv = null; obsAt = 0; }
   new ResizeObserver(size).observe(box); size();
   const spawnDrop = init => {
@@ -350,32 +408,35 @@
     const light = document.documentElement.classList.contains('light') && !box.classList.contains('nite'), sc = Math.max(.6, w / 560), k = Math.min(1, dt * 1.5), clear = SKY.kind !== 'overcast';
 
     // Sun / moon / stars ease in and out as conditions change
-    glow += (((!SKY.night && SKY.kind === 'sunny' ? 1 : !SKY.night && SKY.kind === 'partly' ? .65 : 0) * (1 - .35 * Math.min(1, hazeA) + .3 * hotA)) - glow) * k;
-    moon += ((SKY.night && clear ? (SKY.kind === 'sunny' ? 1 : .6) : 0) - moon) * k;
-    starA += ((SKY.night && clear ? (SKY.kind === 'sunny' ? 1 : .5) : 0) - starA) * k;
+    if (POS.k !== LOC.lat + ',' + LOC.lon + ',' + Math.floor(Date.now() / 2e4)) skyPos();   // every 20 s of clock time (also right after the computer wakes up), or a new place
+    const sA = POS.sun.alt, mA = POS.moon.alt, up = sA > -1.2;   // sun's centre above about −1°: still (partly) over the far ground
+    glow += (((up && SKY.kind === 'sunny' ? 1 : up && SKY.kind === 'partly' ? .65 : 0) * (1 - .35 * Math.min(1, hazeA) + .3 * hotA)) - glow) * k;
+    moon += ((clear && mA > -1.2 ? (SKY.kind === 'sunny' ? 1 : .6) : 0) - moon) * k;   // the moon is drawn whenever it is up in a clear or partly cloudy sky, by day too (faintly)
+    starA += ((SKY.night && clear ? (SKY.kind === 'sunny' ? 1 : .5) * Math.min(1, Math.max(0, (-sA - 1) / 9)) : 0) - starA) * k;   // stars come out as the twilight deepens (full from −10°)
     fogA += ((SKY.fog || SKY.blz) - fogA) * k; frzA += ((SKY.type === 'frz' ? 1 : 0) - frzA) * k;
     stormA += (SKY.storm - stormA) * k; hazeA += (SKY.haze - hazeA) * k; hotA += (SKY.hot - hotA) * k; coldA += (SKY.cold - coldA) * k; icyA += ((SKY.icy || 0) - icyA) * k;
-    const sx = w * (w < 480 ? .86 : .8), sy = h * (w < 480 ? .15 : .2), R0 = Math.min(w, h) * .75;   // phones: further into the corner, away from the temperature
+    const [sx, sy] = skyXY(POS.sun, light ? 34 : 64), hiS = Math.min(1, Math.max(0, sA) / 15), lowS = 1 - Math.min(1, Math.max(0, sA) / 8), R0 = Math.min(w, h) * .75 * (.65 + .35 * hiS);   // a low sun: smaller glow, warmer colour
+    duskGlow(sA, sx, light);
     if (glow > .01 && !light) {
       /* Dark-theme sun (owner's request 2026-12-06: a pale beige disc in a brownish glow looked dim and muddy): drawn with 'screen' so it ADDS
          light instead of laying a translucent tint over the navy card: a wide soft gold glow, a tight bright halo, rays bright near the sun and
          fading out (one radial gradient as the stroke), a white-hot core with a warm rim. Text stays readable: the left shade (#hero::after)
          sits above the canvas. */
-      const pulse = 1 + .04 * Math.sin(now / 2500);
+      const pulse = 1 + .04 * Math.sin(now / 2500), gw = glow * (.3 + .7 * hiS) * (.6 + .4 * Math.min(1, txtGap(sx, sy) / 140));   // the wide glow and halo are weaker for a low sun and near the card's text (AA audit 2026-12-07)
       cx.save(); cx.globalCompositeOperation = 'screen';
       let g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * pulse);
-      g.addColorStop(0, `rgba(255,210,120,${.42 * glow})`); g.addColorStop(.3, `rgba(255,190,100,${.18 * glow})`); g.addColorStop(1, 'rgba(255,170,80,0)');
+      g.addColorStop(0, `rgba(255,210,120,${.42 * gw})`); g.addColorStop(.3, `rgba(255,190,100,${.18 * gw})`); g.addColorStop(1, 'rgba(255,170,80,0)');
       cx.fillStyle = g; cx.fillRect(0, 0, w, h);
       g = cx.createRadialGradient(sx, sy, 12, sx, sy, 75 * pulse);
-      g.addColorStop(0, `rgba(255,244,210,${.75 * glow})`); g.addColorStop(.35, `rgba(255,226,150,${.3 * glow})`); g.addColorStop(1, 'rgba(255,214,120,0)');
+      g.addColorStop(0, `rgba(255,244,210,${.75 * gw})`); g.addColorStop(.35, `rgba(255,226,150,${.3 * gw})`); g.addColorStop(1, 'rgba(255,214,120,0)');
       cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, 75 * pulse, 0, TAU); cx.fill();
       g = cx.createRadialGradient(sx, sy, 22, sx, sy, R0 * .62);
-      g.addColorStop(0, `rgba(255,236,180,${.34 * glow})`); g.addColorStop(.4, `rgba(255,226,160,${.1 * glow})`); g.addColorStop(1, 'rgba(255,220,150,0)');
+      g.addColorStop(0, `rgba(255,236,180,${.34 * gw})`); g.addColorStop(.4, `rgba(255,226,160,${.1 * gw})`); g.addColorStop(1, 'rgba(255,220,150,0)');
       cx.strokeStyle = g; cx.lineWidth = 1.6;
       const rot = now / 70000 * TAU;
       for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6, L = R0 * (i % 2 ? .45 : .62); cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 22, sy + Math.sin(a) * 22); cx.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); cx.stroke(); }   // long and short rays
-      cx.fillStyle = `rgba(255,214,110,${.55 * glow})`; cx.beginPath(); cx.arc(sx, sy, 18, 0, TAU); cx.fill();   // warm rim
-      cx.fillStyle = `rgba(255,252,238,${.97 * glow})`; cx.beginPath(); cx.arc(sx, sy, 15, 0, TAU); cx.fill();
+      cx.fillStyle = `rgba(255,${Math.round(214 - 70 * lowS)},${Math.round(110 - 40 * lowS)},${(.55 + .3 * lowS) * glow})`; cx.beginPath(); cx.arc(sx, sy, 18, 0, TAU); cx.fill();   // warm rim, orange near the horizon
+      cx.fillStyle = `rgba(255,${Math.round(252 - 40 * lowS)},${Math.round(238 - 90 * lowS)},${.97 * glow})`; cx.beginPath(); cx.arc(sx, sy, 15, 0, TAU); cx.fill();
       cx.restore();
     } else if (glow > .01) {
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * (1 + .04 * Math.sin(now / 2500)));
@@ -384,17 +445,27 @@
       cx.strokeStyle = `rgba(234,179,8,${.22 * glow})`; cx.lineWidth = 2;
       const rot = now / 70000 * TAU;
       for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6; cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 26, sy + Math.sin(a) * 26); cx.lineTo(sx + Math.cos(a) * R0 * .6, sy + Math.sin(a) * R0 * .6); cx.stroke(); }
-      cx.fillStyle = `rgba(250,204,21,${.9 * glow})`; cx.beginPath(); cx.arc(sx, sy, 17, 0, TAU); cx.fill();   // light theme: a golden sun, not a pale disc
+      cx.fillStyle = `rgba(${Math.round(250 - 6 * lowS)},${Math.round(204 - 70 * lowS)},${Math.round(21 + 30 * lowS)},${.9 * glow})`; cx.beginPath(); cx.arc(sx, sy, 17, 0, TAU); cx.fill();   // light theme: a golden sun, orange near the horizon
     }
     if (moon > .01) {
       /* The moon with its real phase (owner's request 2026-12-07; was a plain disc r 13): the Astronomy card's own picture (moonPic), twice the
          old size (disc r 22, 16 on phones), upside down south of the equator; the glow is weaker for a thin crescent. */
-      const mr = w < 480 ? 16 : 22, M = moonPic(mr), ill = moonPh().ill;
-      const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * .5);
-      g.addColorStop(0, `rgba(190,205,255,${(.1 + .22 * ill) * moon})`); g.addColorStop(1, 'rgba(190,205,255,0)');
-      cx.fillStyle = g; cx.fillRect(0, 0, w, h);
-      if (M) { const D = mr * 100 / 44; cx.save(); cx.globalAlpha = Math.min(1, moon * 1.1) * Math.min(1, ill * 25); /* fades out within about a day of new moon, when it can't be seen */ cx.translate(sx, sy); if (LOC.lat < 0) cx.rotate(Math.PI); cx.drawImage(M, -D / 2, -D / 2, D, D); cx.restore(); }
-      else { cx.fillStyle = `rgba(236,241,255,${.75 * moon})`; cx.beginPath(); cx.arc(sx, sy, mr, 0, TAU); cx.fill(); }   // until the picture has loaded
+      /* Step 3 (2026-12-07): it moves along its real path (skyXY) and is also drawn by day, as in the real sky: then only its lit part, pale
+         (day = 1 from the sun at −2°, 0 below −8°: in between the two looks cross-fade; the dark side is gone in a bright twilight sky), no glow. */
+      const mr = w < 480 ? 16 : 22, M = moonPic(mr), { ph, ill } = moonPh(), [mx, my] = skyXY(POS.moon), day = Math.min(1, Math.max(0, (sA + 8) / 6)), fade = Math.min(1, ill * 25);   // fades out within about a day of new moon, when it can't be seen
+      if (day < 1) {
+        const g = cx.createRadialGradient(mx, my, 0, mx, my, Math.min(w, h) * .38);
+        g.addColorStop(0, `rgba(190,205,255,${(.1 + .22 * ill) * moon * (1 - day)})`); g.addColorStop(1, 'rgba(190,205,255,0)');
+        cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+      }
+      cx.save(); cx.translate(mx, my); if (LOC.lat < 0) cx.rotate(Math.PI);
+      if (!M) { cx.globalAlpha = .75 * moon * fade; cx.fillStyle = 'rgb(236,241,255)'; cx.beginPath(); cx.arc(0, 0, mr, 0, TAU); cx.fill(); }   // until the picture has loaded
+      else {
+        const D = mr * 100 / 44;
+        if (day < 1) { cx.globalAlpha = Math.min(1, moon * 1.1) * fade * (1 - day); cx.drawImage(M, -D / 2, -D / 2, D, D); }
+        if (day > 0) { cx.globalAlpha = moon * fade * day * (light ? .7 : .55); litPath(mr, ph); cx.clip(); cx.drawImage(M, -D / 2, -D / 2, D, D); }
+      }
+      cx.restore();
     }
     if (starA > .01) stars.forEach(st => { cx.fillStyle = `rgba(255,255,255,${starA * (.3 + .5 * (.5 + .5 * Math.sin(now / 900 + st.ph))) * (light ? .3 : 1)})`; cx.beginPath(); cx.arc(st.x * w, st.y * h, st.r, 0, TAU); cx.fill(); });
     /* Shooting stars (owner's request 2026-12-06): while a meteor shower is active at the place shown (astronomy.js meteorInfo, checked once a
