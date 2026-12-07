@@ -66,8 +66,10 @@ $todo = @($todo | Where-Object { $_.f -ne 'index.html' }) + @($todo | Where-Obje
 Say ("{0} file(s) differ from the NAS:" -f $todo.Count) 'Cyan'
 $todo | ForEach-Object { Say ("   {0,-8} {1}" -f $_.why, $_.f) }
 Say ''
-if ($Preview) { Say 'Preview only: nothing was copied.' 'Yellow'; exit 0 }
+$total = if ($todo.Count -eq 1) { 'Total: 1 file' } else { 'Total: {0} files' -f $todo.Count }   # repeated here so a long list needn't be scrolled back (owner's request 2026-12-07)
+if ($Preview) { Say $total 'Cyan'; Say 'Preview only: nothing was copied.' 'Yellow'; exit 0 }
 
+Say $total 'Cyan'
 $ans = Read-Host 'Upload these files to the NAS? Type y and press Enter (anything else cancels)'
 if ($ans -ne 'y' -and $ans -ne 'Y') { Say 'Cancelled: nothing was copied.' 'Yellow'; exit 0 }
 
