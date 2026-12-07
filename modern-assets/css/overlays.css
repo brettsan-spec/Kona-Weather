@@ -458,3 +458,10 @@
   html .border-sky-400\/60{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
   /* Warning level tag in the warnings sheet (hero-warnings.js; was inline #facc15/#f87171/#c084fc, only ~1.5–3:1 on the light theme's white sheet, found 2026-12-07) */
   .wl2{color:#facc15}.wl3{color:#f87171}.wl4{color:#c084fc}html.light .wl2{color:#a16207}html.light .wl3{color:#dc2626}html.light .wl4{color:#7e22ce}
+/* Tides section of the Astronomy card (widgets/tides.js; visitor places near the sea). Sea colour = the sky-blue data colour, deeper in light. */
+.tdbox:not([hidden]){display:flex;flex-direction:column;gap:.35rem;border-top:1px solid rgba(255,255,255,.1);padding-top:.75rem}html.light .tdbox{border-top-color:rgba(15,23,42,.12)}
+.tdhd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem .75rem}
+.tdln{fill:none;stroke:#38bdf8;stroke-width:2.2;stroke-linejoin:round}.tdar{fill:rgba(56,189,248,.16)}.tddot{fill:#38bdf8;stroke:currentColor;stroke-width:1}
+.tdnd{fill:#fff;stroke:#0284c7;stroke-width:2}.tdnl{stroke:currentColor;stroke-opacity:.35;stroke-dasharray:3 3}.tdg{stroke:currentColor;stroke-opacity:.08}
+html.light .tdln{stroke:#0369a1}html.light .tdar{fill:rgba(3,105,161,.12)}html.light .tddot{fill:#0369a1}html.light .tdnd{stroke:#0369a1}
+

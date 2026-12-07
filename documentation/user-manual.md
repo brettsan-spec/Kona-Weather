@@ -229,6 +229,13 @@ The wind card has two compass styles. Hover over the **style** chip at the top o
   - **Picture:** the current phase, with its name and the percentage lit. For places in the southern hemisphere the picture is turned the way it looks there.
   - **Times:** moonrise and moonset.
   - **More:** hover over the moon for its age and what the phase means.
+- **Tides** (only for a place you picked that lies within about 25 km of the sea; never for the home station):
+  - **Headline:** whether the water is rising or falling, and the time and height of the next high or low tide, for example "Rising, high tide at 14:32 (1.2 m)". Heights are in feet when the temperature is in °F.
+  - **Chart:** today's tide from midnight to midnight (the same times as the sky chart above it). Each high and low tide is marked with its time and height; the dot is now. Point at the chart or tap it for a short explanation.
+  - **Where it comes from**, written under the chart: in Japan the nearest JMA tide station (tide tables), in the USA the nearest NOAA tide station (official predictions), and anywhere else an estimate from Open-Meteo's ocean model, which is fine for planning a walk on the beach but **not for navigation**. Official stations are used when one is within 25 km; the model only reaches places within roughly 10 to 25 km of the coast, so further inland the section stays hidden.
+  - **Heights:** from a station they are measured from the usual low-water level; from the model they are measured from mean sea level, so low tides show below zero.
+  - **Spring and neap tides:** about 1 to 2 days after a new or full moon the note "Spring tides" means a bigger difference between high and low than usual; after a half moon, "Neap tides" means a smaller one.
+  - Places where the tide hardly rises or falls (less than about 10 cm, as in the Baltic Sea) show no tides. The site owner can switch tides off in the admin area.
 - **Aurora chip:** the chance of seeing the northern or southern lights from the place shown, based on NOAA's space-weather activity (the Kp index, checked every 15 minutes). Hover over it for advice.
 - **Meteors chip:** which meteor showers are active or coming soon, and when they peak. Hover over it for details. The dates are approximate.
 

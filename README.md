@@ -47,14 +47,15 @@ The code is under the MIT licence, but the data is not: each service has its own
 | Service | Used for | Terms |
 |---|---|---|
 | [Xweather](https://www.xweather.com/) | Forecasts, air quality and its map, lightning, rain next hour, road surface, alerts | Needs your own account and key |
-| [Open-Meteo](https://open-meteo.com/) | Weather for other places, history, fallback forecasts | Free for non-commercial use, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the credit must stay visible |
+| [Open-Meteo](https://open-meteo.com/) | Weather for other places, history, fallback forecasts, tides away from official stations (Marine API) | Free for non-commercial use, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the credit must stay visible |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (Nominatim) | Place search and names | "© OpenStreetMap contributors" credit required; at most 1 request per second |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (Overpass API) | Strike map background (coast, borders, towns), fetched once by `tools/build_lightning_map.php` | ODbL; "Map data © OpenStreetMap contributors" shown under the map |
 | [Windy](https://www.windy.com/) | Radar map; nearby-station readings (optional) | Station readings need your own key. Show them only on your own site, with a credit and an "Add your own station" link, and remove a station's data if its operator asks. The [Installation Guide](documentation/installation-guide.md) explains how. |
-| [Japan Meteorological Agency](https://www.jma.go.jp/) | Warnings for stations in Japan; snow depth and a heated rain gauge (AMeDAS) for winter | Public data under JMA's terms: credit the source and say the data is processed ("processed by this site" in the footer) |
+| [Japan Meteorological Agency](https://www.jma.go.jp/) | Warnings for stations in Japan; snow depth and a heated rain gauge (AMeDAS) for winter; tide tables for visitor places in Japan | Public data under JMA's terms: credit the source and say the data is processed ("processed by this site" in the footer) |
 | [USGS](https://earthquake.usgs.gov/) | Earthquakes | Public domain |
 | [aviationweather.gov](https://aviationweather.gov/) and [OurAirports](https://ourairports.com/) | Airport reports and the airport list | Public data; aviationweather.gov asks for a custom User-Agent |
 | [NOAA SWPC](https://www.swpc.noaa.gov/) | Aurora (Kp index) | Public domain |
+| [NOAA CO-OPS](https://tidesandcurrents.noaa.gov/) | Tide predictions for visitor places in the USA | Public domain |
 
 ## Licence
 
