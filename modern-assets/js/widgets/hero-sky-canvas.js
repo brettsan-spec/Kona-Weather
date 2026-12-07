@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      season-icon.js: seasonAt (the season at LOC, for the seasonal scene); config.js: LOC; astronomy.js: meteorInfo (shooting stars during a meteor shower)
+      season-icon.js: seasonAt (the season at LOC, for the seasonal scene); config.js: LOC; astronomy.js: meteorInfo (shooting stars during a meteor shower), moonSVG (the moon picture with its real phase)
       widgets/hero-sky.js: SKY (SKY.tF / SKY.hum for the fireflies; SKY.snowcm = snow on the ground in cm, set by widgets/snow.js; drawn by vista(); SKY.icy = frost on the card edges)
    DOM IDs TOUCHED: pcv (reads its card's class nite: night sky in the light theme too, drawn as the dark scene)
    ============================================================================= */
@@ -304,6 +304,20 @@
   }
   const stars = Array.from({ length: 36 }, () => ({ x:Math.random(), y:Math.random() * .6, r:.5 + Math.random(), ph:Math.random() * TAU }));
   const PUFFS = [[-60, 8, 34], [-25, -10, 44], [15, -14, 50], [55, 0, 40], [85, 10, 28]];
+  /* Moon phase (same maths as astronomy.js drawAstro: ph 0 = new, .5 = full) and the Astronomy card's moon picture (astronomy.js moonSVG:
+     phase, seas, shaded edge) turned into an image, rebuilt only when the phase moves by 0.5 %, the size or the screen sharpness changes. */
+  const moonPh = () => { const ph = (((Date.now() / 864e5 + 2440587.5 - 2451550.1) / 29.530588853) % 1 + 1) % 1; return { ph, ill:(1 - Math.cos(2 * Math.PI * ph)) / 2 }; };
+  let moonImg = null, moonKey = '';
+  function moonPic(r) {
+    if (typeof moonSVG !== 'function') return null;
+    const { ph, ill } = moonPh(), S = Math.round(r * 100 / 44 * Math.min(devicePixelRatio || 1, 2)), key = Math.round(ph * 200) + ',' + S;
+    if (key !== moonKey) {
+      moonKey = key; const im = new Image();
+      im.onload = () => { if (moonKey === key) moonImg = im; };
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${S}" height="${S}">${moonSVG(ph, ill, ph < .5).replace('fill-opacity=".9"', 'fill-opacity=".8"')}</svg>`);   // a little earthshine: the dark side is faintly visible on the night sky, not a black disc
+    }
+    return moonImg;
+  }
   function size() { const b = box.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2); w = b.width; h = b.height; cv.width = w * dpr; cv.height = h * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); V = parseFloat(getComputedStyle(box).getPropertyValue('--vista')) || 40; frostCv = null; obsAt = 0; }
   new ResizeObserver(size).observe(box); size();
   const spawnDrop = init => {
@@ -373,10 +387,14 @@
       cx.fillStyle = `rgba(250,204,21,${.9 * glow})`; cx.beginPath(); cx.arc(sx, sy, 17, 0, TAU); cx.fill();   // light theme: a golden sun, not a pale disc
     }
     if (moon > .01) {
+      /* The moon with its real phase (owner's request 2026-12-07; was a plain disc r 13): the Astronomy card's own picture (moonPic), twice the
+         old size (disc r 22, 16 on phones), upside down south of the equator; the glow is weaker for a thin crescent. */
+      const mr = w < 480 ? 16 : 22, M = moonPic(mr), ill = moonPh().ill;
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * .5);
-      g.addColorStop(0, `rgba(190,205,255,${.3 * moon})`); g.addColorStop(1, 'rgba(190,205,255,0)');
+      g.addColorStop(0, `rgba(190,205,255,${(.1 + .22 * ill) * moon})`); g.addColorStop(1, 'rgba(190,205,255,0)');
       cx.fillStyle = g; cx.fillRect(0, 0, w, h);
-      cx.fillStyle = `rgba(236,241,255,${.75 * moon})`; cx.beginPath(); cx.arc(sx, sy, 13, 0, TAU); cx.fill();
+      if (M) { const D = mr * 100 / 44; cx.save(); cx.globalAlpha = Math.min(1, moon * 1.1) * Math.min(1, ill * 25); /* fades out within about a day of new moon, when it can't be seen */ cx.translate(sx, sy); if (LOC.lat < 0) cx.rotate(Math.PI); cx.drawImage(M, -D / 2, -D / 2, D, D); cx.restore(); }
+      else { cx.fillStyle = `rgba(236,241,255,${.75 * moon})`; cx.beginPath(); cx.arc(sx, sy, mr, 0, TAU); cx.fill(); }   // until the picture has loaded
     }
     if (starA > .01) stars.forEach(st => { cx.fillStyle = `rgba(255,255,255,${starA * (.3 + .5 * (.5 + .5 * Math.sin(now / 900 + st.ph))) * (light ? .3 : 1)})`; cx.beginPath(); cx.arc(st.x * w, st.y * h, st.r, 0, TAU); cx.fill(); });
     /* Shooting stars (owner's request 2026-12-06): while a meteor shower is active at the place shown (astronomy.js meteorInfo, checked once a
