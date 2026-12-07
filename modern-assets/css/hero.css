@@ -58,26 +58,26 @@
   #hero[data-look=dust]{background-image:linear-gradient(180deg,rgba(194,120,50,.24),rgba(146,64,14,.12))}
   #hero[data-look=hot]{background-image:linear-gradient(200deg,rgba(249,115,22,.28),rgba(239,68,68,.10))}
   html.light #hero{background-color:#e4eef9}
-  html.light #hero[data-look=sunny]{background-image:linear-gradient(185deg,#8fc8f2 0%,#c9e5fa 55%,#eaf5fe 100%)}
-  html.light #hero[data-look=partly]{background-image:linear-gradient(185deg,#a7c6e6 0%,#d2e2f2 60%,#edf3f9 100%)}
-  html.light #hero[data-look=overcast]{background-image:linear-gradient(180deg,#bcc2ca 0%,#d6dade 60%,#e9ebee 100%)}
-  html.light #hero[data-look=sunny-night]{background-image:linear-gradient(185deg,#a3acdb 0%,#cbd0ec 60%,#e6e8f6 100%)}
-  html.light #hero[data-look=partly-night]{background-image:linear-gradient(185deg,#aeb4d3 0%,#d0d4e8 60%,#e7e9f3 100%)}
-  html.light #hero[data-look=overcast-night]{background-image:linear-gradient(180deg,#aab0bf 0%,#cdd1da 60%,#e3e5ea 100%)}
-  html.light #hero[data-look=drizzle]{background-image:linear-gradient(180deg,#b3c7d8 0%,#d5e1ea 60%,#eaf0f5 100%)}
-  html.light #hero[data-look=rain]{background-image:linear-gradient(180deg,#9cb2cc 0%,#c7d5e4 60%,#e2e9f1 100%)}
-  html.light #hero[data-look=storm]{background-image:linear-gradient(180deg,#bab5d7 0%,#cdc9e1 60%,#e4e2ef 100%)}
-  html.light #hero[data-look=hail]{background-image:linear-gradient(180deg,#a3c9cf 0%,#c9e0e3 60%,#e4f0f1 100%)}
-  html.light #hero[data-look=snow]{background-image:linear-gradient(180deg,#b2bdd3 0%,#d1d8e6 60%,#e8ecf3 100%)}
-  html.light #hero[data-look=blizzard]{background-image:linear-gradient(180deg,#bcc4d3 0%,#d6dce6 60%,#eaeef3 100%)}
-  html.light #hero[data-look=sleet]{background-image:linear-gradient(180deg,#aab4d6 0%,#cdd3e8 60%,#e6e9f4 100%)}
-  html.light #hero[data-look=frz]{background-image:linear-gradient(180deg,#a6d8ec 0%,#cdebf6 60%,#e8f6fb 100%)}
-  html.light #hero[data-look=frost]{background-image:linear-gradient(200deg,#cbe5f6 0%,#e1f0fa 60%,#f1f8fd 100%)}
-  html.light #hero[data-look=fog]{background-image:linear-gradient(180deg,#cfd1d4 0%,#dfe0e2 60%,#ececed 100%)}
-  html.light #hero[data-look=fogd]{background-image:linear-gradient(180deg,#c3c5c9 0%,#d5d7da 60%,#e6e7e9 100%)}
-  html.light #hero[data-look=haze]{background-image:linear-gradient(180deg,#e3d2ae 0%,#eee3cc 60%,#f6f0e3 100%)}
-  html.light #hero[data-look=dust]{background-image:linear-gradient(180deg,#deb886 0%,#ead0ad 60%,#f4e6d3 100%)}
-  html.light #hero[data-look=hot]{background-image:linear-gradient(200deg,#f7b98a 0%,#fbd6b6 55%,#fdeedf 100%)}
+  html.light #hero:not(.nite)[data-look=sunny]{background-image:linear-gradient(185deg,#8fc8f2 0%,#c9e5fa 55%,#eaf5fe 100%)}
+  html.light #hero:not(.nite)[data-look=partly]{background-image:linear-gradient(185deg,#a7c6e6 0%,#d2e2f2 60%,#edf3f9 100%)}
+  html.light #hero:not(.nite)[data-look=overcast]{background-image:linear-gradient(180deg,#bcc2ca 0%,#d6dade 60%,#e9ebee 100%)}
+  html.light #hero:not(.nite)[data-look=sunny-night]{background-image:linear-gradient(185deg,#a3acdb 0%,#cbd0ec 60%,#e6e8f6 100%)}
+  html.light #hero:not(.nite)[data-look=partly-night]{background-image:linear-gradient(185deg,#aeb4d3 0%,#d0d4e8 60%,#e7e9f3 100%)}
+  html.light #hero:not(.nite)[data-look=overcast-night]{background-image:linear-gradient(180deg,#aab0bf 0%,#cdd1da 60%,#e3e5ea 100%)}
+  html.light #hero:not(.nite)[data-look=drizzle]{background-image:linear-gradient(180deg,#b3c7d8 0%,#d5e1ea 60%,#eaf0f5 100%)}
+  html.light #hero:not(.nite)[data-look=rain]{background-image:linear-gradient(180deg,#9cb2cc 0%,#c7d5e4 60%,#e2e9f1 100%)}
+  html.light #hero:not(.nite)[data-look=storm]{background-image:linear-gradient(180deg,#bab5d7 0%,#cdc9e1 60%,#e4e2ef 100%)}
+  html.light #hero:not(.nite)[data-look=hail]{background-image:linear-gradient(180deg,#a3c9cf 0%,#c9e0e3 60%,#e4f0f1 100%)}
+  html.light #hero:not(.nite)[data-look=snow]{background-image:linear-gradient(180deg,#b2bdd3 0%,#d1d8e6 60%,#e8ecf3 100%)}
+  html.light #hero:not(.nite)[data-look=blizzard]{background-image:linear-gradient(180deg,#bcc4d3 0%,#d6dce6 60%,#eaeef3 100%)}
+  html.light #hero:not(.nite)[data-look=sleet]{background-image:linear-gradient(180deg,#aab4d6 0%,#cdd3e8 60%,#e6e9f4 100%)}
+  html.light #hero:not(.nite)[data-look=frz]{background-image:linear-gradient(180deg,#a6d8ec 0%,#cdebf6 60%,#e8f6fb 100%)}
+  html.light #hero:not(.nite)[data-look=frost]{background-image:linear-gradient(200deg,#cbe5f6 0%,#e1f0fa 60%,#f1f8fd 100%)}
+  html.light #hero:not(.nite)[data-look=fog]{background-image:linear-gradient(180deg,#cfd1d4 0%,#dfe0e2 60%,#ececed 100%)}
+  html.light #hero:not(.nite)[data-look=fogd]{background-image:linear-gradient(180deg,#c3c5c9 0%,#d5d7da 60%,#e6e7e9 100%)}
+  html.light #hero:not(.nite)[data-look=haze]{background-image:linear-gradient(180deg,#e3d2ae 0%,#eee3cc 60%,#f6f0e3 100%)}
+  html.light #hero:not(.nite)[data-look=dust]{background-image:linear-gradient(180deg,#deb886 0%,#ead0ad 60%,#f4e6d3 100%)}
+  html.light #hero:not(.nite)[data-look=hot]{background-image:linear-gradient(200deg,#f7b98a 0%,#fbd6b6 55%,#fdeedf 100%)}
   /* Readability shade behind the text side of the card (2026-12-03): drifting clouds, fog banks and dust could pass behind the text and drop it
      just under 4.5:1. ::after paints above the animation canvas (same z-index, later) and below the content (z-index 1); it fades out by 75 %,
      so the animation stays fully visible on the right. */
@@ -90,5 +90,17 @@
   }
   html.light #hero::after{background:linear-gradient(90deg,rgba(255,255,255,.42),rgba(255,255,255,.2) 40%,rgba(255,255,255,0) 75%)}
   /* Text on the animated sky needs more margin than on a plain card: muted text and the title row a little stronger here (2026-12-03) */
+  /* Night sky in the light theme (owner's request 2026-12-07: at night the light-theme card still looked like day, and stars and shooting
+     stars couldn't be seen). hero-sky.js sets #hero.nite whenever it is night; in the light theme the card then takes the DARK theme's sky
+     (the [data-look] rules above, AA-checked for every look), dark card colour and light text, and hero-sky-canvas.js draws its dark scene.
+     The other cards stay light. Chips, buttons, sheets and tooltips inside the card stay white "light-theme islands" with dark text, so
+     they still match the rest of the page. In the dark theme .nite changes nothing. */
+  html.light #hero.nite{--fg:#f1f5f9;--track:rgba(148,163,184,.2);--acc:var(--accd);color:var(--fg);background-color:#151c2b;border-color:rgba(15,23,42,.25)}
+  html.light #hero.nite::after{background:linear-gradient(90deg,rgba(9,13,22,.44),rgba(9,13,22,.22) 40%,rgba(9,13,22,0) 75%)}
+  html.light #hero.nite :is(.chip,.btn,.sheet,.wtip){--fg:#0f172a;--track:rgba(15,23,42,.13);--acc:var(--accl)}
+  :where(html.light #hero.nite) :is(.chip,.btn){color:var(--fg)}   /* low specificity on purpose: chips with their own colour (.chipw, warning level tags) keep it */
+  html.light #hero.nite .m:not(:is(.chip,.btn,.sheet,.wtip) .m){opacity:.8}
+  html.light #hero.nite .text-sky-400:not(:is(.chip,.btn,.sheet,.wtip) *){color:#38bdf8}html.light #hero.nite .text-amber-400:not(:is(.chip,.btn,.sheet,.wtip) *){color:#fbbf24}
+  html.light #hero.nite .text-emerald-400:not(:is(.chip,.btn,.sheet,.wtip) *){color:#34d399}html.light #hero.nite .text-rose-400:not(:is(.chip,.btn,.sheet,.wtip) *){color:#fb7185}
   #hero .m{opacity:.8}html.light #hero .m{opacity:.84}
   #hero .t{color:color-mix(in srgb,var(--fg) 88%,transparent)}

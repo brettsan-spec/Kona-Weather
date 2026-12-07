@@ -456,3 +456,5 @@
   html .\!bg-sky-500\/30{background-color:color-mix(in srgb,var(--acct) 30%,transparent)!important}
   html .bg-sky-500\/20{background-color:color-mix(in srgb,var(--acct) 20%,transparent)}
   html .border-sky-400\/60{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
+  /* Warning level tag in the warnings sheet (hero-warnings.js; was inline #facc15/#f87171/#c084fc, only ~1.5–3:1 on the light theme's white sheet, found 2026-12-07) */
+  .wl2{color:#facc15}.wl3{color:#f87171}.wl4{color:#c084fc}html.light .wl2{color:#a16207}html.light .wl3{color:#dc2626}html.light .wl4{color:#7e22ce}

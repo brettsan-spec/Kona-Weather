@@ -15,7 +15,7 @@
       widgets/astronomy.js: astro
       core.js: $, FL, R, U, num, rainU, set, str, atHome, placeKey, placeQs, tl
       render.js: last, render
-   DOM IDs TOUCHED: hero, pv, pvl, pvsheet, summary
+   DOM IDs TOUCHED: hero (data-look, data-sky…, classes wet / nite), pv, pvl, pvsheet, summary
    ============================================================================= */
 /* ================= SKY & WEATHER ANIMATION (hero card) ================= */
 const PV_GROUPS = [
@@ -125,7 +125,7 @@ function precipUpdate(o) {
   // the CumulusMX forecast (that is a forecast, and the Forecast card already shows it) and the small chip that used to sit by the title.
   set('summary', label.replace(/ \(preview\)$/, '').split(' · ').map(x => tl(x)).join(' · ') + (m ? ' ' + tl('(preview)') : ''));
   const hero = $('hero'); hero.dataset.sky = kind + (night ? '-night' : ''); hero.dataset.fog = fog; hero.dataset.ptype = type; hero.dataset.storm = storm; hero.dataset.haze = haze; hero.dataset.hot = hot; hero.dataset.cold = cold;
-  hero.classList.toggle('wet', level > 0); set('pvl', tl(PV_LABEL[pvI]));
+  hero.classList.toggle('wet', level > 0); hero.classList.toggle('nite', !!night);   // night sky in the light theme too (hero.css #hero.nite, hero-sky-canvas.js; owner's request 2026-12-07) set('pvl', tl(PV_LABEL[pvI]));
   /* One look per condition (owner's request 2026-12-03: many conditions looked the same grey): the card's background colour family comes
      from this single value (hero.css [data-look]), so each condition is recognisable even before the particles show. Priority: storm,
      precipitation type, fog, dust/haze, heat, frost, then the sky (with its night version). Wind only strengthens the streaks. */

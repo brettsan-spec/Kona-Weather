@@ -11,7 +11,7 @@
    USES AT RUN TIME (from other files):
       season-icon.js: seasonAt (the season at LOC, for the seasonal scene); config.js: LOC; astronomy.js: meteorInfo (shooting stars during a meteor shower)
       widgets/hero-sky.js: SKY (SKY.tF / SKY.hum for the fireflies; SKY.snowcm = snow on the ground in cm, set by widgets/snow.js; drawn by vista(); SKY.icy = frost on the card edges)
-   DOM IDs TOUCHED: pcv
+   DOM IDs TOUCHED: pcv (reads its card's class nite: night sky in the light theme too, drawn as the dark scene)
    ============================================================================= */
 (function () {
   const cv = $('pcv'), cx = cv.getContext('2d'), box = cv.parentElement, rm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -330,10 +330,10 @@
     const isWet = SKY.level > 0 && ['rain', 'drizzle', 'sleet', 'frz'].includes(SKY.type) ? 1 : 0, isFr = Math.max(SKY.type === 'frz' ? 1 : 0, SKY.cold ? .8 : 0);
     gA += ((SKY.snowcm > 0 ? 1 : 0) - gA) * Math.min(1, dt * 1.5); wA += (isWet - wA) * Math.min(1, dt * 1.5);
     obsUpdate(now); seaUpdate(now);
-    if (rm.matches || !w) { if (w) vista(document.documentElement.classList.contains('light'), SKY.snowcm > 0 ? 1 : 0, isWet, isFr, true); requestAnimationFrame(frame); return; }
+    if (rm.matches || !w) { if (w) vista(document.documentElement.classList.contains('light') && !box.classList.contains('nite'), SKY.snowcm > 0 ? 1 : 0, isWet, isFr, true); requestAnimationFrame(frame); return; }
     if (SKY.reset) { ps = []; SKY.reset = false; }
     if (lastDir !== SKY.dir) { winds = []; lastDir = SKY.dir; }
-    const light = document.documentElement.classList.contains('light'), sc = Math.max(.6, w / 560), k = Math.min(1, dt * 1.5), clear = SKY.kind !== 'overcast';
+    const light = document.documentElement.classList.contains('light') && !box.classList.contains('nite'), sc = Math.max(.6, w / 560), k = Math.min(1, dt * 1.5), clear = SKY.kind !== 'overcast';
 
     // Sun / moon / stars ease in and out as conditions change
     glow += (((!SKY.night && SKY.kind === 'sunny' ? 1 : !SKY.night && SKY.kind === 'partly' ? .65 : 0) * (1 - .35 * Math.min(1, hazeA) + .3 * hotA)) - glow) * k;
