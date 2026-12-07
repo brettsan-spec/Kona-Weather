@@ -66,3 +66,7 @@ windy_data/
 
 # strike map background, built per station by tools/build_lightning_map.php
 lightning_data/
+
+# VS Code upload task: this PC's NAS address and its upload log (.vscode/upload-to-nas.ps1)
+.vscode/nas-path.txt
+.vscode/upload-log.txt

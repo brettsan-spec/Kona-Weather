@@ -1,4 +1,5 @@
 # Files left out of the download zip that GitHub builds for each Release (and of `git archive`).
-# Only for development on the owner's PC: the documentation-check hook for Claude Code, and this file itself.
+# Only for development on the owner's PC: the documentation-check hook for Claude Code, the VS Code upload task, and this file itself.
 .claude/        export-ignore
 .gitattributes  export-ignore
+.vscode/        export-ignore

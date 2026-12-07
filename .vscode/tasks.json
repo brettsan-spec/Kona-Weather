@@ -1,0 +1,23 @@
+{
+  // VS Code tasks: Terminal > Run Task… (or Ctrl+Shift+B for the upload). See .vscode/upload-to-nas.ps1 for the safety rules.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Upload to NAS",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/.vscode/upload-to-nas.ps1"],
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "focus": true, "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Upload to NAS: preview only",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/.vscode/upload-to-nas.ps1", "-Preview"],
+      "presentation": { "reveal": "always", "focus": true, "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    }
+  ]
+}
