@@ -11,6 +11,7 @@
    DECLARES (6): TD, tideH, tideAt, tideSpring, loadTides, renderTides
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
+      widgets/history-24h.js: fit24
       site-early.js: cardOn
       config.js: CFG, LOC
       core.js: $, set, esc, tl, lc, U, D, distU, tzOff, locToday, UTCd, atHome, placeKey, placeQs
@@ -43,7 +44,7 @@ async function loadTides() {
 function renderTides() {
   const box = $('tidebox'); if (!box) return;
   const j = atHome() ? null : TD.j;
-  if (!j) { if (!box.hidden) { box.hidden = true; TD.key = ''; } return; }
+  if (!j) { if (!box.hidden) { box.hidden = true; TD.key = ''; if (typeof fit24 === 'function') fit24(); } return; }   // the 24 h card beside may shrink back
   box.hidden = false;   // shown first: a hidden box has no width to measure
   // Drawn at its real pixel width with a fixed height (like the History chart), so the text stays its normal size on wide screens
   const W = Math.max(240, Math.round($('tdtip').clientWidth)), now = Date.now(), key = [placeKey(), Math.floor(now / 6e4), U.t, LANG, W, j.hl.length, j.hl[0][0]].join('|');
@@ -69,6 +70,7 @@ function renderTides() {
   });
   if (nowOn) svg += `<circle cx="${f(X(now))}" cy="${f(Y(hn))}" r="4.5" class="tdnd"/>`;
   $('tdsvg').setAttribute('viewBox', `0 0 ${W} 136`); $('tdsvg').innerHTML = svg;
+  if (typeof fit24 === 'function') requestAnimationFrame(fit24);   // the 24 h card beside it grows to the same height (history-24h.js)
   // Status: rising or falling, and the next turn (may be tomorrow)
   const nx = hl.find(e => e[0] > now);
   set('tdnow', nx ? tl(nx[2] ? 'Rising, high tide at {t} ({h})' : 'Falling, low tide at {t} ({h})', { t:fmt(nx[0]), h:tideH(nx[1], rng) }) : '');

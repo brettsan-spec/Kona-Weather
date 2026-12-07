@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (17): S, tab24, tab30, D24, Z24, z24Step, z24Min, z24Span, z24Win, line24, main24, strip24, RECK, recs, drawHist, loadStats, histNote, mockStats
+   DECLARES (19): S, tab24, tab30, D24, Z24, z24Step, z24Min, z24Span, z24Win, line24, main24, natH, fit24, strip24, RECK, recs, drawHist, loadStats, histNote, mockStats
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: P, R, T, W, rainU
    USES AT RUN TIME (from other files):
@@ -44,7 +44,7 @@ const D24 = {
 };
 /* Zoom (owner's request 2026-11-30): the big chart shows a window of the last 24 h, chosen with the strip under it (drag the window,
    drag either edge, tap to move it there, arrow keys) or the quick chips. Z24.end null = the window follows the newest reading. */
-const Z24 = { span:24*36e5, end:null, drag:null, raf:0 };
+const Z24 = { span:24*36e5, end:null, drag:null, raf:0, ch:0, ft:0 };   // ch = the big chart's height when grown by fit24 (0 = CH)
 // Typical gap between readings (median); chips/zoom stop at about 6 readings, so hourly model data stops at 6 h, 15-min logs at 1.5 h
 const z24Step = rows => { const g = []; for (let i = 1; i < rows.length; i++) g.push(rows[i].t - rows[i-1].t); g.sort((a, b) => a - b); return g.length ? g[g.length >> 1] : 36e5; };
 const z24Min = rows => Math.max(36e5, 6 * z24Step(rows));
@@ -64,6 +64,7 @@ function line24() {
 }
 // The big chart: only the window, with the y-axis fitted to it (that is what makes small changes visible when zoomed in)
 function main24(rows, d, sers) {
+  const ch = Z24.ch || CH;   // chart height in viewBox units: CH, or taller when the card beside it in the row is taller (fit24)
   const el = $('ch24'), rd = $('hv24'), [w0, w1] = z24Win(rows), dp = val(d.dp);
   const inW = rows.map((r, i) => r.t >= w0 && r.t <= w1 ? i : -1).filter(i => i >= 0);
   const vis = inW.length ? [Math.max(0, inW[0] - 1), ...inW, Math.min(rows.length - 1, inW[inW.length - 1] + 1)] : [];   // one beyond each side so lines reach the edges
@@ -77,19 +78,19 @@ function main24(rows, d, sers) {
   const [lo, hi] = range(sers.slice(0, j2), d.zero); let [lo2, hi2] = a2 ? range(sers.slice(j2), 1) : [0, 1];
   if (a2 && a2.int) hi2 = Math.max(3, 3 * Math.ceil((hi2 / 1.1) * 1.05 / 3));   // UV: 0-3, 0-6, 0-9 … so the scale shows whole numbers
   const cr = a2 ? 34 : CR, top = CT + (d.dir ? 16 : 0);   // room for the right-hand scale / the row of direction triangles
-  const X = ms => CL + (ms-w0)/((w1-w0)||1)*(CW-CL-cr), Ys = (l, h) => v => top + (1-(v-l)/(h-l))*(CH-top-CB);
+  const X = ms => CL + (ms-w0)/((w1-w0)||1)*(CW-CL-cr), Ys = (l, h) => v => top + (1-(v-l)/(h-l))*(ch-top-CB);
   const Y = Ys(lo, hi), Y2 = Ys(lo2, hi2), YJ = j => j >= j2 ? Y2 : Y;
   let svg = yAxis(lo, hi, dp, Y).split(`x2="${CW-CR}"`).join(`x2="${CW-cr}"`);
   if (a2) { const dp2 = val(a2.dp); for (let i = 0; i <= 3; i++) { const v = lo2 + (hi2-lo2)*i/3;   // same 4 heights as the left scale, so they share its grid lines
     svg += `<text x="${CW-cr+5}" y="${Y2(v)+4}" font-size="10" fill="${d.c[j2]}" opacity=".85">${v.toFixed(a2.int ? 0 : dp2)}</text>`; } }
   const span = w1 - w0, step = span > 12*36e5 ? 6*36e5 : span > 6*36e5 ? 3*36e5 : span > 3*36e5 ? 36e5 : span > 1.5*36e5 ? 18e5 : 9e5, off = tzOff(w1);   // tick labels on round local times
   for (let ms = Math.ceil((w0+off)/step)*step - off; ms <= w1; ms += step)
-    svg += `<text x="${X(ms)}" y="${CH-6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".5">${locHM(ms)}</text>`;
-  svg += `<clipPath id="c24"><rect x="${CL}" y="0" width="${CW-CL-cr}" height="${CH}"/></clipPath><g clip-path="url(#c24)"><!--A-->`;
+    svg += `<text x="${X(ms)}" y="${ch-6}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".5">${locHM(ms)}</text>`;
+  svg += `<clipPath id="c24"><rect x="${CL}" y="0" width="${CW-CL-cr}" height="${ch}"/></clipPath><g clip-path="url(#c24)"><!--A-->`;
   sers.forEach((s, j) => {
     if (j >= j2 && !a2) return;
     const Yj = YJ(j), op = j && !a2 ? 'opacity=".7"' : '';
-    let p = '', prev = false, a = '', seg = []; const base = (CH-CB).toFixed(1);
+    let p = '', prev = false, a = '', seg = []; const base = (ch-CB).toFixed(1);
     const close = () => { if (seg.length) a += `M${seg[0][0]} ${base}` + seg.map(q => `L${q[0]} ${q[1]}`).join('') + `L${seg[seg.length-1][0]} ${base}Z`; seg = []; };
     vis.forEach(i => { const v = s[i]; if (v == null) { prev = false; close(); return; } const x = X(rows[i].t).toFixed(1), y = Yj(v).toFixed(1); p += (prev ? 'L' : 'M') + x + ' ' + y; seg.push([x, y]); prev = true; });
     close();
@@ -115,11 +116,11 @@ function main24(rows, d, sers) {
     }
   }
   // White crosshair + a dot on every series that follow the pointer
-  svg += `<line id="hl" y1="${top}" y2="${CH-CB}" stroke="currentColor" stroke-opacity=".9" stroke-width="1.5" style="display:none"/>`;
+  svg += `<line id="hl" y1="${top}" y2="${ch-CB}" stroke="currentColor" stroke-opacity=".9" stroke-width="1.5" style="display:none"/>`;
   sers.forEach((s, j) => { svg += `<circle class="hd" r="4.5" fill="${d.c[j]}" stroke="currentColor" stroke-width="1.5" style="display:none"/>`; });
   // Legend (only for charts with more than one line): which colour is which, and what the triangles mean
   const leg = d.ln ? `<div class="lg24">${d.ln.map((n, j) => j < j2 || a2 ? `<span><i style="background:${d.c[j]}"${j === d.area ? ' class="a"' : ''}></i>${tl(n)}</span>` : '').join('')}${d.dir ? `<span><svg viewBox="-6 -6 12 12" width="11" height="11" aria-hidden="true"><path d="M0 -6L4 -1H1.3V6H-1.3V-1H-4Z" class="w24dir"/></svg>${tl('Wind direction (points where it blows)')}</span>` : ''}</div>` : '';
-  el.innerHTML = leg + `<svg viewBox="0 0 ${CW} ${CH}" class="w-full" style="touch-action:pan-y" role="img" aria-label="${d.n} over the last 24 hours">${svg}</svg>`;
+  el.innerHTML = leg + `<svg viewBox="0 0 ${CW} ${ch}" class="w-full" style="touch-action:pan-y" role="img" aria-label="${d.n} over the last 24 hours">${svg}</svg>`;
   const sv = el.lastElementChild, hl = sv.querySelector('#hl'), dots = [...sv.querySelectorAll('.hd')], unit = val(d.u), lastI = inW[inW.length - 1];
   const show = i => { const t = rows[i].t, dd = dirAt.find(b => t >= b[0] && t <= b[1]);
     let s = `${locHM(t)} · ` + sers.slice(0, j2).map(s => s[i] == null ? '--' : s[i].toFixed(dp)).join(' / ') + (unit ? ' ' + unit : '');
@@ -136,7 +137,27 @@ function main24(rows, d, sers) {
   };
   sv.onpointermove = sv.onpointerdown = hover; sv.onpointerleave = sv.onpointercancel = idle;
   idle();
+  requestAnimationFrame(fit24);
 }
+/* Same height as the card beside it (owner's request 2026-12-07): on wide screens the Astronomy card with its Tides section is taller than
+   this card, which left an empty band at the bottom. The big chart then grows by the difference (in viewBox units, so text keeps its size)
+   instead. "Natural" heights are measured from each card's own children (padding + visible children + gaps), so the extra is always
+   worked out from the chart at its normal CH height and never keeps itself alive after the neighbour shrinks again. */
+const natH = el => { const cs = getComputedStyle(el), k = [...el.children].filter(c => c.getClientRects().length);
+  return parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + k.reduce((t, c) => t + c.getBoundingClientRect().height, 0) + (k.length - 1) * (parseFloat(cs.rowGap) || 0); };
+function fit24() {
+  const sec = $('ch24').closest('section'), sv = $('ch24').querySelector('svg'); if (!sec || !sv || $('hv24').classList.contains('hot') || Z24.drag) return;
+  const w = sv.getBoundingClientRect().width, cur = Z24.ch || CH; if (!w) return;
+  let want = CH;
+  if (innerWidth >= 1280) {
+    const top = Math.round(sec.getBoundingClientRect().top), mine = natH(sec) - (cur - CH) * w / CW;   // this card with the chart at CH
+    const row = [...sec.parentElement.children].filter(o => o !== sec && o.tagName === 'SECTION' && o.getClientRects().length && Math.abs(Math.round(o.getBoundingClientRect().top) - top) < 2);
+    const other = Math.max(0, ...row.map(natH)), extra = other - mine;
+    if (extra > 8) want = Math.min(CH * 2, CH + extra * CW / w);
+  }
+  if (Math.abs(want - cur) > 1) { Z24.ch = want; line24(); }
+}
+addEventListener('resize', () => { clearTimeout(Z24.ft); Z24.ft = setTimeout(fit24, 200); });
 // The zoom strip: the whole 24 h in miniature with the chosen window highlighted, plus the quick chips and the "12:00–15:00 · 3 h" label.
 // It is rebuilt only when not dragging (rebuilding would drop the pointer); while dragging, only the window and the big chart are redrawn.
 function strip24(rows, d, sers) {
