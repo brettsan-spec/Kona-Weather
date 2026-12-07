@@ -420,7 +420,7 @@
   .hsi{display:grid;grid-template-columns:minmax(0,1fr) auto 7.5rem;gap:.75rem;align-items:baseline}
   @media (max-width:639px){ [data-card=astro]>.grid{grid-template-columns:minmax(0,1fr)} }
   .t:has(>#histnote){flex-wrap:wrap} #histnote{min-width:0}
-  .flex:has(>#moon){flex-wrap:wrap} #moontip{overflow-wrap:anywhere;hyphens:auto}   /* moon name under the picture when there's no room beside it (German, large text) */   /* one column on phones that can shrink (a plain .grid column grew to the widest German line) */
+  .flex:has(>#moon){flex-wrap:wrap;justify-content:center} .flex:has(>#moon)>div{flex:1 1 8.5rem;max-width:15rem} #moontip{overflow-wrap:anywhere;hyphens:auto}   /* the text sits beside the picture and wraps inside itself (it used to drop under the moon on wide screens, leaving the top right empty; owner 2026-12-07); the pair is centred in its column; only below 8.5rem of room (German, large text) does the text go under the picture */   /* one column on phones that can shrink (a plain .grid column grew to the widest German line) */
   .hsi>:first-child{min-width:0;hyphens:auto;overflow-wrap:anywhere}   /* long German words (Durchschnittstemperatur) break instead of widening phones (2026-12-05) */
   .hsv{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
   .hsd{font-size:.75rem;text-align:right;white-space:nowrap}
