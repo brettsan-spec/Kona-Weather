@@ -54,7 +54,7 @@ The top of the page shows the place name and a row of small buttons, called "chi
 
 ### Settings chips
 
-Hover over a chip (or tap it, or Tab to it) to show its choices, then pick one. Your choices are remembered in your browser for your next visit.
+Hover over a chip (or tap it, or Tab to it) to show its choices, then pick one. Only one chip's choices are shown at a time; picking a choice, tapping elsewhere or pressing Esc closes them. Your choices are remembered in your browser for your next visit.
 
 | Chip | Choices |
 |---|---|

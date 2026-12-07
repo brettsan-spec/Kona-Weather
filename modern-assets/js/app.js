@@ -132,10 +132,20 @@ document.addEventListener('click', e => {
   const b = e.target.closest('.group[tabindex] button'); if (!b) return;
   b.closest('.group[tabindex]').classList.add('shut'); b.blur();
 });
-document.querySelectorAll('.group[tabindex]').forEach(c => {
+/* Only one menu at a time (owner's report 2026-12-08: a clicked/tapped chip kept its menu open through focus while the next chip's menu
+   opened on hover, so two menus lay over each other, on computers, iPad and phones). Using a chip (pointer enters, pressed, or focus
+   arrives) shuts every other chip and takes focus out of it; a shut chip opens again as soon as it is used itself. Esc closes the
+   menu and leaves focus on the chip; a press anywhere else closes any menu held open by focus (touch screens have no "leave"). */
+const HCH = [...document.querySelectorAll('.group[tabindex]')];
+const hcOnly = c => HCH.forEach(o => { if (o === c) return; o.classList.add('shut'); if (o.contains(document.activeElement)) document.activeElement.blur(); });
+HCH.forEach(c => {
   c.addEventListener('mouseleave', () => c.classList.remove('shut'));
-  c.addEventListener('pointerdown', e => { if (!e.target.closest('button')) c.classList.remove('shut'); });
+  c.addEventListener('pointerenter', () => { c.classList.remove('shut'); hcOnly(c); });
+  c.addEventListener('pointerdown', e => { if (!e.target.closest('button')) c.classList.remove('shut'); hcOnly(c); });
+  c.addEventListener('focusin', e => { if (!c.contains(e.relatedTarget)) c.classList.remove('shut'); hcOnly(c); });
+  c.addEventListener('keydown', e => { if (e.key === 'Escape' && !c.classList.contains('shut')) { c.classList.add('shut'); c.focus(); } else if ((e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') && e.target === c) { e.preventDefault(); c.classList.remove('shut'); } });
 });
+document.addEventListener('pointerdown', e => { if (e.target.closest('.group[tabindex]')) return; const a = document.activeElement; if (a && a.closest && a.closest('.group[tabindex]')) a.blur(); HCH.forEach(o => o.classList.add('shut')); });
 
 /* Hover tooltips (.tip, text drawn by CSS ::after in base.css): when one starts to show, nudge it sideways (--tipx) just enough
    to keep it fully on screen, so it never pokes past the edge of a phone. pointerover also fires for a tap; focusin for the keyboard. */
