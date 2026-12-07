@@ -202,7 +202,7 @@ Without this list, airport search and the "nearest airport" fallback don't work,
    - **forecast tiles and radar** appear;
    - **history** draws (not "demo");
    - the **airport card** loads;
-   - the **earthquake chip** shows a quake or "none".
+   - the **earthquake chip** shows a quake from the last 7 days (it stays hidden when there has been none, so a missing chip is normal).
 3. Try the place picker: search for another city, then **Back to** your station.
 4. **Security check:** open `https://your-site/stats_config.php` and `https://your-site/xweather_config.php`. Both must give an error ("Forbidden") or a blank page, never your settings.
 

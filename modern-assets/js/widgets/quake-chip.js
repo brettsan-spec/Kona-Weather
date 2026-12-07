@@ -1,10 +1,10 @@
 /* =============================================================================
    modern-assets/js/widgets/quake-chip.js
    LOAD ORDER: 18 of 21   (after widgets/history-period.js)
-   PURPOSE: Header chip with the latest earthquake (magnitude, distance from the station, how long ago) and a popup listing
+   PURPOSE: Header chip with the latest earthquake (magnitude, distance from the station, how long ago; only while it is under 7 days old) and a popup listing
             the earlier ones. Data comes from quakes.php (USGS: M2.5+, within 500 km, last 14 days, newest 5, cached 10 min).
             Replaces the old "Recent earthquakes" card (widgets/earthquakes.js, kept in the repo but no longer loaded).
-   DECLARES (12): QK, QP, qMag, qWhen, qDist, qPopHtml, renderQuakeChip, loadQuakes, hasPopover, qOpen, qClose, placeQpop
+   DECLARES (13): QK, QK_DAYS, QP, qMag, qWhen, qDist, qPopHtml, renderQuakeChip, loadQuakes, hasPopover, qOpen, qClose, placeQpop
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
@@ -37,8 +37,13 @@ function qPopHtml() {
 
 /* Called from render() on every reading (keeps "x min ago" fresh) and on unit switches (mi / km follows the wind unit).
    The DOM is only touched when the text actually changes, so an open popup never loses its scroll position or focus. */
+// The chip shows only while the newest quake is under QK_DAYS old (owner's request 2026-12-07: an old quake in the header is clutter).
+// Hidden too while loading or when the feed fails (it starts hidden in index.html, so it never flashes up and vanishes);
+// render() calls this on every reading, so it disappears by itself once the quake passes 7 days.
+const QK_DAYS = 7;
 function renderQuakeChip() {
-  const q = QK && QK.ok ? QK.q : null, n = q && q[0];
+  const q = QK && QK.ok ? QK.q : null, n = q && q[0], show = !!(n && Date.now() - n.t < QK_DAYS * 864e5);
+  $('qchip').style.display = show ? '' : 'none'; if (!show && QP.open) qClose();
   const chip = !QK ? tl('Quakes…') : !q ? tl('Quakes unavailable') : !n ? tl('No M2.5+ quakes in 14 days') : `${qMag(n.mag)}<span>${qDist(n.km)} · ${ago(n.t)}</span>`;
   if (chip !== QP.chip) {
     QP.chip = chip; $('qtxt').innerHTML = chip;

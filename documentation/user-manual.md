@@ -50,7 +50,7 @@ The top of the page shows the place name and a row of small buttons, called "chi
 | **Davis / CumulusMX** | The weather station and software that supply the readings. Shown only for the home station. |
 | **Live** | Whether the data is up to date. The green dot **pulses** while readings are arriving and **stands still** when the data can't be reached. **Live** means fresh station readings. **Estimated** means model data for another place. **Demo data** means no live data could be reached and sample values are shown. |
 | **Clock** | The current time at the place shown, with its time zone. Hover over or focus the clock to switch between 12-hour and 24-hour time. |
-| **Earthquakes** | The latest earthquake nearby (magnitude 2.5 or larger, within 500 km, in the last 14 days): its strength, distance and how long ago. Hover over it, tap it or press Enter to see the list of recent quakes. |
+| **Earthquakes** | The latest earthquake nearby (magnitude 2.5 or larger, within 500 km, in the last 14 days): its strength, distance and how long ago. Hover over it, tap it or press Enter to see the list of recent quakes. The chip only appears while the latest quake is less than 7 days old; when nothing has happened for a week it stays out of the way. |
 
 ### Settings chips
 
