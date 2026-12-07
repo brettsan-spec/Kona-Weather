@@ -15,7 +15,7 @@
    ============================================================================= */
 (function () {
   const cv = $('pcv'), cx = cv.getContext('2d'), box = cv.parentElement, rm = matchMedia('(prefers-reduced-motion: reduce)');
-  let w = 0, h = 0, ps = [], clouds = [], winds = [], prev = performance.now(), glow = 0, moon = 0, starA = 0, lastDir = 1, fogA = 0, frzA = 0, banks = [], glints = [], stormA = 0, hazeA = 0, hotA = 0, coldA = 0, icyA = 0, bolt = null, flashT = -1e9, nextFlash = 0;
+  let w = 0, h = 0, ps = [], clouds = [], winds = [], prev = performance.now(), glow = 0, moon = 0, starA = 0, sd = 1, sls = 0, fogA = 0, frzA = 0, banks = [], glints = [], stormA = 0, hazeA = 0, hotA = 0, coldA = 0, icyA = 0, bolt = null, flashT = -1e9, nextFlash = 0;
   const rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
   /* The vista (owner's choice 2026-12-05; redrawn 2026-12-06 after the owner's winter picture, in ONE style: the earlier round-tree hills
      and the red-and-white snow pole looked out of place next to the firs): a landscape along the bottom of the Now card, all year, in the
@@ -229,7 +229,7 @@
   }
   let drift = [], flies = [], ffA = 0;
   const DRC = { leaf:[['#a85a34', '#b8893c', '#8f3a2c', '#7f7d44'], ['#c27a48', '#c9a050', '#a8503c', '#9a9a5a']] };   // the tree's muted autumn colours
-  const spawnDrift = (kind, init) => ({ kind, x:init ? rnd(0, w) : SKY.dir > 0 ? -12 : w + 12, y:rnd(.08 * h, .75 * h), vx:SKY.dir * rnd(35, 80) * (SKY.wind === 2 ? 1.7 : 1), vy:rnd(10, 26),
+  const spawnDrift = (kind, init) => ({ kind, x:init ? rnd(0, w) : SKY.dir > 0 ? -12 : w + 12, y:rnd(.08 * h, .75 * h), vx:rnd(35, 80) * (SKY.wind === 2 ? 1.7 : 1), vy:rnd(10, 26),
     rot:rnd(0, TAU), spin:rnd(-3, 3), ph:rnd(0, TAU), c:Math.floor(rnd(0, 4)), s:rnd(.8, 1.25) });
   function seasonLife(dt, now, light) {   // drifting petals / leaves and fireflies, drawn in front of the landscape
     const snowy = (SKY.snowcm || 0) > 0, kind = snowy || SKY.level ? null : SEA === 'spring' ? 'petal' : SEA === 'autumn' ? 'leaf' : null;
@@ -237,7 +237,7 @@
     if (drift.length < want && Math.random() < dt * 4) drift.push(spawnDrift(kind, !drift.length));
     drift = drift.filter(q => q.x > -30 && q.x < w + 30 && q.y < h + 20);   // those in the air fly on when the wind drops
     drift.forEach(q => {
-      q.x += q.vx * dt; q.y += (q.vy + Math.sin(now / 500 + q.ph) * 14) * dt; q.rot += q.spin * dt;
+      q.x += q.vx * sd * dt; q.y += (q.vy + Math.sin(now / 500 + q.ph) * 14) * dt; q.rot += q.spin * dt;
       cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); cx.scale(q.s, q.s * (.45 + .55 * Math.abs(Math.sin(now / 380 + q.ph))));   // flutter: turning edge-on
       if (q.kind === 'petal') { cx.fillStyle = light ? 'rgba(212,150,174,.92)' : 'rgba(234,206,218,.85)'; cx.beginPath(); cx.ellipse(0, 0, 3.2, 2, 0, 0, TAU); cx.fill(); }
       else { cx.fillStyle = DRC.leaf[light ? 0 : 1][q.c]; cx.beginPath(); cx.moveTo(-5, 0); cx.quadraticCurveTo(0, -3.4, 5, 0); cx.quadraticCurveTo(0, 3.4, -5, 0); cx.fill();
@@ -391,7 +391,7 @@
       r:hl ? rnd(1.6, 3.2) : rnd(.8, 2.6), o:(flake ? .4 : z ? .3 : fine ? .1 : hl ? .6 : .14) + Math.random() * .3, ph:rnd(0, TAU) };
   };
   const spawnCloud = mode => ({ x:mode === 'edge' ? (SKY.dir > 0 ? -rnd(120, 220) : w + rnd(120, 220)) : rnd(-.1 * w, 1.1 * w), y:rnd(.02 * h, .55 * h), s:rnd(.8, 1.6) * Math.max(.8, w / 560), v:rnd(5, 14) * (1 + SKY.wind * 1.6), a:mode === 'edge' ? 1 : 0, o:rnd(.55, 1), dying:false });
-  const spawnWind = init => ({ x:init ? rnd(0, w) : (SKY.dir > 0 ? -rnd(0, 120) : w + rnd(0, 120)), y:rnd(.08 * h, .92 * h), len:rnd(60, 160) * (SKY.wind === 2 ? 1.4 : 1), v:SKY.wind === 2 ? rnd(420, 720) : rnd(180, 320), amp:rnd(4, 12), ph:rnd(0, TAU), o:rnd(.3, .6) });   // stronger streaks so windy is recognisable (2026-12-03)
+  const spawnWind = init => ({ d:SKY.dir, x:init ? rnd(0, w) : (SKY.dir > 0 ? -rnd(0, 120) : w + rnd(0, 120)), y:rnd(.08 * h, .92 * h), len:rnd(60, 160) * (SKY.wind === 2 ? 1.4 : 1), v:SKY.wind === 2 ? rnd(420, 720) : rnd(180, 320), amp:rnd(4, 12), ph:rnd(0, TAU), o:rnd(.3, .6) });   // stronger streaks so windy is recognisable (2026-12-03)
 
   function makeBolt() {                                      // a jagged bolt from the top of the card with a few forks
     let x = rnd(.15 * w, .85 * w), y = 0; const pts = [[x, y]], br = [], endY = rnd(.5, .85) * h;
@@ -409,7 +409,10 @@
     obsUpdate(now); seaUpdate(now);
     if (rm.matches || !w) { if (w) vista(document.documentElement.classList.contains('light') && !box.classList.contains('nite'), SKY.snowcm > 0 ? 1 : 0, isWet, isFr, true); requestAnimationFrame(frame); return; }
     if (SKY.reset) { ps = []; SKY.reset = false; }
-    if (lastDir !== SKY.dir) { winds = []; lastDir = SKY.dir; }
+    /* Wind turning (owner's report 2026-12-07: when the wind swung between east and west everything flipped at once): sd follows SKY.dir
+       over ~30 s, so clouds, fog banks and petals slow down, stop and drift back the other way; streaks keep their own direction and fade
+       out / in with sd; the rain/snow slant (sls) eases too. hero-sky.js adds hysteresis so a wind near due north/south doesn't flip-flop. */
+    sd += Math.max(-dt / 15, Math.min(dt / 15, SKY.dir - sd)); sls += ((+SKY.slant || 0) - sls) * Math.min(1, dt * .12);   // || 0: a reading without a bearing must not leave NaN behind
     const light = document.documentElement.classList.contains('light') && !box.classList.contains('nite'), sc = Math.max(.6, w / 560), k = Math.min(1, dt * 1.5), clear = SKY.kind !== 'overcast';
     /* Solar eclipse going on here (eclipses.js eclHero: coverage obs, the moon's radius kr and offset dx/dy in sun radii, zenith up): the sun's
        glow fades with the share covered (ecf), the dark scene darkens from 75 % covered, stars show near totality (from 97 % the card also
@@ -512,8 +515,8 @@
     clouds = clouds.filter(c => !(c.dying && c.a <= 0));
     const ccol = stormA > .3 ? (light ? '50,60,80' : '100,112,140') : light ? '90,105,130' : SKY.night ? '150,165,200' : '225,232,245';
     for (const c of clouds) {
-      c.a = Math.max(0, Math.min(1, c.a + (c.dying ? -1 : 1) * dt * .4)); c.x += c.v * dt * SKY.dir;
-      if ((SKY.dir > 0 && c.x > w + 260) || (SKY.dir < 0 && c.x < -260)) Object.assign(c, spawnCloud('edge'), { dying:c.dying, a:c.dying ? c.a : 1 });
+      c.a = Math.max(0, Math.min(1, c.a + (c.dying ? -1 : 1) * dt * .4)); c.x += c.v * dt * sd;
+      if (c.x > w + 260 || c.x < -260) Object.assign(c, spawnCloud('edge'), { dying:c.dying, a:c.dying ? c.a : 1 });
       const base = (SKY.kind === 'overcast' ? .17 + SKY.level * .02 : .13) * c.o * c.a * (SKY.night ? .7 : 1) * (1 + .7 * stormA);
       /* Light theme (owner's report 2026-12-03: clouds hardly visible): on the light sky gradient, clouds are WHITE puffs with a soft
          grey-blue shade underneath, like real clouds against a blue sky; storm clouds stay dark but stronger. Dark theme unchanged. */
@@ -553,8 +556,8 @@
       while (banks.length < 12) banks.push({ x:rnd(-.2 * w, 1.2 * w), y:rnd(.3 * h, 1.02 * h), rx:rnd(.35, .7) * Math.max(w, 300), ry:rnd(.1, .2) * Math.max(h, 300), v:rnd(4, 12), o:rnd(.6, 1), ph:rnd(0, TAU) });
       banks.forEach((b, i) => {
         const wgt = i < 7 ? f1 : f2; if (wgt < .01) return;
-        b.x += b.v * dt * SKY.dir * (1 + SKY.wind);
-        if (SKY.dir > 0 && b.x - b.rx > w) b.x = -b.rx; else if (SKY.dir < 0 && b.x + b.rx < 0) b.x = w + b.rx;
+        b.x += b.v * dt * sd * (1 + SKY.wind);
+        if (b.x - b.rx > w) b.x = -b.rx; else if (b.x + b.rx < 0) b.x = w + b.rx;
         const a = (i < 7 ? .16 : .2) * b.o * wgt * (light ? 1 : i < 7 ? .6 : .45),   // dark theme: softer banks so the light text keeps ≥ 4.5:1 in dense fog (2026-12-03)
         yy = b.y + Math.sin(now / 4000 + b.ph) * 6;
         cx.save(); cx.translate(b.x, yy); cx.scale(1, b.ry / b.rx);
@@ -568,18 +571,18 @@
     if (winds.length < wt && Math.random() < .3) winds.push(spawnWind(winds.length < 3));
     if (winds.length > wt) winds.splice(0, 1);
     winds.forEach((q, i) => {
-      q.x += SKY.dir * q.v * dt;
-      const hx = q.x, tx = hx - SKY.dir * q.len, wob = Math.sin(now / 700 + q.ph) * q.amp, g = cx.createLinearGradient(tx, 0, hx, 0);
-      g.addColorStop(0, `rgba(${wc},0)`); g.addColorStop(1, `rgba(${wc},${q.o})`);
+      q.x += q.d * q.v * dt;
+      const fa = Math.max(0, sd * q.d), hx = q.x, tx = hx - q.d * q.len, wob = Math.sin(now / 700 + q.ph) * q.amp, g = cx.createLinearGradient(tx, 0, hx, 0);   // fa: fades while the wind turns
+      g.addColorStop(0, `rgba(${wc},0)`); g.addColorStop(1, `rgba(${wc},${(q.o * fa).toFixed(3)})`);
       cx.strokeStyle = g; cx.lineWidth = light ? 1.6 : 1.5; cx.beginPath(); cx.moveTo(tx, q.y + wob); cx.quadraticCurveTo((tx + hx) / 2, q.y - wob * 1.3, hx, q.y); cx.stroke();
-      if ((SKY.dir > 0 && tx > w + 20) || (SKY.dir < 0 && tx < -20)) winds[i] = spawnWind(false);
+      if ((q.d > 0 && tx > w + 20) || (q.d < 0 && tx < -20) || (q.d !== SKY.dir && fa < .02)) winds[i] = spawnWind(false);
     });
 
     // Rain / snow (light theme: deeper colours and a third stronger, to show on the light sky gradient)
     const target = SKY.level ? Math.round([0, 40, 100, 210][SKY.level] * Math.max(.5, w * h / 150000) * (SKY.type === 'snow' ? 1 * (1 + SKY.wind * .45) : SKY.type === 'frz' ? .8 : SKY.type === 'hail' ? .7 : SKY.fine ? 1.5 : 1)) : 0;
     while (ps.length < Math.min(target, ps.length + 2)) ps.push(spawnDrop(ps.length < 5));
     if (ps.length > target) ps.splice(0, Math.min(3, ps.length - target));
-    const sl = SKY.slant;
+    const sl = sls;
     ps.forEach((p, i) => {
       if (p.s) { p.y += p.v * dt; p.x += Math.sin(now / 1000 * 1.2 + p.ph) * 14 * dt + sl * 40 * (1 + SKY.wind * 2.5) * dt; cx.fillStyle = `rgba(255,255,255,${light ? Math.min(1, p.o * 1.6) : p.o})`; cx.beginPath(); cx.arc(p.x, p.y, p.r * (light ? 1.15 : 1), 0, TAU); cx.fill(); if (light) { cx.strokeStyle = `rgba(71,85,105,${Math.min(.7, p.o * .9)})`; cx.lineWidth = .8; cx.stroke(); } }
       else { p.x += sl * p.v * dt; p.y += p.v * dt; cx.strokeStyle = `rgba(${(p.z || p.h) ? (light ? '60,140,205' : '215,242,255') : (light ? '30,75,145' : '190,218,255')},${light ? Math.min(1, p.o * 1.35) : p.o})`; cx.lineWidth = (p.z || p.h) ? 1.5 : 1.1; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x - sl * p.l, p.y - p.l); cx.stroke(); if (p.z || p.h) { cx.fillStyle = `rgba(${light ? '60,140,205' : '255,255,255'},${Math.min(1, p.o + .25)})`; cx.beginPath(); cx.arc(p.x, p.y, p.h ? p.r : 1.5, 0, TAU); cx.fill(); } }

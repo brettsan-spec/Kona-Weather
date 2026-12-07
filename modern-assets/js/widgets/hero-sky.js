@@ -109,7 +109,8 @@ function precipUpdate(o) {
   const blz = type === 'snow' && wind === 2 && level >= 2 ? 1 : 0;
   if (SKY.type !== type || SKY.fine !== fine) SKY.reset = true;
   const east = -Math.sin(o.bearing * Math.PI / 180);               // >0: air moving toward the east
-  Object.assign(SKY, { kind, night, wind, type, level, fog, storm, fine, blz, haze, hot, cold, icy, tF:o.tF, hum:o.hum, slant:Math.min(o.mph / 40, .6) * east, dir:east >= 0 ? 1 : -1 });
+  Object.assign(SKY, { kind, night, wind, type, level, fog, storm, fine, blz, haze, hot, cold, icy, tF:o.tF, hum:o.hum, slant:Math.min(o.mph / 40, .6) * east,
+    dir:SKY.dir > 0 ? (east < -.26 ? -1 : 1) : (east > .26 ? 1 : -1) });   // flips only once the wind is ~15° past due north/south, so a wind wavering around N or S doesn't swap the animations back and forth (2026-12-07)
 
   let skyN = fog ? (fog === 2 ? 'Dense fog' : 'Fog') : { sunny:night ? 'Clear' : 'Sunny', partly:night ? 'Partly cloudy' : 'Partly sunny', overcast:'Overcast' }[kind];
   if (haze && !level) skyN += haze === 2 ? ' · Dust' : ' · Haze';
