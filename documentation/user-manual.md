@@ -277,7 +277,9 @@ Line graphs of the last 24 hours. Use the tabs to switch between **Temp**, **Pre
 A wind rose shows **where the wind has blown from**, and how strongly.
 
 - **How to read it:** each spoke points to a direction. The longer the spoke, the more often the wind came from there. The colours show speed bands; see the legend underneath.
-- **Tabs:** **Today**, **7 days**, **30 days**, **12 months** and **Selected period**. Selected period lets you choose your own dates from a calendar.
+- **Tabs:** **Today**, **7 days**, **30 days**, **60 days**, **90 days**, **12 months** and **Selected period**. Selected period lets you choose your own dates from a calendar.
+- **Calm:** the number in the centre is the share of the time there was no wind at all.
+- **Today:** like the other tabs, Today shows the speed colours and the calm share. At the station it counts every reading since midnight. For another place it counts the weather model's hours so far today. If those readings can't be fetched, Today shows the station's own simple rose instead, without speeds.
 
 ## 13. Local airport information
 

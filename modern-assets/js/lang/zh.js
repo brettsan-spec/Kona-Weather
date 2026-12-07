@@ -1105,4 +1105,6 @@ Object.assign(I18N, {
   "{n}% of the sun covered by the moon": "太阳被月亮遮住{n}%",
   "Never look at the sun without proper eclipse glasses.": "切勿在没有合格日食眼镜的情况下直视太阳。",
   "Eclipse predictions by Fred Espenak, NASA's GSFC": "日月食预报：Fred Espenak，NASA戈达德太空飞行中心",
+  "60 days": "60天",
+  "90 days": "90天",
 });

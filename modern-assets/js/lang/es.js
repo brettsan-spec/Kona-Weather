@@ -1105,4 +1105,6 @@ Object.assign(I18N, {
   "{n}% of the sun covered by the moon": "{n} % del Sol cubierto por la Luna",
   "Never look at the sun without proper eclipse glasses.": "No mire nunca al Sol sin gafas de eclipse homologadas.",
   "Eclipse predictions by Fred Espenak, NASA's GSFC": "Predicciones de eclipses de Fred Espenak, GSFC de la NASA",
+  "60 days": "60 días",
+  "90 days": "90 días",
 });

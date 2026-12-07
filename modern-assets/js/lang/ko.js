@@ -1105,4 +1105,6 @@ Object.assign(I18N, {
   "{n}% of the sun covered by the moon": "태양의 {n}%가 달에 가려짐",
   "Never look at the sun without proper eclipse glasses.": "인증된 일식 안경 없이 태양을 보지 마세요.",
   "Eclipse predictions by Fred Espenak, NASA's GSFC": "일식·월식 예보: Fred Espenak, NASA 고다드 우주비행센터",
+  "60 days": "60일",
+  "90 days": "90일",
 });

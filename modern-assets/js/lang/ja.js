@@ -741,4 +741,6 @@ Object.assign(I18N, {
   "{n}% of the sun covered by the moon": "太陽の{n}%が月に隠れています",
   "Never look at the sun without proper eclipse glasses.": "日食グラスなしで太陽を見ないでください。",
   "Eclipse predictions by Fred Espenak, NASA's GSFC": "食の予報：Fred Espenak（NASA ゴダード宇宙飛行センター）",
+  "60 days": "60日間",
+  "90 days": "90日間",
 });

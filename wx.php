@@ -213,6 +213,10 @@ if ($a === 'now') {
   $rose = array_fill(0, 16, 0.0);
   foreach ($last24 as $r) if ($r['wind_direction_10m'] !== null) $rose[dir16($r['wind_direction_10m'])] += (float)$r['wind_speed_10m'];
   $dom = dom_dir($col($T, 'wind_direction_10m'), $col($T, 'wind_speed_10m'));
+  // today's hours by direction and speed band (station bins, mph; calm < 1 mph like the daily rose), so the rose card's "Today" gets its legend and calm share (2026-12-07)
+  $rb = array_fill(0, 16, [0, 0, 0, 0, 0]); $rc = 0; $rn = 0;
+  foreach ($T as $r) { $s = $r['wind_speed_10m'] ?? null; if ($s === null || $r['wind_direction_10m'] === null) continue; $rn++; $s = (float)$s;
+    if ($s < 1) { $rc++; continue; } $rb[dir16($r['wind_direction_10m'])][$s < 3 ? 0 : ($s < 8 ? 1 : ($s < 15 ? 2 : ($s < 25 ? 3 : 4)))]++; }
   $out([
     'date' => substr($c['time'], 11, 5), 'tempunit' => 'F', 'windunit' => 'mph', 'pressunit' => 'in', 'rainunit' => 'in', 'version' => '', 'build' => '',
     'temp' => $r1($c['temperature_2m']), 'tempTH' => $temps ? $r1(max($temps)) : null, 'tempTL' => $temps ? $r1(min($temps)) : null,
@@ -229,7 +233,7 @@ if ($a === 'now') {
     'LastRainTipISO' => $rain ?? '', 'sunhours' => null,
     'UV' => $r1($c['uv_index']), 'UVTH' => $uv ? $r1(max($uv)) : null, 'SolarRad' => (int)round($c['shortwave_radiation'] ?? 0),
     'SolarTM' => $sol ? (int)round(max($sol)) : 0, 'CurrentSolarMax' => (int)round(clear_sky($lat, $lon, $nowTs)),
-    'forecast' => wmo_text($c['weather_code'] ?? null), 'WindRoseData' => array_map(fn($v) => round($v, 1), $rose),
+    'forecast' => wmo_text($c['weather_code'] ?? null), 'WindRoseData' => array_map(fn($v) => round($v, 1), $rose), 'roseBins' => $rn ? ['bins' => [0, 3, 8, 15, 25], 'dirs' => $rb, 'calm' => $rc, 'total' => $rn] : null,
     'model' => ['tz' => $R['tz'], 'at' => $nowTs],
   ]);
 }

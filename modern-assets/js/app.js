@@ -58,7 +58,7 @@ async function poll(force) {
     const live = await r.json();
     if (key !== placeKey()) return;                                   // the place changed while this was loading
     if (!home && !live.date) throw 0;
-    if (!poll.live) { poll.live = true; ROSE.todayAt = 0; }           // first real reading replaces the demo rose
+    if (!poll.live) { poll.live = true; ROSE.today = null; ROSE.todayAt = 0; }   // first real reading replaces the demo rose
     const lw = parseFloat(live[K.wlatest]); if (home && isFinite(lw) && tPoll >= WN.t) { WN.t = tPoll; WN.mph = toMph(lw, str(live, 'wUnit') || 'mph'); }
     poll.model = home ? null : live;                                  // a place: keep the model reading so pws.js can redraw it with station values
     const shown = home ? live : pwsApply(live);                       // nearby personal weather station (pws.js) for the Now card, when one is known

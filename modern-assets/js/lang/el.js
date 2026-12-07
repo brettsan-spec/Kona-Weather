@@ -1105,4 +1105,6 @@ Object.assign(I18N, {
   "{n}% of the sun covered by the moon": "Η Σελήνη καλύπτει το {n}% του Ηλίου",
   "Never look at the sun without proper eclipse glasses.": "Μην κοιτάτε ποτέ τον Ήλιο χωρίς πιστοποιημένα γυαλιά έκλειψης.",
   "Eclipse predictions by Fred Espenak, NASA's GSFC": "Προβλέψεις εκλείψεων: Fred Espenak, NASA GSFC",
+  "60 days": "60 ημέρες",
+  "90 days": "90 ημέρες",
 });

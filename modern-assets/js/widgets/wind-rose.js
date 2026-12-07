@@ -5,26 +5,40 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (13): DIRN, BINC, ROSE_T, ROSE, ROSE_REFRESH, roseToday, drawRose, mockRose, roseReq, loadRose, roseRange, rosePk, roseBar
+   DECLARES (15): DIRN, BINC, ROSE_T, ROSE, ROSE_REFRESH, roseToday, roseSetToday, roseTodayLoad, drawRose, mockRose, roseReq, loadRose, roseRange, rosePk, roseBar
    NEEDS AT LOAD TIME (must already be loaded):
       shared/range-picker.js: rangePicker
    USES AT RUN TIME (from other files):
       site-early.js: cardOn
       config.js: CFG, K
-      core.js: $, U, W, addD, fetchJ, mkTabs, locToday, atHome, statsUrl, tl
+      core.js: $, U, W, addD, fetchJ, mkTabs, locToday, atHome, placeKey, statsUrl, tl
+      app.js: poll (poll.live = a real reading has arrived)
    DOM IDs TOUCHED: rleg, rose
    ============================================================================= */
 /* ================= WIND ROSE ================= */
 const DIRN = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const BINC = ['#38bdf8', '#34d399', '#fbbf24', '#fb923c', '#f43f5e'];
-const ROSE_T = { today:{ n:'Today' }, '7d':{ n:'7 days' }, '30d':{ n:'30 days' }, '12m':{ n:'12 months' }, period:{ n:'Selected period' } };
+const ROSE_T = { today:{ n:'Today' }, '7d':{ n:'7 days' }, '30d':{ n:'30 days' }, '60d':{ n:'60 days' }, '90d':{ n:'90 days' }, '12m':{ n:'12 months' }, period:{ n:'Selected period' } };
 const ROSE = { mode:'today', data:null, today:null, note:'', stamp:0, key:'', animated:-1, todayAt:0 };
 const ROSE_REFRESH = 15 * 60e3;   // the rose redraws (and plays its animation) at most once per 15 minutes
+// "Today" with speed bands and calm (owner's request 2026-12-07): at home stats.php?a=rose for today (Monthly rows since midnight, 5-min cache),
+// for a place wx.php's now answer carries roseBins (today's model hours). CumulusMX's WindRoseData (direction only, no calm) stays the
+// fallback until that arrives or when it fails; it never replaces banded data.
+function roseSetToday(D) {
+  if (D.bins || !ROSE.today || !ROSE.today.bins) ROSE.today = D;
+  if (ROSE.mode === 'today') { ROSE.data = ROSE.today; ROSE.stamp++; drawRose(); }
+}
+async function roseTodayLoad() {
+  const k = placeKey(), t = locToday();
+  try { const j = await fetchJ(statsUrl(`a=rose&from=${t}&to=${t}`)); if (!j.dirs) throw 0; if (k === placeKey()) roseSetToday(j); }
+  catch (x) { if (k === placeKey() && !poll.live) roseSetToday(mockRose()); }   // local demo page: no stats.php, show the look with made-up bands
+}
 function roseToday(d) {
   const a = d[K.rose];
   if (Array.isArray(a) && (!ROSE.today || Date.now() - ROSE.todayAt >= ROSE_REFRESH)) {
-    ROSE.today = { bins:null, dirs:a.map(v => [+v]), calm:null, total:a.reduce((x, y) => x + (+y), 0) }; ROSE.todayAt = Date.now();
-    if (ROSE.mode === 'today') { ROSE.data = ROSE.today; ROSE.stamp++; }
+    ROSE.todayAt = Date.now();
+    roseSetToday(d.roseBins && d.roseBins.dirs ? d.roseBins : { bins:null, dirs:a.map(v => [+v]), calm:null, total:a.reduce((x, y) => x + (+y), 0) });
+    if (atHome() && cardOn('rose')) roseTodayLoad();
   }
   drawRose();
 }
@@ -69,7 +83,7 @@ async function loadRose() {
   if (!cardOn('rose')) return;   // card hidden in the admin area: fetch nothing
   mkTabs('tabsR', ROSE_T, ROSE.mode, k => { ROSE.mode = k; roseBar(k === 'period'); loadRose(); });
   if (ROSE.mode === 'today') { ROSE.data = ROSE.today; ROSE.note = ''; ROSE.stamp++; drawRose(); return; }
-  const t = locToday(), [f, e] = { '7d':[addD(t, -6), t], '30d':[addD(t, -29), t], '12m':[addD(t, -364), t], period:roseRange() }[ROSE.mode], my = ++roseReq;
+  const t = locToday(), [f, e] = { '7d':[addD(t, -6), t], '30d':[addD(t, -29), t], '60d':[addD(t, -59), t], '90d':[addD(t, -89), t], '12m':[addD(t, -364), t], period:roseRange() }[ROSE.mode], my = ++roseReq;
   let data, note = '';
   try { const j = await fetchJ(statsUrl(`a=rose&from=${f}&to=${e}`)); if (!j.dirs) throw 0; data = j; if (j.daily) note = tl("Model estimate: each day's prevailing wind"); }
   catch (x) { if (atHome()) { data = mockRose(f, e); note = 'Demo data: stats.php not reachable'; } else { data = null; note = tl('Wind history unavailable right now'); } }
