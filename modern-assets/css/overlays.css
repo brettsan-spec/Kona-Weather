@@ -464,6 +464,19 @@
 .tdln{fill:none;stroke:#38bdf8;stroke-width:2.2;stroke-linejoin:round}.tdar{fill:rgba(56,189,248,.16)}.tddot{fill:#38bdf8;stroke:currentColor;stroke-width:1}
 .tdnd{fill:#fff;stroke:#0284c7;stroke-width:2}.tdnl{stroke:currentColor;stroke-opacity:.35;stroke-dasharray:3 3}.tdg{stroke:currentColor;stroke-opacity:.08}
 html.light .tdln{stroke:#0369a1}html.light .tdar{fill:rgba(3,105,161,.12)}html.light .tddot{fill:#0369a1}html.light .tdnd{stroke:#0369a1}
+/* Eclipses (widgets/eclipses.js): the box above the moon picture during an eclipse or a replay, the sky chart's highlight. Copper/amber =
+   eclipse colours (data, not the accent); light theme deeper shades (AA). */
+.eclwrap{display:flex;flex-direction:column;gap:.75rem;min-width:0}
+.eclbox:not([hidden]){display:flex;flex-direction:column;gap:.2rem;border:1px solid rgba(251,146,60,.35);background:rgba(251,146,60,.08);border-radius:.75rem;padding:.55rem .75rem}
+html.light .eclbox{border-color:rgba(194,65,12,.35);background:rgba(194,65,12,.05)}
+.eclhd{display:flex;align-items:center;gap:.4rem;overflow-wrap:anywhere;hyphens:auto}.eclhd svg,.eclic{color:#fb923c}html.light .eclhd svg,html.light .eclic{color:#c2410c}
+#eclsub{overflow-wrap:anywhere}
+.eclsafe:not([hidden]){display:flex;align-items:center;gap:.35rem;color:#fbbf24;font-weight:600}html.light .eclsafe{color:#92400e}
+.eclctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.3rem}
+#eclplay[aria-pressed=true] .eclp1,#eclplay:not([aria-pressed=true]) .eclp2,#eclchip[hidden]{display:none}
+.skyel,.skyes{fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.5}.skyel{stroke:#ea580c}.skyes{stroke:#f59e0b}
+html.light .skyel{stroke:#c2410c;stroke-opacity:.4}html.light .skyes{stroke:#d97706;stroke-opacity:.45}
+html.light .eclsun{stroke:#b45309;stroke-width:1}
 
 /* Astronomy card beside the Last 24 hours card (4-column screens, owner 2026-12-07): the 24 h chart keeps its fixed shape, so the
    Astronomy card fills the shared row height instead: the sky chart gets 3/5 of the width (taller), the moon is bigger, and the

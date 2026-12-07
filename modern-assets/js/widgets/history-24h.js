@@ -146,7 +146,7 @@ function main24(rows, d, sers) {
 const natH = el => { const cs = getComputedStyle(el), k = [...el.children].filter(c => c.getClientRects().length);
   return parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + k.reduce((t, c) => t + c.getBoundingClientRect().height, 0) + (k.length - 1) * (parseFloat(cs.rowGap) || 0); };
 function fit24() {
-  const sec = $('ch24').closest('section'), sv = $('ch24').querySelector('svg'); if (!sec || !sv || $('hv24').classList.contains('hot') || Z24.drag) return;
+  const sec = $('ch24').closest('section'), sv = $('ch24').querySelector('svg'); if (!sec || !sv || !S || !S.day24 || $('hv24').classList.contains('hot') || Z24.drag) return;   // no history yet (e.g. just after switching place): nothing to redraw
   const w = sv.getBoundingClientRect().width, cur = Z24.ch || CH; if (!w) return;
   let want = CH;
   if (innerWidth >= 1280) {

@@ -39,7 +39,7 @@ This guide explains how to install the weather dashboard on your own web server 
 | **An Xweather account** | Xweather supplies the forecasts, air quality (and its map), lightning, rain-next-hour and alerts. Weather-station owners who share their data with Xweather can get a free "PWS contributor" plan (5,000 requests a day). |
 | **HTTPS (recommended)** | Browsers only allow "Use my location" on secure (https://) sites. |
 
-**Free services with no key needed:** Open-Meteo (weather for other places and history), JMA (Japanese warnings), USGS (earthquakes), aviationweather.gov (airport reports), OurAirports (airport list), NOAA SWPC (aurora), NOAA CO-OPS and JMA tide tables plus Open-Meteo Marine (tides for visitor places near the sea, through `tide.php`, which needs no setup), Windy (radar map) and OpenStreetMap (place names).
+**Free services with no key needed:** Open-Meteo (weather for other places and history), JMA (Japanese warnings), USGS (earthquakes), aviationweather.gov (airport reports), OurAirports (airport list), NOAA SWPC (aurora), NOAA CO-OPS and JMA tide tables plus Open-Meteo Marine (tides for visitor places near the sea, through `tide.php`, which needs no setup), Windy (radar map) and OpenStreetMap (place names). Eclipses need no service at all: NASA's predictions for 2026–2045 are built into `modern-assets/js/eclipse-data.js` (see "Extending the eclipse table" below).
 
 There is **no build step**. There is nothing to compile and no package manager: you copy the files, fill in a few settings and it runs.
 
@@ -194,6 +194,16 @@ The airport card needs a list of the world's airports and runways. A tool builds
 3. **Run it monthly.** On a Synology NAS: **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**, run as `root`, monthly, with the same command.
 
 Without this list, airport search and the "nearest airport" fallback don't work, but the home airport still shows.
+
+### Extending the eclipse table (only every 10 years or so)
+
+The eclipses in the Astronomy card come from a table of NASA's predictions that ships with the site, `modern-assets/js/eclipse-data.js`, covering **2026 to 2045**. Nothing needs to be set up or scheduled. Some time before 2045, make a new table from a computer that has PHP (with HTTPS support) and internet access:
+
+```
+php tools/build_eclipses.php 2026 2065
+```
+
+The two numbers are the first and last year (2001–2100). The tool downloads NASA's eclipse catalogues and each solar eclipse's Besselian elements from eclipse.gsfc.nasa.gov (about 40 pages per 20 years, slowly, to be kind to NASA's server) and only replaces the file when everything was read. Then upload the new `eclipse-data.js` and change the `?v=` tags in `index.html`. The footer credit "Eclipse predictions by Fred Espenak, NASA's GSFC" must stay.
 
 ## Step 8: Check that it works
 

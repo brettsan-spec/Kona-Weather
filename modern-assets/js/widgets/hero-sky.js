@@ -13,6 +13,7 @@
       widgets/hero-warnings.js: WARN, wClose
       config.js: CFG
       widgets/astronomy.js: astro
+      widgets/eclipses.js: eclOff, eclDark (a ?eclipse= preview's time; darkness near totality)
       core.js: $, FL, R, U, num, rainU, set, str, atHome, placeKey, placeQs, tl
       render.js: last, render
    DOM IDs TOUCHED: hero (data-look, data-sky…, classes wet / nite), pv, pvl, pvsheet, summary
@@ -77,7 +78,8 @@ async function loadAQ() {
 }
 const HINT = { thunder:/thunder|lightning|t-?storm/, hail:/\bhail/, sleet:/sleet|ice pellets?|wintry mix|rain and snow|snow and rain|rain\/snow/, frz:/freezing (rain|drizzle)|glaze/, drizzle:/drizzle/ };
 function precipUpdate(o) {
-  const m = PV_MODES[pvI], night = astro().night, hint = o.hint || '';
+  // Night, or the darkness of a (nearly) total solar eclipse; a ?eclipse= preview shows the sky at the eclipse's time (eclipses.js)
+  const m = PV_MODES[pvI], ecl = typeof eclOff === 'function', night = astro(ecl ? eclOff() : 0).night || (ecl && eclDark()), hint = o.hint || '';
   const skyPrev = ['sunny', 'partly', 'overcast'].includes(m), fogPrev = m === 'fog' || m === 'dense', clearPrev = ['hot', 'frost', 'haze', 'dust'].includes(m);
   const PV = { light:['rain', 1], heavy:['rain', 3], drizzle:['rain', 1], thunder:['rain', 3], hail:['hail', 2], snow:['snow', 2], blizzard:['snow', 3], sleet:['sleet', 2], frz:['frz', 2] };
   let type = 'none', level = 0, storm = 0, fine = 0;

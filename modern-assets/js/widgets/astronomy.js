@@ -11,6 +11,7 @@
       site-early.js: cardOn
       config.js: CFG, LOC
       core.js: $, set, tzOff, wall, tzAb, atHome, tl, lc
+      widgets/eclipses.js: eclPic (draws an eclipse in place of the moon picture)
    DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moondot, moonill, moonname, moontip, mrise, mset, rise, set, skycurves, skyticks, sundot, sunpulse, tipmrise, tipmset, tiprise, tipset
    ============================================================================= */
 /* ================= ASTRONOMY (computed locally, no API) ================= */
@@ -104,8 +105,10 @@ function drawAstro() {
   set('moonname', tl(names[pi])); set('moonill', Math.round(ill*100));
   $('moontip').dataset.tip = [tl('{name}, {n}% lit', { name:tl(names[pi]), n:Math.round(ill*100) }), tl(about[pi]), tl('Age: {n} days since new moon.', { n:(ph*SYN).toFixed(1) }),
     tl('Next full moon: {d} (in {n} d)', { d:dFmt(toFull), n:Math.round(toFull) }), tl('Next new moon: {d} (in {n} d)', { d:dFmt(toNew), n:Math.round(toNew) }), tl('Dates are approximate (about ±1 day).')].join('\n');
-  $('moon').innerHTML = moonSVG(ph, ill, wax);
-  $('moon').style.transform = LOC.lat < 0 ? 'rotate(180deg)' : '';   // seen from the southern hemisphere the moon is upside down (waxing = lit on the left)
+  if (!(typeof eclPic === 'function' && eclPic())) {   // during an eclipse (eclipses.js) the picture shows it instead
+    $('moon').innerHTML = moonSVG(ph, ill, wax);
+    $('moon').style.transform = LOC.lat < 0 ? 'rotate(180deg)' : '';   // seen from the southern hemisphere the moon is upside down (waxing = lit on the left)
+  }
   moonTimes();
 
   const fd = x => new Date(Date.UTC(2001, x[0]-1, x[1])).toLocaleDateString(lc('en-US'), { month:'short', day:'numeric', timeZone:'UTC' });   // "Jan 3" / 1月3日

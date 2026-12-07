@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      season-icon.js: seasonAt (the season at LOC, for the seasonal scene); config.js: LOC; astronomy.js: meteorInfo (shooting stars during a meteor shower), moonSVG (the moon picture with its real phase), astro / moonEq / moonAlt (where the sun and moon are)
+      season-icon.js: seasonAt (the season at LOC, for the seasonal scene); config.js: LOC; astronomy.js: meteorInfo (shooting stars during a meteor shower), moonSVG (the moon picture with its real phase), astro / moonEq / moonAlt (where the sun and moon are); eclipses.js: eclHero / eclMoonSVG / eclOff (an eclipse going on: the shadowed red moon, the bite out of the sun, darker sky; a preview's time)
       widgets/hero-sky.js: SKY (SKY.tF / SKY.hum for the fireflies; SKY.snowcm = snow on the ground in cm, set by widgets/snow.js; drawn by vista(); SKY.icy = frost on the card edges)
    DOM IDs TOUCHED: pcv (reads its card's class nite: night sky in the light theme too, drawn as the dark scene)
    ============================================================================= */
@@ -306,15 +306,19 @@
   const PUFFS = [[-60, 8, 34], [-25, -10, 44], [15, -14, 50], [55, 0, 40], [85, 10, 28]];
   /* Moon phase (same maths as astronomy.js drawAstro: ph 0 = new, .5 = full) and the Astronomy card's moon picture (astronomy.js moonSVG:
      phase, seas, shaded edge) turned into an image, rebuilt only when the phase moves by 0.5 %, the size or the screen sharpness changes. */
-  const moonPh = () => { const ph = (((Date.now() / 864e5 + 2440587.5 - 2451550.1) / 29.530588853) % 1 + 1) % 1; return { ph, ill:(1 - Math.cos(2 * Math.PI * ph)) / 2 }; };
+  // eNow(): the time the sky shows: now, or during a ?eclipse= preview the eclipse's time (eclipses.js eclOff, days ahead)
+  const eNow = () => Date.now() + (typeof eclOff === 'function' ? eclOff() * 864e5 : 0);
+  const moonPh = () => { const ph = (((eNow() / 864e5 + 2440587.5 - 2451550.1) / 29.530588853) % 1 + 1) % 1; return { ph, ill:(1 - Math.cos(2 * Math.PI * ph)) / 2 }; };
   let moonImg = null, moonKey = '';
   function moonPic(r) {
     if (typeof moonSVG !== 'function') return null;
-    const { ph, ill } = moonPh(), S = Math.round(r * 100 / 44 * Math.min(devicePixelRatio || 1, 2)), key = Math.round(ph * 200) + ',' + S;
+    // During a lunar eclipse: the Astronomy card's eclipse picture (Earth's shadow, copper red in totality; eclipses.js), rebuilt as the shadow moves
+    const { ph, ill } = moonPh(), S = Math.round(r * 100 / 44 * Math.min(devicePixelRatio || 1, 2)), E = typeof eclHero === 'function' ? eclHero() : null, el = E && E.k === 'l';
+    const key = (el ? 'e' + E.key : Math.round(ph * 200)) + ',' + S;
     if (key !== moonKey) {
       moonKey = key; const im = new Image();
       im.onload = () => { if (moonKey === key) moonImg = im; };
-      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${S}" height="${S}">${moonSVG(ph, ill, ph < .5).replace('fill-opacity=".9"', 'fill-opacity=".8"')}</svg>`);   // a little earthshine: the dark side is faintly visible on the night sky, not a black disc
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${S}" height="${S}">${el ? eclMoonSVG(E) : moonSVG(ph, ill, ph < .5).replace('fill-opacity=".9"', 'fill-opacity=".8"')}</svg>`);   // a little earthshine: the dark side is faintly visible on the night sky, not a black disc
     }
     return moonImg;
   }
@@ -329,11 +333,12 @@
     const rad = Math.PI / 180, la = LOC.lat * rad, alt = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H));
     return { alt:alt / rad, az:((Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(la) - Math.tan(dec) * Math.cos(la)) / rad + 180) % 360 + 360) % 360 };
   }
+  const posK = () => LOC.lat + ',' + LOC.lon + ',' + Math.floor(eNow() / 2e4);
   function skyPos() {
-    POS.k = LOC.lat + ',' + LOC.lon + ',' + Math.floor(Date.now() / 2e4);
+    POS.k = posK();
     if (typeof astro !== 'function' || typeof moonEq !== 'function') { POS.sun = { alt:SKY.night ? -20 : 30, az:180 }; POS.moon = { alt:SKY.night ? 30 : -30, az:180 }; return; }
-    const a = astro(), rad = Math.PI / 180; POS.sun = altAz(a.dec, (a.cur - a.noon) / 4 * rad);
-    const ms = Date.now(), jd = ms / 864e5 + 2440587.5, m = moonEq(jd);
+    const ms = eNow(), a = astro((ms - Date.now()) / 864e5), rad = Math.PI / 180; POS.sun = altAz(a.dec, (a.cur - a.noon) / 4 * rad);
+    const jd = ms / 864e5 + 2440587.5, m = moonEq(jd);
     POS.moon = altAz(m.dec, (280.46061837 + 360.98564736629 * (jd - 2451545) + LOC.lon) * rad - m.ra); POS.moon.alt = moonAlt(ms);
   }
   const txtGap = (x, y) => OBS.reduce((d, r) => Math.min(d, Math.hypot(Math.max(r[0] - x, 0, x - r[1]), Math.max(r[3] - y, 0, y - r[2]))), 1e9);   // px from (x, y) to the nearest text box
@@ -406,13 +411,18 @@
     if (SKY.reset) { ps = []; SKY.reset = false; }
     if (lastDir !== SKY.dir) { winds = []; lastDir = SKY.dir; }
     const light = document.documentElement.classList.contains('light') && !box.classList.contains('nite'), sc = Math.max(.6, w / 560), k = Math.min(1, dt * 1.5), clear = SKY.kind !== 'overcast';
+    /* Solar eclipse going on here (eclipses.js eclHero: coverage obs, the moon's radius kr and offset dx/dy in sun radii, zenith up): the sun's
+       glow fades with the share covered (ecf), the dark scene darkens from 75 % covered, stars show near totality (from 97 % the card also
+       turns to its night look: hero-sky.js eclDark, so the light theme's dark text never sits on a darkened sky). */
+    const E = typeof eclHero === 'function' ? eclHero() : null, es = E && E.k === 's' ? E : null, ecf = es ? 1 - .9 * es.obs : 1;
+    if (es && !light && es.obs > .75) { cx.fillStyle = `rgba(4,8,20,${Math.min(.55, (es.obs - .75) / .25 * .55).toFixed(3)})`; cx.fillRect(0, 0, w, h); }
 
     // Sun / moon / stars ease in and out as conditions change
-    if (POS.k !== LOC.lat + ',' + LOC.lon + ',' + Math.floor(Date.now() / 2e4)) skyPos();   // every 20 s of clock time (also right after the computer wakes up), or a new place
+    if (POS.k !== posK()) skyPos();   // every 20 s of clock time (also right after the computer wakes up), or a new place
     const sA = POS.sun.alt, mA = POS.moon.alt, up = sA > -1.2;   // sun's centre above about −1°: still (partly) over the far ground
     glow += (((up && SKY.kind === 'sunny' ? 1 : up && SKY.kind === 'partly' ? .65 : 0) * (1 - .35 * Math.min(1, hazeA) + .3 * hotA)) - glow) * k;
     moon += ((clear && mA > -1.2 ? (SKY.kind === 'sunny' ? 1 : .6) : 0) - moon) * k;   // the moon is drawn whenever it is up in a clear or partly cloudy sky, by day too (faintly)
-    starA += ((SKY.night && clear ? (SKY.kind === 'sunny' ? 1 : .5) * Math.min(1, Math.max(0, (-sA - 1) / 9)) : 0) - starA) * k;   // stars come out as the twilight deepens (full from −10°)
+    starA += (Math.max(SKY.night && clear ? (SKY.kind === 'sunny' ? 1 : .5) * Math.min(1, Math.max(0, (-sA - 1) / 9)) : 0, es && clear ? .8 * Math.max(0, (es.obs - .97) / .03) : 0) - starA) * k;   // stars come out as the twilight deepens (full from −10°)
     fogA += ((SKY.fog || SKY.blz) - fogA) * k; frzA += ((SKY.type === 'frz' ? 1 : 0) - frzA) * k;
     stormA += (SKY.storm - stormA) * k; hazeA += (SKY.haze - hazeA) * k; hotA += (SKY.hot - hotA) * k; coldA += (SKY.cold - coldA) * k; icyA += ((SKY.icy || 0) - icyA) * k;
     const [sx, sy] = skyXY(POS.sun, light ? 34 : 64), hiS = Math.min(1, Math.max(0, sA) / 15), lowS = 1 - Math.min(1, Math.max(0, sA) / 8), R0 = Math.min(w, h) * .75 * (.65 + .35 * hiS);   // a low sun: smaller glow, warmer colour
@@ -422,7 +432,7 @@
          light instead of laying a translucent tint over the navy card: a wide soft gold glow, a tight bright halo, rays bright near the sun and
          fading out (one radial gradient as the stroke), a white-hot core with a warm rim. Text stays readable: the left shade (#hero::after)
          sits above the canvas. */
-      const pulse = 1 + .04 * Math.sin(now / 2500), gw = glow * (.3 + .7 * hiS) * (.6 + .4 * Math.min(1, txtGap(sx, sy) / 140));   // the wide glow and halo are weaker for a low sun and near the card's text (AA audit 2026-12-07)
+      const pulse = 1 + .04 * Math.sin(now / 2500), gw = glow * ecf * (.3 + .7 * hiS) * (.6 + .4 * Math.min(1, txtGap(sx, sy) / 140));   // the wide glow and halo are weaker for a low sun and near the card's text (AA audit 2026-12-07)
       cx.save(); cx.globalCompositeOperation = 'screen';
       let g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * pulse);
       g.addColorStop(0, `rgba(255,210,120,${.42 * gw})`); g.addColorStop(.3, `rgba(255,190,100,${.18 * gw})`); g.addColorStop(1, 'rgba(255,170,80,0)');
@@ -440,12 +450,23 @@
       cx.restore();
     } else if (glow > .01) {
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * (1 + .04 * Math.sin(now / 2500)));
-      g.addColorStop(0, `rgba(255,214,102,${.5 * glow})`); g.addColorStop(.3, `rgba(255,190,80,${.2 * glow})`); g.addColorStop(1, 'rgba(255,170,60,0)');
+      g.addColorStop(0, `rgba(255,214,102,${.5 * glow * ecf})`); g.addColorStop(.3, `rgba(255,190,80,${.2 * glow * ecf})`); g.addColorStop(1, 'rgba(255,170,60,0)');
       cx.fillStyle = g; cx.fillRect(0, 0, w, h);
-      cx.strokeStyle = `rgba(234,179,8,${.22 * glow})`; cx.lineWidth = 2;
+      cx.strokeStyle = `rgba(234,179,8,${.22 * glow * ecf})`; cx.lineWidth = 2;
       const rot = now / 70000 * TAU;
       for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6; cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 26, sy + Math.sin(a) * 26); cx.lineTo(sx + Math.cos(a) * R0 * .6, sy + Math.sin(a) * R0 * .6); cx.stroke(); }
       cx.fillStyle = `rgba(${Math.round(250 - 6 * lowS)},${Math.round(204 - 70 * lowS)},${Math.round(21 + 30 * lowS)},${.9 * glow})`; cx.beginPath(); cx.arc(sx, sy, 17, 0, TAU); cx.fill();   // light theme: a golden sun, orange near the horizon
+    }
+    if (es && glow > .01) {
+      // The moon in front of the sun: a hole cut through what is drawn so far (the card's own sky shows through), refilled with the darkening
+      const R = light ? 17 : 18, mx = sx + es.dx * R, my = sy + es.dy * R, tot = es.obs >= .999 && es.kr >= 1;
+      if (tot) {   // totality: the pearly corona around the black moon
+        cx.save(); cx.globalCompositeOperation = 'screen'; const g = cx.createRadialGradient(sx, sy, R * .95, sx, sy, R * 3.4);
+        g.addColorStop(0, `rgba(248,250,255,${.9 * glow})`); g.addColorStop(.22, `rgba(220,228,255,${.38 * glow})`); g.addColorStop(1, 'rgba(200,210,255,0)');
+        cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, R * 3.4, 0, TAU); cx.fill(); cx.restore();
+      }
+      cx.save(); cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000'; cx.beginPath(); cx.arc(mx, my, es.kr * R, 0, TAU); cx.fill(); cx.restore();
+      if (!light && es.obs > .75) { cx.fillStyle = `rgba(4,8,20,${tot ? .9 : Math.min(.55, (es.obs - .75) / .25 * .55).toFixed(3)})`; cx.beginPath(); cx.arc(mx, my, es.kr * R, 0, TAU); cx.fill(); }
     }
     if (moon > .01) {
       /* The moon with its real phase (owner's request 2026-12-07; was a plain disc r 13): the Astronomy card's own picture (moonPic), twice the
@@ -453,9 +474,10 @@
       /* Step 3 (2026-12-07): it moves along its real path (skyXY) and is also drawn by day, as in the real sky: then only its lit part, pale
          (day = 1 from the sun at −2°, 0 below −8°: in between the two looks cross-fade; the dark side is gone in a bright twilight sky), no glow. */
       const mr = w < 480 ? 16 : 22, M = moonPic(mr), { ph, ill } = moonPh(), [mx, my] = skyXY(POS.moon), day = Math.min(1, Math.max(0, (sA + 8) / 6)), fade = Math.min(1, ill * 25);   // fades out within about a day of new moon, when it can't be seen
-      if (day < 1) {
+      if (day < 1) {   // the halo: pale blue, copper and fainter while Earth's umbra covers the moon (eclipses.js)
+        const EL = typeof eclHero === 'function' ? eclHero() : null, red = EL && EL.k === 'l' ? EL.f : 0, hc = `${Math.round(190 + 40 * red)},${Math.round(205 - 110 * red)},${Math.round(255 - 180 * red)}`;
         const g = cx.createRadialGradient(mx, my, 0, mx, my, Math.min(w, h) * .38);
-        g.addColorStop(0, `rgba(190,205,255,${(.1 + .22 * ill) * moon * (1 - day)})`); g.addColorStop(1, 'rgba(190,205,255,0)');
+        g.addColorStop(0, `rgba(${hc},${(.1 + .22 * ill) * moon * (1 - day) * (1 - .5 * red)})`); g.addColorStop(1, `rgba(${hc},0)`);
         cx.fillStyle = g; cx.fillRect(0, 0, w, h);
       }
       cx.save(); cx.translate(mx, my); if (LOC.lat < 0) cx.rotate(Math.PI);

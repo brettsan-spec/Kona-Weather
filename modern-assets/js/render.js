@@ -24,6 +24,7 @@
       widgets/history-24h.js: drawHist
       widgets/history-period.js: drawPeriod
       widgets/tides.js: renderTides
+      widgets/eclipses.js: renderEclipse
       widgets/quake-chip.js: renderQuakeChip
       widgets/airport.js: renderAirport
    DOM IDs TOUCHED: upd, ver
@@ -52,6 +53,7 @@ function render(d) {
   renderHeroSky(d, c, b);
   roseToday(d);
   renderTides();                      // Astronomy card tides (visitor places near the sea): now-dot, next turn, units
+  renderEclipse();                    // Astronomy card eclipses: next-eclipse chip, the one going on (widgets/eclipses.js)
   renderQuakeChip();                  // header chip: keeps "x min ago" fresh and follows the mi / km (wind unit) switch
   renderAirport();                    // airport card: keeps report ages fresh and follows the unit switches
 
