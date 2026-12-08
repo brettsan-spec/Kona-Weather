@@ -8,7 +8,7 @@
             Airports that stop reporting at night (RJSR: 19:00-08:00 JST) show "closed overnight" instead of switching airports.
             Also an estimated runway direction from the wind (apRunway; no feed says which runway is really in use), and the
             plain-language TAF in a popup (#tafpop, top layer) so the card never grows.
-   DECLARES (37): AP, apCap, apKm, apKt, apFt, apT, apVis, AP_CAT, AP_CLOUD, apCloud, apClouds, AP_WXD, apWx, apWxAll, apState,
+   DECLARES (38): AP, apCbRow, apCap, apKm, apKt, apFt, apT, apVis, AP_CAT, AP_CLOUD, apCloud, apClouds, AP_WXD, apWx, apWxAll, apState,
                   apCheck, apPeriod, apRunway, apOutlook, apSrc, apMetarHtml, apTafHtml, apTafPopHtml, TP, tpOpen, tpClose, tpPlace, apHtml,
                   renderAirport, loadAirport, apNearest, apGo, apNorm, apLoadList, apSearch, apShowHits, apPick
    NEEDS AT LOAD TIME (must already be loaded):
@@ -17,6 +17,7 @@
    USES AT RUN TIME (from other files):
       site-early.js: cardOn
       config.js: LOC, CFG
+      widgets/hero-now.js: CBNOW (cloud base estimate row)
       core.js: $, D, distU, ago, esc, placePop, set, store, U, T, W, P, toF, toMph, toIn, f, tzAb, atHome, placeKey, placeQs, tl, tlc
       widgets/quake-chip.js: hasPopover
       widgets/wind-rose.js: DIRN
@@ -139,6 +140,15 @@ function apOutlook(d, st) {
 
 /* ---- HTML ---- */
 const apSrc = (s, what) => s.own ? '' : `<div class="apsrc">${tl("{w} from {a}, {d} away (this airport doesn't send one)", { w:what, a:`${esc(s.icao)} ${esc(s.name)}`, d:apKm(s.km) })}</div>`;
+/* The station's own cloud base estimate beside the airport's measured clouds (owner's request 2026-12-08): only when the report gives a
+   cloud height and the airport is within 50 km of the place shown (further away the two skies are not comparable). CBNOW from hero-now.js. */
+function apCbRow(x, a) {
+  const km = a && a.fromStation, has = (x.clouds || []).some(c => c.base != null) || x.vertVis != null;
+  if (CBNOW == null || !has || (km != null && km > 50)) return ['', ''];
+  const ft = Math.round(CBNOW / (CBNOW < 1000 ? 10 : 100)) * (CBNOW < 1000 ? 10 : 100), p = tl(LOC.name);
+  return ['Cloud base estimate', km != null && km >= 1 ? tl('~{h} at {p}, {d} away', { h:apFt(ft), p, d:apKm(km) }) : tl('~{h} at {p}', { h:apFt(ft), p }),
+    tl('Worked out from the temperature and dew point at {p}, not measured. The Clouds line above is measured at the airport.', { p })];
+}
 function apMetarHtml(d, st) {
   const m = d.metar;
   if (!m) return `<div class="apsec"><div class="aphd"><b>METAR</b><span class="m">${tl('current conditions')}</span></div><p class="m">${tl('No METAR available for this airport or any airport nearby.')}</p></div>`;
@@ -146,7 +156,7 @@ function apMetarHtml(d, st) {
   const age = st.k === 'closed' ? `<div class="apnote">${tl('Airport closed overnight. Last report {a}, next expected about {b}.', { a:apT(x.obsTime), b:apT(st.next) })}</div>`
     : `<span class="${st.k === 'overdue' ? 'apold' : 'm'}">${tl('Observed {t}', { t:apT(x.obsTime) })} · ${st.k === 'overdue' ? tl('report overdue, last one {a}', { a:ago(x.obsTime * 1000) }) : ago(x.obsTime * 1000)}</span>`;
   const wind = x.wspd === 0 ? tl('Calm') : x.wspd == null ? '' : `${x.wdir === 'VRB' ? tl('Variable') : tl('From {d}° ({c})', { d:x.wdir, c:DIRN[Math.round(x.wdir / 22.5) % 16] })}, ${apKt(x.wspd)}${x.wgst ? tl(', gusts {v}', { v:apKt(x.wgst) }) : ''}`;
-  const rows = [['Wind', wind], ['Runway (estimate)', st.k === 'closed' ? '' : apRunway(x, d.runways), 'Worked out from the wind (aircraft take off and land into it). The tower decides the actual runway.'], ['Visibility', apVis(x.visib)], ['Weather', apCap(apWxAll(x.wxString))], ['Clouds', apClouds(x)],
+  const rows = [['Wind', wind], ['Runway (estimate)', st.k === 'closed' ? '' : apRunway(x, d.runways), 'Worked out from the wind (aircraft take off and land into it). The tower decides the actual runway.'], ['Visibility', apVis(x.visib)], ['Weather', apCap(apWxAll(x.wxString))], ['Clouds', apClouds(x)], apCbRow(x, d.airport),
     ['Temp / dew point', x.temp != null ? `${f(T(toF(x.temp, 'C')))}${deg} / ${x.dewp != null ? f(T(toF(x.dewp, 'C'))) + deg : '--'}` : ''],
     ['Pressure', x.altim != null ? `${f(P(toIn(x.altim, 'hPa')), U.p === 'hPa' ? 0 : 2)} ${U.p}` : '']].filter(r => r[1]);
   const near = st.k === 'overdue' && m.src.own && d.near ? `<button type="button" class="btn !py-0.5 self-start" data-apgo="${esc(d.near.icao)}">${tl('See nearest reporting airport ({a}, {d})', { a:esc(d.near.icao), d:apKm(d.near.km) })}</button>` : '';

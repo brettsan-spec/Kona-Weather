@@ -5,7 +5,7 @@
             (no condition icon since 2026-12-02).
    STAGE B (new file): body of renderHero() is the "// Hero" block of the old render(), verbatim. Added: the function
    header and one destructuring line.
-   DECLARES (2): renderHero, hourAgo
+   DECLARES (3): renderHero, hourAgo, CBNOW
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       core.js: $, T, U, f, num, set, tl, atHome, cbFt, cbU, cbV
@@ -14,12 +14,13 @@
    ============================================================================= */
 // "Now in Fujisato" numbers: temperature, feels like, dew point, humidity, high/low, hourly trend.
 // Called by render(). c = the unit-converting helpers built in render() (t = reading in F, deg = degree label).
+let CBNOW = null;   // latest cloud base estimate in ft (or null), shown beside the airport's cloud report (airport.js)
 function renderHero(d, c) {
   const { t, deg } = c;
   // Hero
   set('temp', f(T(t('temp')), 1)); set('tunit', deg);
   set('feels', f(T(t('feels')),1)+'°'); set('dew', f(T(t('dew')),1)+'°'); set('hum', f(num(d,'hum')));
-  const cb = cbFt(t('temp'), t('dew'));   // cloud base estimate (core.js), rounded: 10s up to 1000, then 100s (it is only an estimate)
+  const cb = CBNOW = cbFt(t('temp'), t('dew'));   // cloud base estimate (core.js), rounded: 10s up to 1000, then 100s (it is only an estimate); CBNOW also feeds the airport card
   set('cbase', cb == null ? '--' : (v => '~' + Math.round(v / (v < 1000 ? 10 : 100)) * (v < 1000 ? 10 : 100) + ' ' + cbU())(cbV(cb)));
   set('hi', f(T(t('tempHi')),1)+'°'); set('lo', f(T(t('tempLo')),1)+'°');
   /* Trend (owner's request 2026-12-01): the real change over the LAST HOUR = live temperature minus the logged reading closest to an hour ago

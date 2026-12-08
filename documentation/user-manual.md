@@ -288,6 +288,7 @@ This card shows aviation weather reports for an airport, explained in plain lang
 
 - **METAR (current report) and TAF (forecast):**
   - Both are shown as the original coded text and decoded into everyday words, with how old each report is.
+  - **Cloud base estimate:** when the airport reports how high its clouds are, a line under them shows the cloud base estimated at the station (or the place you are looking at) from its temperature and dew point, with the distance to the airport, so you can compare the two. It is left out when the airport is more than 50 km away, where the skies aren't comparable. The airport's cloud heights are measured; the estimate is not.
   - **Forecast in plain language** opens an easy-to-read version of the TAF.
   - An airport that issues no TAF of its own uses one from the nearest airport that does.
 - **"Weather may cause delays":**
