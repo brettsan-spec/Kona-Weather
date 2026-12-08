@@ -486,3 +486,7 @@ html.light .eclsun{stroke:#b45309;stroke-width:1}
   [data-card=astro] #moon{width:7.5rem;height:7.5rem}
   [data-card=astro] .flex:has(>#moon){flex-direction:column;gap:.75rem} [data-card=astro] .flex:has(>#moon)>div{flex:none;text-align:center} [data-card=astro] #moontip+div{justify-content:center}   /* narrower column: picture above, text centred under it */
 }
+/* Auto theme (app.js themeTick, 2026-12-08): the switch at sunrise / sunset cross-fades the whole page over 1.5 s (View Transitions),
+   so someone watching sees a gentle change, not a flash. Only while html.thfade is set (a click on Light / Dark stays instant). */
+html.thfade::view-transition-old(root),html.thfade::view-transition-new(root){animation-duration:1.5s;animation-timing-function:ease-in-out}
+#thauto{cursor:pointer}

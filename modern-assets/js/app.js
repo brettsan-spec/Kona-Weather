@@ -6,7 +6,8 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (9): poll, reloadForPlace, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace
+   DECLARES (16): poll, reloadForPlace, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
+             themeTick, markTheme, thBusy
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
       config.js: CFG, MOCK
@@ -95,11 +96,47 @@ document.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', (
 markUnits();
 /* The saved theme is applied earlier, in <head>, by theme-early.js (so the page never flashes dark first). */
 /* Theme selector: same hover/focus chip as the units; the current theme is highlighted */
-function markTheme() { const l = document.documentElement.classList.contains('light'); document.querySelectorAll('[data-th]').forEach(b => { const on = (b.dataset.th === 'light') === l; b.classList.toggle('bg-sky-500/40', on); b.setAttribute('aria-pressed', on); }); }
+/* Auto theme (owner's request 2026-12-08): light from 15 min before sunrise to 15 min after sunset at the place shown (LOC, astronomy.js
+   astro()), dark otherwise; saved as theme = 'auto'. The switch moments for yesterday..+3 days are kept in localStorage 'themesun'
+   ([[lightFrom, darkFrom] ms]…) so theme-early.js can pick the right theme before the first paint. Someone watching at that moment:
+   the switch waits while they are using the page (pointer/keys in the last 20 s, a popup or menu open, typing), at most 10 minutes,
+   then the whole page cross-fades over 1.5 s (View Transitions; instant with reduced motion or in browsers without it). The admin
+   can switch the option off (SITE.look.noauto): the button is hidden and a saved 'auto' counts as no choice (site-early.js). */
+const thAuto = () => store.get('theme') === 'auto' && !(SITE.look || {}).noauto;
+function sunTimes() {
+  if (typeof astro !== 'function') return null; const out = [], rad = Math.PI / 180;
+  for (let o = -1; o <= 3; o++) {
+    const a = astro(o), mid = Date.now() + o * 864e5 - a.cur * 6e4;   // that day's local midnight
+    if (isFinite(a.rise) && isFinite(a.set)) out.push([Math.round(mid + (a.rise - 15) * 6e4), Math.round(mid + (a.set + 15) * 6e4)]);
+    else if (90 - Math.abs(LOC.lat - a.dec / rad) > 0) out.push([Math.round(mid), Math.round(mid + 864e5)]);   // midnight sun: light all day (polar night: no entry = dark)
+  }
+  store.set('themesun', JSON.stringify(out)); return out;
+}
+const sunLight = () => { const s = sunTimes(), n = Date.now(); return s ? s.some(([a, b]) => n >= a && n < b) : document.documentElement.classList.contains('light'); };
+function setThemeNow(l) { document.documentElement.classList.toggle('light', l); markTheme(); FL.quiet = 1; render(last); FL.quiet = 0; }
+let thAct = 0, thWait = 0;
+['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => { thAct = Date.now(); }, { passive:true, capture:true }));
+const thBusy = () => { if (Date.now() - thAct < 2e4) return true; const a = document.activeElement;
+  if (a && (a.matches('input, textarea, select') || a.closest('.group[tabindex]'))) return true;
+  try { if (document.querySelector(':popover-open')) return true; } catch (e) {} return false; };
+function themeTick(now) {
+  if (!thAuto()) { thWait = 0; return; }
+  const want = sunLight(); if (want === document.documentElement.classList.contains('light')) { thWait = 0; return; }
+  if (now) { thWait = 0; document.documentElement.classList.toggle('light', want); markTheme(); return; }   // start-up / new place (showPlace): the cards are drawn next anyway
+  if (document.hidden) { thWait = 0; setThemeNow(want); return; }          // tab not visible: nobody sees it change
+  if (!thWait) thWait = Date.now();
+  if (thBusy() && Date.now() - thWait < 6e5) return;                      // someone is using the page: try again in 30 s (at most 10 min)
+  thWait = 0;
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('thfade'); document.startViewTransition(() => setThemeNow(want)).finished.finally(() => document.documentElement.classList.remove('thfade')); }
+  else setThemeNow(want);
+}
+/* Theme selector: same hover/focus chip as the units; the current choice is highlighted (Auto when it is on, else light / dark) */
+function markTheme() { const l = document.documentElement.classList.contains('light'), au = thAuto(); document.querySelectorAll('[data-th]').forEach(b => { const on = b.dataset.th === 'auto' ? au : !au && (b.dataset.th === 'light') === l; b.classList.toggle('bg-sky-500/40', on); b.setAttribute('aria-pressed', on); }); }
+if ((SITE.look || {}).noauto) $('thauto').remove();
 document.querySelectorAll('[data-th]').forEach(b => b.addEventListener('click', () => {
-  document.documentElement.classList.toggle('light', b.dataset.th === 'light'); store.set('theme', b.dataset.th); markTheme(); FL.quiet = 1; render(last); FL.quiet = 0;
+  store.set('theme', b.dataset.th); setThemeNow(b.dataset.th === 'auto' ? sunLight() : b.dataset.th === 'light');
 }));
-markTheme();
+markTheme(); setInterval(() => themeTick(), 3e4);   // the first check is in showPlace (LOC is known there)
 /* Language chip: lists the languages that have a pack (i18n-early.js LANG_READY). Choosing one saves it and reloads the page,
    so every text (fixed and built by the widgets) is drawn in the new language. A ?lang= in the address is dropped.
    Only the languages switched on in the admin area are listed; with just one there is nothing to choose, so the chip is hidden. */
@@ -174,6 +211,7 @@ function showPlace() {
   document.documentElement.classList.toggle('placemode', !atHome());
   if (typeof setSeasonIcon === 'function') setSeasonIcon(LOC.lat, LOC.tz);   // season-icon.js: the place's season (southern places reversed)
   $('live').title = atHome() ? '' : tl('Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.');
+  themeTick(true);   // Auto theme: the new place's own sunrise / sunset
 }
 /* Clock: fixed-width digits so the zone label never shifts; hover (or focus) the clock to pick 12 h / 24 h */
 let clock12 = store.get('clock12') === '1', clockF = null;

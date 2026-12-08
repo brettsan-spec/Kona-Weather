@@ -19,6 +19,9 @@ Object.assign(I18N, {
   'Wind unit. Hover or focus to choose.': '風速の単位。ポイントまたはフォーカスで選択。',
   'Pressure unit. Hover or focus to choose.': '気圧の単位。ポイントまたはフォーカスで選択。',
   'Theme. Hover or focus to choose light or dark.': 'テーマ。ポイントまたはフォーカスでライト・ダークを選択。',
+  'Theme. Hover or focus to choose light, dark or auto.': 'テーマ。ポイントまたはフォーカスでライト・ダーク・自動を選択。',
+  'Auto': '自動',
+  'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': '昼はライト、夜はダーク：表示中の場所の日の出15分前と日の入り15分後に自動で切り替わります。',
   'Language. Hover or focus to choose.': '言語。ポイントまたはフォーカスで選択。',
   'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.':
     '{p}の天気は、気象観測所の実測値ではなく、周辺地域のコンピューター気象モデル（Open-Meteo）による推定値です。',

@@ -15,7 +15,7 @@
             Ids come from site-settings.php, which only passes known ones (admin/lib/site.php SITE_CARDS / SITE_EXTRAS).
             Look (admin step 4): SITE.look.acc = accent shades (CSS variables, see base.css), .font = the --font value, .mode = the
             theme for a visitor who has never chosen one (theme-early.js already applied a saved choice): dark, light, or auto =
-            the device's light/dark setting. Values are checked again here (hex colours, plain font names) before going into CSS.
+            the device's light/dark setting; .noauto = the admin switched the Theme chip's Auto (sunrise/sunset) off. Values are checked again here (hex colours, plain font names) before going into CSS.
    ============================================================================= */
 var SITE = window.SITE || {};
 function cardOn(id) { return !((SITE.cards || {}).off || []).includes(id); }
@@ -28,6 +28,7 @@ function cardOn(id) { return !((SITE.cards || {}).off || []).includes(id); }
   if (['d', 't', 'l', 'bh'].every(k => hx(a[k]))) css.push(`html:root{--accd:${a.d};--acct:${a.t};--accl:${a.l};--accb:${a.l};--accbh:${a.bh}}`);
   if (/^[\w '-]{1,60}$/.test(L.font || '')) css.push(`html:root{--font:${L.font}}`);
   let saved = null; try { saved = localStorage.getItem('theme'); } catch (e) {}
+  if (saved === 'auto' && L.noauto) { saved = null; document.documentElement.classList.remove('light'); }   // Auto switched off in the admin area: as if never chosen
   if (!saved && (L.mode === 'light' || (L.mode === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches))) document.documentElement.classList.add('light');
   const st = document.createElement('style'); st.id = 'sitecss'; st.textContent = css.join('\n'); document.head.appendChild(st);
 })();

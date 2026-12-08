@@ -2,7 +2,7 @@
 /* =============================================================================
    admin/lib/look.php — the site's look (admin step 4, 2026-12-04): default theme for first-time visitors, accent colour, font.
    Web-blocked by admin/lib/.htaccess. Standalone (no admin.php calls), loaded by site.php, so site-settings.php can use it too.
-     admin_data/site.json  "look": { "mode": "dark"|"light"|"auto", "accent": "sky"|…|"custom", "custom": "#rrggbb", "font": "manrope"|… }
+     admin_data/site.json  "look": { "mode": "dark"|"light"|"auto", "accent": "sky"|…|"custom", "custom": "#rrggbb", "font": "manrope"|…, "sunauto": true|false }
    No free colour pickers for everything (owner's decision): an accent is one of a few presets, or ONE custom colour from which the
    shades for both themes are worked out so that every use passes WCAG AA (look_derive); look_checks() lists those checks for the
    admin page. Only buttons, selected chips, links, focus outlines and the place button use the accent; data colours never do.
@@ -91,7 +91,7 @@ function site_clean_look($l): array {
   $acc = $l['accent'] ?? 'sky'; $cus = look_hex($l['custom'] ?? '') ?? '#0ea5e9';
   if ($acc !== 'custom' && !isset(LOOK_PRESETS[$acc])) $acc = 'sky';
   $font = isset(LOOK_FONTS[$l['font'] ?? '']) ? $l['font'] : 'manrope';
-  return ['mode' => $mode, 'accent' => $acc, 'custom' => $cus, 'font' => $font];
+  return ['mode' => $mode, 'accent' => $acc, 'custom' => $cus, 'font' => $font, 'sunauto' => ($l['sunauto'] ?? true) !== false];   // sunauto: the Theme chip offers Auto (sunrise/sunset), on unless switched off
 }
 function look_shades(array $l): array { $p = $l['accent'] === 'custom' ? look_derive($l['custom']) : LOOK_PRESETS[$l['accent']]; return ['d' => $p['d'], 't' => $p['t'], 'l' => $p['l'], 'bh' => $p['bh']]; }
 // What the page gets: finished values only (the original look sends nothing extra, so base.css defaults apply)
@@ -99,5 +99,6 @@ function look_public(array $l): array {
   $l = site_clean_look($l); $o = ['mode' => $l['mode']];
   if ($l['accent'] !== 'sky') $o['acc'] = look_shades($l);
   if ($l['font'] !== 'manrope') $o['font'] = LOOK_FONTS[$l['font']]['css'];
+  if (!$l['sunauto']) $o['noauto'] = 1;   // site-early.js / app.js: no Auto button, a saved 'auto' counts as no choice
   return $o;
 }

@@ -594,13 +594,14 @@ if ($p === 'look') {
     else {
       $acc = (string)($_POST['accent'] ?? ''); $cus = look_hex($_POST['custom'] ?? '');
       if ($acc === 'custom' && !$cus) { flash('That custom colour is not a colour code such as #1e88e5. Nothing was changed.'); go('./?p=look'); }
-      $new = site_clean_look(['mode' => $_POST['mode'] ?? '', 'accent' => $acc, 'custom' => $cus ?? $was['custom'], 'font' => $_POST['font'] ?? '']);
+      $new = site_clean_look(['mode' => $_POST['mode'] ?? '', 'accent' => $acc, 'custom' => $cus ?? $was['custom'], 'font' => $_POST['font'] ?? '', 'sunauto' => !empty($_POST['sunauto'])]);
     }
     if (array_filter(look_checks(look_shades($new)), fn($c) => !$c['ok'])) { flash('That colour would not be readable enough, so nothing was changed.'); go('./?p=look'); }   // never happens with the derived shades; a last guard
     $what = [];
     if ($new['mode'] !== $was['mode']) $what[] = 'theme for new visitors: ' . LOOK_MODES[$new['mode']];
     if ($new['accent'] !== $was['accent'] || ($new['accent'] === 'custom' && $new['custom'] !== $was['custom'])) $what[] = 'accent: ' . ($new['accent'] === 'custom' ? 'custom ' . $new['custom'] : LOOK_PRESETS[$new['accent']]['name']);
     if ($new['font'] !== $was['font']) $what[] = 'font: ' . LOOK_FONTS[$new['font']]['name'];
+    if ($new['sunauto'] !== $was['sunauto']) $what[] = 'Auto theme (sunrise/sunset) ' . ($new['sunauto'] ? 'offered' : 'switched off');
     if (!$what) { flash('Nothing was changed.'); go('./?p=look'); }
     $s['look'] = $new;
     if (!site_save($s)) { flash('Could not save: is admin_data/ writable?'); go('./?p=look'); }
@@ -634,12 +635,14 @@ if ($p === 'look') {
     . '<span class="afs afs-' . $k . '">Partly sunny · 18° · Wind 12 km/h · Il1 O0</span><span class="ahint">' . h($f['note']) . '</span></label>';
   page('Look', '<p class="amuted">Choose how the site looks to your visitors. Every choice here has been checked to stay readable (WCAG AA contrast) in both the dark and the light theme.</p>'
     . '<form method="post" action="./?p=look" class="alay">' . csrf_field()
-    . '<section class="acard"><h2>Theme for new visitors</h2><p class="amuted">What a visitor sees on their first visit. They can still switch with the Theme button, and their choice is remembered.</p><div class="aopts" role="radiogroup" aria-label="Theme for new visitors">' . $modes . '</div></section>'
+    . '<section class="acard"><h2>Theme for new visitors</h2><p class="amuted">What a visitor sees on their first visit. They can still switch with the Theme button, and their choice is remembered.</p><div class="aopts" role="radiogroup" aria-label="Theme for new visitors">' . $modes . '</div>'
+      . '<h3>Auto by sunrise and sunset</h3><label class="aopt"><input type="checkbox" name="sunauto" value="1"' . ($cur['sunauto'] ? ' checked' : '') . '> <span>Offer <b>Auto</b> in the Theme button</span></label>'
+      . '<p class="ahint">Auto turns the page light 15 minutes before sunrise and dark 15 minutes after sunset at the place being shown, with a gentle fade (it waits while the visitor is using the page). Switched off, the button is hidden and visitors who had chosen Auto get the theme for new visitors above.</p></section>'
     . '<section class="acard"><h2>Accent colour</h2><p class="amuted">Used for buttons, selected choices, links and the outline that shows keyboard focus. Weather colours (rain blue, wind strength, warnings) never change, so they keep their meaning. Red, amber and green already mean warnings on the page, so another colour is clearer.</p>'
     . '<div class="aaccs" role="radiogroup" aria-label="Accent colour">' . $accs . '</div><noscript><p class="amuted">The live check of your own colour needs JavaScript; it is checked again when you save.</p></noscript></section>'
     . '<section class="acard"><h2>Font</h2><p class="amuted">All fonts are stored on your own site, so visitors\' browsers never contact a font service. Japanese, Chinese and Korean text always uses the visitor\'s own font.</p><div class="aopts afonts" role="radiogroup" aria-label="Font">' . $fonts . '</div></section>'
     . '<div class="aactions"><button class="abtn aprimary" type="submit">Save look</button><a class="abtn" href="./?p=look">Undo changes</a>'
-    . '<button class="abtn" type="submit" name="reset" value="1" data-confirm="Go back to the original look (dark theme, sky blue, Manrope)?">Back to the original look</button></div></form>');
+    . '<button class="abtn" type="submit" name="reset" value="1" data-confirm="Go back to the original look (dark theme, Auto offered, sky blue, Manrope)?">Back to the original look</button></div></form>');
 }
 
 // ---------------- layout: which cards show, and in what order (admin step 2) ----------------
