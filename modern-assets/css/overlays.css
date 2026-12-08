@@ -490,3 +490,10 @@ html.light .eclsun{stroke:#b45309;stroke-width:1}
    so someone watching sees a gentle change, not a flash. Only while html.thfade is set (a click on Light / Dark stays instant). */
 html.thfade::view-transition-old(root),html.thfade::view-transition-new(root){animation-duration:1.5s;animation-timing-function:ease-in-out}
 #thauto{cursor:pointer}
+/* A muted line holding a hover explanation (.tip, e.g. the Now card's Cloud base): muted by COLOUR, not opacity, because opacity also
+   fades the explanation box drawn inside it and the chips behind showed through (owner's report 2026-12-08). Same strength as .m. */
+.m:has(.tip){opacity:1;color:color-mix(in srgb,var(--fg) 62%,transparent)}
+html.light .m:has(.tip){color:color-mix(in srgb,var(--fg) 76%,transparent)}
+#hero .m:has(.tip){opacity:1;color:color-mix(in srgb,var(--fg) 80%,transparent)}
+html.light #hero .m:has(.tip){color:color-mix(in srgb,var(--fg) 84%,transparent)}
+html.light #hero.nite .m:has(.tip):not(:is(.chip,.btn,.sheet,.wtip) .m){opacity:1;color:color-mix(in srgb,var(--fg) 80%,transparent)}   /* the light theme's night card (hero.css .nite) */
