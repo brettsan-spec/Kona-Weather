@@ -342,13 +342,19 @@
     POS.moon = altAz(m.dec, (280.46061837 + 360.98564736629 * (jd - 2451545) + LOC.lon) * rad - m.ra); POS.moon.alt = moonAlt(ms);
   }
   const txtGap = (x, y) => OBS.reduce((d, r) => Math.min(d, Math.hypot(Math.max(r[0] - x, 0, x - r[1]), Math.max(r[3] - y, 0, y - r[2]))), 1e9);   // px from (x, y) to the nearest text box
+  /* The horizon = the top edge of the far ground (vista's `back` line, gb from the last frame) at x. The ground is see-through, so the sun and
+     moon are clipped to the sky above it (skyClip): they really set behind it (owner's report 2026-12-08: the setting sun showed through the
+     ground under the trees). */
+  const hz = x => (gb || h - V * .3) - V * .2 * nz(x / w, 1.3);
+  function skyClip() { cx.beginPath(); cx.moveTo(0, -1); cx.lineTo(w, -1); for (let x = w; x > -4; x -= 4) cx.lineTo(Math.max(0, x), hz(Math.max(0, x))); cx.closePath(); cx.clip(); }
   function skyXY(b, m = 30) {   // m = clearance from the card's text in px (the sun's bright halo needs more)
-    const ph = w < 480, x0 = w * (ph ? .5 : .44), x1 = w * .95, yT = h * (ph ? .12 : .16), yH = h - V * .5;
+    const ph = w < 480, x0 = w * (ph ? .5 : .44), x1 = w * .95, yT = h * (ph ? .12 : .16);
     const az = LOC.lat < 0 ? (b.az + 180) % 360 : b.az, u = Math.min(1, Math.max(0, (az - 45) / 270)), f = Math.max(-.4, Math.min(1, b.alt / 50));
-    let x = LOC.lat < 0 ? x1 - u * (x1 - x0) : x0 + u * (x1 - x0), y = yH - (yH - yT) * Math.sign(f) * Math.pow(Math.abs(f), .7);
+    let x = LOC.lat < 0 ? x1 - u * (x1 - x0) : x0 + u * (x1 - x0); const yH = hz(x); let y = yH - (yH - yT) * Math.sign(f) * Math.pow(Math.abs(f), .7);   // alt 0 = centre on the ground line where it stands
     /* Never behind the card's text (OBS, as for the trees): moved to the right of it, or, when there is no room there (phones: the lines run
-       almost the full width), down below it towards the horizon (a low sun is nearly there anyway). */
-    for (const r of OBS) if (x + m > r[0] && x - m < r[1] && y + m > r[3] && y - m < r[2]) { if (r[1] + m <= w - 14) x = r[1] + m; else y = Math.max(y, r[2] + m); }
+       almost the full width), down below it towards the horizon, but a body that is up never goes lower than the horizon line (it was pushed
+       under the High/Low chips into the ground, 2026-12-08). */
+    for (const r of OBS) if (x + m > r[0] && x - m < r[1] && y + m > r[3] && y - m < r[2]) { if (r[1] + m <= w - 14) x = r[1] + m; else y = Math.max(y, Math.min(r[2] + m, b.alt > 0 ? hz(x) : y)); }
     return [x, y];
   }
   /* The moon's lit part as a path around (0, 0) (as moonSVG draws it: waxing lit on the right; the caller rotates it for the south): the lit
@@ -440,6 +446,7 @@
       let g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * pulse);
       g.addColorStop(0, `rgba(255,210,120,${.42 * gw})`); g.addColorStop(.3, `rgba(255,190,100,${.18 * gw})`); g.addColorStop(1, 'rgba(255,170,80,0)');
       cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+      skyClip();   // halo, rays and disc only above the ground line (the wide glow above may light the ground, as at a real sunset)
       g = cx.createRadialGradient(sx, sy, 12, sx, sy, 75 * pulse);
       g.addColorStop(0, `rgba(255,244,210,${.75 * gw})`); g.addColorStop(.35, `rgba(255,226,150,${.3 * gw})`); g.addColorStop(1, 'rgba(255,214,120,0)');
       cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, 75 * pulse, 0, TAU); cx.fill();
@@ -455,10 +462,12 @@
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * (1 + .04 * Math.sin(now / 2500)));
       g.addColorStop(0, `rgba(255,214,102,${.5 * glow * ecf})`); g.addColorStop(.3, `rgba(255,190,80,${.2 * glow * ecf})`); g.addColorStop(1, 'rgba(255,170,60,0)');
       cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+      cx.save(); skyClip();   // rays and disc only above the ground line
       cx.strokeStyle = `rgba(234,179,8,${.22 * glow * ecf})`; cx.lineWidth = 2;
       const rot = now / 70000 * TAU;
       for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6; cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 26, sy + Math.sin(a) * 26); cx.lineTo(sx + Math.cos(a) * R0 * .6, sy + Math.sin(a) * R0 * .6); cx.stroke(); }
       cx.fillStyle = `rgba(${Math.round(250 - 6 * lowS)},${Math.round(204 - 70 * lowS)},${Math.round(21 + 30 * lowS)},${.9 * glow})`; cx.beginPath(); cx.arc(sx, sy, 17, 0, TAU); cx.fill();   // light theme: a golden sun, orange near the horizon
+      cx.restore();
     }
     if (es && glow > .01) {
       // The moon in front of the sun: a hole cut through what is drawn so far (the card's own sky shows through), refilled with the darkening
@@ -483,7 +492,7 @@
         g.addColorStop(0, `rgba(${hc},${(.1 + .22 * ill) * moon * (1 - day) * (1 - .5 * red)})`); g.addColorStop(1, `rgba(${hc},0)`);
         cx.fillStyle = g; cx.fillRect(0, 0, w, h);
       }
-      cx.save(); cx.translate(mx, my); if (LOC.lat < 0) cx.rotate(Math.PI);
+      cx.save(); skyClip(); cx.translate(mx, my); if (LOC.lat < 0) cx.rotate(Math.PI);   // sets behind the ground line like the sun
       if (!M) { cx.globalAlpha = .75 * moon * fade; cx.fillStyle = 'rgb(236,241,255)'; cx.beginPath(); cx.arc(0, 0, mr, 0, TAU); cx.fill(); }   // until the picture has loaded
       else {
         const D = mr * 100 / 44;
