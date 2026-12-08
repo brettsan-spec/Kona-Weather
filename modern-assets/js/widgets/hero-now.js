@@ -8,9 +8,9 @@
    DECLARES (2): renderHero, hourAgo
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      core.js: $, T, U, f, num, set, tl, atHome
+      core.js: $, T, U, f, num, set, tl, atHome, cbFt, cbU, cbV
       widgets/history-24h.js: S (temperature an hour ago, for the trend)
-   DOM IDs TOUCHED: dew, feels, hi, hum, lo, temp, ttrend, ttrendbox, ttrendi, tunit
+   DOM IDs TOUCHED: cbase, dew, feels, hi, hum, lo, temp, ttrend, ttrendbox, ttrendi, tunit
    ============================================================================= */
 // "Now in Fujisato" numbers: temperature, feels like, dew point, humidity, high/low, hourly trend.
 // Called by render(). c = the unit-converting helpers built in render() (t = reading in F, deg = degree label).
@@ -19,6 +19,8 @@ function renderHero(d, c) {
   // Hero
   set('temp', f(T(t('temp')), 1)); set('tunit', deg);
   set('feels', f(T(t('feels')),1)+'°'); set('dew', f(T(t('dew')),1)+'°'); set('hum', f(num(d,'hum')));
+  const cb = cbFt(t('temp'), t('dew'));   // cloud base estimate (core.js), rounded: 10s up to 1000, then 100s (it is only an estimate)
+  set('cbase', cb == null ? '--' : (v => '~' + Math.round(v / (v < 1000 ? 10 : 100)) * (v < 1000 ? 10 : 100) + ' ' + cbU())(cbV(cb)));
   set('hi', f(T(t('tempHi')),1)+'°'); set('lo', f(T(t('tempLo')),1)+'°');
   /* Trend (owner's request 2026-12-01): the real change over the LAST HOUR = live temperature minus the logged reading closest to an hour ago
      (stats.php 5-minute log at home, hourly model rows for a place). CumulusMX's own temptrend is the 3-hour change ÷ 3, which hid a sharp

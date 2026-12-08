@@ -20,6 +20,8 @@ Object.assign(I18N, {
   'Pressure unit. Hover or focus to choose.': '気圧の単位。ポイントまたはフォーカスで選択。',
   'Theme. Hover or focus to choose light or dark.': 'テーマ。ポイントまたはフォーカスでライト・ダークを選択。',
   'Theme. Hover or focus to choose light, dark or auto.': 'テーマ。ポイントまたはフォーカスでライト・ダーク・自動を選択。',
+  'Cloud base': '雲底高度',
+  'Estimated height of the cloud base, from the temperature and dew point: where rising air cools enough to form cloud. Most reliable for fair-weather (cumulus) clouds; not a measurement.': '雲底の推定の高さ（気温と露点から計算）：上昇する空気が冷えて雲ができる高さです。晴れた日の積雲で最も当てになります。実測値ではありません。',
   'Auto': '自動',
   'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': '昼はライト、夜はダーク：表示中の場所の日の出15分前と日の入り15分後に自動で切り替わります。',
   'Language. Hover or focus to choose.': '言語。ポイントまたはフォーカスで選択。',

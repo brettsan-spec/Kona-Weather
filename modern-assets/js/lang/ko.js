@@ -31,6 +31,8 @@ Object.assign(I18N, {
   'Pressure unit. Hover or focus to choose.': '기압 단위. 마우스를 올리거나 포커스하여 선택하세요.',
   'Theme. Hover or focus to choose light or dark.': '테마. 마우스를 올리거나 포커스하여 밝게 또는 어둡게를 선택하세요.',
   'Theme. Hover or focus to choose light, dark or auto.': '테마. 마우스를 올리거나 포커스하여 밝게, 어둡게 또는 자동을 선택하세요.',
+  'Cloud base': '구름 밑높이',
+  'Estimated height of the cloud base, from the temperature and dew point: where rising air cools enough to form cloud. Most reliable for fair-weather (cumulus) clouds; not a measurement.': '기온과 이슬점으로 추정한 구름 밑의 높이: 올라가는 공기가 식어 구름이 생기는 높이입니다. 맑은 날의 적운에 가장 잘 맞으며, 측정값이 아닙니다.',
   'Auto': '자동',
   'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': '낮에는 밝게, 밤에는 어둡게: 표시된 장소의 해 뜨기 15분 전과 해 진 후 15분에 자동으로 바뀝니다.',
   'Language. Hover or focus to choose.': '언어. 마우스를 올리거나 포커스하여 선택하세요.',

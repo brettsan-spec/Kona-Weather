@@ -31,6 +31,8 @@ Object.assign(I18N, {
   'Pressure unit. Hover or focus to choose.': '气压单位。悬停或聚焦以选择。',
   'Theme. Hover or focus to choose light or dark.': '主题。悬停或聚焦以选择浅色或深色。',
   'Theme. Hover or focus to choose light, dark or auto.': '主题。悬停或聚焦以选择浅色、深色或自动。',
+  'Cloud base': '云底高度',
+  'Estimated height of the cloud base, from the temperature and dew point: where rising air cools enough to form cloud. Most reliable for fair-weather (cumulus) clouds; not a measurement.': '根据气温和露点估算的云底高度：上升的空气冷却到足以形成云的高度。对晴天积云最为可靠；并非实测值。',
   'Auto': '自动',
   'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': '白天浅色，夜间深色：在所显示地点日出前15分钟和日落后15分钟自动切换。',
   'Language. Hover or focus to choose.': '语言。悬停或聚焦以选择。',

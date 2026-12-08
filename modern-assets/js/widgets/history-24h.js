@@ -7,11 +7,11 @@
    RELOCATION_LEDGER.md.
    DECLARES (19): S, tab24, tab30, D24, Z24, z24Step, z24Min, z24Span, z24Win, line24, main24, natH, fit24, strip24, RECK, recs, drawHist, loadStats, histNote, mockStats
    NEEDS AT LOAD TIME (must already be loaded):
-      core.js: P, R, T, W, rainU
+      core.js: P, R, T, W, rainU, cbU, cbV
    USES AT RUN TIME (from other files):
       widgets/rain-sunshine.js: sunHM (sunshine rows in hours + minutes)
       widgets/snow.js: SNOW, snowOn, snowU, snowV (Snow tab; "Snowfall / Deepest this winter" rows)
-      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, placeKey, statsUrl, tl, lc, locToday, UTCd, LANG
+      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, placeKey, statsUrl, tl, lc, locToday, UTCd, LANG, cbFt, cbDew
       lucide (icons in the panel titles)
       widgets/wind-rose.js: DIRN (direction names in the Wind chart)
       config.js: CFG
@@ -40,7 +40,10 @@ const D24 = {
            ax2:{ from:1, cv:v => U.t==='F' ? v/2.54 : v, u:() => snowU()+'/h', dp:() => U.t==='F'?1:0, lab:'New snow' } },
   solar: { n:'Solar / UV', k:['SolarRad','UVindex'],  cv:v => v, u:() => 'W/m²', dp:0, c:['#facc15','#c084fc'], zero:1, ln:['Solar','UV'], area:0,
            ax2:{ from:1, cv:v => v, u:() => '', dp:1, lab:'UV', int:1 } },
-  hum:   { n:'Humidity', k:['Humidity'],              cv:v => v, u:() => '%', dp:0, c:['#34d399'], lim:[0, 100] }
+  hum:   { n:'Humidity', k:['Humidity'],              cv:v => v, u:() => '%', dp:0, c:['#34d399'], lim:[0, 100] },
+  // Cloud base (owner's request 2026-12-08): estimated from each logged temperature + humidity (core.js cbDew/cbFt, the CumulusMX rule),
+  // nothing extra stored or fetched; feet with mph, metres otherwise
+  cloud: { n:'Cloud base', k:['Cb'], cv:cbV, u:cbU, dp:0, c:['#94a3b8'], lim:[0], rows:() => S.day24.map(r => ({ t:r.t, Cb:cbFt(+r.Temp, cbDew(+r.Temp, +r.Humidity)) })) }
 };
 /* Zoom (owner's request 2026-11-30): the big chart shows a window of the last 24 h, chosen with the strip under it (drag the window,
    drag either edge, tap to move it there, arrow keys) or the quick chips. Z24.end null = the window follows the newest reading. */

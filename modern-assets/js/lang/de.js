@@ -31,6 +31,8 @@ Object.assign(I18N, {
   'Pressure unit. Hover or focus to choose.': 'Druckeinheit. Zeigen oder fokussieren zum Auswählen.',
   'Theme. Hover or focus to choose light or dark.': 'Design. Zeigen oder fokussieren, um hell oder dunkel zu wählen.',
   'Theme. Hover or focus to choose light, dark or auto.': 'Design. Zeigen oder fokussieren, um hell, dunkel oder automatisch zu wählen.',
+  'Cloud base': 'Wolkenuntergrenze',
+  'Estimated height of the cloud base, from the temperature and dew point: where rising air cools enough to form cloud. Most reliable for fair-weather (cumulus) clouds; not a measurement.': 'Geschätzte Höhe der Wolkenuntergrenze aus Temperatur und Taupunkt: dort, wo aufsteigende Luft so weit abkühlt, dass sich Wolken bilden. Am zuverlässigsten bei Schönwetter-Cumulus; keine Messung.',
   'Auto': 'Auto',
   'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': 'Tagsüber hell, nachts dunkel: wechselt von selbst 15 Minuten vor Sonnenaufgang und 15 Minuten nach Sonnenuntergang am angezeigten Ort.',
   'Language. Hover or focus to choose.': 'Sprache. Zeigen oder fokussieren zum Auswählen.',

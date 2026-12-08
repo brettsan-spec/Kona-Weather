@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (64): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, unitsFor, U0, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, UREG, tl, tlc, lc, applyI18n, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, atHome, placeKey, statsUrl, placeQs, locToday, UTCd, addD, addY, monthsBack, span
+   DECLARES (68): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, unitsFor, U0, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, cbFt, cbU, cbV, cbDew, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, UREG, tl, tlc, lc, applyI18n, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, atHome, placeKey, statsUrl, placeQs, locToday, UTCd, addD, addY, monthsBack, span
    NEEDS AT LOAD TIME (must already be loaded): i18n-early.js: LANG (first-visit units)
    USES AT RUN TIME (from other files):
       config.js: CFG, K, LOC
@@ -15,7 +15,7 @@
 /* ================= HELPERS ================= */
 const $ = id => document.getElementById(id);
 /* set() also flashes a value when it changes (only the ids listed, and only for live updates, not unit/theme switches) */
-const FLASH = new Set(['summary','temp','feels','dew','hum','hi','lo','ttrend','press','ptxt','pl','ph','rtoday','rrate','wpk','wrun','rpeak','rmonth','ryear','sunh','sundiff','rcm','rcy','rca','rcwet','rcp','scm','scy','sca','scp','rch','rcc','rcg','rcw','rcat','rcwy','rclr','rcly','scda','scsd','scly','uv','uvlbl','uvmax','solar','solmax','solcur','wchill','ltn5','lthr','ltday','rclt','snowd','sndep','sndch','snn24','snmax','snnorm','snpct','jpr','gaugetxt','rcsnw','rcsnd','tdnow','eclsub']);
+const FLASH = new Set(['summary','temp','feels','dew','hum','cbase','hi','lo','ttrend','press','ptxt','pl','ph','rtoday','rrate','wpk','wrun','rpeak','rmonth','ryear','sunh','sundiff','rcm','rcy','rca','rcwet','rcp','scm','scy','sca','scp','rch','rcc','rcg','rcw','rcat','rcwy','rclr','rcly','scda','scsd','scly','uv','uvlbl','uvmax','solar','solmax','solcur','wchill','ltn5','lthr','ltday','rclt','snowd','sndep','sndch','snn24','snmax','snnorm','snpct','jpr','gaugetxt','rcsnw','rcsnd','tdnow','eclsub']);
 const FL = { on:false, quiet:0 }, FLASH_BOX = { temp:'tempbox' };   // temp flashes together with its °F / °C
 function flash(e) { e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); }
 const set = (id, v) => {
@@ -45,7 +45,14 @@ const W = m => U.w === 'km/h' ? m*1.609344 : U.w === 'm/s' ? m*0.44704 : m;
 const P = i => U.p === 'hPa' ? i*33.8639 : i;
 const R = i => U.t === 'C' ? i*25.4 : i;                 // rain follows the temperature toggle (mm / in)
 const f = (v, n=0) => v == null ? '--' : v.toFixed(n);
-const D = km => U.w === 'mph' ? km/1.609344 : km;        // distance follows the wind unit (mph → miles; km/h or m/s → km)
+const D = km => U.w === 'mph' ? km/1.609344 : km;
+/* Cloud base estimate (owner's request 2026-12-08), the same rule CumulusMX uses: about 400 ft higher for every 1 °C between the air
+   temperature and the dew point (1000 ft per 4.5 °F), i.e. where rising air cools to its dew point. Most reliable for fair-weather cumulus;
+   not a measurement. Feet with mph, metres otherwise (like D/distU). cbDew = dew point (°F) from °F and humidity (Magnus), for log rows
+   that hold only temperature and humidity. */
+const cbFt = (tF, dF) => tF == null || dF == null || !isFinite(tF) || !isFinite(dF) ? null : Math.max(0, tF - dF) * 1000 / 4.5;
+const cbU = () => U.w === 'mph' ? 'ft' : 'm', cbV = ft => U.w === 'mph' ? ft : ft * .3048;
+const cbDew = (tF, rh) => { if (!isFinite(tF) || !(rh > 0)) return null; const c = (tF - 32) * 5 / 9, g = Math.log(Math.min(100, rh) / 100) + 17.62 * c / (243.12 + c); return 243.12 * g / (17.62 - g) * 9 / 5 + 32; };        // distance follows the wind unit (mph → miles; km/h or m/s → km)
 const distU = () => U.w === 'mph' ? 'mi' : 'km';
 /* Position a popup (shown with the Popover API, or position:fixed) next to the element that opened it: below it, or above when
    there is more room there; never wider than the screen and never past either edge (content scrolls inside instead).

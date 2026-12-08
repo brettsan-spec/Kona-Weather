@@ -31,6 +31,8 @@ Object.assign(I18N, {
   'Pressure unit. Hover or focus to choose.': 'Unidad de presión. Pasa el cursor o enfoca para elegir.',
   'Theme. Hover or focus to choose light or dark.': 'Tema. Pasa el cursor o enfoca para elegir claro u oscuro.',
   'Theme. Hover or focus to choose light, dark or auto.': 'Tema. Pasa el cursor o enfoca para elegir claro, oscuro o automático.',
+  'Cloud base': 'Base de las nubes',
+  'Estimated height of the cloud base, from the temperature and dew point: where rising air cools enough to form cloud. Most reliable for fair-weather (cumulus) clouds; not a measurement.': 'Altura estimada de la base de las nubes, a partir de la temperatura y el punto de rocío: donde el aire que asciende se enfría lo bastante para formar nubes. Más fiable con cúmulos de buen tiempo; no es una medición.',
   'Auto': 'Auto',
   'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': 'Claro de día y oscuro de noche: cambia solo 15 minutos antes del amanecer y 15 minutos después del atardecer en el lugar mostrado.',
   'Language. Hover or focus to choose.': 'Idioma. Pasa el cursor o enfoca para elegir.',
