@@ -99,8 +99,8 @@
   html.light #hero.nite::after{background:linear-gradient(90deg,rgba(9,13,22,.44),rgba(9,13,22,.22) 40%,rgba(9,13,22,0) 75%)}
   html.light #hero.nite :is(.chip,.btn,.sheet,.wtip){--fg:#0f172a;--track:rgba(15,23,42,.13);--acc:var(--accl)}
   :where(html.light #hero.nite) :is(.chip,.btn){color:var(--fg)}   /* low specificity on purpose: chips with their own colour (.chipw, warning level tags) keep it */
-  html.light #hero.nite .m:not(:is(.chip,.btn,.sheet,.wtip) .m){opacity:.8}
+  html.light #hero.nite .m:not(:is(.chip,.btn,.sheet,.wtip) .m){opacity:.85}
   html.light #hero.nite .text-sky-400:not(:is(.chip,.btn,.sheet,.wtip) *){color:#38bdf8}html.light #hero.nite .text-amber-400:not(:is(.chip,.btn,.sheet,.wtip) *){color:#fbbf24}
   html.light #hero.nite .text-emerald-400:not(:is(.chip,.btn,.sheet,.wtip) *){color:#34d399}html.light #hero.nite .text-rose-400:not(:is(.chip,.btn,.sheet,.wtip) *){color:#fb7185}
-  #hero .m{opacity:.8}html.light #hero .m{opacity:.84}
+  #hero .m{opacity:.85}html.light #hero .m{opacity:.84}
   #hero .t{color:color-mix(in srgb,var(--fg) 88%,transparent)}

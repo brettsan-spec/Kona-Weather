@@ -43,14 +43,17 @@
      own text: OBS = the text measured every 1.5 s, and a tree is made shorter until its top clears it (any language, font or text size).
      The High / Low chips may stand in front of the trees: they get a solid background while it's snowy (overlays.css #hero.snowy). */
   const FIRS = [[.75, .62], [.8, .95], [.85, .72], [.89, 1], [.935, .66]];   // [place across the card, relative height]
-  let OBS = [], obsAt = 0, obsSig = '', HILO = 0;   // HILO = bottom of the High / Low chips (the small broadleaf trees stay under it)
+  let OBS = [], OBT = [], obsAt = 0, obsSig = '', HILO = 0, TBR = 0;   // HILO = bottom of the High / Low chips (the small broadleaf trees stay under it); TBR = right edge of the big temperature (skyXY)
   const obsUpdate = now => {
     if (now - obsAt < 1500) return; obsAt = now; const hb = box.getBoundingClientRect();
     // text lines by their TEXT (a Range), not the element: a <p> is as wide as the card even when its words fill half of it; chips by their own boxes
-    const rs = [...box.querySelectorAll('.t, p')].filter(e => e.offsetParent).flatMap(e => { const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()]; })
-      .concat([...box.querySelectorAll('#tempbox, #wstrip, #outlook > *')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()));
+    const rel = r => [r.left - hb.left, r.right - hb.left, r.bottom - hb.top, r.top - hb.top], ok = r => r.width > 1 && r.height > 1;
+    const txt = [...box.querySelectorAll('.t, p')].filter(e => e.offsetParent).flatMap(e => { const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()]; }).filter(ok);
+    const tb = box.querySelector('#tempbox'), boxes = [...box.querySelectorAll('#tempbox, #wstrip, #outlook > *')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()).filter(ok);
     const hl = box.querySelector('#hilo'); HILO = hl && hl.offsetParent ? hl.getBoundingClientRect().bottom - hb.top : 0;
-    OBS = rs.filter(r => r.width > 1 && r.height > 1).map(r => [r.left - hb.left, r.right - hb.left, r.bottom - hb.top, r.top - hb.top]);
+    OBS = txt.concat(boxes).map(rel);
+    const tr = tb && tb.offsetParent ? tb.getBoundingClientRect() : null; TBR = tr ? tr.right - hb.left : 0;
+    OBT = txt.map(rel).concat(tr ? [rel(tr)] : []);   // plain text + the big temperature (no chips): the sun and moon pass behind the solid chips, never behind plain text
     const sig = OBS.map(r => r.map(Math.round).join()).join(';'); if (sig !== obsSig) { obsSig = sig; frostCv = null; }   // text moved: regrow the frost around it
   };
   const freeTop = (x0, x1) => OBS.reduce((m, r) => r[0] < x1 && r[1] > x0 ? Math.max(m, r[2] + 6) : m, 0);
@@ -328,7 +331,7 @@
      in the south (east on the right), using the right part of the card only (text lives on the left); y from its height (50° and up = top
      of the arc), so it sinks behind the far ground and trees (drawn after it) at the real rise and set times. Without astronomy.js: the old
      fixed corner, night by SKY.night. */
-  const POS = { k:'', sun:{ alt:30, az:180 }, moon:{ alt:-30, az:0 } };
+  const POS = { k:'', sun:{ alt:30, az:180, top:50 }, moon:{ alt:-30, az:0, top:50 } };
   function altAz(dec, H) {   // radians in, degrees out (az from north, clockwise)
     const rad = Math.PI / 180, la = LOC.lat * rad, alt = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H));
     return { alt:alt / rad, az:((Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(la) - Math.tan(dec) * Math.cos(la)) / rad + 180) % 360 + 360) % 360 };
@@ -338,8 +341,9 @@
     POS.k = posK();
     if (typeof astro !== 'function' || typeof moonEq !== 'function') { POS.sun = { alt:SKY.night ? -20 : 30, az:180 }; POS.moon = { alt:SKY.night ? 30 : -30, az:180 }; return; }
     const ms = eNow(), a = astro((ms - Date.now()) / 864e5), rad = Math.PI / 180; POS.sun = altAz(a.dec, (a.cur - a.noon) / 4 * rad);
-    const jd = ms / 864e5 + 2440587.5, m = moonEq(jd);
+    const jd = ms / 864e5 + 2440587.5, m = moonEq(jd), top = d => 90 - Math.abs(LOC.lat - d / rad);   // highest point of the day's path (when it crosses the meridian)
     POS.moon = altAz(m.dec, (280.46061837 + 360.98564736629 * (jd - 2451545) + LOC.lon) * rad - m.ra); POS.moon.alt = moonAlt(ms);
+    POS.sun.top = top(a.dec); POS.moon.top = top(m.dec);
   }
   const txtGap = (x, y) => OBS.reduce((d, r) => Math.min(d, Math.hypot(Math.max(r[0] - x, 0, x - r[1]), Math.max(r[3] - y, 0, y - r[2]))), 1e9);   // px from (x, y) to the nearest text box
   /* The horizon = the top edge of the far ground (vista's `back` line, gb from the last frame) at x. The ground is see-through, so the sun and
@@ -347,16 +351,20 @@
      ground under the trees). */
   const hz = x => (gb || h - V * .3) - V * .2 * nz(x / w, 1.3);
   function skyClip() { cx.beginPath(); cx.moveTo(0, -1); cx.lineTo(w, -1); for (let x = w; x > -4; x -= 4) cx.lineTo(Math.max(0, x), hz(Math.max(0, x))); cx.closePath(); cx.clip(); }
-  function skyXY(b, m = 30) {   // m = clearance from the card's text in px (the sun's bright halo needs more)
-    const ph = w < 480, x0 = w * (ph ? .5 : .44), x1 = w * .95, yT = h * (ph ? .12 : .16);
-    const az = LOC.lat < 0 ? (b.az + 180) % 360 : b.az, u = Math.min(1, Math.max(0, (az - 45) / 270)), f = Math.max(-.4, Math.min(1, b.alt / 50));
-    let x = LOC.lat < 0 ? x1 - u * (x1 - x0) : x0 + u * (x1 - x0); const yH = hz(x); let y = yH - (yH - yT) * Math.sign(f) * Math.pow(Math.abs(f), .7);   // alt 0 = centre on the ground line where it stands
-    /* Never behind the card's text (OBS, as for the trees): moved to the right of it, or, when there is no room there (phones: the lines run
-       almost the full width), down below it towards the horizon, but a body that is up never goes lower than the horizon line (it was pushed
-       under the High/Low chips into the ground, 2026-12-08). */
-    for (const r of OBS) if (x + m > r[0] && x - m < r[1] && y + m > r[3] && y - m < r[2]) { if (r[1] + m <= w - 14) x = r[1] + m; else y = Math.max(y, Math.min(r[2] + m, b.alt > 0 ? hz(x) : y)); }
-    return [x, y];
+  /* Where a body stands on the card (path redone 2026-12-09, owner's report: at 10:15 in December the sun was pushed aside by the chips into the
+     card's right edge, half cut off). x from its compass direction, in the right part of the card, starting right of the big temperature
+     and never closer than r + 12 px to the card's edges; y from its height, scaled to TODAY's highest point (top, 15°–50°), so the noon sun or
+     the moon at its highest stands at the top of the open sky every day (a Fujisato winter sun only reaches ~26° and hung at chip height all
+     day); rise and set times and directions stay real, alt 0 = centre on the far ground line. No more pushing aside: the Now card's chips are
+     solid (overlays.css), so the sun and moon simply pass behind them like behind a cloud. Plain text has no background, so skyVis() fades a
+     body out while it passes behind a text line (phones, long languages, the first minutes after sunrise). */
+  function skyXY(b, r = 20) {
+    const ph = w < 480, x0 = Math.min(w * .58, Math.max(w * (ph ? .5 : .44), TBR + r + 16)), x1 = w - r - 12, yT = Math.max(h * (ph ? .12 : .16), r + 12);
+    const az = LOC.lat < 0 ? (b.az + 180) % 360 : b.az, u = Math.min(1, Math.max(0, (az - 45) / 270)), f = Math.max(-.4, Math.min(1, b.alt / Math.min(50, Math.max(15, b.top || 50))));
+    const x = LOC.lat < 0 ? x1 - u * (x1 - x0) : x0 + u * (x1 - x0), yH = hz(x);
+    return [x, yH - (yH - yT) * Math.sign(f) * Math.pow(Math.abs(f), .7)];
   }
+  const skyVis = (x, y, r, m) => Math.min(1, Math.max(0, (OBT.reduce((d, q) => Math.min(d, Math.hypot(Math.max(q[0] - x, 0, x - q[1]), Math.max(q[3] - y, 0, y - q[2]))), 1e9) - r) / m));   // 0 = touching plain text, 1 = at least m px clear of it
   /* The moon's lit part as a path around (0, 0) (as moonSVG draws it: waxing lit on the right; the caller rotates it for the south): the lit
      edge's half circle, then back along the terminator (an ellipse, rx = r·|cos 2π·phase|), bulging towards the lit side before half moon. */
   function litPath(r, ph) {
@@ -370,20 +378,20 @@
      with 'screen' (it brightens the navy); light theme: a translucent tint. Drawn before the sun, the trees and the ground. The left text
      shade (#hero::after) sits above the canvas; AA checked with the pixel audit. */
   const DUSK = [[10, 255, 200, 110], [3, 255, 170, 90], [0, 255, 130, 90], [-3, 235, 110, 130], [-6, 170, 100, 180], [-9, 110, 90, 170]];
-  function duskGlow(alt, x, light) {
+  function duskGlow(alt, x, light, vis = 1) {   // vis = the sun's skyVis: the dark theme's warm spot is weaker under a sun hidden behind text and when text is within 220 px of it (AA, 2026-12-09)
     let st = alt > 0 ? 1 - alt / 10 : 1 + alt / 9;
     st *= { sunny:1, partly:.75, overcast:.25 }[SKY.kind] * (1 - .7 * Math.min(1, fogA)) * (1 - stormA);
     if (!(st > .01)) return;
     let i = 0; while (i < DUSK.length - 2 && alt < DUSK[i + 1][0]) i++;
     const A = DUSK[i], B = DUSK[i + 1], q = Math.min(1, Math.max(0, (A[0] - alt) / (A[0] - B[0]))), col = [1, 2, 3].map(j => Math.round(A[j] + (B[j] - A[j]) * q)).join(',');
-    const yH = h - V * .5, a = st * (light ? .42 : .36);
+    const yH = h - V * .5, a0 = st * (light ? .42 : .36), a = light ? a0 : a0 * (.5 + .5 * vis) * (.45 + .55 * skyVis(x, yH, 0, 220));
     cx.save(); if (!light) cx.globalCompositeOperation = 'screen';
     let g = cx.createLinearGradient(0, yH, 0, yH - h * .45);
     g.addColorStop(0, `rgba(${col},${a * .5})`); g.addColorStop(1, `rgba(${col},0)`);
     cx.fillStyle = g; cx.fillRect(0, 0, w, yH + 2);
     cx.translate(x, yH); cx.scale(1, .5); const r = w * .7;
     g = cx.createRadialGradient(0, 0, 0, 0, 0, r);
-    g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(.5, `rgba(${col},${a * .4})`); g.addColorStop(1, `rgba(${col},0)`);
+     g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(.5, `rgba(${col},${a * .4})`); g.addColorStop(1, `rgba(${col},0)`);
     cx.fillStyle = g; cx.fillRect(-r, -r, 2 * r, r + 2);
     cx.restore();
   }
@@ -434,14 +442,14 @@
     starA += (Math.max(SKY.night && clear ? (SKY.kind === 'sunny' ? 1 : .5) * Math.min(1, Math.max(0, (-sA - 1) / 9)) : 0, es && clear ? .8 * Math.max(0, (es.obs - .97) / .03) : 0) - starA) * k;   // stars come out as the twilight deepens (full from −10°)
     fogA += ((SKY.fog || SKY.blz) - fogA) * k; frzA += ((SKY.type === 'frz' ? 1 : 0) - frzA) * k;
     stormA += (SKY.storm - stormA) * k; hazeA += (SKY.haze - hazeA) * k; hotA += (SKY.hot - hotA) * k; coldA += (SKY.cold - coldA) * k; icyA += ((SKY.icy || 0) - icyA) * k;
-    const [sx, sy] = skyXY(POS.sun, light ? 34 : 64), hiS = Math.min(1, Math.max(0, sA) / 15), lowS = 1 - Math.min(1, Math.max(0, sA) / 8), R0 = Math.min(w, h) * .75 * (.65 + .35 * hiS);   // a low sun: smaller glow, warmer colour
-    duskGlow(sA, sx, light);
-    if (glow > .01 && !light) {
+    const [sx, sy] = skyXY(POS.sun, 18), sv = skyVis(sx, sy, 18, light ? 34 : 64), sg = glow * sv, hiS = Math.min(1, Math.max(0, sA) / 15), lowS = 1 - Math.min(1, Math.max(0, sA) / 8), R0 = Math.min(w, h) * .75 * (.65 + .35 * hiS);   // a low sun: smaller glow, warmer colour
+    duskGlow(sA, sx, light, sv);
+    if (sg > .01 && !light) {
       /* Dark-theme sun (owner's request 2026-12-06: a pale beige disc in a brownish glow looked dim and muddy): drawn with 'screen' so it ADDS
          light instead of laying a translucent tint over the navy card: a wide soft gold glow, a tight bright halo, rays bright near the sun and
          fading out (one radial gradient as the stroke), a white-hot core with a warm rim. Text stays readable: the left shade (#hero::after)
          sits above the canvas. */
-      const pulse = 1 + .04 * Math.sin(now / 2500), gw = glow * ecf * (.3 + .7 * hiS) * (.6 + .4 * Math.min(1, txtGap(sx, sy) / 140));   // the wide glow and halo are weaker for a low sun and near the card's text (AA audit 2026-12-07)
+      const pulse = 1 + .04 * Math.sin(now / 2500), gw = sg * ecf * (.3 + .7 * hiS) * (.45 + .55 * Math.min(1, txtGap(sx, sy) / 180));   // the wide glow and halo are weaker for a low sun and near the card's text (AA audit 2026-12-07)
       cx.save(); cx.globalCompositeOperation = 'screen';
       let g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * pulse);
       g.addColorStop(0, `rgba(255,210,120,${.42 * gw})`); g.addColorStop(.3, `rgba(255,190,100,${.18 * gw})`); g.addColorStop(1, 'rgba(255,170,80,0)');
@@ -455,26 +463,26 @@
       cx.strokeStyle = g; cx.lineWidth = 1.6;
       const rot = now / 70000 * TAU;
       for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6, L = R0 * (i % 2 ? .45 : .62); cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 22, sy + Math.sin(a) * 22); cx.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); cx.stroke(); }   // long and short rays
-      cx.fillStyle = `rgba(255,${Math.round(214 - 70 * lowS)},${Math.round(110 - 40 * lowS)},${(.55 + .3 * lowS) * glow})`; cx.beginPath(); cx.arc(sx, sy, 18, 0, TAU); cx.fill();   // warm rim, orange near the horizon
-      cx.fillStyle = `rgba(255,${Math.round(252 - 40 * lowS)},${Math.round(238 - 90 * lowS)},${.97 * glow})`; cx.beginPath(); cx.arc(sx, sy, 15, 0, TAU); cx.fill();
+      cx.fillStyle = `rgba(255,${Math.round(214 - 70 * lowS)},${Math.round(110 - 40 * lowS)},${(.55 + .3 * lowS) * sg})`; cx.beginPath(); cx.arc(sx, sy, 18, 0, TAU); cx.fill();   // warm rim, orange near the horizon
+      cx.fillStyle = `rgba(255,${Math.round(252 - 40 * lowS)},${Math.round(238 - 90 * lowS)},${.97 * sg})`; cx.beginPath(); cx.arc(sx, sy, 15, 0, TAU); cx.fill();
       cx.restore();
-    } else if (glow > .01) {
+    } else if (sg > .01) {
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * (1 + .04 * Math.sin(now / 2500)));
-      g.addColorStop(0, `rgba(255,214,102,${.5 * glow * ecf})`); g.addColorStop(.3, `rgba(255,190,80,${.2 * glow * ecf})`); g.addColorStop(1, 'rgba(255,170,60,0)');
+      g.addColorStop(0, `rgba(255,214,102,${.5 * sg * ecf})`); g.addColorStop(.3, `rgba(255,190,80,${.2 * sg * ecf})`); g.addColorStop(1, 'rgba(255,170,60,0)');
       cx.fillStyle = g; cx.fillRect(0, 0, w, h);
       cx.save(); skyClip();   // rays and disc only above the ground line
-      cx.strokeStyle = `rgba(234,179,8,${.22 * glow * ecf})`; cx.lineWidth = 2;
+      cx.strokeStyle = `rgba(234,179,8,${.22 * sg * ecf})`; cx.lineWidth = 2;
       const rot = now / 70000 * TAU;
       for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6; cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 26, sy + Math.sin(a) * 26); cx.lineTo(sx + Math.cos(a) * R0 * .6, sy + Math.sin(a) * R0 * .6); cx.stroke(); }
-      cx.fillStyle = `rgba(${Math.round(250 - 6 * lowS)},${Math.round(204 - 70 * lowS)},${Math.round(21 + 30 * lowS)},${.9 * glow})`; cx.beginPath(); cx.arc(sx, sy, 17, 0, TAU); cx.fill();   // light theme: a golden sun, orange near the horizon
+      cx.fillStyle = `rgba(${Math.round(250 - 6 * lowS)},${Math.round(204 - 70 * lowS)},${Math.round(21 + 30 * lowS)},${.9 * sg})`; cx.beginPath(); cx.arc(sx, sy, 17, 0, TAU); cx.fill();   // light theme: a golden sun, orange near the horizon
       cx.restore();
     }
-    if (es && glow > .01) {
+    if (es && sg > .01) {   // sg = the sun's glow, faded while it passes behind a text line (skyVis)
       // The moon in front of the sun: a hole cut through what is drawn so far (the card's own sky shows through), refilled with the darkening
       const R = light ? 17 : 18, mx = sx + es.dx * R, my = sy + es.dy * R, tot = es.obs >= .999 && es.kr >= 1;
       if (tot) {   // totality: the pearly corona around the black moon
         cx.save(); cx.globalCompositeOperation = 'screen'; const g = cx.createRadialGradient(sx, sy, R * .95, sx, sy, R * 3.4);
-        g.addColorStop(0, `rgba(248,250,255,${.9 * glow})`); g.addColorStop(.22, `rgba(220,228,255,${.38 * glow})`); g.addColorStop(1, 'rgba(200,210,255,0)');
+        g.addColorStop(0, `rgba(248,250,255,${.9 * sg})`); g.addColorStop(.22, `rgba(220,228,255,${.38 * sg})`); g.addColorStop(1, 'rgba(200,210,255,0)');
         cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, R * 3.4, 0, TAU); cx.fill(); cx.restore();
       }
       cx.save(); cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000'; cx.beginPath(); cx.arc(mx, my, es.kr * R, 0, TAU); cx.fill(); cx.restore();
@@ -485,11 +493,11 @@
          old size (disc r 22, 16 on phones), upside down south of the equator; the glow is weaker for a thin crescent. */
       /* Step 3 (2026-12-07): it moves along its real path (skyXY) and is also drawn by day, as in the real sky: then only its lit part, pale
          (day = 1 from the sun at −2°, 0 below −8°: in between the two looks cross-fade; the dark side is gone in a bright twilight sky), no glow. */
-      const mr = w < 480 ? 16 : 22, M = moonPic(mr), { ph, ill } = moonPh(), [mx, my] = skyXY(POS.moon), day = Math.min(1, Math.max(0, (sA + 8) / 6)), fade = Math.min(1, ill * 25);   // fades out within about a day of new moon, when it can't be seen
+      const mr = w < 480 ? 16 : 22, M = moonPic(mr), { ph, ill } = moonPh(), [mx, my] = skyXY(POS.moon, mr), day = Math.min(1, Math.max(0, (sA + 8) / 6)), mv = skyVis(mx, my, mr, 30), fade = Math.min(1, ill * 25) * mv;   // fades out within about a day of new moon, when it can't be seen
       if (day < 1) {   // the halo: pale blue, copper and fainter while Earth's umbra covers the moon (eclipses.js)
         const EL = typeof eclHero === 'function' ? eclHero() : null, red = EL && EL.k === 'l' ? EL.f : 0, hc = `${Math.round(190 + 40 * red)},${Math.round(205 - 110 * red)},${Math.round(255 - 180 * red)}`;
         const g = cx.createRadialGradient(mx, my, 0, mx, my, Math.min(w, h) * .38);
-        g.addColorStop(0, `rgba(${hc},${(.1 + .22 * ill) * moon * (1 - day) * (1 - .5 * red)})`); g.addColorStop(1, `rgba(${hc},0)`);
+        g.addColorStop(0, `rgba(${hc},${(.1 + .22 * ill) * moon * mv * (1 - day) * (1 - .5 * red)})`); g.addColorStop(1, `rgba(${hc},0)`);
         cx.fillStyle = g; cx.fillRect(0, 0, w, h);
       }
       cx.save(); skyClip(); cx.translate(mx, my); if (LOC.lat < 0) cx.rotate(Math.PI);   // sets behind the ground line like the sun

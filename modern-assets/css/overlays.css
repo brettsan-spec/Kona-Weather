@@ -243,7 +243,8 @@
   #hero.snowy .chip.chipw{background:#3a3315}
   html.light #hero.snowy .chip{background:#fff;border-color:rgba(15,23,42,.18)}
   html.light #hero.snowy .chip.chipw{background:#fef08a}
-  html:not(.light) #hilo .chip{background:rgba(15,23,42,.88);border-color:rgba(255,255,255,.2)}   /* High / Low / trend: solid all year, because the scene's trees (blossom, maple, firs) can stand behind them */
+  html:not(.light) #hero .chip{background:rgba(15,23,42,.88);border-color:rgba(255,255,255,.2)}   /* every chip in the Now card solid all year: the scene's trees stand behind High / Low, and the sun and moon pass behind the chips on their path (2026-12-09; light-theme chips are already white) */
+  html:not(.light) #hero .chip.chipw{background:#3a3315}
   html:not(.light) #pv:not(:hover){background:rgba(15,23,42,.72)}   /* the Live / preview button sits where the brighter dark-theme sun glows (2026-12-06); solid enough for AA on phones */
   #hilo .chip{white-space:nowrap;min-width:0}
   @media (max-width:479px){ #hilo .chip{padding-left:.4rem;padding-right:.4rem;gap:.25rem} #hilo{display:flex;flex-wrap:wrap} #hilo .chip{flex:1 1 auto} }   /* phones: the three chips wrap to two lines instead of overlapping (German, large text; 2026-12-05) */
@@ -494,6 +495,6 @@ html.thfade::view-transition-old(root),html.thfade::view-transition-new(root){an
    fades the explanation box drawn inside it and the chips behind showed through (owner's report 2026-12-08). Same strength as .m. */
 .m:has(.tip){opacity:1;color:color-mix(in srgb,var(--fg) 62%,transparent)}
 html.light .m:has(.tip){color:color-mix(in srgb,var(--fg) 76%,transparent)}
-#hero .m:has(.tip){opacity:1;color:color-mix(in srgb,var(--fg) 80%,transparent)}
+#hero .m:has(.tip){opacity:1;color:color-mix(in srgb,var(--fg) 85%,transparent)}
 html.light #hero .m:has(.tip){color:color-mix(in srgb,var(--fg) 84%,transparent)}
-html.light #hero.nite .m:has(.tip):not(:is(.chip,.btn,.sheet,.wtip) .m){opacity:1;color:color-mix(in srgb,var(--fg) 80%,transparent)}   /* the light theme's night card (hero.css .nite) */
+html.light #hero.nite .m:has(.tip):not(:is(.chip,.btn,.sheet,.wtip) .m){opacity:1;color:color-mix(in srgb,var(--fg) 85%,transparent)}   /* the light theme's night card (hero.css .nite) */
