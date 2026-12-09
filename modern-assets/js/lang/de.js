@@ -38,7 +38,7 @@ Object.assign(I18N, {
   'Worked out from the temperature and dew point at {p}, not measured. The Clouds line above is measured at the airport.': 'Aus Temperatur und Taupunkt in {p} berechnet, nicht gemessen. Die Zeile „Wolken“ darüber wird am Flughafen gemessen.',
   'Estimated height of the cloud base, from the temperature and dew point: where rising air cools enough to form cloud. Most reliable for fair-weather (cumulus) clouds; not a measurement.': 'Geschätzte Höhe der Wolkenuntergrenze aus Temperatur und Taupunkt: dort, wo aufsteigende Luft so weit abkühlt, dass sich Wolken bilden. Am zuverlässigsten bei Schönwetter-Cumulus; keine Messung.',
   'Auto': 'Auto',
-  'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': 'Tagsüber hell, nachts dunkel: wechselt von selbst 15 Minuten vor Sonnenaufgang und 15 Minuten nach Sonnenuntergang am angezeigten Ort.',
+  'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': 'Tagsüber hell, nachts dunkel: wechselt von selbst bei Sonnenaufgang und Sonnenuntergang am angezeigten Ort.',
   'Language. Hover or focus to choose.': 'Sprache. Zeigen oder fokussieren zum Auswählen.',
   'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.': 'Das Wetter in {p} wird mit Wettermodellen (Open-Meteo) für die Umgebung geschätzt und nicht von einer Wetterstation gemessen.',
   'just now': 'gerade eben',

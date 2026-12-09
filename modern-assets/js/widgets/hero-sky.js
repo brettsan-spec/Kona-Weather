@@ -12,6 +12,7 @@
       widgets/forecast.js: hourly
       widgets/hero-warnings.js: WARN, wClose
       config.js: CFG
+      app.js: thAuto (typeof-checked: the night look follows the Auto theme)
       widgets/astronomy.js: astro
       widgets/eclipses.js: eclOff, eclDark (a ?eclipse= preview's time; darkness near totality)
       core.js: $, FL, R, U, num, rainU, set, str, atHome, placeKey, placeQs, tl
@@ -79,7 +80,11 @@ async function loadAQ() {
 const HINT = { thunder:/thunder|lightning|t-?storm/, hail:/\bhail/, sleet:/sleet|ice pellets?|wintry mix|rain and snow|snow and rain|rain\/snow/, frz:/freezing (rain|drizzle)|glaze/, drizzle:/drizzle/ };
 function precipUpdate(o) {
   // Night, or the darkness of a (nearly) total solar eclipse; a ?eclipse= preview shows the sky at the eclipse's time (eclipses.js)
-  const m = PV_MODES[pvI], ecl = typeof eclOff === 'function', night = astro(ecl ? eclOff() : 0).night || (ecl && eclDark()), hint = o.hint || '';
+  const m = PV_MODES[pvI], ecl = typeof eclOff === 'function', hint = o.hint || '';
+  /* Auto theme on (app.js thAuto): the card's night look follows the page's theme, so both change in the same moment, inside the theme's
+     cross-fade (owner's report 2026-12-10: the card turned dark first and the page followed later, which looked odd). Both switch at sunrise /
+     sunset; the page may wait while someone is using it (app.js thBusy), and the card now waits with it. Not during an eclipse preview. */
+  const au = typeof thAuto === 'function' && thAuto() && !(ecl && eclOff()), night = (au ? !document.documentElement.classList.contains('light') : astro(ecl ? eclOff() : 0).night) || (ecl && eclDark());
   const skyPrev = ['sunny', 'partly', 'overcast'].includes(m), fogPrev = m === 'fog' || m === 'dense', clearPrev = ['hot', 'frost', 'haze', 'dust'].includes(m);
   const PV = { light:['rain', 1], heavy:['rain', 3], drizzle:['rain', 1], thunder:['rain', 3], hail:['hail', 2], snow:['snow', 2], blizzard:['snow', 3], sleet:['sleet', 2], frz:['frz', 2] };
   let type = 'none', level = 0, storm = 0, fine = 0;

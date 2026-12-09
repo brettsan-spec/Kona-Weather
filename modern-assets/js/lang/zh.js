@@ -38,7 +38,7 @@ Object.assign(I18N, {
   'Worked out from the temperature and dew point at {p}, not measured. The Clouds line above is measured at the airport.': '根据{p}的气温和露点估算，并非实测。上面的“云”一行是在机场观测的。',
   'Estimated height of the cloud base, from the temperature and dew point: where rising air cools enough to form cloud. Most reliable for fair-weather (cumulus) clouds; not a measurement.': '根据气温和露点估算的云底高度：上升的空气冷却到足以形成云的高度。对晴天积云最为可靠；并非实测值。',
   'Auto': '自动',
-  'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': '白天浅色，夜间深色：在所显示地点日出前15分钟和日落后15分钟自动切换。',
+  'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': '白天浅色，夜间深色：在所显示地点日出和日落时自动切换。',
   'Language. Hover or focus to choose.': '语言。悬停或聚焦以选择。',
   'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.': '{p}的天气由天气模型（Open-Meteo）针对周边地区估算，并非气象站实测。',
   'just now': '刚刚',

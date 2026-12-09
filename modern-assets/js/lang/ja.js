@@ -27,7 +27,7 @@ Object.assign(I18N, {
   'Worked out from the temperature and dew point at {p}, not measured. The Clouds line above is measured at the airport.': '{p}の気温と露点から計算した推定値で、実測ではありません。上の「雲」の行は空港で観測された値です。',
   'Estimated height of the cloud base, from the temperature and dew point: where rising air cools enough to form cloud. Most reliable for fair-weather (cumulus) clouds; not a measurement.': '雲底の推定の高さ（気温と露点から計算）：上昇する空気が冷えて雲ができる高さです。晴れた日の積雲で最も当てになります。実測値ではありません。',
   'Auto': '自動',
-  'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': '昼はライト、夜はダーク：表示中の場所の日の出15分前と日の入り15分後に自動で切り替わります。',
+  'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': '昼はライト、夜はダーク：表示中の場所の日の出と日の入りに自動で切り替わります。',
   'Language. Hover or focus to choose.': '言語。ポイントまたはフォーカスで選択。',
   'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.':
     '{p}の天気は、気象観測所の実測値ではなく、周辺地域のコンピューター気象モデル（Open-Meteo）による推定値です。',

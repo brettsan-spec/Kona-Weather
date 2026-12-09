@@ -487,9 +487,9 @@ html.light .eclsun{stroke:#b45309;stroke-width:1}
   [data-card=astro] #moon{width:7.5rem;height:7.5rem}
   [data-card=astro] .flex:has(>#moon){flex-direction:column;gap:.75rem} [data-card=astro] .flex:has(>#moon)>div{flex:none;text-align:center} [data-card=astro] #moontip+div{justify-content:center}   /* narrower column: picture above, text centred under it */
 }
-/* Auto theme (app.js themeTick, 2026-12-08): the switch at sunrise / sunset cross-fades the whole page over 1.5 s (View Transitions),
+/* Auto theme (app.js themeTick, 2026-12-08): the switch at sunrise / sunset cross-fades the whole page over 3 s (View Transitions; was 1.5 s, owner 2026-12-10: too quick),
    so someone watching sees a gentle change, not a flash. Only while html.thfade is set (a click on Light / Dark stays instant). */
-html.thfade::view-transition-old(root),html.thfade::view-transition-new(root){animation-duration:1.5s;animation-timing-function:ease-in-out}
+html.thfade::view-transition-old(root),html.thfade::view-transition-new(root){animation-duration:3s;animation-timing-function:ease-in-out}
 #thauto{cursor:pointer}
 /* A muted line holding a hover explanation (.tip, e.g. the Now card's Cloud base): muted by COLOUR, not opacity, because opacity also
    fades the explanation box drawn inside it and the chips behind showed through (owner's report 2026-12-08). Same strength as .m. */

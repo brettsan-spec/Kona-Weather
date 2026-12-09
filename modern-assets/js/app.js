@@ -96,18 +96,18 @@ document.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', (
 markUnits();
 /* The saved theme is applied earlier, in <head>, by theme-early.js (so the page never flashes dark first). */
 /* Theme selector: same hover/focus chip as the units; the current theme is highlighted */
-/* Auto theme (owner's request 2026-12-08): light from 15 min before sunrise to 15 min after sunset at the place shown (LOC, astronomy.js
+/* Auto theme (owner's request 2026-12-08): light from sunrise to sunset at the place shown (was ±15 min until 2026-12-10; LOC, astronomy.js
    astro()), dark otherwise; saved as theme = 'auto'. The switch moments for yesterday..+3 days are kept in localStorage 'themesun'
    ([[lightFrom, darkFrom] ms]…) so theme-early.js can pick the right theme before the first paint. Someone watching at that moment:
    the switch waits while they are using the page (pointer/keys in the last 20 s, a popup or menu open, typing), at most 10 minutes,
-   then the whole page cross-fades over 1.5 s (View Transitions; instant with reduced motion or in browsers without it). The admin
+   then the whole page cross-fades over 3 s (View Transitions; instant with reduced motion or in browsers without it). The admin
    can switch the option off (SITE.look.noauto): the button is hidden and a saved 'auto' counts as no choice (site-early.js). */
 const thAuto = () => { const t = store.get('theme'), L = SITE.look || {}; return t === 'auto' ? !L.noauto : !t && L.mode === 'sun'; };   // also a visitor who never chose, when the admin's theme for new visitors is Auto (2026-12-09)
 function sunTimes() {
   if (typeof astro !== 'function') return null; const out = [], rad = Math.PI / 180;
   for (let o = -1; o <= 3; o++) {
     const a = astro(o), mid = Date.now() + o * 864e5 - a.cur * 6e4;   // that day's local midnight
-    if (isFinite(a.rise) && isFinite(a.set)) out.push([Math.round(mid + (a.rise - 15) * 6e4), Math.round(mid + (a.set + 15) * 6e4)]);
+    if (isFinite(a.rise) && isFinite(a.set)) out.push([Math.round(mid + a.rise * 6e4), Math.round(mid + a.set * 6e4)]);   // exactly at sunrise / sunset, the moments the Now card turns to its day / night sky (owner 2026-12-10: 15 min apart looked odd)
     else if (90 - Math.abs(LOC.lat - a.dec / rad) > 0) out.push([Math.round(mid), Math.round(mid + 864e5)]);   // midnight sun: light all day (polar night: no entry = dark)
   }
   store.set('themesun', JSON.stringify(out)); return out;

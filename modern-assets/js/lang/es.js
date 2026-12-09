@@ -38,7 +38,7 @@ Object.assign(I18N, {
   'Worked out from the temperature and dew point at {p}, not measured. The Clouds line above is measured at the airport.': 'Calculada a partir de la temperatura y el punto de rocío en {p}, no medida. La línea Nubes de arriba se mide en el aeropuerto.',
   'Estimated height of the cloud base, from the temperature and dew point: where rising air cools enough to form cloud. Most reliable for fair-weather (cumulus) clouds; not a measurement.': 'Altura estimada de la base de las nubes, a partir de la temperatura y el punto de rocío: donde el aire que asciende se enfría lo bastante para formar nubes. Más fiable con cúmulos de buen tiempo; no es una medición.',
   'Auto': 'Auto',
-  'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': 'Claro de día y oscuro de noche: cambia solo 15 minutos antes del amanecer y 15 minutos después del atardecer en el lugar mostrado.',
+  'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': 'Claro de día y oscuro de noche: cambia solo al amanecer y al atardecer en el lugar mostrado.',
   'Language. Hover or focus to choose.': 'Idioma. Pasa el cursor o enfoca para elegir.',
   'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.': 'El tiempo en {p} se estima con modelos meteorológicos (Open-Meteo) para la zona, no lo mide una estación meteorológica.',
   'just now': 'ahora mismo',

@@ -38,7 +38,7 @@ Object.assign(I18N, {
   'Worked out from the temperature and dew point at {p}, not measured. The Clouds line above is measured at the airport.': '{p}의 기온과 이슬점으로 계산한 추정값이며 측정값이 아닙니다. 위의 구름 줄은 공항에서 관측한 값입니다.',
   'Estimated height of the cloud base, from the temperature and dew point: where rising air cools enough to form cloud. Most reliable for fair-weather (cumulus) clouds; not a measurement.': '기온과 이슬점으로 추정한 구름 밑의 높이: 올라가는 공기가 식어 구름이 생기는 높이입니다. 맑은 날의 적운에 가장 잘 맞으며, 측정값이 아닙니다.',
   'Auto': '자동',
-  'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': '낮에는 밝게, 밤에는 어둡게: 표시된 장소의 해 뜨기 15분 전과 해 진 후 15분에 자동으로 바뀝니다.',
+  'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': '낮에는 밝게, 밤에는 어둡게: 표시된 장소의 해 뜰 때와 해 질 때 자동으로 바뀝니다.',
   'Language. Hover or focus to choose.': '언어. 마우스를 올리거나 포커스하여 선택하세요.',
   'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.': '{p}의 날씨는 주변 지역에 대해 기상 모델(Open-Meteo)로 추정한 값이며, 기상 관측소에서 측정한 값이 아닙니다.',
   'just now': '방금',

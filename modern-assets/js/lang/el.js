@@ -38,7 +38,7 @@ Object.assign(I18N, {
   'Worked out from the temperature and dew point at {p}, not measured. The Clouds line above is measured at the airport.': 'Υπολογίζεται από τη θερμοκρασία και το σημείο δρόσου στο {p}, δεν μετριέται. Η γραμμή «Νέφωση» παραπάνω μετριέται στο αεροδρόμιο.',
   'Estimated height of the cloud base, from the temperature and dew point: where rising air cools enough to form cloud. Most reliable for fair-weather (cumulus) clouds; not a measurement.': 'Εκτιμώμενο ύψος της βάσης των νεφών, από τη θερμοκρασία και το σημείο δρόσου: εκεί όπου ο αέρας που ανεβαίνει ψύχεται αρκετά για να σχηματιστούν σύννεφα. Πιο αξιόπιστο για σωρείτες καλοκαιρίας· δεν είναι μέτρηση.',
   'Auto': 'Αυτόματο',
-  'Light by day, dark at night: switches by itself 15 minutes before sunrise and 15 minutes after sunset at the place shown.': 'Ανοιχτό τη μέρα, σκούρο τη νύχτα: αλλάζει μόνο του 15 λεπτά πριν από την ανατολή και 15 λεπτά μετά τη δύση του ηλίου στο τόπο που εμφανίζεται.',
+  'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': 'Ανοιχτό τη μέρα, σκούρο τη νύχτα: αλλάζει μόνο του με την ανατολή και τη δύση του ηλίου στο τόπο που εμφανίζεται.',
   'Language. Hover or focus to choose.': 'Γλώσσα. Περάστε τον δείκτη ή εστιάστε για επιλογή.',
   'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.': 'Ο καιρός σε {p} εκτιμάται από μετεωρολογικά μοντέλα (Open-Meteo) για τη γύρω περιοχή και δεν μετριέται από μετεωρολογικό σταθμό.',
   'just now': 'μόλις τώρα',
