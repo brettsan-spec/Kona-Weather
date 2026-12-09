@@ -14,8 +14,8 @@
             Tab order and screen readers follow the order seen on screen. cardOn(id) lets widgets skip loading data for a hidden card.
             Ids come from site-settings.php, which only passes known ones (admin/lib/site.php SITE_CARDS / SITE_EXTRAS).
             Look (admin step 4): SITE.look.acc = accent shades (CSS variables, see base.css), .font = the --font value, .mode = the
-            theme for a visitor who has never chosen one (theme-early.js already applied a saved choice): dark, light, or auto =
-            the device's light/dark setting; .noauto = the admin switched the Theme chip's Auto (sunrise/sunset) off. Values are checked again here (hex colours, plain font names) before going into CSS.
+            theme for a visitor who has never chosen one (theme-early.js already applied a saved choice): dark, light, auto =
+            the device's light/dark setting, or sun = the Theme chip's Auto by sunrise/sunset (.sun = the station's switch moments); .noauto = the admin switched the Theme chip's Auto (sunrise/sunset) off. Values are checked again here (hex colours, plain font names) before going into CSS.
    ============================================================================= */
 var SITE = window.SITE || {};
 function cardOn(id) { return !((SITE.cards || {}).off || []).includes(id); }
@@ -29,7 +29,11 @@ function cardOn(id) { return !((SITE.cards || {}).off || []).includes(id); }
   if (/^[\w '-]{1,60}$/.test(L.font || '')) css.push(`html:root{--font:${L.font}}`);
   let saved = null; try { saved = localStorage.getItem('theme'); } catch (e) {}
   if (saved === 'auto' && L.noauto) { saved = null; document.documentElement.classList.remove('light'); }   // Auto switched off in the admin area: as if never chosen
-  if (!saved && (L.mode === 'light' || (L.mode === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches))) document.documentElement.classList.add('light');
+  // sun (2026-12-09) = Auto by sunrise/sunset for a visitor who never chose: this browser's own 'themesun' (the place it last showed) when it
+  // covers now, else the station's moments from site-settings.php (L.sun), else the device setting; app.js themeTick() keeps it right after that
+  const dev = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches), cov = s => Array.isArray(s) && s.length && Date.now() >= s[0][0] - 864e5 && Date.now() < s[s.length - 1][1] + 864e5;
+  const sunL = () => { let s = null; try { s = JSON.parse(localStorage.getItem('themesun') || 'null'); } catch (e) {} if (!cov(s)) s = L.sun; return cov(s) ? s.some(p => Date.now() >= p[0] && Date.now() < p[1]) : dev(); };
+  if (!saved && (L.mode === 'light' || (L.mode === 'auto' && dev()) || (L.mode === 'sun' && sunL()))) document.documentElement.classList.add('light');
   const st = document.createElement('style'); st.id = 'sitecss'; st.textContent = css.join('\n'); document.head.appendChild(st);
 })();
 // Header notice from the admin area (2026-12-05): SITE.notice = {html, kind 'info'|'warn', id, until (ms) | null}, sent only while it

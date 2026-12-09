@@ -30,7 +30,7 @@ const LOOK_FONTS = [
   'slab'     => ['name' => 'Roboto Slab',                'css' => "'Roboto Slab'",                 'note' => 'A slab serif: small block-shaped feet on the letters give a classic, newspaper-like look. Also has Greek letters.'],
   'system'   => ['name' => 'The visitor\'s own font',    'css' => 'system-ui',                     'note' => 'Whatever the visitor\'s phone or computer uses (for example Segoe UI on Windows, San Francisco on Apple). Nothing to download.'],
 ];
-const LOOK_MODES = ['dark' => 'Dark (original)', 'light' => 'Light', 'auto' => 'Follow the visitor\'s device'];
+const LOOK_MODES = ['dark' => 'Dark (original)', 'light' => 'Light', 'sun' => 'Auto: light by day, dark at night (sunrise and sunset)', 'auto' => 'Follow the visitor\'s device'];   // sun = the Theme chip's Auto (owner's request 2026-12-09)
 
 // Backgrounds the accent is checked against (worst cases on the page): dark theme cards/chips ≤ #1e293b, popups #0f172a;
 // light theme cards #ffffff, page #d3dceb (base.css --bg1)
@@ -94,11 +94,27 @@ function site_clean_look($l): array {
   return ['mode' => $mode, 'accent' => $acc, 'custom' => $cus, 'font' => $font, 'sunauto' => ($l['sunauto'] ?? true) !== false];   // sunauto: the Theme chip offers Auto (sunrise/sunset), on unless switched off
 }
 function look_shades(array $l): array { $p = $l['accent'] === 'custom' ? look_derive($l['custom']) : LOOK_PRESETS[$l['accent']]; return ['d' => $p['d'], 't' => $p['t'], 'l' => $p['l'], 'bh' => $p['bh']]; }
+/* Theme 'sun' for new visitors: the station's switch moments yesterday..+3 days, [[lightFrom, darkFrom] ms]… (15 min before sunrise to
+   15 min after sunset, as app.js sunTimes()), so site-early.js picks the right theme before the first paint even on a first visit, when the
+   browser has no saved 'themesun' yet. Midnight sun = light all day, polar night = no entry (dark). site-settings.php is no-cache. */
+function look_sun_times(): array {
+  if (!defined('STATION_LAT')) @include_once dirname(__DIR__, 2) . '/lib/station.php';
+  if (!defined('STATION_LAT')) return [];
+  try { $tz = new DateTimeZone(STATION_TZ); } catch (Exception $e) { $tz = new DateTimeZone('UTC'); }
+  $out = []; $d0 = new DateTimeImmutable('today 12:00', $tz);
+  for ($o = -1; $o <= 3; $o++) {
+    $noon = $d0->modify(($o >= 0 ? '+' : '') . $o . ' day'); $i = date_sun_info($noon->getTimestamp(), STATION_LAT, STATION_LON);
+    if (is_int($i['sunrise'] ?? null) && is_int($i['sunset'] ?? null)) $out[] = [($i['sunrise'] - 900) * 1000, ($i['sunset'] + 900) * 1000];
+    elseif (($i['sunrise'] ?? null) === true) { $m = $noon->setTime(0, 0); $out[] = [$m->getTimestamp() * 1000, $m->modify('+1 day')->getTimestamp() * 1000]; }
+  }
+  return $out;
+}
 // What the page gets: finished values only (the original look sends nothing extra, so base.css defaults apply)
 function look_public(array $l): array {
   $l = site_clean_look($l); $o = ['mode' => $l['mode']];
   if ($l['accent'] !== 'sky') $o['acc'] = look_shades($l);
   if ($l['font'] !== 'manrope') $o['font'] = LOOK_FONTS[$l['font']]['css'];
   if (!$l['sunauto']) $o['noauto'] = 1;   // site-early.js / app.js: no Auto button, a saved 'auto' counts as no choice
+  if ($l['mode'] === 'sun') $o['sun'] = look_sun_times();
   return $o;
 }

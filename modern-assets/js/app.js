@@ -102,7 +102,7 @@ markUnits();
    the switch waits while they are using the page (pointer/keys in the last 20 s, a popup or menu open, typing), at most 10 minutes,
    then the whole page cross-fades over 1.5 s (View Transitions; instant with reduced motion or in browsers without it). The admin
    can switch the option off (SITE.look.noauto): the button is hidden and a saved 'auto' counts as no choice (site-early.js). */
-const thAuto = () => store.get('theme') === 'auto' && !(SITE.look || {}).noauto;
+const thAuto = () => { const t = store.get('theme'), L = SITE.look || {}; return t === 'auto' ? !L.noauto : !t && L.mode === 'sun'; };   // also a visitor who never chose, when the admin's theme for new visitors is Auto (2026-12-09)
 function sunTimes() {
   if (typeof astro !== 'function') return null; const out = [], rad = Math.PI / 180;
   for (let o = -1; o <= 3; o++) {
