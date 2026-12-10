@@ -293,7 +293,7 @@ const flake = (x, y, R) => { let d = ''; const f = v => v.toFixed(1);   // six a
 function snowFlakes(x, top, bot, bw, op) {
   const R = Math.min(3.8, (bw - 3) / 2); if (R < 2) return ''; let d = '';
   for (let y = bot - R - 4; y - R - 3 >= top; y -= 15) d += flake(x, y, R);
-  return d ? `<path d="${d}" class="psnf" stroke-width=".9" stroke-linecap="round" stroke-opacity="${op}"/>` : '';
+  return d ? `<path d="${d}" class="psnf" stroke-width="1" stroke-linecap="round" stroke-opacity="${Math.min(1, op + .2)}"/>` : '';
 }   // light, moderate, heavy; snow keeps more of its white (at .38 white snow turned grey on the dark card)
 function hvPanel(host, rows, o) {
   const st = o.st, close = o.close ? `<button type="button" class="btn !px-2" data-close aria-label="${esc(tl('Close hourly forecast'))}">✕</button>` : '';

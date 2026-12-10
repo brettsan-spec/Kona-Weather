@@ -502,6 +502,6 @@ html.light #hero.nite .m:has(.tip):not(:is(.chip,.btn,.sheet,.wtip) .m){opacity:
 /* Snow bars in the hourly forecast (forecast.js pdefs, owner's choice 2026-12-10): white like the Now card's snow. Dark theme: near-white with
    grey flakes. Light theme: pale grey-white with slate flakes and a slate outline (#64748b, 4.8:1 on white), because white on the white card
    can't be seen (the old lavender was ~2:1). The outline is a stroke, so it stays solid while the fill is paler for light snow. */
-.psn{fill:#f1f5f9}.psnf{stroke:#94a3b8;opacity:.8}
+.psn{fill:#f1f5f9}.psnf{stroke:#475569}   /* slate-600: the flakes keep ≥ 3:1 on the white bar even when it is drawn paler (light snow); #94a3b8 at .8 vanished on the dark card, owner 2026-12-10 */
 html.light .psn{fill:#e2e8f0}html.light .psnf{stroke:#475569}
 html.light .hvsnow{stroke:#64748b;stroke-width:1}
