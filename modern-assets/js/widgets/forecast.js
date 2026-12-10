@@ -283,16 +283,17 @@ function pdefs(id) {
     + P('hail', 6, `<rect width="6" height="6" fill="#93c5fd"/><circle cx="3" cy="3" r="1.4" fill="#fff" opacity=".85"/>`) + `</defs>`;
 }
 const PSHADE = [.38, .65, .95], PSNOW = [.7, .84, 1];
-// A 6-armed snowflake at (x, y), arm length R; snowFlakes() stacks whole ones up a bar's centre line from
-// the bottom, one every 15 px, only those that fit (a short bar gets one, a bar too short for any gets none)
+// A 6-armed snowflake at (x, y), arm length R; snowFlakes() puts as many whole ones as fit (15 px apart, ~3 px clear of
+// each end) down a bar's centre line and centres the group vertically on the bar (a bar too short for one gets none)
 const flake = (x, y, R) => { let d = ''; const f = v => v.toFixed(1);   // six arms, each with a small V of side branches at 60 % of its length
   for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, ux = Math.sin(a), uy = -Math.cos(a), bx = x + ux * R * .6, by = y + uy * R * .6, q = R * .38;
     d += `M${f(x)} ${f(y)}L${f(x + ux * R)} ${f(y + uy * R)}`;
     for (const s of [-1, 1]) { const b = a + s * Math.PI / 4; d += `M${f(bx)} ${f(by)}l${f(Math.sin(b) * q)} ${f(-Math.cos(b) * q)}`; } }
   return d; };
 function snowFlakes(x, top, bot, bw, op) {
-  const R = Math.min(3.8, (bw - 3) / 2); if (R < 2) return ''; let d = '';
-  for (let y = bot - R - 4; y - R - 3 >= top; y -= 15) d += flake(x, y, R);
+  const R = Math.min(3.8, (bw - 3) / 2), room = bot - top - 2 * R - 7; if (R < 2 || room < 0) return '';
+  const n = Math.floor(room / 15) + 1, y0 = (top + bot) / 2 - (n - 1) * 7.5; let d = '';
+  for (let k = 0; k < n; k++) d += flake(x, y0 + k * 15, R);
   return d ? `<path d="${d}" class="psnf" stroke-width="1" stroke-linecap="round" stroke-opacity="${Math.min(1, op + .2)}"/>` : '';
 }   // light, moderate, heavy; snow keeps more of its white (at .38 white snow turned grey on the dark card)
 function hvPanel(host, rows, o) {
