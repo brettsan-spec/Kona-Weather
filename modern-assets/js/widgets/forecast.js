@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (30): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, HV, HS, PTYPES, PSHADE, PSNOW, ptype, pint, pdefs, loadAeris, wmo, loadHourly, aClosedH, DAVIS_FC, fcTranslate, renderForecastText, wxShow, renderAeris, fc14, fcHourly, hvPanel
+   DECLARES (32): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, HV, HS, PTYPES, PSHADE, PSNOW, flake, snowFlakes, ptype, pint, pdefs, loadAeris, wmo, loadHourly, aClosedH, DAVIS_FC, fcTranslate, renderForecastText, wxShow, renderAeris, fc14, fcHourly, hvPanel
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
@@ -275,14 +275,26 @@ function pdefs(id) {
     + P('drizzle', 4, `<rect width="4" height="4" fill="#7dd3fc"/><circle cx="2" cy="2" r=".9" fill="#0369a1" opacity=".55"/>`)
     /* Snow = white, as the Now card draws it (owner's choice 2026-12-10: the lavender read as another kind of rain, and on the light theme's
        white card it nearly vanished, ~2:1): colours from CSS classes (overlays.css .psn / .psnf; dark: near-white with grey flakes, light: pale
-       grey-white with slate flakes, plus the slate outline .hvsnow on the bar), so a theme switch needs no redraw. Sleet's snow stripes match. */
-    + P('snow', 7, `<rect width="7" height="7" class="psn"/><path d="M3.5 1.5V5.5M1.5 3.5H5.5M2.1 2.1L4.9 4.9M4.9 2.1L2.1 4.9" class="psnf" stroke-width=".7"/>`)
+       grey-white with slate flakes, plus the slate outline .hvsnow on the bar), so a theme switch needs no redraw. Sleet's snow stripes match. Since 2026-12-10 (owner: the tiled 8-armed flakes were cut off and
+       off-centre) snow bars are plain, with whole 6-armed flakes centred on each bar (snowFlakes()). */
     + P('mix', 6, `<rect width="6" height="6" fill="#38bdf8"/><rect width="3" height="6" class="psn"/>`, ' patternTransform="rotate(45)"')
     + P('frz', 4, `<rect width="4" height="4" fill="#67e8f9"/><path d="M0 4L4 0" stroke="#ecfeff" stroke-width=".8"/>`)
     + P('thunder', 4, `<rect width="4" height="4" fill="#38bdf8"/>`)
     + P('hail', 6, `<rect width="6" height="6" fill="#93c5fd"/><circle cx="3" cy="3" r="1.4" fill="#fff" opacity=".85"/>`) + `</defs>`;
 }
-const PSHADE = [.38, .65, .95], PSNOW = [.7, .84, 1];   // light, moderate, heavy; snow keeps more of its white (at .38 white snow turned grey on the dark card)
+const PSHADE = [.38, .65, .95], PSNOW = [.7, .84, 1];
+// A 6-armed snowflake at (x, y), arm length R; snowFlakes() stacks whole ones up a bar's centre line from
+// the bottom, one every 15 px, only those that fit (a short bar gets one, a bar too short for any gets none)
+const flake = (x, y, R) => { let d = ''; const f = v => v.toFixed(1);   // six arms, each with a small V of side branches at 60 % of its length
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, ux = Math.sin(a), uy = -Math.cos(a), bx = x + ux * R * .6, by = y + uy * R * .6, q = R * .38;
+    d += `M${f(x)} ${f(y)}L${f(x + ux * R)} ${f(y + uy * R)}`;
+    for (const s of [-1, 1]) { const b = a + s * Math.PI / 4; d += `M${f(bx)} ${f(by)}l${f(Math.sin(b) * q)} ${f(-Math.cos(b) * q)}`; } }
+  return d; };
+function snowFlakes(x, top, bot, bw, op) {
+  const R = Math.min(3.8, (bw - 3) / 2); if (R < 2) return ''; let d = '';
+  for (let y = bot - R - 4; y - R - 3 >= top; y -= 15) d += flake(x, y, R);
+  return d ? `<path d="${d}" class="psnf" stroke-width=".9" stroke-linecap="round" stroke-opacity="${op}"/>` : '';
+}   // light, moderate, heavy; snow keeps more of its white (at .38 white snow turned grey on the dark card)
 function hvPanel(host, rows, o) {
   const st = o.st, close = o.close ? `<button type="button" class="btn !px-2" data-close aria-label="${esc(tl('Close hourly forecast'))}">✕</button>` : '';
   const srcName = hourly && hourly.src !== 'unavailable' ? hourly.src : '';
@@ -293,7 +305,7 @@ function hvPanel(host, rows, o) {
   const lab = h => clock12 ? tl(h < 12 ? '{h} AM' : '{h} PM', { h:h % 12 || 12 }) : String(h).padStart(2, '0') + ':00';
   const arrow = 'M0 -6L4 -1H1.3V6H-1.3V-1H-4Z';   // same arrow as the Last 24 hours wind chart
   const pid = o.multi ? 'hvp' : 'hsp', types = [...new Set(rows.filter(r => r.pop > 0).map(ptype))];
-  const sw = k => `<svg width="12" height="10" aria-hidden="true"><rect width="12" height="10" rx="2" fill="url(#${pid}-${k})"${k === 'snow' ? ' class="hvsnow"' : ''}/>${k === 'frz' ? '<rect x=".5" y=".5" width="11" height="9" rx="2" fill="none" stroke="#ecfeff"/>' : ''}${k === 'thunder' ? '<path d="M7 1L3.5 5.5H6L5 9L8.5 4.5H6Z" fill="#fbbf24"/>' : ''}</svg>`;
+  const sw = k => `<svg width="12" height="10" aria-hidden="true">${k === 'snow' ? `<rect x=".5" y=".5" width="11" height="9" rx="2" class="psn hvsnow"/><path d="${flake(6, 5, 3.6)}" class="psnf" stroke-width=".9" stroke-linecap="round"/>` : `<rect width="12" height="10" rx="2" fill="url(#${pid}-${k})"/>`}${k === 'frz' ? '<rect x=".5" y=".5" width="11" height="9" rx="2" fill="none" stroke="#ecfeff"/>' : ''}${k === 'thunder' ? '<path d="M7 1L3.5 5.5H6L5 9L8.5 4.5H6Z" fill="#fbbf24"/>' : ''}</svg>`;
   const key = `<div class="lg24 hvkey"><span><i style="background:#fb923c"></i>${tl('Temperature')}</span>`
     + (types.length ? `<span>${tl('Bars: chance of rain or snow')}</span>` + types.map(k => `<span>${sw(k)}${tl(PTYPES[k][0])}</span>`).join('')
       + `<span class="lgopt"><svg width="24" height="10" aria-hidden="true">${PSHADE.map((a, j) => `<rect x="${j * 8}" width="8" height="10" fill="#38bdf8" opacity="${a}"/>`).join('')}</svg>${tl('Paler = light, darker = heavy')}</span>` : '')
@@ -331,7 +343,8 @@ function hvPanel(host, rows, o) {
   const bw = Math.min(18, COL * .55);
   svg += pdefs(pid) + rows.map((r, i) => { if (!r.pop) return '';
     const ty = ptype(r), sh = (ty === 'snow' ? PSNOW : PSHADE)[pint(r, ty)], h = r.pop / 100 * (pBot - pTop), y = pBot - h, x = cx(i) - bw / 2, zap = ty === 'thunder';
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="url(#${pid}-${ty})" fill-opacity="${sh}"${ty === 'snow' ? ' class="hvsnow"' : ''}${ty === 'frz' ? ' stroke="#ecfeff" stroke-width=".8" stroke-opacity=".9"' : ''}/>`
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" ${ty === 'snow' ? 'class="psn hvsnow"' : `fill="url(#${pid}-${ty})"`} fill-opacity="${sh}"${ty === 'frz' ? ' stroke="#ecfeff" stroke-width=".8" stroke-opacity=".9"' : ''}/>`
+      + (ty === 'snow' ? snowFlakes(cx(i), y, pBot, bw, sh) : '')   // whole flakes centred on the bar
       + (zap ? `<path d="M${(cx(i) + 1.5).toFixed(1)} ${(y - 11).toFixed(1)}l-4 5.5h2.6l-1.2 4.5 4.2-5.6h-2.6z" fill="#fbbf24" stroke="rgba(15,23,42,.5)" stroke-width=".5"/>` : '')   // lightning flash on top
       + (i % step === 0 || r.pop >= 50 ? `<text x="${cx(i).toFixed(1)}" y="${(y - (zap ? 13 : 3)).toFixed(1)}" text-anchor="middle" font-size="9" fill="#38bdf8">${r.pop}%</text>` : ''); }).join('');
   svg += `<line x1="0" x2="${WD}" y1="${pBot.toFixed(1)}" y2="${pBot.toFixed(1)}" stroke="currentColor" stroke-opacity=".1"/>`;
