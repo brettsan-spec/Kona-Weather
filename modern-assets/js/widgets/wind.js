@@ -6,7 +6,7 @@
    STAGE A: original code moved verbatim. STAGE B: added at the end - "let cardinal = 0;" (moved from render.js) and
    renderWind() whose body is the "// Wind" block of the old render(), verbatim, plus a destructuring line and "return
    b;".
-   DECLARES (16): BFT, WCOL, beaufort, windTint, WN, paintWindNow, windChill, pollWindNow, TR, trailStart, trailFrame, cardinal, windHot, wArc, windRange, renderWind
+   DECLARES (18): BFT, WCOL, beaufort, windTint, WN, paintWindNow, windChill, pollWindNow, TR, trailStart, trailFrame, cardinal, windHot, wArc, windRange, wgridCv, wgridFit, renderWind
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       core.js: $, U, W, num, reduced, set, str, toMph, tween, atHome, tl, T
@@ -96,6 +96,20 @@ function windRange(d, avgMph) {
   el.setAttribute('d', wArc(f, f + sp, 85.5));
   el.firstChild.textContent = tl('Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)', { a:DIRN[Math.round(f / 22.5) % 16], b:DIRN[Math.round(t / 22.5) % 16], x:Math.round(f), y:Math.round(t) });
 }
+/* Same card height in both compass styles (owner's report 2026-12-11: switching Modern ↔ Simple made the page jump). A label under the
+   figures that needs two lines (e.g. French "Refroidissement éolien °C" in a phone-width cell) only exists in one style, so: measure every
+   label of both styles on one line (canvas, so hidden ones count too) against the narrowest cell either style uses, and if any would wrap,
+   both styles reserve two label lines (#wgrid.w2l). Run after each render, on a style switch and on resize. */
+let wgridCv = null;
+function wgridFit() {
+  const g = $('wgrid'); if (!g) return;
+  const labs = [...g.children].map(c => c.lastElementChild).filter(Boolean), vis = labs.find(l => l.offsetParent); if (!vis) return;
+  const cs = getComputedStyle(vis), gs = getComputedStyle(g), n = atHome() || !g.classList.contains('nochill') ? 3 : 2, gap = parseFloat(gs.columnGap) || 0;
+  const cw = (g.clientWidth - gap * (n - 1)) / n, cx = (wgridCv ||= document.createElement('canvas').getContext('2d'));
+  cx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  g.classList.toggle('w2l', labs.some(l => cx.measureText(l.textContent.replace(/\s+/g, ' ').trim()).width > cw - 1));
+}
+addEventListener('resize', () => { clearTimeout(wgridFit.t); wgridFit.t = setTimeout(wgridFit, 150); });
 // Wind widget painting. Called by render(). c.w = reading in mph. Returns the wind bearing, which render() passes on to the sky logic.
 let cardinal = 0;
 let windHot = 0;                                  // timer id: switches the dot/readout highlight off after the 2 s glide (was stored on render.wt)
@@ -130,6 +144,6 @@ function renderWind(d, c) {
   tween('wdeg2', cardinal, v => `${dn(v)} ${dg(v)}°`, 80);   // Modern compass centre "NW 309°": same glide logic as the Now speed
   tween('wdeg', cardinal, v => String(dg(v)), 1e4);   // large factor = always the full 2 s glide
   tween('wdir', cardinal, dn, 1e4);
-  windRange(d, w('wavg')); { const av = w('wavg'); if (av == null) set('bft', '--'); else { const bf = beaufort(av); set('bft', `${bf.n} · ${tl(bf.name)}`); } }
+  windRange(d, w('wavg')); wgridFit(); { const av = w('wavg'); if (av == null) set('bft', '--'); else { const bf = beaufort(av); set('bft', `${bf.n} · ${tl(bf.name)}`); } }
   return b;
 }

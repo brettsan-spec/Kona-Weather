@@ -182,7 +182,7 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 ### Simple style
 
 - A needle points to where the wind is coming from, with a dot on the ring.
-- Under the compass: **Now** (updated every 2 seconds at the home station), **Average** and **Gust**, plus the current wind direction as a compass point and in degrees (e.g. "NW • 315°").
+- Under the compass: **Now** (updated every 2 seconds at the home station), **Average** and **Gust**, plus the current wind direction as a compass point and in degrees (e.g. "NW • 315°"), next to the Beaufort force. Both styles keep the card the same height, so switching between them doesn't move the page.
 
 ### In both styles
 

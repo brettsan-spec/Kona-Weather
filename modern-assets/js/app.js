@@ -21,7 +21,7 @@
       widgets/history-period.js: initHist
       widgets/hero-warnings.js: loadWarn, renderWarn
       widgets/hero-sky.js: loadAQ
-      widgets/wind.js: pollWindNow
+      widgets/wind.js: pollWindNow, wgridFit (same wind card height in both compass styles)
       widgets/wind-rose.js: ROSE_REFRESH
       widgets/place-picker.js: initPlace
       season-icon.js: setSeasonIcon
@@ -162,7 +162,7 @@ $('langopts').addEventListener('click', e => {
 
 /* Wind compass style: Modern (default) or Simple; chosen from the chip in the Wind widget's corner */
 function applyCompass(m) {
-  document.documentElement.dataset.compass = m;   // both styles share one dial since 2026-12-11 (letters inside the ring), so the view no longer changes
+  document.documentElement.dataset.compass = m; if (typeof wgridFit === 'function') wgridFit();   // both styles share one dial since 2026-12-11 (letters inside the ring), so the view no longer changes
   set('cmode', tl(m === 'simple' ? 'Simple' : 'Modern'));
   document.querySelectorAll('[data-cp]').forEach(b => { const on = b.dataset.cp === m; b.classList.toggle('bg-sky-500/40', on); b.setAttribute('aria-pressed', on); });
 }
