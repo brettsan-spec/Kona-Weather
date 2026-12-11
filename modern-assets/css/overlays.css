@@ -10,11 +10,11 @@
   .flash{border-radius:.5rem;animation:flashd 2.2s ease-out}
   html.light .flash{animation-name:flashl}
   #wdot{transform-origin:100px 100px}
-  /* Wind compass dial (owner's request 2026-12-11): soft disc, tick bezel (wind.js fills #ticks: .tk1 every 5°, .tk2 every 30°, .tk3 N/E/S/W), letters inside the ring (N red), the last 10 minutes' direction range #wrange (wind data colour, not the accent) */
-  .wdisc{fill:currentColor;fill-opacity:.045} html.light .wdisc{fill-opacity:.035}
+  /* Wind compass dial (owner's request 2026-12-11): soft disc, tick bezel (wind.js fills #ticks: .tk1 every 5°, .tk2 every 30°, .tk3 N/E/S/W), letters inside the ring (N red), the last 10 minutes' direction range #wrangeg (wind-strength colour WCOL, not the accent) */
+  .wdisc{fill:url(#wdg)} html.light .wdisc{fill:currentColor;fill-opacity:.035} .wring{stroke-opacity:.45} html.light .wring{stroke-opacity:.2}   /* dark: soft glow from the middle (#wdg) and a clearer ring line (owner's choice 2026-12-11: the flat dial looked muddy) */
   #ticks .tk1{stroke-opacity:.3;stroke-width:1} #ticks .tk2{stroke-opacity:.6;stroke-width:1.5} #ticks .tk3{stroke-opacity:.9;stroke-width:2.2}
-  #wsvg .wn{fill:#f87171} html.light #wsvg .wn{fill:#b91c1c} #wsvg .wcd{fill-opacity:.88} #wsvg .wci{fill-opacity:.75}
-  .wrange{stroke:#38bdf8;stroke-opacity:.34;transition:opacity .6s} html.light .wrange{stroke:#0284c7;stroke-opacity:.3} .wrange[d=""]{opacity:0}
+  #wsvg .wn{fill:#fb8585} html.light #wsvg .wn{fill:#b91c1c} #wsvg .wcd{fill-opacity:.88} #wsvg .wci{fill-opacity:.75}
+  .wrangeg{width:212px;height:212px;transition:opacity .6s;-webkit-mask:radial-gradient(circle at 106px 106px,transparent 80px,#000 80.4px,#000 91px,transparent 91.4px);mask:radial-gradient(circle at 106px 106px,transparent 80px,#000 80.4px,#000 91px,transparent 91.4px)} .wrangeg.off{opacity:0}   /* the range band: ring r 80–91 (dial units), colour set by wind.js windRange */
   #wtrail path{fill:none;stroke:#fff;stroke-linecap:round}
   html.light #wtrail path{stroke:#0284c7}
   #wdot.moving circle,#wdot.moving path{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 9px rgba(255,255,255,.8))}

@@ -169,7 +169,7 @@ A row of chips gives short-term outlooks. They only appear when there is somethi
 
 The wind card has two compass styles. Hover over the **style** chip at the top of the card to choose **Modern** or **Simple**. Your choice is remembered.
 
-Both share the same dial: a ring of tick marks (every 5°, longer every 30°, longest at the four main points), with N (in red), E, S and W and the smaller NE, SE, SW and NW inside the ring. At the home station a soft blue band on the ring shows how far the wind direction has swung in the last 10 minutes: narrow when the wind is steady, wide when it keeps shifting (point at it for the exact range). It is hidden when the air is calm, and for other places, which have no such reading.
+Both share the same dial: a ring of tick marks (every 5°, longer every 30°, longest at the four main points), with N (in red), E, S and W and the smaller NE, SE, SW and NW inside the ring. At the home station a soft band on the ring shows how far the wind direction has swung in the last 10 minutes: narrow when the wind is steady, wide when it keeps shifting (point at it for the exact range). It is brightest where the wind mostly came from in those 10 minutes and fades towards both ends, and it takes the same colour as the wind speed: blue for light wind, then green, yellow, orange and red as it gets stronger. It is hidden when the air is calm, and for other places, which have no such reading.
 
 ### Modern style
 

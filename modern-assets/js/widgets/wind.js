@@ -13,7 +13,7 @@
       config.js: CFG, K
       render.js: render
       widgets/wind-rose.js: DIRN (compass words: "NW 309°" in the Modern centre, the Simple readout and the range tooltip)
-   DOM IDs TOUCHED: bft, needle, ticks, wavg, wchill, wchillu, wdeg, wdir, wdot, wgust, wgrid, wdeg2, wnow, wnowc, wpk, wpkt, wrange, wread, wrun, wrunu, wtrail
+   DOM IDs TOUCHED: bft, needle, ticks, wavg, wchill, wchillu, wdeg, wdir, wdot, wgust, wgrid, wdeg2, wnow, wnowc, wpk, wpkt, wrange, wrangeg, wread, wrun, wrunu, wtrail
    ============================================================================= */
 /* ================= WIND STRENGTH COLOURS + FAST "NOW" =================
    Five colours from the Beaufort scale: blue (calm to gentle, 0-3), green (moderate / fresh, 4-5),
@@ -78,14 +78,22 @@ function trailFrame(now) {
 // An arc on the ring from bearing a0 clockwise to a1 (degrees), radius r
 const wArc = (a0, a1, r) => { const p = a => { const q = a * Math.PI / 180; return `${(100 + r * Math.sin(q)).toFixed(2)} ${(100 - r * Math.cos(q)).toFixed(2)}`; }, sp = ((a1 - a0) % 360 + 360) % 360;
   return `M${p(a0)}A${r} ${r} 0 ${sp > 180 ? 1 : 0} 1 ${p(a0 + sp)}`; };
-/* How far the wind has swung in the last 10 minutes: CumulusMX's BearingRangeFrom10 → BearingRangeTo10 (clockwise), as a soft band
-   under the ticks. Station only (visitor places have no such reading); hidden when calm (< 1 mph average: the bearing means nothing)
-   or when there is no spread. A swing of nearly the whole circle is drawn as 359°. */
+/* How far the wind has swung in the last 10 minutes: CumulusMX's BearingRangeFrom10 → BearingRangeTo10 (clockwise), as a band under
+   the ticks (#wrangeg: a CSS conic gradient cut to the ring by a mask, so the fade is smooth; drawing it from short arcs showed seams).
+   Owner's choice 2026-12-11: brightest at the 10-minute average direction (avgbearing; the middle of the range if it's missing or
+   outside), fading to each end, in the wind-strength colour of the average wind (WCOL, like the speed figures). Station only (visitor
+   places have no such reading); hidden when calm (< 1 mph average: the bearing means nothing) or with no spread. A swing of nearly the
+   whole circle is drawn as 359°. #wrange (transparent arc on top) carries the tooltip. */
 function windRange(d, avgMph) {
-  const el = $('wrange'); if (!el) return;
-  const f = num(d, 'brFrom'), t = num(d, 'brTo'), sp = f == null || t == null ? 0 : ((t - f) % 360 + 360) % 360;
-  if (!sp || avgMph == null || avgMph < 1) { el.setAttribute('d', ''); el.firstChild.textContent = ''; return; }
-  el.setAttribute('d', wArc(f, f + Math.min(sp, 359), 85.5));
+  const el = $('wrange'), g = $('wrangeg'); if (!el || !g) return;
+  const f = num(d, 'brFrom'), t = num(d, 'brTo'), sp = Math.min(359, f == null || t == null ? 0 : ((t - f) % 360 + 360) % 360);
+  if (!sp || avgMph == null || avgMph < 1) { el.setAttribute('d', ''); el.firstChild.textContent = ''; g.classList.add('off'); return; }
+  const L = document.documentElement.classList.contains('light'), c = WCOL[L ? 'light' : 'dark'][beaufort(avgMph).lvl], rgb = [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)).join(','), mx = L ? .55 : .62;
+  const ab = num(d, 'avgBearing'); let pk = ab == null ? sp / 2 : ((ab - f) % 360 + 360) % 360; if (pk > sp) pk = sp / 2;
+  const st = []; for (let i = 0; i <= 24; i++) { const m = sp * i / 24, u = m <= pk ? (pk - m) / Math.max(pk, 1) : (m - pk) / Math.max(sp - pk, 1);
+    st.push(`rgba(${rgb},${((.1 + .9 * (1 - Math.min(1, u)) ** 1.6) * mx).toFixed(3)}) ${m.toFixed(1)}deg`); }
+  g.style.background = `conic-gradient(from ${f}deg at 106px 106px,${st.join(',')},transparent ${sp.toFixed(1)}deg)`; g.classList.remove('off');
+  el.setAttribute('d', wArc(f, f + sp, 85.5));
   el.firstChild.textContent = tl('Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)', { a:DIRN[Math.round(f / 22.5) % 16], b:DIRN[Math.round(t / 22.5) % 16], x:Math.round(f), y:Math.round(t) });
 }
 // Wind widget painting. Called by render(). c.w = reading in mph. Returns the wind bearing, which render() passes on to the sky logic.
