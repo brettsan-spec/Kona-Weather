@@ -53,7 +53,7 @@ let LOC = LOC_HOME;
 const K = {
   temp:'temp', tempHi:'tempTH', tempLo:'tempTL', feels:'feelslike', dew:'dew', hum:'hum', wchill:'wchill',
   tempTrend:'temptrend', wavg:'wspeed', wgust:'wgust', wgustMax:'wgustTM', wgustMaxT:'TwgustTM', windrun:'windrun', wlatest:'wlatest', bearing:'bearing',
-  avgBearing:'avgbearing', domDir:'domwinddir', bft:'Tbeaufort',
+  avgBearing:'avgbearing', domDir:'domwinddir', bft:'Tbeaufort', brFrom:'BearingRangeFrom10', brTo:'BearingRangeTo10',
   press:'press', pressLo:'pressL', pressHi:'pressH', pressTrend:'presstrendval',
   rain:'rfall', rate:'rrate', rainMonth:'rmonth' /*(*)*/, rainYear:'ryear' /*(*)*/,
   ratePeak:'rrateTM', ratePeakT:'TrrateTM', lastRain:'LastRainTipISO', sunHours:'sunhours' /*(*)*/,

@@ -863,6 +863,7 @@ Object.assign(I18N, {
   // Last 24 hours: rain rate, Solar / UV, wind direction (2026-12-01)
   'Rain today': '今日雨量',
   'From {d}': '来自{d}',
+  'Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)': '过去10分钟的风向：从{a}到{b}（{x}°至{y}°）',
   'Wind direction (points where it blows)': '风向（指向风吹去的方向）',
   'Solar / UV': '太阳辐射 / UV',
   // Now card: temperature trend tooltip (2026-12-01)

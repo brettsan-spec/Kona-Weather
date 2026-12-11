@@ -863,6 +863,7 @@ Object.assign(I18N, {
   // Last 24 hours: rain rate, Solar / UV, wind direction (2026-12-01)
   'Rain today': '오늘 강수량',
   'From {d}': '{d}에서',
+  'Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)': '최근 10분간 풍향: {a}에서 {b}까지 ({x}°~{y}°)',
   'Wind direction (points where it blows)': '풍향 (바람이 불어 가는 쪽을 가리킴)',
   'Solar / UV': '일사 / UV',
   // Now card: temperature trend tooltip (2026-12-01)

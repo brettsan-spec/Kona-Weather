@@ -153,9 +153,7 @@ $('langopts').addEventListener('click', e => {
 
 /* Wind compass style: Modern (default) or Simple; chosen from the chip in the Wind widget's corner */
 function applyCompass(m) {
-  document.documentElement.dataset.compass = m; const s = $('wsvg');
-  if (m === 'simple') { s.setAttribute('viewBox', '0 0 200 200'); s.style.cssText = ''; }
-  else { s.setAttribute('viewBox', '-16 -16 232 232'); s.style.cssText = 'width:12.76rem;height:12.76rem;margin:-.88rem 0'; }   // wider view for the outside letters; same circle size as Simple
+  document.documentElement.dataset.compass = m;   // both styles share one dial since 2026-12-11 (letters inside the ring), so the view no longer changes
   set('cmode', tl(m === 'simple' ? 'Simple' : 'Modern'));
   document.querySelectorAll('[data-cp]').forEach(b => { const on = b.dataset.cp === m; b.classList.toggle('bg-sky-500/40', on); b.setAttribute('aria-pressed', on); });
 }

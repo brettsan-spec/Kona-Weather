@@ -499,6 +499,7 @@ Object.assign(I18N, {
   // Last 24 hours: rain rate, Solar / UV, wind direction (2026-12-01)
   'Rain today': '今日の雨量',
   'From {d}': '{d}から',
+  'Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)': '過去10分間の風向: {a}から{b}まで（{x}°〜{y}°）',
   'Wind direction (points where it blows)': '風向（風が吹いていく向きを指します）',
   'Solar / UV': '日射 / UV',
   // Now card: temperature trend tooltip (2026-12-01)

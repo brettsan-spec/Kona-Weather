@@ -863,6 +863,7 @@ Object.assign(I18N, {
   // Last 24 hours: rain rate, Solar / UV, wind direction (2026-12-01)
   'Rain today': 'Pluie du jour',
   'From {d}': 'Du {d}',
+  'Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)': 'Direction du vent sur les 10 dernières minutes : de {a} à {b} ({x}° à {y}°)',
   'Wind direction (points where it blows)': 'Direction du vent (pointe là où il souffle)',
   'Solar / UV': 'Rayonnement / UV',
   // Now card: temperature trend tooltip (2026-12-01)

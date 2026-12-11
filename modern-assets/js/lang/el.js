@@ -863,6 +863,7 @@ Object.assign(I18N, {
   // Last 24 hours: rain rate, Solar / UV, wind direction (2026-12-01)
   'Rain today': 'Βροχή σήμερα',
   'From {d}': 'Από {d}',
+  'Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)': 'Διεύθυνση ανέμου τα τελευταία 10 λεπτά: από {a} έως {b} ({x}° έως {y}°)',
   'Wind direction (points where it blows)': 'Κατεύθυνση ανέμου (δείχνει προς τα πού φυσά)',
   'Solar / UV': 'Ακτινοβολία / UV',
   // Now card: temperature trend tooltip (2026-12-01)

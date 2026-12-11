@@ -6,13 +6,14 @@
    STAGE A: original code moved verbatim. STAGE B: added at the end - "let cardinal = 0;" (moved from render.js) and
    renderWind() whose body is the "// Wind" block of the old render(), verbatim, plus a destructuring line and "return
    b;".
-   DECLARES (14): BFT, WCOL, beaufort, windTint, WN, paintWindNow, windChill, pollWindNow, TR, trailStart, trailFrame, cardinal, windHot, renderWind
+   DECLARES (16): BFT, WCOL, beaufort, windTint, WN, paintWindNow, windChill, pollWindNow, TR, trailStart, trailFrame, cardinal, windHot, wArc, windRange, renderWind
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       core.js: $, U, W, num, reduced, set, str, toMph, tween, atHome, tl, T
       config.js: CFG, K
       render.js: render
-   DOM IDs TOUCHED: bft, needle, wavg, wchill, wchillu, wdeg, wdir, wdot, wgust, wgrid, wdeg2, wnow, wnowc, wpk, wpkt, wread, wrun, wrunu, wtrail
+      widgets/wind-rose.js: DIRN (compass words: "NW 309°" in the Modern centre, the Simple readout and the range tooltip)
+   DOM IDs TOUCHED: bft, needle, ticks, wavg, wchill, wchillu, wdeg, wdir, wdot, wgust, wgrid, wdeg2, wnow, wnowc, wpk, wpkt, wrange, wread, wrun, wrunu, wtrail
    ============================================================================= */
 /* ================= WIND STRENGTH COLOURS + FAST "NOW" =================
    Five colours from the Beaufort scale: blue (calm to gentle, 0-3), green (moderate / fresh, 4-5),
@@ -68,6 +69,25 @@ function trailFrame(now) {
   g.innerHTML = s;
   if (TR.on || TR.pts.length) TR.raf = requestAnimationFrame(trailFrame);
 }
+/* Compass dial (owner's request 2026-12-11, a more modern look): a bezel of ticks every 5°, longer every 30°, longest at N/E/S/W,
+   drawn once (the dial never changes; the markup has the letters inside the ring). */
+(() => { const g = $('ticks'); if (!g) return; let s = '';
+  for (let a = 0; a < 360; a += 5) { const k = a % 90 ? a % 30 ? 1 : 2 : 3, q = a * Math.PI / 180, x = Math.sin(q), y = -Math.cos(q), r2 = 91 - [0, 4.5, 8, 11][k];
+    s += `<line class="tk${k}" x1="${(100 + x * 91).toFixed(2)}" y1="${(100 + y * 91).toFixed(2)}" x2="${(100 + x * r2).toFixed(2)}" y2="${(100 + y * r2).toFixed(2)}"/>`; }
+  g.innerHTML = s; })();
+// An arc on the ring from bearing a0 clockwise to a1 (degrees), radius r
+const wArc = (a0, a1, r) => { const p = a => { const q = a * Math.PI / 180; return `${(100 + r * Math.sin(q)).toFixed(2)} ${(100 - r * Math.cos(q)).toFixed(2)}`; }, sp = ((a1 - a0) % 360 + 360) % 360;
+  return `M${p(a0)}A${r} ${r} 0 ${sp > 180 ? 1 : 0} 1 ${p(a0 + sp)}`; };
+/* How far the wind has swung in the last 10 minutes: CumulusMX's BearingRangeFrom10 → BearingRangeTo10 (clockwise), as a soft band
+   under the ticks. Station only (visitor places have no such reading); hidden when calm (< 1 mph average: the bearing means nothing)
+   or when there is no spread. A swing of nearly the whole circle is drawn as 359°. */
+function windRange(d, avgMph) {
+  const el = $('wrange'); if (!el) return;
+  const f = num(d, 'brFrom'), t = num(d, 'brTo'), sp = f == null || t == null ? 0 : ((t - f) % 360 + 360) % 360;
+  if (!sp || avgMph == null || avgMph < 1) { el.setAttribute('d', ''); el.firstChild.textContent = ''; return; }
+  el.setAttribute('d', wArc(f, f + Math.min(sp, 359), 85.5));
+  el.firstChild.textContent = tl('Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)', { a:DIRN[Math.round(f / 22.5) % 16], b:DIRN[Math.round(t / 22.5) % 16], x:Math.round(f), y:Math.round(t) });
+}
 // Wind widget painting. Called by render(). c.w = reading in mph. Returns the wind bearing, which render() passes on to the sky logic.
 let cardinal = 0;
 let windHot = 0;                                  // timer id: switches the dot/readout highlight off after the 2 s glide (was stored on render.wt)
@@ -98,8 +118,10 @@ function renderWind(d, c) {
     dot.classList.add('moving'); $('wread').classList.add('hot'); $('wdeg2').classList.add('hot'); clearTimeout(windHot); trailStart();
     windHot = setTimeout(() => { dot.classList.remove('moving'); $('wread').classList.remove('hot'); $('wdeg2').classList.remove('hot'); }, wms);
   }
-  tween('wdeg2', cardinal, v => (((Math.round(v) % 360) + 360) % 360) + '°', 80);   // Modern compass number: same glide logic as the Now speed
-  tween('wdeg', cardinal, v => String(((Math.round(v) % 360) + 360) % 360), 1e4);   // large factor = always the full 2 s glide
-  set('wdir', str(d,'domDir') || '—'); { const av = w('wavg'); if (av == null) set('bft', '--'); else { const bf = beaufort(av); set('bft', `${bf.n} · ${tl(bf.name)}`); } }
+  const dg = v => ((Math.round(v) % 360) + 360) % 360, dn = v => DIRN[Math.round(dg(v) / 22.5) % 16];   // compass word of the CURRENT bearing (the Simple line used to show today's most common direction next to the current degrees: "NE • 309°", owner 2026-12-11)
+  tween('wdeg2', cardinal, v => `${dn(v)} ${dg(v)}°`, 80);   // Modern compass centre "NW 309°": same glide logic as the Now speed
+  tween('wdeg', cardinal, v => String(dg(v)), 1e4);   // large factor = always the full 2 s glide
+  tween('wdir', cardinal, dn, 1e4);
+  windRange(d, w('wavg')); { const av = w('wavg'); if (av == null) set('bft', '--'); else { const bf = beaufort(av); set('bft', `${bf.n} · ${tl(bf.name)}`); } }
   return b;
 }

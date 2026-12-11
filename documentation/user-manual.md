@@ -169,9 +169,11 @@ A row of chips gives short-term outlooks. They only appear when there is somethi
 
 The wind card has two compass styles. Hover over the **style** chip at the top of the card to choose **Modern** or **Simple**. Your choice is remembered.
 
+Both share the same dial: a ring of tick marks (every 5°, longer every 30°, longest at the four main points), with N (in red), E, S and W and the smaller NE, SE, SW and NW inside the ring. At the home station a soft blue band on the ring shows how far the wind direction has swung in the last 10 minutes: narrow when the wind is steady, wide when it keeps shifting (point at it for the exact range). It is hidden when the air is calm, and for other places, which have no such reading.
+
 ### Modern style
 
-- **Centre of the compass:** the current wind speed in large figures, coloured by strength, with the unit and the wind direction in degrees underneath.
+- **Centre of the compass:** the current wind speed in large figures, coloured by strength, with the unit and the wind direction underneath, as a compass point and in degrees (e.g. "NW 309°").
 - **Triangle on the ring:** points the way the wind is blowing, from the edge towards the centre. It moves smoothly when the direction changes, and leaves a short fading trail.
 - **Under the compass:** **Gust**, **Average** and **Wind chill**.
   - Wind chill shows how cold the air feels in the wind.
@@ -180,7 +182,7 @@ The wind card has two compass styles. Hover over the **style** chip at the top o
 ### Simple style
 
 - A needle points to where the wind is coming from, with a dot on the ring.
-- Under the compass: **Now** (updated every 2 seconds at the home station), **Average** and **Gust**, plus the compass direction (e.g. "NW • 315°").
+- Under the compass: **Now** (updated every 2 seconds at the home station), **Average** and **Gust**, plus the current wind direction as a compass point and in degrees (e.g. "NW • 315°").
 
 ### In both styles
 
