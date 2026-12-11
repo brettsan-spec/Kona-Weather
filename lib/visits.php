@@ -71,7 +71,8 @@ function vis_browser(string $ua): string {
 function vis_note(string $res, string $t = ''): void {
   if (!vis_dir()) return;
   $br = vis_browser((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
-  vis_locked(VIS_DIR . '/recent.json', function (array &$R) use ($res, $t, $br) { $R[] = ['at' => time(), 'r' => $res, 't' => $t, 'br' => $br]; $R = array_slice($R, -30); return true; });
+  $cc = via_cloudflare() ? (cf_country() ?: '-') : '';   // for troubleshooting the Countries list: '-' = came through Cloudflare but no country header (IP Geolocation off)
+  vis_locked(VIS_DIR . '/recent.json', function (array &$R) use ($res, $t, $br, $cc) { $R[] = ['at' => time(), 'r' => $res, 't' => $t, 'br' => $br] + ($cc !== '' ? ['cc' => $cc] : []); $R = array_slice($R, -30); return true; });
 }
 function vis_recent(): array { return is_file($f = VIS_DIR . '/recent.json') ? array_reverse(json_decode((string)@file_get_contents($f), true) ?: []) : []; }
 

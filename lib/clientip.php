@@ -39,26 +39,33 @@ function ip_forwarded(): array {
   return array_map(fn($v) => filter_var($v = ip_unwrap($v), FILTER_VALIDATE_IP) ? $v : '', $out);
 }
 
-// The visitor's real address. A home-network proxy (Synology's DSM puts its own nginx in front of Web Station's Apache, found
-// 2026-12-04) passes it in X-Real-IP; then Cloudflare's header, when (and only when) the request comes from Cloudflare.
-function client_ip(): string {
+// The address that connected to us: REMOTE_ADDR, or X-Real-IP when a home-network proxy passed it on (Synology's DSM puts its own
+// nginx in front of Web Station's Apache, found 2026-12-04).
+function ip_peer(): string {
   $r = ip_unwrap((string)($_SERVER['REMOTE_ADDR'] ?? ''));
   $xr = ip_unwrap(trim((string)($_SERVER['HTTP_X_REAL_IP'] ?? '')));
-  if ($xr !== '' && filter_var($xr, FILTER_VALIDATE_IP) && ip_in_any($r, PRIVATE_RANGES)) $r = $xr;   // only believed from a proxy inside the home network
-  $cf = trim((string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''));
-  if ($cf !== '' && filter_var($cf, FILTER_VALIDATE_IP) && ip_in_any($r, CLOUDFLARE_RANGES)) return ip_unwrap($cf);
-  return $r;
+  return $xr !== '' && filter_var($xr, FILTER_VALIDATE_IP) && ip_in_any($r, PRIVATE_RANGES) ? $xr : $r;   // only believed from a proxy inside the home network
+}
+// Did this request come through Cloudflare, so its CF-* headers can be believed? Either straight from one of Cloudflare's servers, or
+// through a Cloudflare Tunnel: cloudflared runs on the home network (the owner's: a Docker container, 172.17.0.2, found 2026-12-11 when
+// the Countries list stayed empty and every visitor shared that one address), so the connection is private AND carries CF-Ray. A visitor
+// from the internet can't reach the server from a private address, so they can't fake this; a device at home could, but home is trusted.
+function via_cloudflare(): bool {
+  $p = ip_peer();
+  return ip_in_any($p, CLOUDFLARE_RANGES) || (ip_in_any($p, PRIVATE_RANGES) && trim((string)($_SERVER['HTTP_CF_RAY'] ?? '')) !== '');
+}
+// The visitor's real address: Cloudflare's CF-Connecting-IP when (and only when) the request came through Cloudflare, else the peer.
+function client_ip(): string {
+  $cf = ip_unwrap(trim((string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? '')));
+  return $cf !== '' && filter_var($cf, FILTER_VALIDATE_IP) && via_cloudflare() ? $cf : ip_peer();
 }
 
 // The visitor's country as Cloudflare sees it (CF-IPCountry, two letters), for the admin's anonymous visitor counts (lib/visits.php).
 // Believed only when the connection really came from Cloudflare (directly, or through the home-network proxy), like CF-Connecting-IP.
 // '' when unknown (no Cloudflare, "XX" = unknown, "T1" = Tor).
 function cf_country(): string {
-  $r = ip_unwrap((string)($_SERVER['REMOTE_ADDR'] ?? ''));
-  $xr = ip_unwrap(trim((string)($_SERVER['HTTP_X_REAL_IP'] ?? '')));
-  if ($xr !== '' && filter_var($xr, FILTER_VALIDATE_IP) && ip_in_any($r, PRIVATE_RANGES)) $r = $xr;
   $c = strtoupper(trim((string)($_SERVER['HTTP_CF_IPCOUNTRY'] ?? '')));
-  return ip_in_any($r, CLOUDFLARE_RANGES) && preg_match('/^[A-Z]{2}$/', $c) && $c !== 'XX' && $c !== 'T1' ? $c : '';
+  return via_cloudflare() && preg_match('/^[A-Z]{2}$/', $c) && $c !== 'XX' && $c !== 'T1' ? $c : '';
 }
 
 // True only for a request from the home network: the connection AND every address any proxy says it forwarded for are private,

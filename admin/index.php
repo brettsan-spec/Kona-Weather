@@ -478,10 +478,11 @@ if ($p === 'visits') {
     'limit' => ['warn', 'Over the daily limit for one visitor: not counted'], 'bad' => ['warn', 'Unreadable message'], 'othersite' => ['bad', 'Refused: looked like it came from another site'],
     'nofolder' => ['bad', 'Could not write to admin_data/visits/']];
   $html .= '<details class="acard adet vrecent"' . (!$S['views'] ? ' open' : '') . '><summary><b>Last messages received</b> <span class="amuted">(troubleshooting)</span></summary>'
-    . '<p class="amuted">The last ' . count($RC) . ' messages from visitors&#39; browsers and what happened to each. Only the time, the kind and the browser name are kept.</p>'
+    . '<p class="amuted">The last ' . count($RC) . ' messages from visitors&#39; browsers and what happened to each. Only the time, the kind, the browser name and (when the site is behind Cloudflare) the country are kept.</p>'
     . ($RC ? '<ul class="alist alog">' . implode('', array_map(function ($e) use ($rw) {
         $x = $rw[$e['r']] ?? (str_starts_with((string)$e['r'], 'error') ? ['bad', 'Server ' . $e['r']] : ['info', (string)$e['r']]);
-        return '<li><span class="aname2">' . h(st_time((int)$e['at'], 'j M, H:i:s')) . '</span><span class="aval"><span class="ast ast-' . $x[0] . '">' . h(['v' => 'Page view', 'p' => 'Place', 'e' => 'Script error'][$e['t'] ?? ''] ?? 'Message') . '</span> ' . h($x[1]) . ' <span class="amuted">· ' . h($e['br'] ?? '') . '</span></span></li>'; }, $RC)) . '</ul>'
+        return '<li><span class="aname2">' . h(st_time((int)$e['at'], 'j M, H:i:s')) . '</span><span class="aval"><span class="ast ast-' . $x[0] . '">' . h(['v' => 'Page view', 'p' => 'Place', 'e' => 'Script error'][$e['t'] ?? ''] ?? 'Message') . '</span> ' . h($x[1]) . ' <span class="amuted">· ' . h($e['br'] ?? '')
+          . (($e['cc'] ?? '') === '-' ? ' · via Cloudflare, no country sent' : (($e['cc'] ?? '') !== '' ? ' · country <span data-cc="' . h($e['cc']) . '">' . h($e['cc']) . '</span>' : '')) . '</span></span></li>'; }, $RC)) . '</ul>'
       : '<p>No messages have arrived yet. If you have just visited the site, check that the browser does not ask sites not to track it ("Do Not Track" in Chrome&#39;s privacy settings, or Global Privacy Control in Firefox / Brave): then it sends nothing, on purpose. The message goes a few seconds after the page opens, so stay on the page for a moment.</p>')
     . '</details>';
 
