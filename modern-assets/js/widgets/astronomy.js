@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (17): METEORS, meteorInfo, minSec, astro, SKYC, skyX, skyY, sunAltAt, drawSky, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonSVG, loadAurora
+   DECLARES (18): METEORS, meteorInfo, minSec, astro, SKYC, skyX, skyY, sunAltAt, drawSky, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonGlowB, moonSVG, loadAurora
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       site-early.js: cardOn
@@ -106,7 +106,7 @@ function drawAstro() {
   $('moontip').dataset.tip = [tl('{name}, {n}% lit', { name:tl(names[pi]), n:Math.round(ill*100) }), tl(about[pi]), tl('Age: {n} days since new moon.', { n:(ph*SYN).toFixed(1) }),
     tl('Next full moon: {d} (in {n} d)', { d:dFmt(toFull), n:Math.round(toFull) }), tl('Next new moon: {d} (in {n} d)', { d:dFmt(toNew), n:Math.round(toNew) }), tl('Dates are approximate (about ±1 day).')].join('\n');
   if (!(typeof eclPic === 'function' && eclPic())) {   // during an eclipse (eclipses.js) the picture shows it instead
-    $('moon').innerHTML = moonSVG(ph, ill, wax);
+    $('moon').innerHTML = moonSVG(ph, ill, wax, moonGlowB(ill, document.documentElement.classList.contains('light') ? .55 : 1));   // light card: a little less, so the crescent's edge still shows on white
     $('moon').style.transform = LOC.lat < 0 ? 'rotate(180deg)' : '';   // seen from the southern hemisphere the moon is upside down (waxing = lit on the left)
   }
   moonTimes();
@@ -171,7 +171,11 @@ function moonTimes() {
 
 /* Realistic moon: shaded sphere, maria (dark plains), bright craters with rays, soft terminator and faint earthshine.
    Drawn as seen from the northern hemisphere (a waxing moon lit on the right); drawAstro turns it upside down for southern places. */
-function moonSVG(ph, ill, wax) {
+// b (0–1, owner's request 2026-12-11): how much to brighten a thin crescent. The picture is shaded like a ball (bright middle, darker
+// edge + rim), so a crescent, which is only the edge, came out grey: the opposite of the real sky, where it shines. moonGlowB() gives b.
+const moonGlowB = (ill, k = 1) => k * Math.min(1, Math.max(0, (.4 - ill) / .3));   // full effect below 10 % lit, none from 40 %
+function moonSVG(ph, ill, wax, b = 0) {
+  const mix = (a, z) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.substr(1 + i, 2), 16) * (1 - b) + parseInt(z.substr(1 + i, 2), 16) * b).toString(16).padStart(2, '0')).join('');
   const c = 50, r = 44, rx = (r * Math.abs(Math.cos(2 * Math.PI * ph))).toFixed(2);
   const shadow = `M${c} ${c - r}A${r} ${r} 0 0 0 ${c} ${c + r}A${rx} ${r} 0 0 ${ill < .5 ? 0 : 1} ${c} ${c - r}Z`;
   const mare = [[40,33,12,9.5,-15],[56,33,7.5,7,0],[64,46,9.5,7,25],[80,37,4.8,4,0],[73,59,5.5,8,25],[62,57,3.3,3.3,0],[23,50,9,17,0],[46,17,14,2.4,-5],[39,66,8,5.5,0],[27,66,4.5,4.5,0],[50,42,4,3.5,0]]
@@ -180,21 +184,22 @@ function moonSVG(ph, ill, wax) {
   const bright = [[46,83,2.4],[36,43,2.2],[29,41.5,1.3],[24,37,1.7],[68,43,1],[84,56,1.6],[58,70,1.2],[33,57,1]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}"/>`).join('');
   const rims = [[47,52,3.4],[42,22,3],[14,52,2.4],[55,62,2.2],[70,68,2],[34,30,1.8],[60,26,1.6]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}"/>`).join('');
   return `<defs>
-    <radialGradient id="mg" cx="42%" cy="40%" r="68%"><stop offset="0" stop-color="#f7f4ea"/><stop offset=".65" stop-color="#d9d4c7"/><stop offset="1" stop-color="#aaa498"/></radialGradient>
-    <radialGradient id="mlimb" cx="50%" cy="50%" r="50%"><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+    <radialGradient id="mg" cx="42%" cy="40%" r="68%"><stop offset="0" stop-color="#f7f4ea"/><stop offset=".65" stop-color="${mix('#d9d4c7', '#fbf9f2')}"/><stop offset="1" stop-color="${mix('#aaa498', '#f6f3ea')}"/></radialGradient>
+    <radialGradient id="mlimb" cx="50%" cy="50%" r="50%"><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${(.45 * (1 - b)).toFixed(2)}"/></radialGradient>
     <radialGradient id="mglow" cx="50%" cy="50%" r="50%"><stop offset=".8" stop-color="#cfd8ff" stop-opacity=".55"/><stop offset="1" stop-color="#cfd8ff" stop-opacity="0"/></radialGradient>
     <filter id="mb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.5"/></filter>
-    <filter id="mt" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="mt" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${(1.4 - 1 * b).toFixed(2)}"/></filter>
     <clipPath id="mc"><circle cx="50" cy="50" r="44"/></clipPath>
+    ${b ? `<mask id="mlit"><rect width="100" height="100" fill="#fff"/><g${wax ? '' : ' transform="translate(100 0) scale(-1 1)"'}><path d="${shadow}" fill="#000" stroke="#000" stroke-width="2"/></g></mask>` : ''}
   </defs>
   <circle cx="50" cy="50" r="49.5" fill="url(#mglow)" opacity="${(.1 + .5 * ill).toFixed(2)}"/>
   <g clip-path="url(#mc)">
     <circle cx="50" cy="50" r="44" fill="url(#mg)"/>
-    <g filter="url(#mb)" fill="#6a6964" opacity=".62">${mare}</g>
+    <g filter="url(#mb)" fill="#6a6964" opacity="${(.62 * (1 - .35 * b)).toFixed(2)}">${mare}</g>
     <g stroke="#ffffff" stroke-opacity=".2" stroke-width=".6">${rays}</g>
     <g fill="#fffdf4" opacity=".92">${bright}</g>
     <g fill="none" stroke="#7a766d" stroke-opacity=".4" stroke-width=".6">${rims}</g>
-    <circle cx="50" cy="50" r="44" fill="url(#mlimb)"/>
+    <circle cx="50" cy="50" r="44" fill="url(#mlimb)"/>${b ? `<circle cx="50" cy="50" r="43.3" fill="none" stroke="#fffdf6" stroke-width="1.4" stroke-opacity="${(.85 * b).toFixed(2)}" mask="url(#mlit)"/>` : ''}
     <g${wax ? '' : ' transform="translate(100 0) scale(-1 1)"'}><path d="${shadow}" fill="#070b16" fill-opacity=".9" filter="url(#mt)"/></g>
   </g>`;
 }
