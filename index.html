@@ -5,26 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weather</title>
 <!-- Apply the saved light/dark theme before anything is drawn (prevents a dark flash for light-mode visitors). Keep it first. -->
-<script src="modern-assets/js/theme-early.js?v=20261211c"></script>
+<script src="modern-assets/js/theme-early.js?v=20261211d"></script>
 <!-- Admin area settings (admin step 2): site-settings.php declares SITE (card order, hidden cards) from admin_data/site.json;
      site-early.js applies it before the page is drawn. Keep both before the dashboard scripts. -->
-<script src="site-settings.php"></script><script src="modern-assets/js/site-early.js?v=20261211c"></script>
+<script src="site-settings.php"></script><script src="modern-assets/js/site-early.js?v=20261211d"></script>
 <!-- Page language: picks it and loads only that language's pack (modern-assets/js/lang/), before the dashboard scripts. -->
-<script src="modern-assets/js/i18n-early.js?v=20261211c"></script>
+<script src="modern-assets/js/i18n-early.js?v=20261211d"></script>
 <!-- Site icon: season-icon.js swaps in the spring/summer/autumn/winter SVG from modern-assets/icons/ (summer is the default).
      favicon.ico (summer, 16/32/48/256 px) is the fallback for old browsers and bookmarks. Relative paths so it works under /pws/. -->
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 256x256">
 <link rel="icon" id="favicon" href="modern-assets/icons/favicon-summer.svg" type="image/svg+xml">
-<script src="modern-assets/js/season-icon.js?v=20261211c"></script><script src="modern-assets/js/vendor/lucide.min.js?v=20261211c"></script>
+<script src="modern-assets/js/season-icon.js?v=20261211d"></script><script src="modern-assets/js/vendor/lucide.min.js?v=20261211d"></script>
 <!-- ?v=… on every local CSS/JS file: change it (same value everywhere, the date of the change) whenever any of these files changes,
      so browsers fetch the new copy at once instead of mixing old and new files. i18n-early.js passes it on to the language pack. -->
-<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261211c">
+<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261211d">
 <!-- Stage A: the second <style> block now lives in three contiguous files; keep this order. -->
-<link rel="stylesheet" href="modern-assets/css/base.css?v=20261211c">
-<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261211c">
-<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261211c">
+<link rel="stylesheet" href="modern-assets/css/base.css?v=20261211d">
+<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261211d">
+<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261211d">
 <!-- Local Tailwind build (replaces the cdn.tailwindcss.com script and the inline text/tailwindcss block). Keep it LAST so the cascade matches the CDN. -->
-<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261211c">
+<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261211d">
 </head>
 <body class="p-3 sm:p-6">
 <div class="max-w-7xl mx-auto flex flex-col gap-4">
@@ -139,9 +139,9 @@
     <circle class="cs" cx="100" cy="100" r="5" fill="currentColor"/>
     <!-- Modern centre: current wind speed (large, tinted by strength), its unit, then the direction (smaller) -->
     <g class="cm" text-anchor="middle" fill="currentColor">
-      <g class="wc"><text id="wnowc" x="100" y="84" dominant-baseline="central" font-size="48" font-weight="300" fill="currentColor">--</text></g>
-      <text class="wu" x="100" y="115" dominant-baseline="central" font-size="11" opacity=".6"></text>
-      <text id="wdeg2" x="100" y="138" dominant-baseline="central" font-size="16" opacity=".9">--</text>
+      <g class="wc"><text id="wnowc" x="100" y="80" dominant-baseline="central" font-size="48" font-weight="300" fill="currentColor">--</text></g>
+      <text class="wu" x="100" y="116" dominant-baseline="central" font-size="16" opacity=".75"></text>
+      <text id="wdeg2" x="100" y="140" dominant-baseline="central" font-size="16" opacity=".9">--</text>
     </g>
     <!-- Direction marker on the ring: a dot in Simple; in Modern a triangle pointing the way the wind blows (from the ring towards the centre) -->
     <g id="wtrail"></g><g id="wdot"><circle class="cs" cx="100" cy="8" r="3.6" fill="#fff" stroke="rgba(15,23,42,.55)" stroke-width="1"/><path class="cm" d="M100 17 L93 2.5 L107 2.5Z" fill="#fff" stroke="rgba(15,23,42,.55)" stroke-width="1" stroke-linejoin="round"/></g>
@@ -333,35 +333,35 @@
 <div id="chippop" class="qpop" popover="manual" role="dialog" aria-labelledby="cph" hidden></div>
 
 <!-- Stage A: the single inline script now lives in these files. ORDER MATTERS - do not reorder. -->
-<script src="modern-assets/js/config.js?v=20261211c"></script>
-<script src="modern-assets/js/core.js?v=20261211c"></script>
-<script src="modern-assets/js/shared/range-picker.js?v=20261211c"></script>
-<script src="modern-assets/js/shared/weather-icon.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/wind.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/hero-now.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/rain-sunshine.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/snow.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/uv-solar.js?v=20261211c"></script>
-<script src="modern-assets/js/render.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/astronomy.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/tides.js?v=20261211c"></script>
-<script src="modern-assets/js/eclipse-data.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/eclipses.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/forecast.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/outlook.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/lightning-map.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/chip-maps.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/history-24h.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/hero-sky.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/barometer.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/wind-rose.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/history-period.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/quake-chip.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/airport.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/hero-warnings.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/place-picker.js?v=20261211c"></script>
-<script src="modern-assets/js/widgets/pws.js?v=20261211c"></script>
-<script src="modern-assets/js/app.js?v=20261211c"></script>
+<script src="modern-assets/js/config.js?v=20261211d"></script>
+<script src="modern-assets/js/core.js?v=20261211d"></script>
+<script src="modern-assets/js/shared/range-picker.js?v=20261211d"></script>
+<script src="modern-assets/js/shared/weather-icon.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/wind.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/hero-now.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/rain-sunshine.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/snow.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/uv-solar.js?v=20261211d"></script>
+<script src="modern-assets/js/render.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/astronomy.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/tides.js?v=20261211d"></script>
+<script src="modern-assets/js/eclipse-data.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/eclipses.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/forecast.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/outlook.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/lightning-map.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/chip-maps.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/history-24h.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/hero-sky.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/barometer.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/wind-rose.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/history-period.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/quake-chip.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/airport.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/hero-warnings.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/place-picker.js?v=20261211d"></script>
+<script src="modern-assets/js/widgets/pws.js?v=20261211d"></script>
+<script src="modern-assets/js/app.js?v=20261211d"></script>
 </body>
 </html>
