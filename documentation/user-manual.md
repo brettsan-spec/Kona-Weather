@@ -227,7 +227,7 @@ The wind card has two compass styles. Hover over the **style** chip at the top o
   - Sunrise and sunset times sit underneath, at either end. Hover over them for explanations.
   - Day length is shown in the middle, with how it changed since yesterday. Hover over it for the time of solar noon.
 - **Moon:**
-  - **Picture:** the current phase, with its name and the percentage lit. A thin crescent is drawn bright white with a crisp edge, as it shines in the real night sky (a little softer in the light theme, so its edge still shows on the white card). For places in the southern hemisphere the picture is turned the way it looks there.
+  - **Picture:** the current phase, with its name and the percentage lit. A thin crescent is drawn bright white with a crisp edge, as it shines in the real night sky (in the light theme the moon has a thin grey outline, so the bright crescent and the full moon stand out on the white card). For places in the southern hemisphere the picture is turned the way it looks there.
   - **Times:** moonrise and moonset.
   - **More:** hover over the moon for its age and what the phase means.
 - **Tides** (only for a place you picked that lies within about 25 km of the sea; never for the home station):

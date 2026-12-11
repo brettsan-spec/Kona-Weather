@@ -106,7 +106,7 @@ function drawAstro() {
   $('moontip').dataset.tip = [tl('{name}, {n}% lit', { name:tl(names[pi]), n:Math.round(ill*100) }), tl(about[pi]), tl('Age: {n} days since new moon.', { n:(ph*SYN).toFixed(1) }),
     tl('Next full moon: {d} (in {n} d)', { d:dFmt(toFull), n:Math.round(toFull) }), tl('Next new moon: {d} (in {n} d)', { d:dFmt(toNew), n:Math.round(toNew) }), tl('Dates are approximate (about ±1 day).')].join('\n');
   if (!(typeof eclPic === 'function' && eclPic())) {   // during an eclipse (eclipses.js) the picture shows it instead
-    $('moon').innerHTML = moonSVG(ph, ill, wax, moonGlowB(ill, document.documentElement.classList.contains('light') ? .55 : 1));   // light card: a little less, so the crescent's edge still shows on white
+    $('moon').innerHTML = moonSVG(ph, ill, wax, moonGlowB(ill), document.documentElement.classList.contains('light'));   // light card: an outline, so the bright crescent shows on white
     $('moon').style.transform = LOC.lat < 0 ? 'rotate(180deg)' : '';   // seen from the southern hemisphere the moon is upside down (waxing = lit on the left)
   }
   moonTimes();
@@ -174,7 +174,9 @@ function moonTimes() {
 // b (0–1, owner's request 2026-12-11): how much to brighten a thin crescent. The picture is shaded like a ball (bright middle, darker
 // edge + rim), so a crescent, which is only the edge, came out grey: the opposite of the real sky, where it shines. moonGlowB() gives b.
 const moonGlowB = (ill, k = 1) => k * Math.min(1, Math.max(0, (.4 - ill) / .3));   // full effect below 10 % lit, none from 40 %
-function moonSVG(ph, ill, wax, b = 0) {
+// ring (light theme's Astronomy card, owner's report 2026-12-11): a thin slate outline round the disc, so a bright crescent (or a full moon)
+// doesn't melt into the white card; slate-500 #64748b = 4.8:1 against white (graphics need 3:1).
+function moonSVG(ph, ill, wax, b = 0, ring = false) {
   const mix = (a, z) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.substr(1 + i, 2), 16) * (1 - b) + parseInt(z.substr(1 + i, 2), 16) * b).toString(16).padStart(2, '0')).join('');
   const c = 50, r = 44, rx = (r * Math.abs(Math.cos(2 * Math.PI * ph))).toFixed(2);
   const shadow = `M${c} ${c - r}A${r} ${r} 0 0 0 ${c} ${c + r}A${rx} ${r} 0 0 ${ill < .5 ? 0 : 1} ${c} ${c - r}Z`;
@@ -201,7 +203,7 @@ function moonSVG(ph, ill, wax, b = 0) {
     <g fill="none" stroke="#7a766d" stroke-opacity=".4" stroke-width=".6">${rims}</g>
     <circle cx="50" cy="50" r="44" fill="url(#mlimb)"/>${b ? `<circle cx="50" cy="50" r="43.3" fill="none" stroke="#fffdf6" stroke-width="1.4" stroke-opacity="${(.85 * b).toFixed(2)}" mask="url(#mlit)"/>` : ''}
     <g${wax ? '' : ' transform="translate(100 0) scale(-1 1)"'}><path d="${shadow}" fill="#070b16" fill-opacity=".9" filter="url(#mt)"/></g>
-  </g>`;
+  </g>${ring ? '<circle cx="50" cy="50" r="44.4" fill="none" stroke="#64748b" stroke-width="1.6"/>' : ''}`;
 }
 
 async function loadAurora() {
