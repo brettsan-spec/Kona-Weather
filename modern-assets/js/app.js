@@ -73,13 +73,14 @@ async function poll(force) {
     if (key !== placeKey()) return;
     if (home && last === MOCK && !poll.rendered) render(MOCK);
     dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; set('livetxt', tl(home ? 'Demo data' : 'Unavailable'));   // offline: same green, but still (owner's choice 2026-11-27)
-    liveState(home ? 'off' : '');   // the station can't be read: red outline; a place without data: no station, plain chip
+    liveState(home ? 'off' : 'na');   // the station can't be read: red outline + dot; a place whose model data can't be reached: grey dot, plain outline
   }
   poll.rendered = true;
 }
 /* Live chip outline (owner's request 2026-12-11): green (the Live dot's colour) while a real station is reporting (the home station,
    or a nearby Windy station for a place), red when that station is offline (home: file unreadable or older than 10 min; place: the
-   Windy station known for it stopped reporting, pws.js), plain when there is no station (model estimates). The dot itself is unchanged. */
+   Windy station known for it stopped reporting, pws.js), plain when there is no station (model estimates). The dot matches (owner 2026-12-11):
+   red with a red outline, grey ('na') when a place's data can't be reached, else the green Live dot. */
 function liveState(s) { const e = $('live'); if (s) e.dataset.st = s; else delete e.dataset.st; }
 /* Called by place-picker.js after LOC changes: blank the cards (so the old place's numbers never show under the new name),
    forget the old place's history, and load the new place's data. */
