@@ -11,7 +11,7 @@
    USES AT RUN TIME (from other files):
       core.js: $, D, distU, esc, set, tl, atHome, placeKey
       config.js: K, LOC
-      app.js: poll (poll.model = the last model reading, re-rendered with the station's values when they arrive)
+      app.js: poll (poll.model = the last model reading, re-rendered with the station's values when they arrive), liveState (Live chip outline)
       render.js: render
    DOM IDs TOUCHED: pwsnote, live, plnotetxt
    ============================================================================= */
@@ -58,8 +58,11 @@ function pwsShow() {
     if (window.lucide) lucide.createIcons();
   }
   if (atHome()) return;
-  if ($('live').firstElementChild.classList.contains('livepulse')) set('livetxt', tl(p ? 'Live' : 'Estimated'));
-  $('live').title = tl(p ? 'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.' : 'Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.');
+  const ok = $('live').firstElementChild.classList.contains('livepulse'), gone = !p && PWS.key === placeKey() && !!PWS.data;   // gone: the station found for this place has sent nothing for 40 min
+  if (ok) set('livetxt', tl(p ? 'Live' : 'Estimated'));
+  $('live').title = tl(p ? 'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.'
+    : gone ? 'The nearby weather station has stopped reporting, so these values are estimated from computer weather models (Open-Meteo).' : 'Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.');
+  if (ok) liveState(p ? 'on' : gone ? 'off' : '');   // green / red / plain outline (app.js)
   $('plnotetxt').innerHTML = tl(p ? 'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).'
     : 'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.', { p:`<b>${esc(LOC.name)}</b>` });
 }

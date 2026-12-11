@@ -864,6 +864,9 @@ Object.assign(I18N, {
   'Rain today': 'Lluvia de hoy',
   'From {d}': 'Del {d}',
   'Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)': 'Dirección del viento en los últimos 10 minutos: de {a} a {b} ({x}° a {y}°)',
+  'Offline': 'Sin conexión',
+  'No new reading from the station: the last one came {t}.': 'La estación no envía datos nuevos: el último llegó {t}.',
+  'The nearby weather station has stopped reporting, so these values are estimated from computer weather models (Open-Meteo).': 'La estación meteorológica cercana ha dejado de enviar datos, así que estos valores son estimaciones de modelos meteorológicos (Open-Meteo).',
   'Wind direction (points where it blows)': 'Dirección del viento (apunta hacia donde sopla)',
   'Solar / UV': 'Radiación solar / UV',
   // Now card: temperature trend tooltip (2026-12-01)

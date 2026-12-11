@@ -864,6 +864,9 @@ Object.assign(I18N, {
   'Rain today': '오늘 강수량',
   'From {d}': '{d}에서',
   'Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)': '최근 10분간 풍향: {a}에서 {b}까지 ({x}°~{y}°)',
+  'Offline': '오프라인',
+  'No new reading from the station: the last one came {t}.': '관측소에서 새 데이터가 오지 않습니다: 마지막 수신은 {t}입니다.',
+  'The nearby weather station has stopped reporting, so these values are estimated from computer weather models (Open-Meteo).': '근처 관측소의 데이터가 끊겨 이 값들은 수치 예보 모델(Open-Meteo)로 추정한 값입니다.',
   'Wind direction (points where it blows)': '풍향 (바람이 불어 가는 쪽을 가리킴)',
   'Solar / UV': '일사 / UV',
   // Now card: temperature trend tooltip (2026-12-01)

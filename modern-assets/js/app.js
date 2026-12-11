@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (16): poll, reloadForPlace, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
+   DECLARES (17): poll, liveState, reloadForPlace, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
              themeTick, markTheme, thBusy
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
@@ -64,15 +64,23 @@ async function poll(force) {
     poll.model = home ? null : live;                                  // a place: keep the model reading so pws.js can redraw it with station values
     const shown = home ? live : pwsApply(live);                       // nearby personal weather station (pws.js) for the Now card, when one is known
     render(shown); FL.on = true;
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 livepulse'; set('livetxt', tl(home || shown.pws ? 'Live' : 'Estimated'));   // data arriving: the dot pulses
+    // Station data older than 10 minutes (CumulusMX timeUTC "y,m,d,H,M,S", month from 1) = the station has stopped sending: "Offline"
+    const tu = home ? String(live.timeUTC || '').split(',').map(Number) : [], age = tu.length === 6 && tu.every(isFinite) ? (Date.now() - Date.UTC(tu[0], tu[1] - 1, tu[2], tu[3], tu[4], tu[5])) / 6e4 : 0, stale = age > 10;
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-400' + (stale ? '' : ' livepulse'); set('livetxt', tl(stale ? 'Offline' : home || shown.pws ? 'Live' : 'Estimated'));   // data arriving: the dot pulses
+    if (home) { $('live').title = stale ? tl('No new reading from the station: the last one came {t}.', { t:ago(Date.now() - age * 6e4) }) : ''; liveState(stale ? 'off' : 'on'); }
     if (!home) pwsLoad();
   } catch (e) {
     if (key !== placeKey()) return;
     if (home && last === MOCK && !poll.rendered) render(MOCK);
     dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; set('livetxt', tl(home ? 'Demo data' : 'Unavailable'));   // offline: same green, but still (owner's choice 2026-11-27)
+    liveState(home ? 'off' : '');   // the station can't be read: red outline; a place without data: no station, plain chip
   }
   poll.rendered = true;
 }
+/* Live chip outline (owner's request 2026-12-11): green (the Live dot's colour) while a real station is reporting (the home station,
+   or a nearby Windy station for a place), red when that station is offline (home: file unreadable or older than 10 min; place: the
+   Windy station known for it stopped reporting, pws.js), plain when there is no station (model estimates). The dot itself is unchanged. */
+function liveState(s) { const e = $('live'); if (s) e.dataset.st = s; else delete e.dataset.st; }
 /* Called by place-picker.js after LOC changes: blank the cards (so the old place's numbers never show under the new name),
    forget the old place's history, and load the new place's data. */
 function reloadForPlace() {
@@ -208,7 +216,7 @@ function showPlace() {
   // Station-only parts (Davis chip, 2-second wind, CumulusMX forecast sentence, sunshine, version) hide for visitor places (.homeonly)
   document.documentElement.classList.toggle('placemode', !atHome());
   if (typeof setSeasonIcon === 'function') setSeasonIcon(LOC.lat, LOC.tz);   // season-icon.js: the place's season (southern places reversed)
-  $('live').title = atHome() ? '' : tl('Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.');
+  $('live').title = atHome() ? '' : tl('Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.');  if (!atHome()) liveState('');   // a new place starts plain; pws.js turns it green when a nearby station is found
   themeTick(true);   // Auto theme: the new place's own sunrise / sunset
 }
 /* Clock: fixed-width digits so the zone label never shifts; hover (or focus) the clock to pick 12 h / 24 h */

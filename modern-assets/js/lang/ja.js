@@ -500,6 +500,9 @@ Object.assign(I18N, {
   'Rain today': '今日の雨量',
   'From {d}': '{d}から',
   'Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)': '過去10分間の風向: {a}から{b}まで（{x}°〜{y}°）',
+  'Offline': 'オフライン',
+  'No new reading from the station: the last one came {t}.': '観測所から新しいデータが届いていません（最後の受信は{t}）。',
+  'The nearby weather station has stopped reporting, so these values are estimated from computer weather models (Open-Meteo).': '近くの観測所からのデータが途絶えたため、これらの値は数値予報モデル（Open-Meteo）による推定値です。',
   'Wind direction (points where it blows)': '風向（風が吹いていく向きを指します）',
   'Solar / UV': '日射 / UV',
   // Now card: temperature trend tooltip (2026-12-01)

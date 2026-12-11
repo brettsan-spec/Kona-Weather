@@ -864,6 +864,9 @@ Object.assign(I18N, {
   'Rain today': '今日雨量',
   'From {d}': '来自{d}',
   'Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)': '过去10分钟的风向：从{a}到{b}（{x}°至{y}°）',
+  'Offline': '离线',
+  'No new reading from the station: the last one came {t}.': '气象站没有新数据：最后一次是{t}。',
+  'The nearby weather station has stopped reporting, so these values are estimated from computer weather models (Open-Meteo).': '附近的气象站已停止发送数据，因此这些数值由数值天气模型（Open-Meteo）估算。',
   'Wind direction (points where it blows)': '风向（指向风吹去的方向）',
   'Solar / UV': '太阳辐射 / UV',
   // Now card: temperature trend tooltip (2026-12-01)

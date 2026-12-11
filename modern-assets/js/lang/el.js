@@ -864,6 +864,9 @@ Object.assign(I18N, {
   'Rain today': 'Βροχή σήμερα',
   'From {d}': 'Από {d}',
   'Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)': 'Διεύθυνση ανέμου τα τελευταία 10 λεπτά: από {a} έως {b} ({x}° έως {y}°)',
+  'Offline': 'Εκτός σύνδεσης',
+  'No new reading from the station: the last one came {t}.': 'Καμία νέα μέτρηση από τον σταθμό: η τελευταία ήρθε {t}.',
+  'The nearby weather station has stopped reporting, so these values are estimated from computer weather models (Open-Meteo).': 'Ο κοντινός μετεωρολογικός σταθμός σταμάτησε να στέλνει δεδομένα, οπότε αυτές οι τιμές είναι εκτιμήσεις από μοντέλα καιρού (Open-Meteo).',
   'Wind direction (points where it blows)': 'Κατεύθυνση ανέμου (δείχνει προς τα πού φυσά)',
   'Solar / UV': 'Ακτινοβολία / UV',
   // Now card: temperature trend tooltip (2026-12-01)
