@@ -4,7 +4,11 @@ This manual explains every feature of the weather dashboard and how to use it.
 
 The dashboard shows live weather from a home weather station in Fujisato, Akita, Japan. It can also show estimated weather for any other place in the world. Everything is on one page, divided into cards.
 
-> **Draft.** This manual describes the site as of November 2026. To install the dashboard on your own server, see the [Installation Guide](installation-guide.md).
+> **Draft.** This manual describes the site as of December 2026. The pictures were taken from the Fujisato station's own page in December 2026; another station's page may use other cards, colours or languages. To install the dashboard on your own server, see the [Installation Guide](installation-guide.md).
+
+<img src="images/overview.webp" alt="The whole dashboard on a wide screen: header, Now card, forecast and radar, then the wind, barometer, rain and UV cards" width="880">
+
+*The dashboard on a computer screen (dark theme, evening in Fujisato).*
 
 ---
 
@@ -39,9 +43,17 @@ The dashboard shows live weather from a home weather station in Fujisato, Akita,
 - **Keyboard friendly.** You can reach every control with the Tab key and open it with Enter. Esc closes any open popup.
 - **Phones and tablets.** On small screens the cards stack in one column. On wider screens they sit side by side.
 
+<img src="images/phone-light.webp" alt="The dashboard on a phone in the light theme: header chips above the Now card" width="300">
+
+*On a phone (light theme): the header chips wrap onto several lines and the cards stack.*
+
 ## 2. The header: settings and status
 
 The top of the page shows the place name and a row of small buttons, called "chips".
+
+<img src="images/header.webp" alt="The header: place name, See your local weather button, status chips and settings chips" width="880">
+
+*The header: place name and place button (top left), status chips under them, settings chips on the right.*
 
 ### Status chips
 
@@ -55,6 +67,10 @@ The top of the page shows the place name and a row of small buttons, called "chi
 ### Settings chips
 
 Hover over a chip (or tap it, or Tab to it) to show its choices, then pick one. Only one chip's choices are shown at a time; picking a choice, tapping elsewhere or pressing Esc closes them. Your choices are remembered in your browser for your next visit.
+
+<img src="images/header-theme-menu.webp" alt="The Theme chip open, showing Dark, Light and Auto" width="880">
+
+*The Theme chip with its choices open.*
 
 | Chip | Choices |
 |---|---|
@@ -96,7 +112,12 @@ You can show the dashboard for anywhere in the world.
    - **Back to Fujisato station:** return to the home station.
    - **Copy link:** copy a web address that opens the dashboard for this place. Share it or bookmark it.
 
+<img src="images/place-picker.webp" alt="The place chooser open with search results for "Lond": London in England, Canada and the USA, and other towns" width="880">
+
+*Searching for a place: type part of the name and pick it from the list.*
+
 **What changes for another place:**
+
 - The page remembers the place and opens there on your next visit.
 - An amber note under the header explains that the values are model estimates, not measurements.
 - **Nearby weather station:** if someone runs a public weather station (shared openly on Windy.com) within 5 km of the place, at a similar height (no more than 150 m higher or lower), with a reading from the last 30 minutes, the Now card uses its **real measurements** for temperature, feels like, dew point, humidity, today's high and low (when the station has reported since midnight) and the last-hour change. The status chip then says **Live**, and a line under the numbers names the station (linked to its page on Windy.com), its operator, and how far away it is, with a link to add your own station. The other cards stay on model estimates. Where there is no such station, everything stays estimated: this is a bonus, not something the page relies on.
@@ -104,9 +125,17 @@ You can show the dashboard for anywhere in the world.
 
 Choosing any point within about 8 km of the station counts as the station itself. For how estimates differ from station readings, see [section 17](#17-station-data-and-estimated-data).
 
+<img src="images/place-london.webp" alt="The dashboard showing London: the header says Estimated and an amber note explains that the values are model estimates" width="880">
+
+*Another place (central London): **Estimated** in the header, and the amber note under it.*
+
 ## 4. Now: current conditions
 
 The large card at the top left shows the weather right now.
+
+<img src="images/now-card.webp" alt="The Now card at night: a large temperature, warning and outlook chips, conditions and High / Low chips over a starry sky and dark fir trees" width="440"> <img src="images/now-card-light.webp" alt="The Now card by day in the light theme: a sunny sky with the sun and a daytime crescent moon, firs and bare trees along the bottom" width="440">
+
+*The Now card on a clear winter evening (dark theme, left) and on a sunny day (light theme, right).*
 
 - **Temperature:** large in the middle.
 - **Weather animation:** the card's background shows the current sky, such as sun, cloud, rain, snow, fog, haze, wind or a thunderstorm. It follows the real conditions and the time of day. Each condition has its own colour, so you can tell them apart at a glance: gold sun on blue for sunny (in the dark theme a bright white-gold sun in a blue daytime sky that is lightest near the horizon, a little brighter still on wider screens), grey for overcast, steel blue for rain, violet for a thunderstorm, teal for hail, lavender for snow, indigo for sleet, cyan for freezing rain, milky grey for fog (the fog also drifts in front of the trees and lies thickest along the ground, so the trees fade into it), sand for haze, ochre for dust, orange for heat and indigo for clear nights. A soft shade behind the text side keeps the numbers readable whatever the sky is doing. Clouds, fog, wind streaks, slanting rain and blowing petals or leaves move the way the wind is blowing. When the wind swings round, they slow down, stop and drift back the other way over about half a minute, rather than flipping at once. A wind wavering around due north or south doesn't swap them back and forth.
@@ -129,6 +158,10 @@ The large card at the top left shows the weather right now.
 - **Snow on the ground** (home station in Japan, only while there is snow): a small line with a snowflake, for example "Snow on the ground 42 cm" (inches with °F). It comes from the nearest Japan Meteorological Agency (JMA) station that measures snow depth; point at it or tap it to see which station, how far away, the new snow in the last 24 hours and the normal depth for today. While snow is lying, the landscape along the bottom of the card turns white, with deeper drifts the more snow is lying (see the weather animation above).
 - **High, Low and trend:** today's highest and lowest temperature, and how much the temperature changed **in the last hour** (for example −3.0°/h after a sudden drop). Hover over or tap the trend for this explanation. For a moment after the page opens, before the history has loaded, it shows the station's average change per hour over the last 3 hours instead; the tooltip then says so.
 
+<img src="images/now-card-snow.webp" alt="The Now card with snow on the ground: white drifts, snow on the fir trees and a line saying Snow on the ground 42 cm" width="440">
+
+*With snow lying (here the `?snowdemo=1` preview): the "Snow on the ground" line and a white landscape.*
+
 ### Warnings
 
 Official weather warnings and advisories appear as a strip under the temperature:
@@ -150,6 +183,14 @@ A row of chips gives short-term outlooks. They only appear when there is somethi
 | **Roads** | A road-surface forecast (dry, wet, snow, ice and so on). Home station only, and only on cold or wintry days: at 6 °C (43 °F) or colder, with snow, sleet or freezing rain in the next 12 hours, a JMA winter advisory, or after the last forecast showed slippery roads or a road surface of 3 °C or colder. On mild days the chip is not shown (and no road forecast is requested, which saves Xweather allowance). Click or tap the chip for the next 24 hours: a coloured strip of the road surface hour by hour, the surface temperature line with the freezing point marked, and a key; point at the strip (or tap it, or use the arrow keys) to read any hour. At a station in Japan it also links to JMA's snow depth and snowfall map. There is no road-conditions map: no service offers one for Japan. |
 | **Meteor shower** | At night, while a meteor shower is active at the place shown and can be seen from that hemisphere, for example "Geminids meteor shower tonight · ~9/h" or "… peaks tonight". The number is a rough count per hour from a dark place, lower away from the peak night. Point at it for the moon's brightness, whether clouds are in the way and the shower's own tips. On clear nights, a shooting star now and then crosses the card's sky as well. |
 
+<img src="images/air-quality-map.webp" alt="The air quality popup: a map around the station coloured by air quality, with a key from Good to Hazardous" width="600">
+
+*The air quality map, opened from the Air quality chip.*
+
+<img src="images/road-popup.webp" alt="The road popup: a strip coloured by the road surface for the next 24 hours and a line for the road surface temperature" width="360"> <img src="images/lightning-map.webp" alt="The strike map for one day: dots around the station by distance and direction, strikes per hour, and a summary" width="360">
+
+*Left: the road forecast for the next 24 hours, from the Roads chip. Right: the strike map for a past day, opened from the calendar.*
+
 ## 5. Forecast and radar
 
 - **Station forecast:** a sentence from the weather station's own forecast. Home station only.
@@ -165,9 +206,21 @@ A row of chips gives short-term outlooks. They only appear when there is somethi
   - **Click a day to see its hours** (the first three days, marked with a small arrow). An hour-by-hour chart of that day opens over the radar, in the same style as the **Hourly** view: temperature, chance of rain or snow, wind with direction arrows, night shading and sunrise/sunset. Hover over (or tap) an hour to read its values above the chart. Close it with ✕, by clicking the day again, or with Esc.
 - **Radar:** a live, moving rain radar map (by Windy.com), centred on the place shown. You can drag and zoom it like any map.
 
+<img src="images/forecast-5days.webp" alt="The Forecast card in the 5 days view: five day tiles above the radar map" width="440"> <img src="images/forecast-hourly.webp" alt="The Forecast card in the Hourly view: temperature line, rain or snow chance bars and wind along the bottom" width="440">
+
+*Left: **5 days** with the radar. Right: **Hourly**.*
+
+<img src="images/forecast-2weeks.webp" alt="The Forecast card in the 2 weeks view: two rows of seven day tiles, the second row under Week 2 less certain" width="440">
+
+***2 weeks**: the second week has dashed outlines because it is less certain.*
+
 ## 6. Wind
 
 The wind card has two compass styles. Hover over the **style** chip at the top of the card to choose **Modern** or **Simple**. Your choice is remembered.
+
+<img src="images/wind-modern.webp" alt="The Wind card in the Modern style: speed in the middle of the dial, a triangle on the ring, Gust and Average below" width="300"> <img src="images/wind-simple.webp" alt="The Wind card in the Simple style: a needle on the dial, Now, Average and Gust below" width="300">
+
+*Left: Modern style. Right: Simple style.*
 
 Both share the same dial: a ring of tick marks (every 5°, longer every 30°, longest at the four main points), with N (in red), E, S and W and the smaller NE, SE, SW and NW inside the ring. At the home station a soft band on the ring shows how far the wind direction has swung in the last 10 minutes: narrow when the wind is steady, wide when it keeps shifting (point at it for the exact range). It is brightest where the wind mostly came from in those 10 minutes and fades towards both ends, and it takes the same colour as the wind speed: blue for light wind, then green, yellow, orange and red as it gets stronger. It is hidden when the air is calm, and for other places, which have no such reading.
 
@@ -193,12 +246,20 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 
 ## 7. Barometer
 
+<img src="images/barometer.webp" alt="The Barometer card: pressure, Rising with the 3-hour change, and a graph of the last 12 hours" width="300">
+
+*The barometer with its 12-hour graph.*
+
 - **Air pressure:** the current pressure. Beside it a trend word (*Rising*, *Steady* or *Falling*) with an arrow, and under them how much the pressure changed over the last 3 hours, for example "+0.04 in 3 h" (forecasters use this 3-hour change). Steady means less than about 0.5 hPa (0.015 inHg) in 3 hours.
 - **Graph of the last 12 hours:** it fills the card. A dotted line marks 3 hours ago, where the change above is measured from.
 - **12 h low and 12 h high** under the graph.
 - **What it means:** falling pressure often means unsettled weather is coming, and rising pressure often means it is clearing.
 
 ## 8. Rain and sunshine
+
+<img src="images/rain-sunshine.webp" alt="The Rain and sunshine card: today's rain, rate, month and year totals, a bar for each of the last 7 days and today's sunshine" width="300"> <img src="images/rain-snow.webp" alt="The Rain and sunshine card in winter: a Gauge may be blocked by snow note and a Snow section with the depth and new snow" width="300">
+
+*Left: an ordinary day. Right: in winter with snow lying (the `?snowdemo=1` preview).*
 
 - **Today:** the rain since midnight.
 - **Rate:** how hard it is raining now, per hour.
@@ -216,11 +277,19 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 
 ## 9. UV and solar
 
+<img src="images/uv-solar.webp" alt="The UV and solar card: UV index with its coloured bar and today's sunlight curve" width="300">
+
+*UV index, today's sunlight curve and solar radiation.*
+
 - **UV index:** with a bar coloured by level (Low green, Moderate yellow, High orange, Very high red, Extreme purple) and the level's name, plus today's peak.
 - **Sunlight today:** a gold curve of today's solar radiation from midnight to midnight, with a dot at the moment now. A smooth hill means a clear day, a jagged or low one a cloudy day. Point at it or tap it for this explanation.
 - **Solar radiation:** in W/m², with today's peak and the **theoretical maximum**. That is the most sunshine possible at this moment on a perfectly clear day. Comparing the two shows how much cloud is blocking the sun.
 
 ## 10. Astronomy and space
+
+<img src="images/astronomy.webp" alt="The Astronomy card: the sky chart with the sun and moon curves, sunrise, sunset and day length, the moon picture and chips" width="600">
+
+*The sky chart (sun in yellow, moon in white) and the moon.*
 
 - **Sky chart:** shows how high the sun and moon are in the sky across today, from midnight (left) to midnight (right).
   - **Colours:** the **yellow** line is the sun and the **white** line is the moon.
@@ -256,6 +325,10 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 
 ## 11. Last 24 hours
 
+<img src="images/last-24-hours.webp" alt="The Last 24 hours card: tabs, a temperature graph and the zoom buttons and strip under it" width="600">
+
+*The Last 24 hours card with its tabs, quick-zoom buttons and zoom strip.*
+
 Line graphs of the last 24 hours. Use the tabs to switch between **Temp**, **Pressure**, **Wind**, **Rain**, **Snow** (only while there is snow, home station in Japan), **Solar / UV**, **Humidity** and **Cloud base** (the estimated cloud base, worked out from each logged temperature and humidity, as in the Now card). Move the mouse (or your finger) along a graph to read the value at any time. Graphs with more than one line have a small key above them.
 
 - **Wind:** the gust (yellow) and average (blue) speeds. The small white arrows along the top show the main wind direction for each part of the graph, pointing the way the wind is blowing (an arrow pointing down-right means a north-west wind). There are never more than 12, however far you zoom in; calm spells get no arrow. The station records one direction, so the arrows apply to both lines. The readout also names the direction, for example "From NW".
@@ -279,6 +352,10 @@ Line graphs of the last 24 hours. Use the tabs to switch between **Temp**, **Pre
 
 ## 12. Wind rose
 
+<img src="images/wind-rose.webp" alt="The Wind rose card: spokes coloured by speed band around a calm share in the centre, with tabs and a legend" width="600">
+
+*The wind rose: longer spokes mean the wind came from there more often.*
+
 A wind rose shows **where the wind has blown from**, and how strongly.
 
 - **How to read it:** each spoke points to a direction. The longer the spoke, the more often the wind came from there. The colours show speed bands; see the legend underneath.
@@ -287,6 +364,10 @@ A wind rose shows **where the wind has blown from**, and how strongly.
 - **Today:** like the other tabs, Today shows the speed colours and the calm share. At the station it counts every reading since midnight. For another place it counts the weather model's hours so far today. If those readings can't be fetched, Today shows the station's own simple rose instead, without speeds.
 
 ## 13. Local airport information
+
+<img src="images/airport.webp" alt="The Local airport information card: METAR and TAF reports in code and in plain words, the delay outlook and the runway estimate" width="600">
+
+*The airport card with the current report (METAR) and forecast (TAF).*
 
 This card shows aviation weather reports for an airport, explained in plain language. The home airport is **Odate–Noshiro (RJSR)**.
 
@@ -311,6 +392,10 @@ This card shows aviation weather reports for an airport, explained in plain lang
 
 Charts of the station's past weather.
 
+<img src="images/history.webp" alt="The History and comparison card: a bar for each day's temperature range with last year's as outlined bars behind, and the summary under it" width="880">
+
+*Last 30 days compared with the same days last year: the solid bars are this year, the outlined bars last year.*
+
 1. **Choose a period:** last 30 days, last 60 days, last 90 days, year to date, last 12 months, last 5 years, all time, or **Custom range…** with a calendar.
 2. **Choose a comparison:** none, the **same period last year**, or the **previous N days** (the same number of days just before the period: with "Last 30 days" from 4 Nov to 3 Dec, that is 5 Oct to 3 Nov). Each day is paired with its own comparison day: 12 Nov with 12 Nov last year, or with 13 Oct for the previous 30 days. Note that comparing with the days just before is affected by the season (November is naturally colder than October); "same period last year" compares like with like. Today is left out until its daily summary is saved at midnight.
 3. **Choose what to show with the tabs:**
@@ -327,11 +412,19 @@ Charts of the station's past weather.
    The **‹ ›** buttons either side of the date step to the day before or after (the comparison day moves along too, and a reading you have picked stays at the same time of day); Page Up and Page Down do the same from the keyboard. They stay within the chosen period, and the arrow is greyed out at its first or last day. **Back** then returns to the period with the day you ended on marked.
    Point at it or use the arrow keys to read both days at any time of day. You can switch tabs and stay on the same day. The summary below shows that day against the comparison day. To go back, click or tap the chart again, press **Back to …** or press Esc. With a mouse or keyboard the day you looked at stays marked; on a touch screen nothing stays selected, so you can scroll on straight away. At the home station the day has a reading every 5 or 10 minutes; for other places the model gives one an hour.
 
+<img src="images/history-day.webp" alt="One day opened hour by hour: the chosen day as a solid line and the same date last year as a dashed line, with highs and lows marked" width="880">
+
+*One day opened hour by hour, compared with the same date last year.*
+
 The key under the chart says which dates each colour or line covers. The scale shows round numbers with the unit at the top.
 
 **Summary:** a list under the chart gives the period's average temperature, highest, lowest, rain total, sunshine and peak gust, each with a plain comparison such as "1.9° warmer", "27% drier" or "About the same" (orange = warmer, blue = colder or wetter, amber = drier).
 
 ## 15. Totals, records and average year
+
+<img src="images/records.webp" alt="The Totals and records card: Rain, Sunshine and Records panels side by side" width="880">
+
+*The three panels: Rain, Sunshine and Records.*
 
 Three panels summarising the long-term record. The title says "Totals & records" until an average year exists, then "Totals, records & average year".
 
@@ -376,25 +469,33 @@ Model estimates describe an area of a few kilometres, not one exact spot. Hills,
 ## 18. Questions and troubleshooting
 
 **The page says "Demo data".**
+
 The live station data couldn't be reached, so sample values are shown. The page keeps trying and switches back to live data on its own.
 
 **A card shows "--".**
+
 That value isn't available right now. For example, a sensor isn't reporting, or an outside service didn't answer. The page tries again automatically.
 
 **The page looks out of date or oddly laid out after an update to the site.**
+
 Normally your browser picks up a new version by itself on your next visit. If something still looks wrong, do a full refresh: **Ctrl+F5** on Windows, **Cmd+Shift+R** on a Mac. On a phone, close the tab and open the page again.
 
 **How can I see what the snow displays look like when there's no snow?**
+
 Add `?snowdemo=1` to the end of the page address (for example `…/pws/?snowdemo=1`) and open it. The page then shows made-up snow: the snow line and snowy ground in the Now card, the Snow section in Rain & sunshine, the Snow tab in Last 24 hours, and the winter rows in the records card. It works only for the home station in Japan. It changes nothing for anyone else, and opening the page without `?snowdemo=1` brings back the real data.
 
 **"Use my location" doesn't work.**
+
 Check that your browser has permission to share your location with the site. You can always search for the place by name instead.
 
 **How do I reset all my settings?**
+
 Clear this site's stored data in your browser settings. The page then starts again as on a first visit.
 
 **Some text is still in English.**
+
 That text hasn't been translated yet. Translations are being added and checked over time.
 
 **Is there an admin page?**
+
 Yes, but only for the station's owner, and only from the owner's home network: from anywhere else `/admin/` just says "Not available here". It shows whether the station, databases and scheduled tasks are working (with a log of problems and when they were fixed, the console's battery and reception, and whether CumulusMX has an update), and lets the owner post a short notice, choose which cards appear and in what order, which languages are offered, the accent colour, the font and whether the page starts dark or light, and reword any text, so another station's page may look a little different (or offer fewer languages) than the one described here. Setting it up is described in the installation guide.

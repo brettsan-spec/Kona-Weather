@@ -276,6 +276,11 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 ## The admin area
 
 The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). It has these pages (more will follow):
+
+<img src="images/admin-status.webp" alt="The admin Status page on a new install: 5 problems and 4 to check, with rows for the live file, CumulusMX version, history database and Xweather key" width="720">
+
+*The Status page on a new install that is not set up yet: each row says what is missing and what to do. Once everything is set up it says "Everything is working".*
+
 - **Status:** whether CumulusMX is sending data, whether the databases connect, how many outside requests were used today, when the scheduled tasks last ran, and the server's settings. Green **OK**, amber **Check** and red **Problem** badges, each with a hint on what to do.
   - **CumulusMX version:** compared with the newest release on GitHub (asked at most every 12 hours). When a newer one exists the row turns red with an **Update** badge and links to the release notes and the download. Read the notes before updating.
   - **Console chip** (beside "Everything is working"): the console's battery and reception, for example "Console: OK · 4.7 V · reception 98 %". Click, tap or point at it for the details (transmitter battery, packets, CRC errors, firmware, CumulusMX's latest message). It turns amber or red when the battery is low or reception is poor. It needs the small extra file described in [Console details for the admin area](#console-details-for-the-admin-area); until then it says "Console: no details yet".
@@ -286,21 +291,37 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
 
   The counts are kept in `admin_data/visits/` (one small file a day, kept 400 days); the page sends them to `hit.php`. Nothing needs setting up.
 - **Notice:** a short note for every visitor under the page header, for example "Site maintenance on Sunday from 10:00 to 12:00". Switch it on or off, choose **Information** (your accent colour) or **Warning** (amber), and optionally a start and end time in station time: with an end time it hides itself, also on pages already open. **B**, **I** and **U** wrap the selected words in `**bold**`, `*italic*` or `__underline__`; the site turns those marks into formatting and never accepts HTML. Up to 200 characters, one line, not translated; the count of characters left, top right of the box, turns amber with 40 left and red with 10 left. Visitors can close it; a changed notice shows again.
+
+  <img src="images/admin-notice.webp" alt="The admin Notice page: a text box with B, I and U buttons, the characters left, and a preview of the notice" width="720">
 - **Layout:** which cards your visitors see and in what order (tick boxes, ↑/↓ buttons or drag), with a preview for wide screens and tablets that warns when a hidden card leaves an empty space. Also the extras: the earthquake chip, whether visitors may look at other places, and tides for visitor places near the sea (Astronomy card). A hidden card also stops fetching its data (for example no airport reports while the airport card is hidden). Press **Save layout**; visitors get it on their next page load. **Back to the original layout** undoes everything.
+
+  <img src="images/admin-layout.webp" alt="The admin Layout page: a list of cards with tick boxes and up and down buttons, and a preview" width="720">
 - **Languages:** which languages visitors can pick (tick boxes) and the **default** language, shown to visitors whose browser asks for a language you haven't switched on. With only one language on, the language button in the header is hidden. Below that, a **translation editor**: pick a language, find a text (search, or show "Changed by you" / "Not translated yet"), type your own wording in its box and press **Save this page**. You can reword the English too. Leave a box empty, or press **Use the original**, to go back. **Add a text that is not in the list** is for text the built-in translations don't have, such as your town's name in another language (type the English exactly as the page shows it). The editor refuses wording the page couldn't use safely: the characters `< > & "` where the English has none, and `{…}` slots the English doesn't have (a slot such as `{p}` is filled in by the page; leaving one out is allowed but that value then never shows). Texts that start or end with a space show it as ␣: keep it. **Download my changes** saves them as a file, for example to send better wording to the project so everyone gets it.
+
+  <img src="images/admin-languages.webp" alt="The admin Languages page: tick boxes for the languages, the default language, and the translation editor" width="720">
 - **Look:** the theme new visitors see first (dark, light, **Auto** by sunrise and sunset at the station (or at the place their browser last showed), or following their device's setting; visitors can still switch, and their choice is remembered), whether the Theme button offers **Auto** (light at sunrise, dark at sunset, together with the Now card's day and night sky; on by default; switched off, the button is hidden and visitors who had picked it get the theme for new visitors), the **accent colour** (Sky blue, Teal, Indigo, Violet, Slate grey, Fuchsia, or your own colour) and the **font** (Manrope, Atkinson Hyperlegible Next, Inter, Nunito, Roboto Slab, or the visitor's own font). The accent is used only for buttons, selected choices, links and the keyboard-focus outline; weather colours never change. Every preset passes WCAG AA contrast in both themes. For your own colour the page works out a lighter shade for the dark theme and a darker one for the light theme where needed, and shows each check live. All fonts are stored on your site (`modern-assets/fonts/`, licences in the `OFL-*.txt` and `LICENSE-RobotoSlab.txt` files there); Japanese, Chinese and Korean text uses the visitor's own font.
+
+  <img src="images/admin-look.webp" alt="The admin Look page: theme for new visitors, the Offer Auto tick box, and accent colour cards with previews" width="720">
 - **Keys:** the Xweather and Windy keys. Type a new key and your authenticator code, then **Save new key**; the page tests it at once with one real request and says whether the service accepted it. A saved key is **never shown again**, only its last 4 characters, so you can tell which one is in use. It is kept in `admin_data/keys.json` (blocked from the web, readable only by the server) and wins over the one in `xweather_config.php` / `windy_config.php`; **Remove the key saved here** goes back to the file's. **Test the key in use** checks the current key (Xweather counts each test as one access). No key yet? Each service has links to its sign-up and key pages. The database logins stay in `stats_config.php` and `cache_config.php` on purpose: a typo there would cut the site off from its own database.
+
+  <img src="images/admin-keys.webp" alt="The admin Keys page: Xweather client ID and secret marked Not set, with boxes for new values and the authenticator code" width="720">
 - **Updates:** the version installed, the newest release with its notes, and the steps to install it or roll back (see [Updating](#updating)). The Status page's "Website version" row shows a red **Update** badge when a newer release exists.
 
 The admin area's settings are saved as data in `admin_data/site.json` (layout, languages and look) and `admin_data/lang-xx.json` (your own wording for language xx; the built-in translations in `modern-assets/js/lang/` are never changed), with the last 20 versions of each in `admin_data/backups/`. They reach the page through `site-settings.php` and `lang-custom.php`. `admin_data/` is not part of the download, so updates never overwrite your choices. Without the admin area the page simply uses the original layout, look and every language.
 
 **How it is protected:**
+
 - **Home network only.** It answers only to devices on your own network (addresses such as 192.168.x.x, 10.x.x.x, and Tailscale's 100.64–127.x.x). From the internet, and through Cloudflare or any other proxy, it says "Not available here" (with a button back to the weather page). This holds even if your site is public. On rented web space you can allow your own address or any address instead: `admin_from` in `station_config.php`, see [On rented web space](#on-rented-web-space-hosted-install); from outside, the admin area then only opens over https://.
 - **Password and authenticator code.** Every login needs your password **and** a 6-digit code from an authenticator app on your phone.
 - **Wrong tries are slowed down.** After 5 wrong logins from one device it waits 15 minutes, and after 20 in an hour from anywhere it waits too.
 - It logs you out after 30 minutes without use (12 hours at most), and keeps a list of logins and changes.
 
+**Logging in:** every visit asks for your password and the 6-digit code from your authenticator app.
+
+<img src="images/admin-login.webp" alt="The admin login page with a password box and an authenticator code box" width="600">
+
 **First-time setup:**
+
 1. Make sure the folder `admin_data/` exists and the web server can write to it (Step 2). It holds the account, so it is blocked from the web and kept out of Git.
 2. On a computer or phone **at home**, open the admin area by the server's **home-network address**, e.g. `http://192.168.1.20/pws/admin/`, not your public web address. (The public address goes out to the internet and back, so the site can't tell you're at home.)
 3. The page asks for a **setup code**. The site has just saved it in `admin_data/setup-code.txt`; open that file in File Station (or over SSH) and copy the code. If you copied the file somewhere else to open it, delete that copy after setup. This proves you can reach the server's files, so a stranger on your network can't claim the admin area first.
@@ -355,10 +376,19 @@ Setup is then done and the code file deletes itself.
 Updates are published as **signed releases** on the project's GitHub Releases page. The admin area checks for a new one twice a day: the Status page then shows a red **Update** badge on "Website version".
 
 **With the Updates page (recommended):** open the admin area → **Updates**.
+
+<img src="images/admin-updates.webp" alt="The admin Updates page: this site's version 1.0.0, the newest version 1.0.1 with an Update badge and its notes, and the start of the Ready to update list" width="720">
+
+*The Updates page when a new version is out (example with test versions 1.0.0 and 1.0.1).*
+
 1. **Ready to update?** lists what the server needs: PHP's `zip` and `sodium` extensions (Synology: Web Station → Script Language Settings → your PHP profile → Extensions) and permission to change the site's files (Step 2).
 2. **Download and check** fetches the new version and checks its **signature**: every release is signed by the project with a private key, and the site only accepts files signed with it. A damaged or altered download, an old release passed off as a new one, or a file outside the site is refused, and nothing changes. It then lists exactly what would change.
 3. **Install** asks for your authenticator code again. Every file it changes is first copied to `admin_data/backups/update-<old version>-<time>/`. If anything goes wrong half-way (or the server restarts), every file is put back automatically.
 4. **Roll back** (same page) puts the previous version back exactly, if the new one gives you trouble.
+
+<img src="images/admin-update-plan.webp" alt="The list of what an update changes: new files, updated files, files you changed, settings files to compare, files no longer needed, then the authenticator code box and Install button" width="600">
+
+*After **Download and check**: what the update would change (open **Show the files** for the names), then the code box and **Install**.*
 
 What an update never touches: your settings files with keys and passwords (`*_config.php`), `admin_data/` (account, layout, languages, look, saved keys), `data/`, the cache folders and the lists the scheduled tasks build.
 
