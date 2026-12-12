@@ -1120,4 +1120,8 @@ Object.assign(I18N, {
   "Eclipse predictions by Fred Espenak, NASA's GSFC": "日月食预报：Fred Espenak，NASA戈达德太空飞行中心",
   "60 days": "60天",
   "90 days": "90天",
+  "{v} in 3 h": "3小时内{v}",
+  "Rain on each of the last 7 days": "过去7天每天的降水量",
+  "Pressure over the last 12 hours": "过去12小时的气压",
+  "Sunlight today, from midnight to midnight. A smooth hill means a clear day, a jagged or low one a cloudy day.": "今天的日照（午夜到午夜）。平滑的山形表示晴天，参差或低矮的表示多云天。",
 });

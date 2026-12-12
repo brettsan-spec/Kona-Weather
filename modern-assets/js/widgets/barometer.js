@@ -5,12 +5,12 @@
             reading.
    STAGE A: original code moved verbatim. STAGE B: added at the end - renderBarometer() whose body is the "// Pressure"
    block of the old render(), verbatim, plus a destructuring line.
-   DECLARES (6): PWIN, pbuf, seedPress, pressPush, drawPress, renderBarometer
+   DECLARES (7): PWIN, pbuf, seedPress, pressPush, drawPress, press3h, renderBarometer
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       widgets/history-24h.js: S
       core.js: $, P, U, f, locHM, num, set, tzOff, tl
-   DOM IDs TOUCHED: pgraph, ph, pl, press, ptrend, ptxt, punit
+   DOM IDs TOUCHED: p3h, pgraph, ph, pl, press, ptrend, ptxt, punit
    ============================================================================= */
 /* ================= BAROMETER: 12-hour graph =================
    History comes from stats.php (Monthly table, 10-min buckets). Live readings only nudge the newest point and add a
@@ -26,9 +26,12 @@ function pressPush(v) {
   if (last && now - last.t < 6e5) last.v = v; else pbuf.push({ t:now, v });
   const cut = now - PWIN; while (pbuf.length && pbuf[0].t < cut) pbuf.shift();
 }
+/* Drawn at the box's real pixel size (owner's choice 2026-12-12: the graph now fills the card's spare height, CSS #pgraph flex:1), so text
+   stays 10 px whatever the shape; redrawn on resize. A dotted line marks 3 hours ago, the start of the change shown in the header. */
 function drawPress() {
   const el = $('pgraph'); if (!el || pbuf.length < 2) return;
-  const now = Date.now(), t0 = now - PWIN, w = 240, h = 84, l = 4, r = 8, tp = 8, bt = 16, dp = U.p === 'hPa' ? 1 : 2;
+  const w = Math.round(el.clientWidth) || 240, h = Math.max(84, Math.round(el.clientHeight) || 84);
+  const now = Date.now(), t0 = now - PWIN, l = 4, r = 8, tp = 8, bt = 16, dp = U.p === 'hPa' ? 1 : 2;
   const vs = pbuf.map(p => P(p.v)), lo0 = Math.min(...vs), hi0 = Math.max(...vs), mid = (lo0 + hi0) / 2, sp = Math.max(hi0 - lo0, U.p === 'hPa' ? 2 : .06);
   const lo = mid - sp * .6, hi = mid + sp * .6, X = t => l + (t - t0) / PWIN * (w - l - r), Y = v => tp + (1 - (v - lo) / (hi - lo)) * (h - tp - bt);
   let s = '<defs><linearGradient id="pgf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".25"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient></defs>';
@@ -36,14 +39,23 @@ function drawPress() {
   const step = 3 * 36e5, off = tzOff(now);   // ticks on the place's 00/03/06… hours
   for (let ms = Math.ceil((t0 + off) / step) * step - off; ms <= now; ms += step) {
     const x = X(ms).toFixed(1);
-    s += `<line x1="${x}" x2="${x}" y1="${tp}" y2="${h - bt}" stroke="currentColor" stroke-opacity=".07"/><text x="${x}" y="${h - 4}" text-anchor="middle" font-size="7" fill="currentColor" opacity=".4">${locHM(ms)}</text>`;
+    s += `<line x1="${x}" x2="${x}" y1="${tp}" y2="${h - bt}" stroke="currentColor" stroke-opacity=".07"/><text x="${x}" y="${h - 4}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".4">${locHM(ms)}</text>`;
   }
+  if (press3h() != null) { const x = X(now - 3 * 36e5).toFixed(1); s += `<line x1="${x}" x2="${x}" y1="${tp}" y2="${h - bt}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="2 2"/>`; }
   const path = pbuf.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(P(p.v)).toFixed(1)).join('');
   const a = pbuf[0], z = pbuf[pbuf.length - 1], ex = X(z.t).toFixed(1), ey = Y(P(z.v)).toFixed(1);
   s += `<path d="${path}L${ex} ${h - bt}L${X(a.t).toFixed(1)} ${h - bt}Z" fill="url(#pgf)"/><path d="${path}" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`;
   s += `<circle class="pdot" cx="${ex}" cy="${ey}" r="2.5" fill="#38bdf8"/><circle cx="${ex}" cy="${ey}" r="2.5" fill="#38bdf8"/>`;
-  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" class="w-full" role="img" aria-label="Pressure over the last 12 hours">${s}</svg>`;
+  el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${tl('Pressure over the last 12 hours')}">${s}</svg>`;
   set('pl', lo0.toFixed(dp)); set('ph', hi0.toFixed(dp));
+}
+addEventListener('resize', () => { clearTimeout(drawPress.t); drawPress.t = setTimeout(drawPress, 150); });
+/* Change over the last 3 hours in inHg (the forecaster's pressure tendency), from the reading nearest 3 h ago (within 40 min: places have
+   hourly rows), or null without one. */
+function press3h() {
+  if (pbuf.length < 2) return null; const z = pbuf[pbuf.length - 1], t3 = z.t - 3 * 36e5;
+  const b = pbuf.reduce((q, p) => Math.abs(p.t - t3) < Math.abs(q.t - t3) ? p : q);
+  return Math.abs(b.t - t3) <= 24e5 ? z.v - b.v : null;
 }
 // Barometer numbers and trend arrow. Called by render(). c.p = reading in inHg.
 function renderBarometer(d, c) {
@@ -51,8 +63,11 @@ function renderBarometer(d, c) {
   // Pressure
   const pr = p('press'); set('press', f(P(pr), U.p==='hPa'?1:2)); set('punit', U.p);
   if (pbuf.length < 2) { set('pl', f(P(p('pressLo')), U.p==='hPa'?0:2)); set('ph', f(P(p('pressHi')), U.p==='hPa'?0:2)); }
-  const pt = num(d,'pressTrend') ?? 0;
+  pressPush(pr);
+  // Trend word and arrow from the 3-hour change when the history has a reading 3 h ago (owner's choice 2026-12-12: the header shows that
+  // change, so word, arrow and number must agree), else from CumulusMX's own trend (per hour). Steady = under 0.005 inHg an hour (~0.5 hPa in 3 h).
+  const d3 = press3h(), pt = d3 != null ? d3 / 3 : num(d,'pressTrend') ?? 0, dp = U.p === 'hPa' ? 1 : 2;
   $('ptrend').setAttribute('data-lucide', pt>0.005?'arrow-up-right':pt<-0.005?'arrow-down-right':'arrow-right');
   set('ptxt', tl(pt>0.005?'Rising':pt<-0.005?'Falling':'Steady'));
-  pressPush(pr);
+  const a3 = d3 == null ? '' : Math.abs(P(d3)).toFixed(dp); set('p3h', d3 == null ? '' : tl('{v} in 3 h', { v:(+a3 ? d3 < 0 ? '−' : '+' : '') + a3 }));   // no sign on 0.0
 }

@@ -1120,4 +1120,8 @@ Object.assign(I18N, {
   "Eclipse predictions by Fred Espenak, NASA's GSFC": "Προβλέψεις εκλείψεων: Fred Espenak, NASA GSFC",
   "60 days": "60 ημέρες",
   "90 days": "90 ημέρες",
+  "{v} in 3 h": "{v} σε 3 ώρες",
+  "Rain on each of the last 7 days": "Βροχή για καθεμία από τις τελευταίες 7 ημέρες",
+  "Pressure over the last 12 hours": "Πίεση των τελευταίων 12 ωρών",
+  "Sunlight today, from midnight to midnight. A smooth hill means a clear day, a jagged or low one a cloudy day.": "Το ηλιακό φως σήμερα, από μεσάνυχτα σε μεσάνυχτα. Ένας ομαλός λόφος σημαίνει καθαρή μέρα, ένας οδοντωτός ή χαμηλός συννεφιασμένη μέρα.",
 });

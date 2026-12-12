@@ -10,6 +10,20 @@
   .flash{border-radius:.5rem;animation:flashd 2.2s ease-out}
   html.light .flash{animation-name:flashl}
   #wdot{transform-origin:100px 100px}
+  /* Barometer, Rain & sunshine, UV & solar fill their height (owner's choice 2026-12-12: about half of each card was empty beside the taller
+     wind card). Barometer: the graph takes the spare height (drawn at its real pixel size by barometer.js, absolute so its own size never feeds
+     back into the box); trend word + arrow, 3-hour change under them (the row may wrap with very large text). Rain: the last 7 days' bars + sunshine line sit at the bottom (bars kept short: in de/el the Rain card is the row's tallest). UV: the
+     two halves share the height; solar adds today's sunlight curve. */
+  #pgraph{flex:1 1 auto;min-height:6rem;position:relative} #pgraph>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  [data-card=pressure]>.items-end{flex-wrap:wrap} .p3h{margin-left:auto;margin-bottom:.3rem;display:flex;flex-direction:column;align-items:flex-end;line-height:1.3;text-align:right} .p3w{display:flex;align-items:center;gap:.3rem} #p3h:empty{display:none}
+  .r7{margin-top:auto;display:flex;flex-direction:column;gap:.35rem} .r7[hidden]{display:none} [data-card=rain] .r7[hidden]~.sunrow{margin-top:auto}
+  .r7h{display:flex;justify-content:space-between;gap:.5rem}
+  .r7b{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.35rem;height:3.5rem}
+  .r7b>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;height:100%}
+  .r7b i{display:block;width:70%;max-width:1.4rem;min-height:2px;border-radius:3px 3px 1px 1px;background:#38bdf8} html.light .r7b i{background:#0284c7}   /* the rain colour; light #0284c7 = 4.1:1 on white */
+  .r7b i.z{background:currentColor;opacity:.3}   /* a dry day: a thin baseline stub */
+  .r7b span{font-size:.6875rem;line-height:1;margin-top:.25rem;white-space:nowrap;overflow:hidden;max-width:100%} .r7b .r7d{font-weight:700}
+  .uvblk{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center} #soldaybox[hidden]{display:none} #solday{margin-top:.35rem}
   .wfoot{column-gap:.75rem} #wread{margin-block:-.25rem}   /* Simple's direction pill and Beaufort share one row; the pill's padding hangs into the gaps (negative margin), so that row is one text line high in both styles: no jump when switching Modern / Simple, and Peak gust / Wind run / Beaufort evenly spaced (owner 2026-12-11) */
   #wgrid.w2l>div>div:last-child{min-height:2rem}   /* a label in either compass style needs two lines: both reserve them (wind.js wgridFit), so switching styles never changes the height */   /* Simple's direction pill and Beaufort share one row, the pill's height reserved in both styles, so switching Modern ↔ Simple doesn't change the card's height (owner's report 2026-12-11: the page jumped) */
   /* Wind compass dial (owner's request 2026-12-11): soft disc, tick bezel (wind.js fills #ticks: .tk1 every 5°, .tk2 every 30°, .tk3 N/E/S/W), letters inside the ring (N red), the last 10 minutes' direction range #wrangeg (wind-strength colour WCOL, not the accent) */

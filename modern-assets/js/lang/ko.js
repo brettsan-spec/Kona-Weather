@@ -1120,4 +1120,8 @@ Object.assign(I18N, {
   "Eclipse predictions by Fred Espenak, NASA's GSFC": "일식·월식 예보: Fred Espenak, NASA 고다드 우주비행센터",
   "60 days": "60일",
   "90 days": "90일",
+  "{v} in 3 h": "3시간 동안 {v}",
+  "Rain on each of the last 7 days": "최근 7일 동안 날마다의 강수량",
+  "Pressure over the last 12 hours": "최근 12시간의 기압",
+  "Sunlight today, from midnight to midnight. A smooth hill means a clear day, a jagged or low one a cloudy day.": "오늘의 일사량(자정부터 자정까지). 매끄러운 언덕은 맑은 날, 들쭉날쭉하거나 낮은 언덕은 흐린 날을 뜻합니다.",
 });

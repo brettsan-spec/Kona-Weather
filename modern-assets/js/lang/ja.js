@@ -756,4 +756,8 @@ Object.assign(I18N, {
   "Eclipse predictions by Fred Espenak, NASA's GSFC": "食の予報：Fred Espenak（NASA ゴダード宇宙飛行センター）",
   "60 days": "60日間",
   "90 days": "90日間",
+  "{v} in 3 h": "3時間で{v}",
+  "Rain on each of the last 7 days": "過去7日間の日ごとの降水量",
+  "Pressure over the last 12 hours": "過去12時間の気圧",
+  "Sunlight today, from midnight to midnight. A smooth hill means a clear day, a jagged or low one a cloudy day.": "今日の日射（0時から24時まで）。なめらかな山は晴れた日、ぎざぎざや低い山は曇りの日です。",
 });

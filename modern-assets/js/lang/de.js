@@ -1120,4 +1120,8 @@ Object.assign(I18N, {
   "Eclipse predictions by Fred Espenak, NASA's GSFC": "Finsternis-Vorhersagen von Fred Espenak, NASA GSFC",
   "60 days": "60 Tage",
   "90 days": "90 Tage",
+  "{v} in 3 h": "{v} in 3 Std.",
+  "Rain on each of the last 7 days": "Regen an jedem der letzten 7 Tage",
+  "Pressure over the last 12 hours": "Luftdruck der letzten 12 Stunden",
+  "Sunlight today, from midnight to midnight. A smooth hill means a clear day, a jagged or low one a cloudy day.": "Sonnenlicht heute, von Mitternacht bis Mitternacht. Ein glatter Hügel bedeutet einen klaren Tag, ein zackiger oder niedriger einen bewölkten Tag.",
 });

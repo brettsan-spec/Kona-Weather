@@ -1120,4 +1120,8 @@ Object.assign(I18N, {
   "Eclipse predictions by Fred Espenak, NASA's GSFC": "Prévisions d’éclipses par Fred Espenak, GSFC de la NASA",
   "60 days": "60 jours",
   "90 days": "90 jours",
+  "{v} in 3 h": "{v} en 3 h",
+  "Rain on each of the last 7 days": "Pluie de chacun des 7 derniers jours",
+  "Pressure over the last 12 hours": "Pression des 12 dernières heures",
+  "Sunlight today, from midnight to midnight. A smooth hill means a clear day, a jagged or low one a cloudy day.": "L'ensoleillement d'aujourd'hui, de minuit à minuit. Une colline régulière signifie une journée dégagée, une colline irrégulière ou basse une journée nuageuse.",
 });

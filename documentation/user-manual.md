@@ -193,9 +193,9 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 
 ## 7. Barometer
 
-- **Air pressure:** the current pressure, with an arrow showing whether it is rising, falling or steady.
-- **Graph of the last 12 hours.**
-- **12 h low and 12 h high**, with a trend word: *Rising*, *Steady* or *Falling*.
+- **Air pressure:** the current pressure. Beside it a trend word (*Rising*, *Steady* or *Falling*) with an arrow, and under them how much the pressure changed over the last 3 hours, for example "+0.04 in 3 h" (forecasters use this 3-hour change). Steady means less than about 0.5 hPa (0.015 inHg) in 3 hours.
+- **Graph of the last 12 hours:** it fills the card. A dotted line marks 3 hours ago, where the change above is measured from.
+- **12 h low and 12 h high** under the graph.
 - **What it means:** falling pressure often means unsettled weather is coming, and rising pressure often means it is clearing.
 
 ## 8. Rain and sunshine
@@ -204,6 +204,7 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 - **Rate:** how hard it is raining now, per hour.
 - **Peak rate today:** the heaviest rate today, and when.
 - **This month and this year:** rain totals.
+- **Last 7 days:** one bar for each of the last seven days (today on the right, in bold), so you can see at a glance whether it has been a wet or dry week, with the week's total above. A dry day shows a faint line. Point at a bar for its date and amount. On a narrow screen with large text the day names shorten to one letter.
 - **Gauge may be blocked by snow** (home station in Japan): a station rain gauge clogs with snow and then reads too little. The nearby JMA rain gauge is heated, so it melts the snow and keeps counting. When it measured clearly more than ours today (at least 1 mm, and ours under half of it) while it is snowy or near freezing, an amber note says so and gives JMA's figure. Point at it or tap it for both numbers. It never claims for certain that the gauge is blocked: a local shower can also cause a difference.
 - **Snow** (home station in Japan, only in winter while there is snow): from JMA's nearest snow-measuring station.
   - **On the ground:** the snow depth now, and how much it changed over 24 hours (▲ deeper, ▼ less).
@@ -215,7 +216,8 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 
 ## 9. UV and solar
 
-- **UV index:** with a colour bar and a level (Low, Moderate, High, Very high, Extreme), plus today's peak.
+- **UV index:** with a bar coloured by level (Low green, Moderate yellow, High orange, Very high red, Extreme purple) and the level's name, plus today's peak.
+- **Sunlight today:** a gold curve of today's solar radiation from midnight to midnight, with a dot at the moment now. A smooth hill means a clear day, a jagged or low one a cloudy day. Point at it or tap it for this explanation.
 - **Solar radiation:** in W/m², with today's peak and the **theoretical maximum**. That is the most sunshine possible at this moment on a perfectly clear day. Comparing the two shows how much cloud is blocking the sun.
 
 ## 10. Astronomy and space
