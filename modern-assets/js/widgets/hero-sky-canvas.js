@@ -490,6 +490,7 @@
       cx.save(); cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000'; cx.beginPath(); cx.arc(mx, my, es.kr * R, 0, TAU); cx.fill(); cx.restore();
       if (!light && es.obs > .75) { cx.fillStyle = `rgba(4,8,20,${tot ? .9 : Math.min(.55, (es.obs - .75) / .25 * .55).toFixed(3)})`; cx.beginPath(); cx.arc(mx, my, es.kr * R, 0, TAU); cx.fill(); }
     }
+    let dayMoon = null;
     if (moon > .01) {
       /* The moon with its real phase (owner's request 2026-12-07; was a plain disc r 13): the Astronomy card's own picture (moonPic), twice the
          old size (disc r 22, 16 on phones), upside down south of the equator; the glow is weaker for a thin crescent. */
@@ -507,9 +508,11 @@
       else {
         const D = mr * 100 / 44;
         if (day < 1) { cx.globalAlpha = Math.min(1, moon * 1.1) * fade * (1 - day); cx.drawImage(M, -D / 2, -D / 2, D, D); }
-        /* Light theme by day (owner's report 2026-12-12: the plain picture at .7 looked grey): the bright picture, nearly opaque, inside a thin
-           slate edge (a lit path 1.3 px larger filled first), so a white sliver stays visible on the pale sky, like the Astronomy card's outline. */
-        if (day > 0 && light) { cx.globalAlpha = moon * fade * day; cx.fillStyle = 'rgba(71,85,105,.55)'; litPath(mr + 1.3, ph); cx.fill(); cx.globalAlpha *= .95; litPath(mr, ph); cx.clip(); cx.drawImage(M, -D / 2, -D / 2, D, D); }
+        /* Light theme by day (owner's reports 2026-12-12: the plain picture at .7 looked grey, then white with a faint edge was still hard to see,
+           washed out by the partly cloudy look's white puffs): the bright picture, opaque, inside a slate edge (a lit path 2 px larger filled
+           first, slate-600 at .8), like the Astronomy card's outline; full strength in a partly cloudy sky too (moon eases to .6 there:
+           min(1, moon / .6)), and drawn AFTER the clouds (dayMoon, below), so they never veil it. */
+        if (day > 0 && light) dayMoon = () => { cx.save(); skyClip(); cx.translate(mx, my); if (LOC.lat < 0) cx.rotate(Math.PI); cx.globalAlpha = Math.min(1, moon / .6) * fade * day; cx.fillStyle = 'rgba(71,85,105,.8)'; litPath(mr + 2, ph); cx.fill(); litPath(mr, ph); cx.clip(); cx.drawImage(M, -D / 2, -D / 2, D, D); cx.restore(); };
         else if (day > 0) { cx.globalAlpha = moon * fade * day * .55; litPath(mr, ph); cx.clip(); cx.drawImage(M, -D / 2, -D / 2, D, D); }
       }
       cx.restore();
@@ -553,6 +556,7 @@
         g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); cx.fillStyle = g; cx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
       }
     }
+    if (dayMoon) dayMoon();   // the light theme's daytime moon, in front of the clouds
 
     // Haze / dust: a warm tan veil, heavier at the horizon
     if (hazeA > .01) {
