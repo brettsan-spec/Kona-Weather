@@ -6,7 +6,8 @@
      (logged in)       status page (read-only); ?p=layout cards on/off and order (step 2); ?p=lang languages on/off, default and
                        own wording (step 3: &l=xx language, &q= find, &f=mine|todo, &pg= page, &export=1 download); ?p=look default theme,
                        accent colour, font (step 4; &derive=%23rrggbb = JSON preview of a custom colour); ?p=keys API keys, write-only
-                       (step 5: POST do=save|remove need the authenticator code again, do=test makes one real request); POST ?p=logout logs out
+                       (step 5: POST do=save|remove need the authenticator code again, do=test makes one real request); ?p=update signed updates from GitHub
+                       (lib/release.php; POST do=check|prepare|cancel|install|rollback|clearnew, install/rollback need the code again); POST ?p=logout logs out
    ============================================================================= */
 require __DIR__ . '/lib/admin.php';
 admin_headers();
@@ -31,6 +32,7 @@ if (!ad_ready()) page('One more step', '<p>The folder <code>admin_data/</code> i
   . '<p>Create the folder next to <code>index.html</code> (File Station) and give the web server (user <b>http</b>) read/write permission, then reload this page.</p>', 500);
 
 admin_session();
+rel_recover();                                           // an update cut short (server restart, timeout): put every file back first (lib/release.php)
 $p = (string)($_GET['p'] ?? '');
 $post = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 if ($post && !post_ok()) { flash('That form had expired, so nothing was changed. Please try again.'); go('./'); }
@@ -105,6 +107,108 @@ if (!admin_authed()) {
     . '<label>6-digit code from your authenticator app <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>'
     . '<button class="abtn aprimary" type="submit"' . ($wait ? ' disabled' : '') . '>Log in</button></form>'
     . ($wait ? '<p class="amsg">Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.</p>' : ''));
+}
+
+// ---------------- updates: install a newer signed release from GitHub (owner's request 2026-12-12, for people who download the project) ----------------
+// lib/release.php does the work; this page explains, asks for the authenticator code before anything is written, and logs every step.
+if ($p === 'update') {
+  $GLOBALS['ADMIN_CUR'] = 'update';
+  $inst = rel_installed(); $do = $post ? (string)($_POST['do'] ?? '') : '';
+  $code = function (string $what) {                                          // the authenticator code again, as on the Keys page
+    $acc = admin_account(); $last = (int)($acc['last'] ?? 0);
+    if (lock_wait()) { flash('Too many wrong tries. Please wait a few minutes.'); go('./?p=update'); }
+    if (!totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last)) { lock_fail(); admin_log('Updates: wrong authenticator code (' . $what . ')'); flash('That authenticator code is not right, so nothing was changed. Type the newest code.'); go('./?p=update'); }
+    $acc['last'] = $last; ad_write('account.json', $acc);
+  };
+  if ($do === 'check') { rel_latest(true); go('./?p=update'); }
+  if ($do === 'prepare') {
+    $lat = rel_latest(); $r = $lat ? rel_prepare($lat) : ['ok' => false, 'err' => 'Could not reach GitHub to find the newest version. Try again later.'];
+    if ($r['ok']) admin_log('Updates: downloaded and checked version ' . $r['plan']['v']); else { admin_log('Updates: preparing failed: ' . $r['err']); flash($r['err']); }
+    go('./?p=update' . ($r['ok'] ? '#plan' : ''));
+  }
+  if ($do === 'cancel') { rel_rmtree(REL_WORK); flash('The downloaded update was thrown away. Nothing was changed.'); go('./?p=update'); }
+  if ($do === 'install') {
+    $code('install'); @set_time_limit(300); ignore_user_abort(true);         // a closed browser tab must not stop it half-way
+    $r = rel_apply();
+    admin_log($r['ok'] ? 'Updates: installed version ' . $r['v'] . ' (was ' . $r['from'] . ')' : 'Updates: installing failed: ' . $r['err']);
+    flash($r['ok'] ? 'Version ' . $r['v'] . ' is installed. Open the weather page to check it (reload it once). If something is wrong, roll back below.' : $r['err']);
+    go('./?p=update');
+  }
+  if ($do === 'rollback') {
+    $code('roll back'); @set_time_limit(300); ignore_user_abort(true);
+    $r = rel_rollback();
+    admin_log($r['ok'] ? 'Updates: rolled back to version ' . $r['v'] . ' (from ' . $r['from'] . ')' : 'Updates: rolling back failed: ' . $r['err']);
+    flash($r['ok'] ? 'Rolled back: version ' . $r['v'] . ' is in place again.' : $r['err']); go('./?p=update');
+  }
+  if ($do === 'clearnew') { rel_rmtree(REL_NEWDIR); admin_log('Updates: removed the compared settings-file copies'); flash('Removed the copies in admin_data/update-new/.'); go('./?p=update'); }
+
+  $lat = $inst ? rel_latest() : null; $plan = rel_jr(REL_WORK . '/plan.json'); $last = rel_last(); $newf = rel_new_files();
+  if ($plan && (!$inst || $plan['from'] !== $inst['v'])) $plan = null;
+  $md = function (string $t): string {                                       // release notes: escaped, then headings, list items and **bold** only
+    $o = ''; $ul = false;
+    foreach (preg_split('/\r?\n/', $t) as $l) {
+      $l = rtrim($l); $e = preg_replace('/\*\*(.+?)\*\*/', '<b>$1</b>', h($l));
+      if (preg_match('/^\s*[-*] (.*)$/', $l)) { if (!$ul) { $o .= '<ul>'; $ul = true; } $o .= '<li>' . preg_replace('/^\s*[-*] /', '', $e) . '</li>'; continue; }
+      if ($ul) { $o .= '</ul>'; $ul = false; }
+      if (preg_match('/^#{1,6} /', $l)) $o .= '<h3>' . preg_replace('/^#{1,6} /', '', $e) . '</h3>'; elseif ($l !== '') $o .= '<p>' . $e . '</p>';
+    }
+    return $o . ($ul ? '</ul>' : '');
+  };
+  $otp = '<label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required placeholder="6 digits"></label>';
+  $form = fn(string $inner, string $hash = '') => '<form method="post" action="./?p=update' . $hash . '" class="akform">' . csrf_field() . $inner . '</form>';
+  $html = '<p class="amuted">Updates come from the official releases on GitHub. Each one is <b>signed</b>: the site checks the signature and every file before it changes anything, and refuses anything else. '
+    . 'Your settings, keys, saved data and admin account are never touched, every file that changes is backed up first, and you can roll back the last update.</p>';
+  // this copy
+  $html .= '<section class="acard"><h2>This site</h2>' . ($inst
+      ? '<p>Version <b>' . h($inst['v']) . '</b>' . (!empty($inst['date']) ? ' <span class="amuted">(released ' . h($inst['date']) . ')</span>' : '') . '</p>'
+        . ($last ? '<p class="amuted">Updated from ' . h($last['from']) . ' on ' . h(st_time((int)$last['at'])) . '.</p>' : '')
+      : '<p>This copy has <b>no release information</b> (<code>release.json</code>), so it was not installed from a release zip, for example copied from Git. It can\'t update itself: to use updates, install the newest release from the releases page.</p>')
+    . '</section>';
+  // the newest release
+  if ($inst) {
+    $lc = rel_jr(REL_DATA . '/rel-latest.json');
+    $html .= '<section class="acard"><h2>Newest version</h2>';
+    if (!$lat) $html .= '<p><span class="ast ast-warn">Check</span> Could not find out the newest version' . (!empty($lc['err']) ? ' (' . h($lc['err']) . ')' : '') . '. Try again later.</p>';
+    elseif (!rel_newer($inst, $lat)) $html .= '<p><span class="ast ast-ok">OK</span> You have the newest version (' . h($lat['v']) . ').</p>';
+    else $html .= '<p><span class="ast ast-bad">Update</span> Version <b>' . h($lat['v']) . '</b>' . ($lat['date'] ? ' <span class="amuted">(released ' . h($lat['date']) . ')</span>' : '') . ' is available.</p>'
+      . ($lat['notes'] !== '' ? '<details class="adet" open><summary>What\'s new</summary><div class="anotes">' . $md($lat['notes']) . '</div></details>' : '');
+    $html .= '<p class="ahint">Checked ' . (!empty($lc['tried']) ? h(ago_txt((int)$lc['tried'])) : 'never') . '. The site looks twice a day.'
+      . ($lat ? ' <a href="' . h($lat['page']) . '" target="_blank" rel="noopener noreferrer">All releases<span class="asr"> (opens in a new tab)</span> ↗</a>' : '') . '</p>'
+      . $form('<button class="abtn" type="submit" name="do" value="check">Check now</button>') . '</section>';
+  }
+  // readiness and the prepared plan
+  if ($inst && ($plan || rel_newer($inst, $lat))) {
+    $chk = rel_checks($plan); $ready = !in_array(false, array_column($chk, 0), true);
+    $html .= '<section class="acard"><h2>Ready to update?</h2><ul class="alist aupl">' . implode('', array_map(fn($c) => '<li><span class="ast ast-' . ($c[0] ? 'ok' : 'bad') . '">' . ($c[0] ? 'OK' : 'Problem') . '</span><span class="aval">' . h($c[1])
+      . ($c[0] ? '' : '<span class="ahint">' . h($c[2]) . '</span>') . '</span></li>', $chk)) . '</ul>';
+    if (!$plan) $html .= '<p class="amuted">Step 1 downloads the update and checks it. Nothing on the site changes yet: you see exactly what would change first.</p>'
+      . $form('<button class="abtn aprimary" type="submit" name="do" value="prepare"' . ($ready ? '' : ' disabled') . '>Download and check version ' . h($lat['v']) . '</button>');
+    $html .= '</section>';
+  }
+  if ($plan) {
+    $g = []; foreach ($plan['items'] as $it) $g[$it['a']][] = $it['p'];
+    $grp = [
+      'add' => ['New files', 'Added.'], 'replace' => ['Updated files', 'Replaced with the new version.'],
+      'conflict' => ['Files you changed that this update replaces', 'Your copy is kept in the backup (admin_data/backups/), so you can copy your change back afterwards.'],
+      'new' => ['Settings files you changed that this update also changes', 'Your file stays as it is. The new version is saved in admin_data/update-new/ so you can compare the two and copy across anything new.'],
+      'keep' => ['Files you changed (this update leaves them alone)', 'This update has no changes for them, so your copy stays.'],
+      'delete' => ['Files no longer needed', 'Removed (they are in the backup).'], 'leave' => ['Old files you changed', 'No longer part of the site, but you changed them, so they are left where they are.'],
+    ];
+    $html .= '<section class="acard" id="plan"><h2>What version ' . h($plan['v']) . ' changes</h2><p>The download passed the signature check and every file matches its list.</p><ul class="alist aupl">';
+    foreach ($grp as $k => [$t, $why]) if (!empty($g[$k])) $html .= '<li><span class="ast ast-' . (in_array($k, ['conflict', 'new'], true) ? 'warn' : 'info') . '">' . count($g[$k]) . '</span><span class="aval"><b>' . h($t) . '</b><span class="ahint">' . h($why) . '</span>'
+      . '<details class="adet"><summary>Show the files</summary><ul class="afiles">' . implode('', array_map(fn($f) => '<li><code>' . h($f) . '</code></li>', $g[$k])) . '</ul></details></span></li>';
+    $html .= '</ul><p class="amuted">' . (int)($plan['n']['same'] ?? 0) . ' files are already the same and are left alone.</p>'
+      . ($plan['sql'] !== '' ? '<div class="amsg"><b>One step by hand:</b> this version needs a change to the cache database. After installing, open phpMyAdmin, log in as root, choose the SQL tab and run:<pre class="asql">' . h($plan['sql']) . '</pre></div>' : '')
+      . $form('<div class="akfoot">' . $otp . '<button class="abtn aprimary" type="submit" name="do" value="install">Install version ' . h($plan['v']) . '</button>'
+        . '<button class="abtn" type="submit" name="do" value="cancel" formnovalidate>Cancel</button></div><p class="ahint">Takes a few seconds. Keep this page open until it says it is done.</p>', '#plan')
+      . '</section>';
+  }
+  if ($newf) $html .= '<section class="acard"><h2>Settings files to compare</h2><p>You had changed these settings files, and the update brought new versions of them too. Yours were kept. The new versions are in <code>admin_data/update-new/</code>: open both (File Station) and copy any new lines into yours.</p>'
+    . '<ul class="afiles">' . implode('', array_map(fn($f) => '<li><code>' . h($f) . '</code></li>', $newf)) . '</ul>'
+    . $form('<button class="abtn" type="submit" name="do" value="clearnew" data-confirm="Remove the copies in admin_data/update-new/? Your own files are not affected.">I have compared them: remove the copies</button>') . '</section>';
+  if ($last && !$plan) $html .= '<section class="acard"><h2>Roll back</h2><p>Puts back version <b>' . h($last['from']) . '</b> exactly as it was before the last update (from its backup), and removes the files that update added.</p>'
+    . $form('<div class="akfoot">' . $otp . '<button class="abtn" type="submit" name="do" value="rollback" data-confirm="Go back to version ' . h($last['from']) . '?">Roll back to version ' . h($last['from']) . '</button></div>') . '</section>';
+  page('Updates', $html);
 }
 
 // ---------------- languages: which are on, the default, and the owner's own wording (admin step 3) ----------------

@@ -15,8 +15,9 @@
    ============================================================================= */
 require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
+require_once dirname(__DIR__, 2) . '/lib/release.php';      // the Updates page, and the version in the admin bar
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261205j');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261212');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -196,7 +197,7 @@ function ago_txt(int $ts): string {
 
 // ---- page frame: admin bar (indigo accent and the word "Admin" so it never looks like the public site), then the content ----
 // admin pages in the tab row under the bar: key => [label, address]; $GLOBALS['ADMIN_CUR'] marks the open one
-const ADMIN_PAGES = ['status' => ['Status', './'], 'visits' => ['Visitors', './?p=visits'], 'layout' => ['Layout', './?p=layout'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'look' => ['Look', './?p=look'], 'keys' => ['Keys', './?p=keys']];
+const ADMIN_PAGES = ['status' => ['Status', './'], 'visits' => ['Visitors', './?p=visits'], 'layout' => ['Layout', './?p=layout'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'look' => ['Look', './?p=look'], 'keys' => ['Keys', './?p=keys'], 'update' => ['Updates', './?p=update']];
 // Tab icon: the site's seasonal icon with a wrench badge (owner's request 2026-12-05). Same rule as modern-assets/js/season-icon.js,
 // worked out here for the station (no inline scripts allowed by the admin's security policy): month in the station's zone, flipped south of the equator
 function admin_icon(): string {
@@ -212,7 +213,7 @@ function page(string $title, string $body, int $code = 200): never {
     . '<link rel="icon" href="' . admin_icon() . '?v=' . ADMIN_V . '" type="image/svg+xml">'
     . '<link rel="stylesheet" href="../modern-assets/css/fonts.css?v=' . ADMIN_V . '"><link rel="stylesheet" href="assets/admin.css?v=' . ADMIN_V . '">'
     . '<script src="assets/admin.js?v=' . ADMIN_V . '"></script></head><body>'
-    . '<header class="abar"><div class="awrap abarin"><span class="abadge">Admin</span><b class="aname">' . h(STATION_NAME) . '</b><nav class="anav">'
+    . '<header class="abar"><div class="awrap abarin"><span class="abadge">Admin</span><b class="aname">' . h(STATION_NAME) . '</b>' . (($rv = rel_installed()) ? '<span class="aver">v' . h($rv['v']) . '</span>' : '') . '<nav class="anav">'
     . '<a class="abtn" href="../">View site</a><button type="button" class="abtn" id="themebtn" aria-pressed="false">Dark theme</button>'
     . ($authed ? '<form method="post" action="./?p=logout" class="ainline">' . csrf_field() . '<button class="abtn" type="submit">Log out</button></form>' : '')
     . '</nav></div>'

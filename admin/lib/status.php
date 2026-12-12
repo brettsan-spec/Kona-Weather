@@ -171,6 +171,13 @@ function status_sections(): array {
   }
   $V[] = st_item('This connection', admin_https() ? 'ok' : 'info', admin_https() ? 'HTTPS' : 'plain HTTP inside your home network', admin_https() ? '' : 'Fine at home: from outside, the admin area only opens over HTTPS.');
   $V[] = st_item('Admin area opens from', ADMIN_FROM === 'home' ? 'ok' : 'info', admin_from_txt(), 'Set by admin_from in station_config.php' . (ADMIN_FROM === 'home' ? '.' : '; admin/.htaccess must allow it too (installation guide, "Hosted install").'));
+  // the site's own version (owner's request 2026-12-12): a newer signed release = 'upd' (red badge, not counted as a problem), like CumulusMX
+  $ri = rel_installed();
+  if (!$ri) $V[] = st_item('Website version', 'info', 'not installed from a release (no release.json), so it can\'t update itself', 'Fine for a copy kept up to date from Git. To use updates, install the newest release zip.');
+  else { $rl = rel_latest();
+    $V[] = !$rl ? st_item('Website version', 'info', $ri['v'] . ' · could not check GitHub for a newer version just now')
+      : (rel_newer($ri, $rl) ? st_item('Website version', 'upd', $ri['v'] . ' · newer: ' . $rl['v'], 'Install it on the Updates page.', [['Release notes on GitHub', $rl['page']]])
+        : st_item('Website version', 'ok', $ri['v'] . ' · the newest version')); }
   $out[] = ['Server', $V];
   return $out;
 }

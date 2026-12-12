@@ -1,5 +1,7 @@
 # Files left out of the download zip that GitHub builds for each Release (and of `git archive`).
-# Only for development on the owner's PC: the documentation-check hook for Claude Code, the VS Code upload task, and this file itself.
+# Only for development on the owner's PC: the documentation-check hook for Claude Code, the VS Code upload task, this file itself,
+# and the release maker (tools/make_release.php signs releases with the owner's private key; downloaders never need it).
 .claude/        export-ignore
 .gitattributes  export-ignore
 .vscode/        export-ignore
+tools/make_release.php export-ignore

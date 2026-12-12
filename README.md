@@ -29,7 +29,7 @@ There is no build step: the dashboard is plain HTML, JavaScript and PHP files.
 
 ## Getting started
 
-1. Download the files and copy them to your web server.
+1. Download the newest release zip (`pws-weather-<version>.zip`) from the Releases page and copy its files to your web server.
 2. Follow the **[Installation Guide](documentation/installation-guide.md)**. It covers:
    - connecting CumulusMX and the history database
    - the cache database
@@ -37,6 +37,7 @@ There is no build step: the dashboard is plain HTML, JavaScript and PHP files.
    - the scheduled tasks
    - **Step 9: making it your own station.** You only edit two settings files, `modern-assets/js/config.js` and `station_config.php`.
 3. The **[User Manual](documentation/user-manual.md)** explains every part of the page.
+4. **Updates:** the admin area's Updates page installs new releases for you. Each release is signed and checked before anything changes, your settings are kept, and the last update can be rolled back (installation guide, "Updating").
 
 Your keys and passwords go only into the settings files (`*_config.php`). These are blocked from the web and kept out of Git by the included `.htaccess` and `.gitignore`. Copy each `*.example.php` file to make your own.
 

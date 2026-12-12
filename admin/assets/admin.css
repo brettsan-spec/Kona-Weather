@@ -292,3 +292,11 @@ html.dark .vline{stroke:#fbbf24}html.dark .vdot{fill:#fbbf24}
 .vnums tr[hidden]{display:none!important}   /* the phone rule above sets display on rows, which would show closed days */
 @media (max-width:640px){.vexp .vnote{display:block;padding-left:0}.vnums .vnote{padding-left:0}.vpd svg{display:none}.vpd span{min-width:0;margin:0}.vnums th{font-size:.75rem}}
 .vrecent summary{cursor:pointer}.vrecent .alist{margin-top:.4rem}
+/* ---- Updates page (2026-12-12) ---- */
+.aver{font-size:.8rem;font-weight:600;opacity:.85;margin-left:.4rem}
+.anotes h3{font-size:1rem;margin:.8rem 0 .3rem}.anotes p,.anotes ul{margin:.3rem 0}.anotes ul{padding-left:1.2rem}
+.alist.aupl li{grid-template-columns:5.2rem minmax(0,1fr)}   /* badge | text (the Status rows have a name column too) */
+.afiles{margin:.4rem 0;padding-left:1.2rem;max-height:16rem;overflow:auto;font-size:.85rem}.afiles code{overflow-wrap:anywhere}
+.alist .afiles li,.afiles li{display:list-item;border:0;padding:.1rem 0}   /* not the .alist row grid */
+.akform>.abtn{justify-self:start}
+.asql{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.6rem;margin:.5rem 0 0;font-size:.8rem}

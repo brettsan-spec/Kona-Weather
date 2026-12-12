@@ -22,10 +22,11 @@ This guide explains how to install the weather dashboard on your own web server 
 12. [Step 9: Make it your own station](#step-9-make-it-your-own-station)
 13. [The admin area](#the-admin-area)
 14. [Optional extras](#optional-extras)
-15. [Keeping it running](#keeping-it-running)
-16. [Security checklist](#security-checklist)
-17. [Troubleshooting](#troubleshooting)
-18. [Trying it on your own computer](#trying-it-on-your-own-computer)
+15. [Updating](#updating)
+16. [Keeping it running](#keeping-it-running)
+17. [Security checklist](#security-checklist)
+18. [Troubleshooting](#troubleshooting)
+19. [Trying it on your own computer](#trying-it-on-your-own-computer)
 
 ---
 
@@ -94,7 +95,9 @@ What changes with the address is outside the site: the folder path in the schedu
 
 ## Step 1: Download the files
 
-Download the project from its repository: use **Code → Download ZIP** on GitHub, or `git clone`. Unzip it.
+Download the newest release from the project's **Releases** page on GitHub: the file called `pws-weather-<version>.zip` (for example `pws-weather-1.0.0.zip`). Unzip it.
+
+**Use that release zip, not "Code → Download ZIP" or `git clone`:** only the release zip contains `release.json`, the file that lets the admin area update the site for you later ([Updating](#updating)). A copy from Git works the same, but you then update it by hand.
 
 You don't need these files on the server:
 - the `documentation/` folder
@@ -117,6 +120,8 @@ You don't need these files on the server:
    | `lightning_data/` | The strike map's background (coast, borders, towns), made by the every-minute task ([Optional extras](#optional-extras), Lightning log step 6; created automatically) |
 
    On a Synology NAS: right-click each folder in File Station → **Properties** → **Permission**, and give the `http` user **Read & Write**.
+
+   **For updates from the admin area**, the web server must be allowed to change the site's own files too: give the `http` user **Read & Write** on the **whole site folder**, with "Apply to this folder, sub-folders and files" ticked. Without it, the site still works, but the Updates page says it can't update and you copy updates by hand.
 3. **Apache must read `.htaccess` files**, which on a Synology Web Station happens automatically. These rules block anyone from opening your settings files and cache files in a browser. If your server ignores `.htaccess`, your passwords could be exposed: see the [Security checklist](#security-checklist).
 
 ## Step 3: Send live data from CumulusMX
@@ -285,6 +290,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
 - **Languages:** which languages visitors can pick (tick boxes) and the **default** language, shown to visitors whose browser asks for a language you haven't switched on. With only one language on, the language button in the header is hidden. Below that, a **translation editor**: pick a language, find a text (search, or show "Changed by you" / "Not translated yet"), type your own wording in its box and press **Save this page**. You can reword the English too. Leave a box empty, or press **Use the original**, to go back. **Add a text that is not in the list** is for text the built-in translations don't have, such as your town's name in another language (type the English exactly as the page shows it). The editor refuses wording the page couldn't use safely: the characters `< > & "` where the English has none, and `{…}` slots the English doesn't have (a slot such as `{p}` is filled in by the page; leaving one out is allowed but that value then never shows). Texts that start or end with a space show it as ␣: keep it. **Download my changes** saves them as a file, for example to send better wording to the project so everyone gets it.
 - **Look:** the theme new visitors see first (dark, light, **Auto** by sunrise and sunset at the station (or at the place their browser last showed), or following their device's setting; visitors can still switch, and their choice is remembered), whether the Theme button offers **Auto** (light at sunrise, dark at sunset, together with the Now card's day and night sky; on by default; switched off, the button is hidden and visitors who had picked it get the theme for new visitors), the **accent colour** (Sky blue, Teal, Indigo, Violet, Slate grey, Fuchsia, or your own colour) and the **font** (Manrope, Atkinson Hyperlegible Next, Inter, Nunito, Roboto Slab, or the visitor's own font). The accent is used only for buttons, selected choices, links and the keyboard-focus outline; weather colours never change. Every preset passes WCAG AA contrast in both themes. For your own colour the page works out a lighter shade for the dark theme and a darker one for the light theme where needed, and shows each check live. All fonts are stored on your site (`modern-assets/fonts/`, licences in the `OFL-*.txt` and `LICENSE-RobotoSlab.txt` files there); Japanese, Chinese and Korean text uses the visitor's own font.
 - **Keys:** the Xweather and Windy keys. Type a new key and your authenticator code, then **Save new key**; the page tests it at once with one real request and says whether the service accepted it. A saved key is **never shown again**, only its last 4 characters, so you can tell which one is in use. It is kept in `admin_data/keys.json` (blocked from the web, readable only by the server) and wins over the one in `xweather_config.php` / `windy_config.php`; **Remove the key saved here** goes back to the file's. **Test the key in use** checks the current key (Xweather counts each test as one access). No key yet? Each service has links to its sign-up and key pages. The database logins stay in `stats_config.php` and `cache_config.php` on purpose: a typo there would cut the site off from its own database.
+- **Updates:** the version installed, the newest release with its notes, and the steps to install it or roll back (see [Updating](#updating)). The Status page's "Website version" row shows a red **Update** badge when a newer release exists.
 
 The admin area's settings are saved as data in `admin_data/site.json` (layout, languages and look) and `admin_data/lang-xx.json` (your own wording for language xx; the built-in translations in `modern-assets/js/lang/` are never changed), with the last 20 versions of each in `admin_data/backups/`. They reach the page through `site-settings.php` and `lang-custom.php`. `admin_data/` is not part of the download, so updates never overwrite your choices. Without the admin area the page simply uses the original layout, look and every language.
 
@@ -344,9 +350,30 @@ Setup is then done and the code file deletes itself.
 
   **Windy's conditions** (from their permission email, 2026-12-02): show the readings only on your own site; the page credits each station (its name linked to its Windy page, the operator, and an "Add your own station" link), so leave that line in place. **If a station operator asks to be removed:** add the station's id (the part after `pws-` in its Windy address) to `'exclude'` in `windy_config.php`, then run `php /path/to/your/site/tools/windy_purge.php <id>` to delete everything the site has saved from it.
 
+## Updating
+
+Updates are published as **signed releases** on the project's GitHub Releases page. The admin area checks for a new one twice a day: the Status page then shows a red **Update** badge on "Website version".
+
+**With the Updates page (recommended):** open the admin area → **Updates**.
+1. **Ready to update?** lists what the server needs: PHP's `zip` and `sodium` extensions (Synology: Web Station → Script Language Settings → your PHP profile → Extensions) and permission to change the site's files (Step 2).
+2. **Download and check** fetches the new version and checks its **signature**: every release is signed by the project with a private key, and the site only accepts files signed with it. A damaged or altered download, an old release passed off as a new one, or a file outside the site is refused, and nothing changes. It then lists exactly what would change.
+3. **Install** asks for your authenticator code again. Every file it changes is first copied to `admin_data/backups/update-<old version>-<time>/`. If anything goes wrong half-way (or the server restarts), every file is put back automatically.
+4. **Roll back** (same page) puts the previous version back exactly, if the new one gives you trouble.
+
+What an update never touches: your settings files with keys and passwords (`*_config.php`), `admin_data/` (account, layout, languages, look, saved keys), `data/`, the cache folders and the lists the scheduled tasks build.
+
+**Files you changed yourself** are recognised (each release lists the exact contents of every file):
+- A file you changed that the update doesn't change stays as you left it.
+- Your **station settings** (`station_config.php`, `modern-assets/js/config.js`, `.htaccess`, `admin/.htaccess`) are **always kept**. When the update brings a new version of one of them, that copy is saved in `admin_data/update-new/` (blocked from the web): open both in File Station and copy any new lines into yours, then press "I have compared them" on the Updates page.
+- Any other file you changed that the update replaces gets the new version; your copy stays in the backup folder.
+
+Sometimes a release needs a change to the cache database: the Updates page then shows the SQL to run once in phpMyAdmin (as root).
+
+**By hand** (a copy from Git, or a server that can't update itself): download the new release zip and copy its files over the old ones, without your settings files (below). Copying `release.json` as well lets the Updates page take over from then on.
+
 ## Keeping it running
 
-- **Updating:** copy new versions of the files over the old ones. Never overwrite your four settings files:
+- **Updating by hand:** copy new versions of the files over the old ones. Never overwrite your four settings files:
   - `xweather_config.php`
   - `stats_config.php`
   - `cache_config.php`
