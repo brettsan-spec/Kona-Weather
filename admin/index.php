@@ -468,6 +468,105 @@ if ($p === 'keys') {
 // ---------------- visitors: anonymous page-view counts, script errors, outside-service use (owner's request 2026-12-05) ----------------
 // Data from lib/visits.php (hit.php) and the cache database's daily request counters (api_budget, kept 40 days). Read-only except
 // "Clear the list" for errors. Charts are plain SVG with attributes and classes (the admin's security policy allows no inline styles).
+// ---------------- forecast check: how close each forecast source came to the station's real days (owner's request 2026-12-13; lib/fclog.php) ----------------
+if ($p === 'fccheck') {
+  require_once dirname(__DIR__) . '/lib/fclog.php';
+  $GLOBALS['ADMIN_CUR'] = 'fccheck';
+  $n = (int)($_GET['d'] ?? 30); if (!in_array($n, [14, 30, 90, 365], true)) $n = 30;
+  $lead = (int)($_GET['l'] ?? 1); if (!in_array($lead, [0, 1, 2, 3, 5], true)) $lead = 1;
+  $F = ($_GET['u'] ?? '') === 'f';                                               // °F / in instead of °C / mm
+  [$rows, $st] = fc_compare($n, $lead); $S = fc_read('state.json');
+  $LEADS = [0 => 'Today', 1 => 'Tomorrow', 2 => 'In 2 days', 3 => 'In 3 days', 5 => 'In 5 days'];
+  $LW = [0 => 'the same day', 1 => 'the next day', 2 => '2 days ahead', 3 => '3 days ahead', 5 => '5 days ahead'];
+  $qs = fn(array $o) => './?' . http_build_query(array_merge(['p' => 'fccheck', 'd' => $n, 'l' => $lead] + ($F ? ['u' => 'f'] : []), $o));
+  $deg = fn($c) => $c === null ? '–' : number_format($F ? $c * 1.8 : $c, 1) . '°';                      // a difference
+  $tmp = fn($c) => $c === null ? '–' : number_format($F ? $c * 1.8 + 32 : $c, 1) . '°';                // a temperature
+  $mm = fn($v) => $v === null ? '–' : ($F ? number_format($v / 25.4, 2) . ' in' : number_format($v, 1) . ' mm');
+  $bias = fn($b) => $b === null ? '' : (abs($b) < .3 ? 'about right on average' : $deg(abs($b)) . ' too ' . ($b > 0 ? 'warm' : 'cold') . ' on average');
+  $pct = fn($v) => $v === null ? '–' : round($v * 100) . ' %';
+  $chip = fn(string $lab, array $o, bool $on) => '<a class="abtn" href="' . h($qs($o)) . '"' . ($on ? ' aria-current="true"' : '') . '>' . h($lab) . '</a>';
+
+  $html = '<p class="amuted">Every morning at ' . FC_HOUR . ':00 the every-minute task saves what each forecast says for the next 7 days. After each day it compares them with what your station really measured. So you can see which source is closest at your station, instead of going by impression. Differences are forecast minus real: a positive high means the forecast was too warm.</p>';
+  // state of the log
+  $first = $S['first'] ?? null; $made = $S['made'] ?? null;
+  if (!$made) $html .= '<section class="acard"><p><span class="ast ast-info">Not started</span> No forecasts saved yet. The first ones are saved at the first run of the every-minute task after ' . FC_HOUR . ':00 (station time), and the first comparison is possible the day after. Needs the every-minute task (see Status).' . (!empty($S['err']) ? ' Last try: ' . h($S['err']) : '') . '</p></section>';
+  else {
+    $old = $made < fc_today(-1);
+    $html .= '<p class="ahint">' . ($old ? '<span class="ast ast-warn">Check</span> ' : '') . 'Saving since ' . h(DateTime::createFromFormat('!Y-m-d', $first ?? $made)->format('j M Y')) . '; last saved ' . h(DateTime::createFromFormat('!Y-m-d', $made)->format('j M')) . '.'
+      . (!empty($S['miss']) ? ' Missing that morning: ' . h(implode(', ', array_map(fn($s) => FC_SRC[$s] ?? $s, $S['miss']))) . '.' : '')
+      . ($old ? ' Nothing was saved since: is the every-minute task running?' : '') . (!empty($S['aerr']) ? ' Real values could not be read: ' . h($S['aerr']) : '') . '</p>';
+  }
+  $html .= '<div class="aseg achips fcseg" role="group" aria-label="How far ahead">' . implode('', array_map(fn($l) => $chip($LEADS[$l], ['l' => $l], $l === $lead), array_keys($LEADS))) . '</div>'
+    . '<div class="aseg achips fcseg" role="group" aria-label="Period and units">' . implode('', array_map(fn($d) => $chip($d === 365 ? '1 year' : "$d days", ['d' => $d], $d === $n), [14, 30, 90, 365]))
+    . ' ' . $chip('°C, mm', ['u' => null], !$F) . $chip('°F, in', ['u' => 'f'], $F) . '</div>';
+
+  // the verdict, in words, once a source has a week of days
+  $ok = array_filter($st, fn($x) => $x['n'] >= 7 && $x['hiMae'] !== null && $x['loMae'] !== null);
+  $html .= '<section class="acard"><h2>Forecasts for ' . h($LW[$lead]) . ($lead ? '' : ' (made at ' . FC_HOUR . ':00)') . ', last ' . ($n === 365 ? 'year' : "$n days") . '</h2>';
+  if (!$ok) $html .= '<p class="amuted">Too few days to judge yet: wait until at least a week of days has been compared (' . max(0, ...array_column($st, 'n')) . ' so far for ' . h($LW[$lead]) . ').</p>';
+  else {
+    uasort($ok, fn($a, $b) => ($a['hiMae'] + $a['loMae']) <=> ($b['hiMae'] + $b['loMae'])); $best = array_key_first($ok); $b = $ok[$best];
+    $html .= '<p class="fcverd">Closest so far: <b>' . h(FC_SRC[$best]) . '</b>. Its highs were typically ' . $deg($b['hiMae']) . ' off and its lows ' . $deg($b['loMae']) . ' (' . $b['n'] . ' days).';
+    foreach (['xw'] as $s) if ($s !== $best && isset($ok[$s])) $html .= ' ' . h(FC_SRC[$s]) . ': ' . $deg($ok[$s]['hiMae']) . ' and ' . $deg($ok[$s]['loMae']) . '.';
+    $html .= '</p>';
+    if (isset($ok['xw'], $ok['xwh']) && $ok['xw']['loMae'] - $ok['xwh']['loMae'] >= .5)
+      $html .= '<p class="ahint">Xweather\'s forecast days run from 7 am to 7 am, so the low on its tiles is usually the next morning\'s. Counted midnight to midnight like your station, the same Xweather forecast\'s lows were ' . $deg($ok['xwh']['loMae']) . ' off instead of ' . $deg($ok['xw']['loMae']) . ': that part of the difference is only how the day is cut, not a worse forecast.</p>';
+  }
+  // the scores
+  $cols = ['hiMae', 'loMae', 'rMae']; $low = [];
+  foreach ($cols as $c) { $v = array_filter(array_map(fn($x) => $x['n'] >= 3 ? $x[$c] : null, $st), fn($x) => $x !== null); $low[$c] = $v ? min($v) : null; }
+  $vHit = array_filter(array_map(fn($x) => $x['n'] >= 3 ? $x['rHit'] : null, $st), fn($x) => $x !== null); $low['rHit'] = $vHit ? max($vHit) : null;
+  $mark = fn($c, $v) => $v !== null && $low[$c] !== null && abs($v - $low[$c]) < 1e-9 ? ' class="fcbest"' : '';
+  $html .= '<div class="fcscroll"><table class="fctbl fcsc"><thead><tr><th scope="col">Source</th><th scope="col" class="vr">Days</th><th scope="col">High: typical miss</th><th scope="col">Low: typical miss</th><th scope="col">Rain or not: right</th><th scope="col">Rain amount: typical miss</th></tr></thead><tbody>';
+  foreach (FC_SRC as $s => $name) {
+    $x = $st[$s]; if ($s === 'xwh' && !in_array($lead, [1, 2], true)) continue;   // the 96 hourly values only cover tomorrow and the day after whole
+    $html .= '<tr><th scope="row"><span class="fck fc-' . $s . '" aria-hidden="true"></span>' . h($name) . '</th><td class="vr fcn" data-l="Days">' . $x['n'] . '</td>'
+      . '<td data-l="High"' . $mark('hiMae', $x['hiMae']) . '>' . $deg($x['hiMae']) . '<span class="ahint">' . h($bias($x['hiBias'])) . ($x['hiW2'] !== null ? ' · ' . $pct($x['hiW2']) . ' within ' . ($F ? '4°' : '2°') : '') . '</span></td>'
+      . '<td data-l="Low"' . $mark('loMae', $x['loMae']) . '>' . $deg($x['loMae']) . '<span class="ahint">' . h($bias($x['loBias'])) . ($x['loW2'] !== null ? ' · ' . $pct($x['loW2']) . ' within ' . ($F ? '4°' : '2°') : '') . '</span></td>'
+      . '<td data-l="Rain or not"' . $mark('rHit', $x['rHit']) . '>' . $pct($x['rHit']) . '</td><td data-l="Rain amount"' . $mark('rMae', $x['rMae']) . '>' . $mm($x['rMae']) . '</td></tr>';
+  }
+  $html .= '</tbody></table></div><p class="ahint"><b>Typical miss</b> = the average size of the error, whichever way. <b>Rain or not</b> = how often the forecast was right about whether there would be at least 1 mm. The best in each column is marked. Rain is compared with '
+    . (defined('JMA_PRECIP') && JMA_PRECIP !== '' ? 'JMA\'s heated rain gauge nearby when it has the whole day (your station\'s gauge under-reads when snow plugs it), else your station' : 'your station\'s rain gauge') . '. A forecast is a best guess for an area of a few kilometres; a valley, hill or coast near the station can make a steady difference for every source.</p></section>';
+
+  // highs and lows of the last (up to) 45 days as lines: the real values thick, each source thin
+  $last = array_slice($rows, -45, null, true);
+  if (count($last) >= 2) {
+    $line = function (int $i, string $title) use ($last, $F): string {
+      $W = 860; $H = 220; $L = 40; $R = 10; $T = 10; $B = 26; $k = array_keys($last); $c = count($k); $vals = [];
+      foreach ($last as $r) foreach ($r as $s => $v) if ($v[$i] !== null) $vals[] = $v[$i];
+      $lo = floor(min($vals)) - 1; $hi = ceil(max($vals)) + 1; $x = fn($j) => round($L + ($W - $L - $R) * ($c > 1 ? $j / ($c - 1) : .5), 1); $y = fn($v) => round($T + ($H - $T - $B) * (1 - ($v - $lo) / max(1, $hi - $lo)), 1);
+      $o = '<div class="vscroll"><svg class="vchart" viewBox="0 0 ' . $W . ' ' . $H . '" role="img" aria-label="' . h($title) . '">';
+      $step = max(1, (int)ceil(($hi - $lo) / 5));
+      for ($g = (int)ceil($lo); $g <= $hi; $g += $step) $o .= '<line class="vgrid" x1="' . $L . '" x2="' . ($W - $R) . '" y1="' . $y($g) . '" y2="' . $y($g) . '"/><text class="vax" x="' . ($L - 6) . '" y="' . ($y($g) + 4) . '" text-anchor="end">' . round($F ? $g * 1.8 + 32 : $g) . '°</text>';
+      foreach (array_merge(array_keys(FC_SRC), ['act']) as $s) {
+        $seg = []; $cur = [];
+        foreach ($k as $j => $d) { $v = $last[$d][$s][$i] ?? null; if ($v === null) { if ($cur) $seg[] = $cur; $cur = []; } else $cur[] = $x($j) . ',' . $y($v); }
+        if ($cur) $seg[] = $cur;
+        foreach ($seg as $pts) $o .= count($pts) > 1 ? '<polyline class="fcl fc-' . $s . '" points="' . implode(' ', $pts) . '"/>' : '<circle class="fcd fc-' . $s . '" cx="' . explode(',', $pts[0])[0] . '" cy="' . explode(',', $pts[0])[1] . '" r="2.5"/>';
+      }
+      foreach (array_unique([0, intdiv($c - 1, 2), $c - 1]) as $j) $o .= '<text class="vax" x="' . $x($j) . '" y="' . ($H - 8) . '" text-anchor="' . ($j === 0 ? 'start' : ($j === $c - 1 ? 'end' : 'middle')) . '">' . DateTime::createFromFormat('!Y-m-d', $k[$j])->format('j M') . '</text>';
+      return $o . '</svg></div>';
+    };
+    $have = array_values(array_filter(array_keys(FC_SRC), fn($s) => (bool)array_filter($last, fn($r) => isset($r[$s]))));   // only sources with a line
+    $key = '<p class="vkey fckey"><span><span class="fck fc-act" aria-hidden="true"></span>Your station</span>' . implode('', array_map(fn($s) => '<span><span class="fck fc-' . $s . '" aria-hidden="true"></span>' . h(FC_SRC[$s]) . '</span>', $have)) . '</p>';
+    $html .= '<section class="acard"><h2>Highs: forecast and real</h2>' . $key . $line(0, 'Daily highs: your station and each forecast') . '</section>'
+      . '<section class="acard"><h2>Lows: forecast and real</h2>' . $key . $line(1, 'Daily lows: your station and each forecast') . '<p class="ahint">Xweather\'s tile low (the dashed line) belongs to its 7 am to 7 am day, so it often follows the next night.</p></section>';
+  }
+  // every day in numbers
+  if ($rows) {
+    $html .= '<details class="acard adet"><summary><b>Every day in numbers</b> <span class="amuted">(newest first)</span></summary><div class="fcscroll"><table class="fctbl fcdays"><thead><tr><th scope="col">Day</th><th scope="col">Real</th>'
+      . implode('', array_map(fn($s) => '<th scope="col"><span class="fck fc-' . $s . '" aria-hidden="true"></span>' . h(FC_SRC[$s]) . '</th>', array_keys(FC_SRC))) . '</tr></thead><tbody>';
+    foreach (array_reverse($rows, true) as $d => $r) {
+      $a = $r['act']; $ra = $a[3] ?? null;
+      $html .= '<tr><th scope="row">' . h(DateTime::createFromFormat('!Y-m-d', $d)->format('D j M')) . '</th><td><b>' . $tmp($a[0]) . ' / ' . $tmp($a[1]) . '</b><span class="ahint">' . $mm($ra ?? $a[2]) . ($ra !== null && $a[2] !== null && abs($ra - $a[2]) >= 1 ? ' (JMA gauge; station ' . $mm($a[2]) . ')' : '') . '</span></td>';
+      foreach (array_keys(FC_SRC) as $s) { $v = $r[$s] ?? null; $html .= '<td>' . ($v ? $tmp($v[0]) . ' / ' . $tmp($v[1]) . '<span class="ahint">' . $mm($v[2]) . ($v[3] !== null ? ' · ' . $v[3] . ' %' : '') . '</span>' : '–') . '</td>'; }
+      $html .= '</tr>';
+    }
+    $html .= '</tbody></table></div><p class="ahint">High / low, and rain under it (with the chance of rain the forecast gave). Forecasts as saved ' . h($LW[$lead]) . ($lead ? ' at ' . FC_HOUR . ':00' : ', at ' . FC_HOUR . ':00 the same morning') . '.</p></details>';
+  }
+  page('Forecast check', $html);
+}
+
 if ($p === 'visits') {
   require_once dirname(__DIR__) . '/lib/visits.php';
   $GLOBALS['ADMIN_CUR'] = 'visits';

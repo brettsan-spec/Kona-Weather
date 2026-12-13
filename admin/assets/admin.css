@@ -309,3 +309,40 @@ html.dark .vline{stroke:#fbbf24}html.dark .vdot{fill:#fbbf24}
 .afbhd{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
 .afbmsg{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem;line-height:1.5}
 .afb .aactions{margin:0;align-items:center}
+/* Forecast check (?p=fccheck, 2026-12-13): one colour per source, ≥ 3:1 on the card in both themes; the station's real values thick in the text colour */
+.fcscroll{overflow-x:auto;margin:.4rem 0 .6rem}
+.fctbl{border-collapse:collapse;width:100%;min-width:40rem;font-variant-numeric:tabular-nums}
+.fctbl th,.fctbl td{text-align:left;padding:.45rem .6rem;border-top:1px solid var(--line);vertical-align:top}
+.fctbl thead th{font-size:.8rem;color:var(--muted);border-top:0}
+.fctbl tbody th{font-weight:600;white-space:nowrap}
+.fctbl .vr{text-align:right}
+.fctbl td .ahint{display:block;margin:0}
+.fctbl td.fcbest{background:var(--okbg);color:var(--ok);font-weight:700}
+.fctbl td.fcbest .ahint{color:inherit;font-weight:400}
+.fcdays td,.fcdays th{white-space:nowrap}
+.fcverd{font-size:1.05rem}
+.fck{display:inline-block;width:1.1rem;height:.25rem;border-radius:.2rem;vertical-align:middle;margin-right:.4rem;background:currentColor}
+.fckey{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;align-items:center}.fckey>span{white-space:nowrap}
+.fckey .fck{margin-right:.3rem}
+.fcl{fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.fcd{stroke:none}
+.fc-act{color:var(--fg);stroke:var(--fg);fill:var(--fg)}.fcl.fc-act{stroke-width:3.2;fill:none}.fck.fc-act{height:.35rem}
+.fc-xw,.fc-xwh{color:#b45309;stroke:#b45309}.fcd.fc-xw,.fcd.fc-xwh{fill:#b45309}
+.fcl.fc-xw{stroke-dasharray:6 4}.fck.fc-xw{background:repeating-linear-gradient(90deg,currentColor 0 .35rem,transparent .35rem .55rem)}
+.fc-jma{color:#be123c;stroke:#be123c}.fcd.fc-jma{fill:#be123c}
+.fc-ecmwf{color:#1d4ed8;stroke:#1d4ed8}.fcd.fc-ecmwf{fill:#1d4ed8}
+.fc-gfs{color:#047857;stroke:#047857}.fcd.fc-gfs{fill:#047857}
+html.dark .fc-xw,html.dark .fc-xwh{color:#fbbf24;stroke:#fbbf24}html.dark .fcd.fc-xw,html.dark .fcd.fc-xwh{fill:#fbbf24}
+html.dark .fc-jma{color:#fb7185;stroke:#fb7185}html.dark .fcd.fc-jma{fill:#fb7185}
+html.dark .fc-ecmwf{color:#60a5fa;stroke:#60a5fa}html.dark .fcd.fc-ecmwf{fill:#60a5fa}
+html.dark .fc-gfs{color:#34d399;stroke:#34d399}html.dark .fcd.fc-gfs{fill:#34d399}
+.fcseg{flex-wrap:wrap}.fcseg .abtn{white-space:nowrap}
+@media (max-width:640px){   /* scores: one small card per source instead of a wide table */
+  .fcsc{min-width:0}.fcsc thead{display:none}
+  .fcsc tr{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .6rem;border-top:1px solid var(--line);padding:.5rem 0}
+  .fcsc th,.fcsc td{border:0;padding:.2rem .4rem}
+  .fcsc tbody th{grid-column:1/-1;white-space:normal}
+  .fcsc td.fcn{display:none}
+  .fcsc td::before{content:attr(data-l);display:block;font-size:.75rem;color:var(--muted);font-weight:600}
+  .fcsc td.fcbest::before{color:inherit}
+}
