@@ -812,7 +812,16 @@ if ($p === 'seo') {
   $sn = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php'));
   $base = seo_base($was, rtrim(dirname(dirname($sn)), '/') . '/index.php');
   $host = (string)parse_url($base, PHP_URL_HOST); $dir = (string)parse_url($base, PHP_URL_PATH);
-  $local = $was['url'] === '' && (!str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP) || preg_match('/\.(local|lan|home|internal)$/', $host));
+  $local = $was['url'] === '' && (!str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP) || preg_match('/\.(local|lan|home|internal|localdomain)$/', $host));
+  // The address real visitors from the internet use (lib/seo.php seo_seen, noted by index.php): previews show it instead of the home address
+  $seen = seo_seen(); $seenTxt = '';
+  if ($seen) {
+    $seenTxt = '<p class="ahint"><b>Visitors from the internet use:</b> <a href="' . h($seen['url']) . '" target="_blank" rel="noopener">' . h($seen['url']) . '<span class="asr"> (opens in a new tab)</span></a>'
+      . ' (seen in ' . $seen['h'] . ' hour' . ($seen['h'] === 1 ? '' : 's') . ', last ' . h(st_time($seen['last'], 'j M, H:i')) . ').'
+      . ($was['url'] !== '' && $was['url'] !== $seen['url'] ? ' This differs from the public address saved above: check which one is right.' : '')
+      . ($seen['n'] > 1 ? ' Other addresses were seen too; this is the one seen most.' : '') . '</p>';
+    if ($local) { $base = $seen['url']; $host = (string)parse_url($base, PHP_URL_HOST); $dir = (string)parse_url($base, PHP_URL_PATH); $local = false; }
+  }
   $st = seo_station(); $on = $s['lang']['on'];
   $ht = (string)@file_get_contents(dirname(__DIR__) . '/.htaccess');
   $front = (bool)preg_match('/^\s*DirectoryIndex\s+index\.php\b/mi', $ht);
@@ -824,7 +833,8 @@ if ($p === 'seo') {
     . '<p class="ahint">Off: the page asks search engines not to show it in results (a page that is already listed drops out after their next visit). Visitors with the address can still open it.</p>'
     . '<div class="asearch"><label>Public address (optional) <input type="url" name="url" value="' . h($was['url']) . '" placeholder="' . h($base) . '" maxlength="200" aria-describedby="seourlh"></label></div>'
     . '<p class="ahint" id="seourlh">The address people use from the internet, for example https://weather.example.com/ or https://example.com/pws/. Leave it empty and the page works it out from each visit, which is right in most cases. Fill it in when the address search engines should show differs from the one the server sees (some proxies change it), or to see the right address in the previews below.</p>'
-    . ($local ? '<p class="amsg">You opened the admin area with a home-network address (' . h($host) . '), so the previews below show that address. Visitors from the internet get their own address; fill in the public address above to preview it.</p>' : '')
+    . $seenTxt
+    . ($local ? '<p class="amsg">You opened the admin area with a home-network address (' . h($host) . '), so the previews below show that address for now. Visitors from the internet get their own address, and once one has visited, this page shows it and uses it in the previews. You don\'t need to fill in the box for that.</p>' : '')
     . '</section><div class="aactions"><button class="abtn aprimary" type="submit">Save</button></div></form>';
   // Search result previews, one per language that is on
   $pv = '';

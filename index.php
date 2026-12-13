@@ -18,6 +18,7 @@ try {
   $st = seo_station(); $tx = seo_texts($l, $st);
   $base = seo_base($site['seo']);
   $plain = seo_plain(); $index = $site['seo']['index'] && $plain;
+  if ($plain && !request_is_home()) seo_seen_note(seo_base(['url' => ''] + $site['seo']));   // the address outsiders use, for the admin Search page
   header('Vary: Accept-Language');
   $rep = [
     '<html lang="en" class="">' => '<html lang="' . seo_h(seo_tag($l)) . '" class="">',

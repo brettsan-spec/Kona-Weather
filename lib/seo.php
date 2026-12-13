@@ -122,3 +122,32 @@ function seo_head(string $l, bool $explicit, string $base, bool $index, array $o
 }
 // Is this a plain page address (nothing in it but ?lang=)? Places and previews are never indexed.
 function seo_plain(): bool { foreach (array_keys($_GET) as $k) if ($k !== 'lang') return false; return true; }
+// The public address as real visitors from the internet use it (2026-12-13): the admin area opens only at home, so there it sees
+// the home address (e.g. http://hina/pws/). index.php notes the address of every outside, plain visit here; the Search page shows
+// it and uses it in its previews. Anyone can send a made-up host name, so one visit proves nothing: each address counts at most
+// once an hour ("hours seen", which also keeps disk writes to one an hour) and the Search page picks the one seen in the most hours;
+// entries unseen for 30 days are dropped, at most 6 kept. Only for display: public pages always use their own request's address.
+const SEO_SEEN = '/admin_data/seo-seen.json';
+function seo_seen_read(): array {
+  $j = json_decode((string)@file_get_contents(seo_root() . SEO_SEEN), true);
+  return is_array($j) ? array_filter($j, fn($v, $k) => is_array($v) && seo_url_ok((string)$k) && isset($v['h'], $v['last']), ARRAY_FILTER_USE_BOTH) : [];
+}
+function seo_seen_note(string $base): void {
+  $host = (string)parse_url($base, PHP_URL_HOST);
+  if (!str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP) || preg_match('/\.(local|lan|home|internal|localdomain)$/', $host) || !seo_url_ok($base)) return;
+  $dir = seo_root() . '/admin_data'; if (!is_dir($dir) || !is_writable($dir)) return;
+  $all = seo_seen_read(); $now = time();
+  if (isset($all[$base]) && $now - (int)$all[$base]['last'] < 3600) return;          // counted this hour already: no write
+  $all[$base] = ['h' => (int)($all[$base]['h'] ?? 0) + 1, 'first' => (int)($all[$base]['first'] ?? $now), 'last' => $now];
+  $all = array_filter($all, fn($v) => $now - (int)$v['last'] < 30 * 86400);
+  uasort($all, fn($a, $b) => $b['h'] <=> $a['h'] ?: $b['last'] <=> $a['last']); $all = array_slice($all, 0, 6, true);
+  $tmp = $dir . '/.seo-seen.' . getmypid() . '.tmp';
+  if (@file_put_contents($tmp, json_encode($all, JSON_UNESCAPED_SLASHES)) !== false) { @chmod($tmp, 0644); @rename($tmp, seo_root() . SEO_SEEN) || @unlink($tmp); }
+}
+// The address seen in the most hours: ['url', 'h' hours, 'last' time, 'n' how many different addresses were seen] or null
+function seo_seen(): ?array {
+  $all = seo_seen_read(); if (!$all) return null;
+  uasort($all, fn($a, $b) => $b['h'] <=> $a['h'] ?: $b['last'] <=> $a['last']);
+  $u = array_key_first($all);
+  return ['url' => $u, 'h' => (int)$all[$u]['h'], 'last' => (int)$all[$u]['last'], 'n' => count($all)];
+}
