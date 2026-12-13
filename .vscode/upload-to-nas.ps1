@@ -1,7 +1,7 @@
 # upload-to-nas.ps1 - copies the website files that differ from the NAS copy (run from VS Code: Terminal > Run Task, or Ctrl+Shift+B).
 # Safety rules (owner's request 2026-12-07: never forget a file, never put the wrong file on the NAS):
 #   - only files Git tracks are candidates, so secret config files, caches, CLAUDE.md and *.original backups can never go up
-#   - files only for this PC (documentation, README, LICENSE, .claude, .vscode, the .example.php templates, the release maker) are left out by the list below
+#   - files only for this PC (documentation, README, LICENSE, .claude, .github, .vscode, the .example.php templates, the release maker) are left out by the list below
 #   - it stops when anything is not committed (a new file Claude made but nobody committed would otherwise be missed)
 #   - it compares each file's content with the NAS copy and copies only the different / missing ones, index.html LAST
 #     (so the page's new ?v= tags never point at files that aren't there yet)
@@ -17,7 +17,7 @@ Set-Location $root
 function Say($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c }
 
 # Files that stay on this PC even though Git tracks them (wildcards allowed; / separators as Git prints them)
-$keepHere = @('.claude/*', '.vscode/*', 'documentation/*', '.gitignore', '.gitattributes', 'README.md', 'LICENSE', '*.example.php', 'tools/make_release.php')
+$keepHere = @('.claude/*', '.github/*', '.vscode/*', 'documentation/*', '.gitignore', '.gitattributes', 'README.md', 'LICENSE', '*.example.php', 'tools/make_release.php')
 
 # 1. Where is the NAS folder?
 $cfg = Join-Path $PSScriptRoot 'nas-path.txt'

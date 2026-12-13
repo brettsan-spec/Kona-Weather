@@ -300,3 +300,12 @@ html.dark .vline{stroke:#fbbf24}html.dark .vdot{fill:#fbbf24}
 .alist .afiles li,.afiles li{display:list-item;border:0;padding:.1rem 0}   /* not the .alist row grid */
 .akform>.abtn{justify-self:start}
 .asql{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.6rem;margin:.5rem 0 0;font-size:.8rem}
+/* Feedback page (2026-12-13): one card per visitor message; the tab shows how many are new */
+.atabn{display:inline-block;min-width:1.3rem;margin-left:.3rem;padding:0 .35rem;border-radius:999px;background:var(--acc);color:var(--accfg);font-size:.72rem;line-height:1.3rem;text-align:center}
+.aseg a[aria-current="true"] .amuted{color:inherit}
+.afbk{flex-wrap:wrap}
+.afb{display:flex;flex-direction:column;gap:.5rem}
+.afbnew{border-left:4px solid var(--acc)}
+.afbhd{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+.afbmsg{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem;line-height:1.5}
+.afb .aactions{margin:0;align-items:center}

@@ -1,0 +1,51 @@
+name: Something doesn't work
+description: Report a problem with the weather page, the admin area or an update.
+title: "[Problem]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report this. Please don't paste passwords, API keys or your server's address here: this page is public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: "I opened the Forecast card and pressed Hourly. The chart stayed empty."
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - Weather page
+        - Admin area
+        - Updating to a new version
+        - Installing
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Website version
+      description: Shown beside the station name in the admin area's top bar (for example 1.0.0). The admin area's Feedback page fills it in for you.
+    validations:
+      required: false
+  - type: input
+    id: php
+    attributes:
+      label: PHP version
+      description: On the admin area's Status page.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: "Chrome on Android phone, Edge on Windows…"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, messages from the admin area's Status page or Visitors page (script errors), steps to make it happen again.

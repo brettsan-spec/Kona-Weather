@@ -1,0 +1,37 @@
+name: Better wording or translation
+description: A word or sentence in one of the languages could be better.
+title: "[Translation]: "
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The translations started as machine drafts, so improvements from native speakers are very welcome.
+  - type: dropdown
+    id: lang
+    attributes:
+      label: Language
+      options:
+        - English
+        - 日本語 (Japanese)
+        - Español (Spanish)
+        - Français (French)
+        - Deutsch (German)
+        - 中文 (Chinese, simplified)
+        - 한국어 (Korean)
+        - Ελληνικά (Greek)
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What it says now
+      description: Copy the text from the page, and say where you saw it.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What it should say
+    validations:
+      required: true

@@ -438,6 +438,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
 ## 16. Footer: updates, credits and privacy
 
 - **Updated:** when the latest reading arrived, and the version of the station software.
+- **Send feedback:** opens a small form to tell the site owner about something that doesn't look right, an idea, or a translation that could be better. Choose what it is about, write your message (up to 1,000 characters) and, only if you would like a reply, your email address, then press **Send**. The message goes only to the site owner, who reads it in the site's admin area; it is not sent to any other company. With it go the page's language, the place shown and your browser's name, nothing else. You can send a few messages a day. Close the form with ✕, Esc or a click outside it: what you typed stays until it has been sent. (The owner can switch the form off; the link is then gone.)
 - **Data credits:** links to every data source used by the page:
   - the Davis station and CumulusMX
   - Xweather and Open-Meteo
@@ -450,6 +451,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
   - **Locations are rounded:** any location is rounded (to about 1–10 km) before a weather service is asked, so your exact position is never sent or stored.
   - **Abuse protection:** to prevent abuse, a scrambled form of your internet address is kept for one day.
   - **Anonymous page counts:** the site owner sees how many times the page was viewed each day, and daily totals of a few choices (language, units, theme, phone or computer, the place looked at, the country and the site that linked here). Nothing that identifies you is kept, and nothing at all is counted if your browser asks not to be tracked (Do Not Track or Global Privacy Control). If part of the page fails in your browser, the error message and the browser's name are sent so it can be fixed.
+  - **Feedback:** if you send feedback, your message (and your email address, if you give one) is kept until the site owner deletes it.
   - **Windy:** the radar map is a separate service from Windy.com, with its own privacy policy.
 
 ## 17. Station data and estimated data

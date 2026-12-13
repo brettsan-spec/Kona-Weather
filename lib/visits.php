@@ -37,6 +37,18 @@ function vis_locked(string $f, callable $fn) {
   flock($h, LOCK_UN); fclose($h); @chmod($f, 0600);
   return $res;
 }
+// Same site? Browsers send Sec-Fetch-Site themselves (a page can't fake it): when present it decides. Otherwise compare Origin with
+// the host the visitor used. NOT with Host alone: behind Cloudflare / the NAS's own proxy the server may see an internal name, which made
+// every real visit look like another site's (owner's first test, 2026-12-05). $strict (feedback.php): a message with neither header
+// (not sent by a browser at all) is refused too; hit.php lets those through (old browsers send no Origin with a beacon).
+function vis_same_site(bool $strict = false): bool {
+  $site = (string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''); $orig = strtolower((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+  if ($site !== '') return $site === 'same-origin';
+  if ($orig === '') return !$strict;
+  $hosts = array_filter(array_map(fn($h) => strtolower(trim(explode(',', (string)$h)[0])), [$_SERVER['HTTP_HOST'] ?? '', $_SERVER['HTTP_X_FORWARDED_HOST'] ?? '', $_SERVER['SERVER_NAME'] ?? '']));
+  $oh = (string)parse_url($orig, PHP_URL_HOST) . (parse_url($orig, PHP_URL_PORT) ? ':' . parse_url($orig, PHP_URL_PORT) : '');
+  return in_array($oh, $hosts, true) || in_array(preg_replace('/:\d+$/', '', $oh), array_map(fn($h) => preg_replace('/:\d+$/', '', $h), $hosts), true);
+}
 function vis_inc(array &$m, string $k): void { if ($k === '') return; if (!isset($m[$k]) && count($m) >= VIS_MAXKEYS) $k = 'other'; $m[$k] = ($m[$k] ?? 0) + 1; }
 
 // Today's scrambling code; a new day gets a new one and the old one is gone (that is what makes old lists unlinkable)

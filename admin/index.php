@@ -633,6 +633,64 @@ if ($p === 'visits') {
   page('Visitors', $html);
 }
 
+// ---------------- feedback: messages from the weather page's "Send feedback" form (owner's choice 2026-12-13; lib/feedback.php) ----------------
+if ($p === 'feedback') {
+  require_once dirname(__DIR__) . '/lib/feedback.php';
+  $GLOBALS['ADMIN_CUR'] = 'feedback';
+  if ($post) {
+    $id = (string)($_POST['id'] ?? ''); $all = ($_POST['do'] ?? '') === 'delall';
+    if (!$all && !preg_match('/^[0-9a-f]{12}$/', $id)) { flash('Nothing was deleted.'); go('./?p=feedback'); }
+    $done = fb_delete($all ? '*' : $id);
+    if ($done) admin_log($all ? 'Feedback: deleted all messages' : 'Feedback: deleted one message');
+    flash($done ? ($all ? 'All messages are deleted.' : 'The message is deleted.') : 'Nothing was deleted (already gone).');
+    go('./?p=feedback');
+  }
+  $d = fb_read(); $seen = (int)$d['seen']; $items = array_reverse($d['items']);
+  $kf = isset(FB_KINDS[$_GET['k'] ?? '']) ? $_GET['k'] : '';
+  $cnt = array_count_values(array_map(fn($i) => $i['k'] ?? 'other', $items));
+  $show = $kf === '' ? $items : array_values(array_filter($items, fn($i) => ($i['k'] ?? '') === $kf));
+  $badge = ['bug' => 'bad', 'idea' => 'ok', 'lang' => 'warn', 'other' => 'info'];
+  $short = ['bug' => 'Problem', 'idea' => 'Idea', 'lang' => 'Translation', 'other' => 'Other'];
+  $html = '<p class="amuted">Messages visitors sent with the <b>Send feedback</b> link at the bottom of the weather page. They stay here until you delete them (the newest ' . FB_MAX . ' are kept). Nothing is sent anywhere else.</p>';
+  if (!fb_on()) $html .= '<p class="asum ast-info">The feedback form is switched off, so visitors can\'t send new messages. Switch it on under <a href="./?p=layout">Layout</a> (Extras).</p>';
+  $chip = fn($v, $l, $n) => '<a class="abtn" href="./?p=feedback' . ($v !== '' ? '&amp;k=' . $v : '') . '" aria-current="' . ($kf === $v ? 'true' : 'false') . '">' . h($l) . ' <span class="amuted">' . $n . '</span></a>';
+  if ($items) {
+    $html .= '<nav class="aseg achips afbk" aria-label="Show">' . $chip('', 'All', count($items));
+    foreach ($short as $k => $l) if (!empty($cnt[$k])) $html .= $chip($k, $l, $cnt[$k]);
+    $html .= '</nav>';
+  }
+  if (!$show) $html .= '<section class="acard"><p class="amuted">' . ($items ? 'No messages of this kind.' : 'No messages yet.') . '</p></section>';
+  foreach ($show as $i) {
+    $k = isset(FB_KINDS[$i['k'] ?? '']) ? $i['k'] : 'other'; $new = ($i['at'] ?? 0) > $seen;
+    $meta = array_filter([
+      isset(LANG_ALL[$i['l'] ?? '']) ? 'Language: ' . LANG_ALL[$i['l']]['en'] : '',
+      ($i['pl'] ?? '') !== '' ? 'Looking at: ' . $i['pl'] : 'Looking at: your station',
+      trim(($i['dv'] ?? '') . (($i['br'] ?? '') !== '' ? ', ' . $i['br'] : ''), ', '),
+      ($i['th'] ?? '') !== '' ? ucfirst($i['th']) . ' theme' . (($i['u'] ?? '') !== '' ? ', °' . str_replace(' ', ', ', $i['u']) : '') : '',
+      ($i['v'] ?? '') !== '' ? 'Page version ' . $i['v'] : '',
+      ($i['cc'] ?? '') !== '' && $i['cc'] !== '-' ? 'Country ' . $i['cc'] : '',
+      !empty($i['home']) ? 'Sent from your home network' : '',
+    ]);
+    $subj = rawurlencode('Your feedback on the ' . STATION_NAME . ' weather page');
+    $html .= '<article class="acard afb' . ($new ? ' afbnew' : '') . '"><div class="afbhd"><span class="ast ast-' . $badge[$k] . '">' . h($short[$k]) . '</span>'
+      . ($new ? '<span class="ast ast-info">New</span>' : '') . '<span class="aname2">' . h(st_time((int)$i['at'])) . '</span><span class="amuted">' . h(ago_txt((int)$i['at'])) . '</span></div>'
+      . '<p class="afbmsg">' . h($i['m'] ?? '') . '</p>'
+      . '<p class="ahint">' . h(implode(' · ', $meta)) . '</p>'
+      . '<div class="aactions">' . (($i['e'] ?? '') !== '' ? '<a class="abtn aprimary" href="mailto:' . h(rawurlencode($i['e'])) . '?subject=' . h($subj) . '">Reply to ' . h($i['e']) . '</a>' : '<span class="amuted">No email address given.</span>')
+      . '<form method="post" action="./?p=feedback" class="ainline">' . csrf_field() . '<input type="hidden" name="id" value="' . h($i['id'] ?? '') . '"><button class="abtn" type="submit" data-confirm="Delete this message?">Delete</button></form></div></article>';
+  }
+  if ($items) $html .= '<form method="post" action="./?p=feedback" class="aactions">' . csrf_field() . '<input type="hidden" name="do" value="delall">'
+    . '<button class="abtn" type="submit" data-confirm="Delete all ' . count($items) . ' messages? This can\'t be undone.">Delete all messages</button></form>';
+  // problems with the software itself go to the project's GitHub page (issue forms in .github/ISSUE_TEMPLATE), version filled in
+  require_once dirname(__DIR__) . '/lib/release.php';
+  $rv = rel_installed(); $gh = 'https://github.com/' . REL_REPO . '/issues/new?' . http_build_query(['template' => 'bug_report.yml', 'version' => $rv['v'] ?? 'not installed from a release', 'php' => PHP_VERSION]);
+  $html .= '<section class="acard"><h2>A problem with the software itself?</h2><p class="amuted">If something in the weather page or this admin area doesn\'t work as it should (not the weather data), you can report it to the project on GitHub. You need a free GitHub account; your website version and PHP version are filled in for you.</p>'
+    . '<p class="alinks"><a href="' . h($gh) . '" target="_blank" rel="noopener noreferrer">Report a problem on GitHub<span class="asr"> (opens in a new tab)</span> ↗</a>'
+    . '<a href="https://github.com/' . h(REL_REPO) . '/issues/new/choose" target="_blank" rel="noopener noreferrer">Suggest an idea or a better translation<span class="asr"> (opens in a new tab)</span> ↗</a></p></section>';
+  fb_seen();                                                   // seen now: the "New" marks show this once, and the tab's number goes
+  page('Feedback', $html);
+}
+
 // ---------------- notice: a short note under the page header (2026-12-05) ----------------
 if ($p === 'notice') {
   require __DIR__ . '/lib/site.php';

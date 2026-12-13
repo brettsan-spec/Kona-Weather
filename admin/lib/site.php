@@ -35,6 +35,7 @@ const SITE_EXTRAS = [
   'quakes' => ['name' => 'Earthquake chip',           'note' => 'The latest earthquake nearby, in the header. Hidden: no earthquake data is fetched.'],
   'tides'  => ['name' => 'Tides for coastal places',  'note' => 'Visitors who pick a place within about 25 km of the sea see the day’s tides in the Astronomy & space card (never your own station). Off: no tide data is fetched.'],
   'places' => ['name' => 'Other places for visitors', 'note' => 'The "See your local weather" button: visitors can pick any town and see estimated weather there. Off: only your station is shown.'],
+  'feedback' => ['name' => 'Feedback form',          'note' => 'The "Send feedback" link at the bottom of the page: visitors can send you a short message, which you read on the Feedback page here. Off: the link is gone and no messages are accepted.'],
 ];
 
 function site_read(): array {

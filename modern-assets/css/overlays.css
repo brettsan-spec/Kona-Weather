@@ -527,3 +527,33 @@ html.light #hero.nite .m:has(.tip):not(:is(.chip,.btn,.sheet,.wtip) .m){opacity:
 .psn{fill:#f1f5f9}.psnf{stroke:#475569}   /* slate-600: the flakes keep ≥ 3:1 on the white bar even when it is drawn paler (light snow); #94a3b8 at .8 vanished on the dark card, owner 2026-12-10 */
 html.light .psn{fill:#e2e8f0}html.light .psnf{stroke:#475569}
 html.light .hvsnow{stroke:#64748b;stroke-width:1}
+/* Feedback form (widgets/feedback.js, 2026-12-13): footer link + modal <dialog>. Colours from the theme variables, so both themes pass AA:
+   text = --fg on --pbg; box borders 50 % of --fg (≥ 3:1 for a form field's edge); Send = .plact (white on --accb, ≥ 4.6:1). */
+.ftlink{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.fbdlg{width:min(30rem,calc(100% - 1.5rem));max-height:calc(100dvh - 1.5rem);overflow-y:auto;overscroll-behavior:contain;margin:auto;padding:1rem 1.1rem;border-radius:1.25rem;background:var(--pbg);color:var(--fg);border:1px solid rgba(148,163,184,.28);box-shadow:0 16px 48px rgba(0,0,0,.45);font-size:.85rem;line-height:1.45}
+.fbdlg::backdrop{background:rgba(2,6,23,.6)}
+.fbdlg form,.fbdone{display:flex;flex-direction:column;gap:.6rem}
+.fbdlg form[hidden],.fbdone[hidden]{display:none}
+.fbhd{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:1rem}
+.fbin,.fbnote,.fbopt,.fbcnt{color:color-mix(in srgb,var(--fg) 78%,var(--pbg))}   /* muted by colour, not opacity: ≥ 7:1 in both themes */
+.fbnote{font-size:.75rem}
+.fbkind{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem .75rem}
+.fbkind legend{padding:0;margin-bottom:.35rem;font-weight:600}
+.fbkind label{display:flex;align-items:flex-start;gap:.4rem;cursor:pointer;overflow-wrap:anywhere;hyphens:auto}
+.fbkind input{accent-color:var(--acc);margin-top:.2rem;flex:none}
+@media (max-width:420px){.fbkind{grid-template-columns:minmax(0,1fr)}}
+.fbrow{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap;font-weight:600}
+.fbcnt{font-weight:400;font-size:.75rem}
+.fblab{font-weight:600}.fbopt{font-weight:400}
+.fbin2{width:100%;box-sizing:border-box;background:transparent;color:inherit;font:inherit;border:1px solid color-mix(in srgb,var(--fg) 50%,var(--pbg));border-radius:.75rem;padding:.5rem .7rem}
+textarea.fbin2{resize:vertical;min-height:6.5rem}
+html:not(.light) .fbin2{color-scheme:dark}
+.fbin2[aria-invalid=true]{border-color:#f87171;border-width:2px}
+html.light .fbin2[aria-invalid=true]{border-color:#b91c1c}
+.fbhp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}   /* the robots' box: off screen, never reached with Tab */
+.fbact{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.fbact .plact{font-size:.85rem;padding:.45rem 1.2rem}
+.plact:disabled{opacity:.6;cursor:wait}
+.fbst{font-size:.8rem}
+.fbst.fberr{color:#fca5a5;font-weight:600}html.light .fbst.fberr{color:#b91c1c}
+.fbdone .plact{align-self:flex-start}
