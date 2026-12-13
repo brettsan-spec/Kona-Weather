@@ -44,7 +44,7 @@
       widgets/airport.js: apForPlace
       widgets/astronomy.js: loadAurora
       render.js: last, render
-   DOM IDs TOUCHED: langchip, langtxt, langopts, nowtitle, c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, live, nowplace, station, livetxt, radar, up, ut, uw
+   DOM IDs TOUCHED: langchip, langtxt, langopts, nowtitle, c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, ftabout, live, nowplace, station, livetxt, radar, up, ut, uw
    ============================================================================= */
 /* ================= DATA LOOP ================= */
 // Station: CumulusMX's realtimegauges.txt every CFG.interval. Visitor place: wx.php?a=now (model data that changes every
@@ -208,7 +208,9 @@ document.addEventListener('pointerover', fitTip); document.addEventListener('foc
 function showPlace() {
   const nm = tl(LOC.name);                                  // the station's names are translated; visitor places come named in the page language
   document.title = tl('{p} Weather', { p:nm });
-  $('station').textContent = [LOC.name, LOC.region, LOC.country].filter(Boolean).map(x => tl(x)).join(tl(', '));
+  const full = [LOC.name, LOC.region, LOC.country].filter(Boolean).map(x => tl(x)).join(tl(', '));
+  $('station').textContent = full;
+  if (atHome()) $('ftabout').textContent = tl('Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.', { p:full });   // = index.php's meta description (lib/seo.php SEO_DESC); .homeonly
   $('nowtitle').textContent = tl('Now in {p}', { p:nm });
   if (CFG.stationModel) { $('stmodel').textContent = `${CFG.stationModel} • CumulusMX`; $('ftmodel').textContent = tl('{m} station (CumulusMX) ·', { m:CFG.stationModel }) + ' '; }   // config.js, not written into the page
   $('clocktz').textContent = tzAb();

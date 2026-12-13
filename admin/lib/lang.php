@@ -10,15 +10,16 @@
    ============================================================================= */
 
 // Must match LANGS / LANG_ALL in modern-assets/js/i18n-early.js (same codes, same order). name = shown in the language's own words.
+// hl = the tag for search engines (hreflang, <html lang>) when it isn't the code itself; og = Open Graph locale (lib/seo.php).
 const LANG_ALL = [
-  'en' => ['name' => 'English',  'en' => 'English'],
-  'ja' => ['name' => '日本語',    'en' => 'Japanese'],
-  'es' => ['name' => 'Español',  'en' => 'Spanish'],
-  'fr' => ['name' => 'Français', 'en' => 'French'],
-  'de' => ['name' => 'Deutsch',  'en' => 'German'],
-  'zh' => ['name' => '中文',      'en' => 'Chinese (simplified)'],
-  'ko' => ['name' => '한국어',    'en' => 'Korean'],
-  'el' => ['name' => 'Ελληνικά', 'en' => 'Greek'],
+  'en' => ['name' => 'English',  'en' => 'English', 'og' => 'en_US'],
+  'ja' => ['name' => '日本語',    'en' => 'Japanese', 'og' => 'ja_JP'],
+  'es' => ['name' => 'Español',  'en' => 'Spanish', 'og' => 'es_ES'],
+  'fr' => ['name' => 'Français', 'en' => 'French', 'og' => 'fr_FR'],
+  'de' => ['name' => 'Deutsch',  'en' => 'German', 'og' => 'de_DE'],
+  'zh' => ['name' => '中文',      'en' => 'Chinese (simplified)', 'hl' => 'zh-Hans', 'og' => 'zh_CN'],
+  'ko' => ['name' => '한국어',    'en' => 'Korean', 'og' => 'ko_KR'],
+  'el' => ['name' => 'Ελληνικά', 'en' => 'Greek', 'og' => 'el_GR'],
 ];
 const LANG_MAX_LEN = 1000;         // characters per translation
 const LANG_MAX_KEYS = 3000;        // own entries per language (the packs have about 870)

@@ -457,6 +457,7 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
 <a id="16-footer-updates-credits-and-privacy"></a>
 ## 16. Pied de page : mises à jour, crédits et confidentialité
 
+- **À propos de cette station :** une ligne qui dit ce que montre la page et où se trouve la station (seulement pour la station principale).
 - **Mis à jour :** l'heure d'arrivée de la dernière mesure et la version du logiciel de la station.
 - **Envoyer un avis :** ouvre un petit formulaire pour signaler au responsable du site quelque chose qui ne semble pas correct, une idée ou une traduction qui pourrait être meilleure. Choisissez de quoi il s'agit, écrivez votre message (jusqu'à 1 000 caractères) et, seulement si vous souhaitez une réponse, votre adresse e-mail, puis appuyez sur **Envoyer**. Le message ne parvient qu'au responsable du site, qui le lit dans l'espace d'administration ; il n'est envoyé à aucune autre entreprise. Il est accompagné de la langue de la page, du lieu affiché et du nom de votre navigateur, rien d'autre. Vous pouvez envoyer quelques messages par jour. Fermez le formulaire avec ✕, Échap ou un clic à l'extérieur : ce que vous avez tapé reste jusqu'à l'envoi. (Le responsable peut désactiver le formulaire ; le lien disparaît alors.)
 - **Crédits des données :** des liens vers toutes les sources de données utilisées par la page :

@@ -457,6 +457,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
 <a id="16-footer-updates-credits-and-privacy"></a>
 ## 16. Pie de página: actualizaciones, créditos y privacidad
 
+- **Sobre esta estación:** una línea que dice qué muestra la página y dónde está la estación (solo en la estación principal).
 - **Actualizado:** cuándo llegó la última lectura y la versión del programa de la estación.
 - **Enviar comentarios:** abre un pequeño formulario para avisar al responsable del sitio de algo que no parece correcto, una idea o una traducción que podría mejorar. Elige de qué se trata, escribe tu mensaje (hasta 1.000 caracteres) y, solo si quieres una respuesta, tu correo electrónico, y pulsa **Enviar**. El mensaje solo llega al responsable del sitio, que lo lee en el área de administración; no se envía a ninguna otra empresa. Con él van el idioma de la página, el lugar mostrado y el nombre de tu navegador, nada más. Puedes enviar unos pocos mensajes al día. Cierra el formulario con ✕, Esc o un clic fuera: lo que escribiste se conserva hasta que se envíe. (El responsable puede desactivar el formulario; entonces el enlace desaparece.)
 - **Créditos de datos:** enlaces a todas las fuentes de datos que usa la página:

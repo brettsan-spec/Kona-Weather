@@ -1147,4 +1147,7 @@ Object.assign(I18N, {
   "The site has received a lot of messages today. Please try again tomorrow.": "Die Seite hat heute sehr viele Nachrichten erhalten. Bitte versuchen Sie es morgen wieder.",
   "Feedback is switched off on this site.": "Feedback ist auf dieser Seite ausgeschaltet.",
   "Sorry, the message could not be sent. Please try again later.": "Leider konnte die Nachricht nicht gesendet werden. Bitte versuchen Sie es später noch einmal.",
+  // Search engines and link previews (index.php / lib/seo.php, footer #ftabout, <noscript>; 2026-12-13)
+  "Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "Live-Wetter von einer privaten Wetterstation in {p}: Temperatur, Wind, Regen, Vorhersage, Radar, Warnungen, Verlauf und Rekorde.",
+  "Turn on JavaScript to see the live readings and forecast.": "Aktivieren Sie JavaScript, um die aktuellen Messwerte und die Vorhersage zu sehen.",
 });

@@ -457,6 +457,7 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
 <a id="16-footer-updates-credits-and-privacy"></a>
 ## 16. Fußzeile: Aktualisierung, Quellen und Datenschutz
 
+- **Über diese Station:** eine Zeile, die sagt, was die Seite zeigt und wo die Station steht (nur bei der eigenen Station).
 - **Aktualisiert:** wann der neueste Messwert eintraf, und die Version der Stationssoftware.
 - **Feedback senden:** öffnet ein kleines Formular, um dem Betreiber der Seite etwas mitzuteilen, das nicht richtig aussieht, eine Idee oder eine Übersetzung, die besser sein könnte. Wählen Sie, worum es geht, schreiben Sie Ihre Nachricht (bis zu 1.000 Zeichen) und, nur wenn Sie eine Antwort möchten, Ihre E-Mail-Adresse, dann drücken Sie **Senden**. Die Nachricht geht nur an den Betreiber der Seite, der sie im Admin-Bereich liest; sie wird an kein anderes Unternehmen gesendet. Mitgesendet werden die Sprache der Seite, der angezeigte Ort und der Name Ihres Browsers, sonst nichts. Sie können einige Nachrichten pro Tag senden. Schließen Sie das Formular mit ✕, Esc oder einem Klick daneben: Was Sie getippt haben, bleibt erhalten, bis es gesendet ist. (Der Betreiber kann das Formular ausschalten; der Link verschwindet dann.)
 - **Datenquellen:** Links zu allen Datenquellen, die die Seite verwendet:

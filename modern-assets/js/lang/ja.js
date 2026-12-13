@@ -783,4 +783,7 @@ Object.assign(I18N, {
   "The site has received a lot of messages today. Please try again tomorrow.": "今日はこのサイトに多くのメッセージが届いています。明日もう一度お試しください。",
   "Feedback is switched off on this site.": "このサイトではご意見の受け付けを停止しています。",
   "Sorry, the message could not be sent. Please try again later.": "申し訳ありません。メッセージを送れませんでした。しばらくしてからもう一度お試しください。",
+  // Search engines and link previews (index.php / lib/seo.php, footer #ftabout, <noscript>; 2026-12-13)
+  "Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "{p}の個人気象観測所からのリアルタイムの天気：気温、風、雨、予報、雨雲レーダー、警報・注意報、過去のデータと記録。",
+  "Turn on JavaScript to see the live readings and forecast.": "リアルタイムの観測値と予報を見るには、JavaScriptを有効にしてください。",
 });

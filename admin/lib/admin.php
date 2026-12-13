@@ -17,7 +17,7 @@ require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 require_once dirname(__DIR__, 2) . '/lib/release.php';      // the Updates page, and the version in the admin bar
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261213b');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261213c');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -197,7 +197,7 @@ function ago_txt(int $ts): string {
 
 // ---- page frame: admin bar (indigo accent and the word "Admin" so it never looks like the public site), then the content ----
 // admin pages in the tab row under the bar: key => [label, address]; $GLOBALS['ADMIN_CUR'] marks the open one
-const ADMIN_PAGES = ['status' => ['Status', './'], 'visits' => ['Visitors', './?p=visits'], 'feedback' => ['Feedback', './?p=feedback'], 'fccheck' => ['Forecast check', './?p=fccheck'], 'layout' => ['Layout', './?p=layout'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'look' => ['Look', './?p=look'], 'keys' => ['Keys', './?p=keys'], 'update' => ['Updates', './?p=update']];
+const ADMIN_PAGES = ['status' => ['Status', './'], 'visits' => ['Visitors', './?p=visits'], 'feedback' => ['Feedback', './?p=feedback'], 'fccheck' => ['Forecast check', './?p=fccheck'], 'layout' => ['Layout', './?p=layout'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'look' => ['Look', './?p=look'], 'seo' => ['Search', './?p=seo'], 'keys' => ['Keys', './?p=keys'], 'update' => ['Updates', './?p=update']];
 // New visitor messages, shown as a number on the Feedback tab (lib/feedback.php; 0 when the file can't be read)
 function admin_fb_unread(): int { try { require_once dirname(__DIR__, 2) . '/lib/feedback.php'; return fb_unread(); } catch (Throwable $e) { return 0; } }
 // Tab icon: the site's seasonal icon with a wrench badge (owner's request 2026-12-05). Same rule as modern-assets/js/season-icon.js,

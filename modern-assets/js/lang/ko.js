@@ -1147,4 +1147,7 @@ Object.assign(I18N, {
   "The site has received a lot of messages today. Please try again tomorrow.": "오늘 이 사이트에 메시지가 너무 많이 왔습니다. 내일 다시 시도해 주세요.",
   "Feedback is switched off on this site.": "이 사이트에서는 의견 보내기가 꺼져 있습니다.",
   "Sorry, the message could not be sent. Please try again later.": "죄송합니다. 메시지를 보내지 못했습니다. 나중에 다시 시도해 주세요.",
+  // Search engines and link previews (index.php / lib/seo.php, footer #ftabout, <noscript>; 2026-12-13)
+  "Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "{p}에 있는 개인 기상 관측소의 실시간 날씨: 기온, 바람, 비, 예보, 레이더, 기상특보, 지난 기록과 최고 기록.",
+  "Turn on JavaScript to see the live readings and forecast.": "실시간 관측값과 예보를 보려면 JavaScript를 켜 주세요.",
 });

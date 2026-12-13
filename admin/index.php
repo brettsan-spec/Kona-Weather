@@ -790,6 +790,65 @@ if ($p === 'feedback') {
   page('Feedback', $html);
 }
 
+// ---------------- seo: search engines and link previews (2026-12-13) ----------------
+if ($p === 'seo') {
+  require __DIR__ . '/lib/site.php';
+  $GLOBALS['ADMIN_CUR'] = 'seo';
+  $s = site_read(); $was = $s['seo'];
+  if ($post) {
+    $u = trim((string)($_POST['url'] ?? ''));
+    if ($u !== '' && !seo_url_ok($u)) { flash('The public address must look like https://weather.example.com/ or https://example.com/pws/ (no ? or #). Nothing was changed.'); go('./?p=seo'); }
+    $new = site_clean_seo(['index' => !empty($_POST['index']), 'url' => $u]);
+    $what = [];
+    if ($new['index'] !== $was['index']) $what[] = $new['index'] ? 'search engines may list the site' : 'hidden from search engines';
+    if ($new['url'] !== $was['url']) $what[] = 'public address: ' . ($new['url'] ?: 'worked out from each visit');
+    if (!$what) { flash('Nothing was changed.'); go('./?p=seo'); }
+    $s['seo'] = $new;
+    if (!site_save($s)) { flash('Could not save: is admin_data/ writable?'); go('./?p=seo'); }
+    admin_log('Search: ' . implode('; ', $what));
+    flash('Saved. Search engines see the change the next time they visit, usually within days.');
+    go('./?p=seo');
+  }
+  $sn = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php'));
+  $base = seo_base($was, rtrim(dirname(dirname($sn)), '/') . '/index.php');
+  $host = (string)parse_url($base, PHP_URL_HOST); $dir = (string)parse_url($base, PHP_URL_PATH);
+  $local = $was['url'] === '' && (!str_contains($host, '.') || filter_var($host, FILTER_VALIDATE_IP) || preg_match('/\.(local|lan|home|internal)$/', $host));
+  $st = seo_station(); $on = $s['lang']['on'];
+  $ht = (string)@file_get_contents(dirname(__DIR__) . '/.htaccess');
+  $front = (bool)preg_match('/^\s*DirectoryIndex\s+index\.php\b/mi', $ht);
+  $html = '<p class="amuted">Search engines and chat apps read the page before its scripts run. The page\'s front door (index.php) therefore writes the station\'s name, a short description, the language versions and a share picture into it, in each visitor\'s language. This page controls that.</p>'
+    . '<p class="asum ast-' . ($was['index'] ? 'ok' : 'info') . '">' . ($was['index'] ? 'Search engines may list the site' : 'Hidden from search engines: every page says "noindex"') . '</p>'
+    . '<form method="post" action="./?p=seo" class="alay">' . csrf_field()
+    . '<section class="acard"><h2>Search engines</h2>'
+    . '<label class="acshow anon"><input type="checkbox" name="index" value="1"' . ($was['index'] ? ' checked' : '') . '> <span class="acname">Let search engines list the site</span></label>'
+    . '<p class="ahint">Off: the page asks search engines not to show it in results (a page that is already listed drops out after their next visit). Visitors with the address can still open it.</p>'
+    . '<div class="asearch"><label>Public address (optional) <input type="url" name="url" value="' . h($was['url']) . '" placeholder="' . h($base) . '" maxlength="200" aria-describedby="seourlh"></label></div>'
+    . '<p class="ahint" id="seourlh">The address people use from the internet, for example https://weather.example.com/ or https://example.com/pws/. Leave it empty and the page works it out from each visit, which is right in most cases. Fill it in when the address search engines should show differs from the one the server sees (some proxies change it), or to see the right address in the previews below.</p>'
+    . ($local ? '<p class="amsg">You opened the admin area with a home-network address (' . h($host) . '), so the previews below show that address. Visitors from the internet get their own address; fill in the public address above to preview it.</p>' : '')
+    . '</section><div class="aactions"><button class="abtn aprimary" type="submit">Save</button></div></form>';
+  // Search result previews, one per language that is on
+  $pv = '';
+  foreach ($on as $c) {
+    $tx = seo_texts($c, $st); $u = count($on) > 1 ? seo_lurl($base, $c) : $base;
+    $pv .= '<div class="serp" lang="' . h(seo_tag($c)) . '"><span class="serpl">' . h(LANG_ALL[$c]['en']) . '</span><span class="serpu">' . h($u) . '</span><span class="serpt">' . h($tx['title']) . '</span><span class="serpd">' . h($tx['desc']) . '</span></div>';
+  }
+  $html .= '<section class="acard"><h2>How it may look in search results</h2><p class="amuted">Search engines choose their own wording at times; this is what the page offers them. The place names come from config.js and the language packs (change a name\'s translation on the Languages page, e.g. "' . h($st['name']) . '"). The description: Languages page, search for "Live weather from".</p><div class="serps">' . $pv . '</div></section>';
+  // robots.txt and the sitemap
+  $lines = "User-agent: *\nDisallow: {$dir}admin/\nDisallow: {$dir}tools/" . ($was['index'] ? "\nSitemap: {$base}sitemap.xml" : '');   // = robots.php
+  $html .= '<section class="acard"><h2>robots.txt and sitemap</h2>'
+    . ($dir === '/' ? '<p>The site is at the root of its address, so search engines read its own <a href="' . h($base) . 'robots.txt" target="_blank" rel="noopener">robots.txt<span class="asr"> (opens in a new tab)</span></a>, which points them to the <a href="' . h($base) . 'sitemap.xml" target="_blank" rel="noopener">sitemap<span class="asr"> (opens in a new tab)</span></a> (the page in every language).</p>'
+      : '<p>The site is in a folder (' . h($dir) . '). Search engines read robots.txt only at the root of an address, so the site\'s own copy is never read there. If you manage the root of this address, add these lines to its robots.txt; if not, nothing is lost: the page and its <a href="' . h($base) . 'sitemap.xml" target="_blank" rel="noopener">sitemap<span class="asr"> (opens in a new tab)</span></a> still work.</p><pre class="asql">' . h($lines) . '</pre>')
+    . (!$front ? '<p class="amsg"><b>Check .htaccess:</b> its DirectoryIndex line doesn\'t start with index.php, so visitors may get index.html without these tags. The project\'s .htaccess has <code>DirectoryIndex index.php index.html</code>.</p>' : '')
+    . '</section>';
+  $html .= '<section class="acard"><h2>Getting found</h2><ul class="aseotips">'
+    . '<li><b>Google:</b> add the site in <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Google Search Console<span class="asr"> (opens in a new tab)</span> ↗</a> (with Cloudflare the DNS check is the easiest way to prove it\'s yours), then send it the sitemap address: <code>' . h($base) . 'sitemap.xml</code>. It shows which searches found you and any problems it saw.</li>'
+    . '<li><b>Bing</b> (also used by DuckDuckGo and others): <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools<span class="asr"> (opens in a new tab)</span> ↗</a> can copy the site over from Google Search Console.</li>'
+    . '<li>Links from other sites help most: a local community page, a weather network (Windy, PWSweather, CWOP) or a club that lists stations.</li>'
+    . '<li>Cloudflare\'s bot protection lets the known search engines through. Robots and test tools never count as visitors on the Visitors page.</li>'
+    . '<li>It takes days to weeks before a new or changed site shows in results.</li></ul></section>';
+  page('Search', $html);
+}
+
 // ---------------- notice: a short note under the page header (2026-12-05) ----------------
 if ($p === 'notice') {
   require __DIR__ . '/lib/site.php';

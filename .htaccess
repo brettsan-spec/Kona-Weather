@@ -1,11 +1,14 @@
-# index.html is the home page
-DirectoryIndex index.html
+# index.php is the home page: it sends index.html with the search-engine tags filled in (lib/seo.php); index.html if PHP is missing
+DirectoryIndex index.php index.html
 Options -Indexes
 
 # Hidden files and folders (relative to this folder, so it works under /pws/)
 <IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteRule (^|/)\.(?!well-known) - [F,L]
+# robots.txt and sitemap.xml are made by PHP from the admin area's Search settings (robots.txt only counts at the root of a domain)
+RewriteRule ^robots\.txt$ robots.php [L]
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
 </IfModule>
 
 # data/console.txt (console battery, reception and CumulusMX messages, for the admin Status page only; 2026-12-05) is read by PHP, never by browsers.
@@ -23,5 +26,13 @@ RewriteRule (^|/)\.(?!well-known) - [F,L]
 <IfModule mod_headers.c>
 <FilesMatch "\.html$">
   Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>
+
+# Search engines: the small PHP answers (weather data for the page, settings) are not pages, so they never appear in results.
+# index.php (the page) and robots.php are the exceptions (sitemap.php says noindex itself). Admin pages say noindex themselves.
+<IfModule mod_headers.c>
+<FilesMatch "^(?!index\.php$|robots\.php$).+\.php$">
+  Header set X-Robots-Tag "noindex"
 </FilesMatch>
 </IfModule>

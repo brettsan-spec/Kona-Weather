@@ -346,3 +346,13 @@ html.dark .fc-gfs{color:#34d399;stroke:#34d399}html.dark .fcd.fc-gfs{fill:#34d39
   .fcsc td::before{content:attr(data-l);display:block;font-size:.75rem;color:var(--muted);font-weight:600}
   .fcsc td.fcbest::before{color:inherit}
 }
+/* Search page (2026-12-13): a search-result preview per language (title blue like a link; both ≥ 7:1) */
+.serps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(22rem,100%),1fr));gap:.6rem;margin-top:.6rem}
+.serp{display:flex;flex-direction:column;gap:.15rem;padding:.7rem .85rem;border:1px solid var(--line);border-radius:.8rem;min-width:0;overflow-wrap:anywhere}
+.aseotips{margin:.4rem 0 0;padding-left:1.2rem;display:flex;flex-direction:column;gap:.45rem;line-height:1.5}
+.aseotips code{overflow-wrap:anywhere}
+.serpl{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.serpu{font-size:.85rem;color:var(--muted)}
+.serpt{font-size:1.15rem;color:#1a0dab;line-height:1.3}
+html.dark .serpt{color:#8ab4f8}
+.serpd{font-size:.9rem;line-height:1.45}

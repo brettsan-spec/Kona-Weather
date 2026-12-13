@@ -1147,4 +1147,7 @@ Object.assign(I18N, {
   "The site has received a lot of messages today. Please try again tomorrow.": "Ο ιστότοπος έλαβε πολλά μηνύματα σήμερα. Δοκιμάστε ξανά αύριο.",
   "Feedback is switched off on this site.": "Τα σχόλια είναι απενεργοποιημένα σε αυτόν τον ιστότοπο.",
   "Sorry, the message could not be sent. Please try again later.": "Λυπούμαστε, το μήνυμα δεν στάλθηκε. Δοκιμάστε ξανά αργότερα.",
+  // Search engines and link previews (index.php / lib/seo.php, footer #ftabout, <noscript>; 2026-12-13)
+  "Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "Ζωντανός καιρός από προσωπικό μετεωρολογικό σταθμό στην περιοχή {p}: θερμοκρασία, άνεμος, βροχή, πρόγνωση, ραντάρ, προειδοποιήσεις, ιστορικό και ρεκόρ.",
+  "Turn on JavaScript to see the live readings and forecast.": "Ενεργοποιήστε τη JavaScript για να δείτε τις ζωντανές μετρήσεις και την πρόγνωση.",
 });

@@ -1147,4 +1147,7 @@ Object.assign(I18N, {
   "The site has received a lot of messages today. Please try again tomorrow.": "本网站今天收到了大量留言。请明天再试。",
   "Feedback is switched off on this site.": "本网站已关闭反馈功能。",
   "Sorry, the message could not be sent. Please try again later.": "抱歉，留言未能发送。请稍后再试。",
+  // Search engines and link previews (index.php / lib/seo.php, footer #ftabout, <noscript>; 2026-12-13)
+  "Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "来自{p}个人气象站的实时天气：气温、风、雨、预报、雷达、预警、历史数据和纪录。",
+  "Turn on JavaScript to see the live readings and forecast.": "请开启 JavaScript 以查看实时读数和预报。",
 });

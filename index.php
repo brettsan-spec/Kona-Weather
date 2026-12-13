@@ -1,0 +1,36 @@
+<?php
+/* =============================================================================
+   index.php — the dashboard's front door (owner's request 2026-12-13: search engines and link previews).
+   Sends index.html with its <head> filled in by lib/seo.php for search engines and chat apps that read only the HTML
+   (title, description, canonical, hreflang, Open Graph, JSON-LD, robots) and the heading / footer line already written,
+   in the visitor's language. The page's own scripts are unchanged and still draw everything; index.html stays a complete page
+   on its own (opened directly it simply lacks these tags). .htaccess: DirectoryIndex index.php index.html.
+   Only exact, known pieces of index.html are replaced; one that has been edited away is left alone. No outside calls.
+   ============================================================================= */
+$html = (string)@file_get_contents(__DIR__ . '/index.html');
+if ($html === '') { http_response_code(500); exit('index.html is missing'); }
+header('Content-Type: text/html; charset=utf-8');
+header('Cache-Control: no-cache');   // like .htaccess does for index.html: new ?v= tags are seen at once
+try {
+  require __DIR__ . '/lib/seo.php';
+  $site = seo_site(); $on = $site['lang']['on'];
+  [$l, $explicit] = seo_lang($site['lang']);
+  $st = seo_station(); $tx = seo_texts($l, $st);
+  $base = seo_base($site['seo']);
+  $plain = seo_plain(); $index = $site['seo']['index'] && $plain;
+  header('Vary: Accept-Language');
+  $rep = [
+    '<html lang="en" class="">' => '<html lang="' . seo_h(seo_tag($l)) . '" class="">',
+    "<title>Weather</title>\n" => '<title>' . seo_h($tx['title']) . "</title>\n" . seo_head($l, $explicit && $plain, $base, $index, $on, $tx, $st),
+    '<link rel="canonical" href="./">' . "\n" => '',
+    '<span id="station">Weather station</span>' => '<span id="station">' . seo_h($tx['place']) . '</span>',
+    '<span id="nowtitle">Now</span>' => '<span id="nowtitle">' . seo_h($tx['now']) . '</span>',
+    '<p id="nojs" class="g p-4 text-center">' . SEO_NOJS . '</p>' => '<p id="nojs" class="g p-4 text-center">' . seo_h($tx['nojs']) . '</p>',
+    '<div class="homeonly" id="ftabout"></div>' => '<div class="homeonly" id="ftabout">' . seo_h($tx['desc']) . '</div>',
+  ];
+  $html = strtr($html, $rep);
+} catch (Throwable $e) { /* never let the extras stop the page itself */ }
+$etag = '"' . substr(md5($html), 0, 16) . '"';
+header('ETag: ' . $etag);
+if (trim((string)($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')) === $etag) { http_response_code(304); exit; }
+echo $html;
