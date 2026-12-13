@@ -1,6 +1,6 @@
 # Tableau de bord météo : manuel d'utilisation
 
-[English](user-manual.md) · [日本語](user-manual.ja.md) · [Español](user-manual.es.md) · **Français** · [Deutsch](user-manual.de.md) · [中文](user-manual.zh.md) · [한국어](user-manual.ko.md) · [Ελληνικά](user-manual.el.md)
+[English](user-manual.md) · [日本語](user-manual.ja.md) · [Español](user-manual.es.md) · **Français** · [Deutsch](user-manual.de.md) · [Italiano](user-manual.it.md) · [Nederlands](user-manual.nl.md) · [繁體中文](user-manual.zh.md) · [한국어](user-manual.ko.md) · [Ελληνικά](user-manual.el.md)
 
 > **Traduction automatique :** ce manuel a été traduit automatiquement depuis l'anglais et peut contenir des erreurs ou des tournures maladroites. En cas de différence, c'est la [version anglaise](user-manual.md) qui fait foi. Les textes à l'écran peuvent varier légèrement selon la langue choisie sur la page.
 
@@ -84,7 +84,7 @@ Survolez une puce (ou touchez-la, ou atteignez-la avec Tab) pour afficher ses ch
 | **Vent** | mph, km/h ou m/s. Les distances suivent ce réglage : mph les affiche en miles, les autres en kilomètres. |
 | **Pression** | inHg ou hPa. |
 | **Thème** | Sombre, Clair ou **Auto**. Auto est clair le jour et sombre la nuit : il passe au clair au lever du soleil et au sombre au coucher du soleil au lieu affiché, au même moment où la carte Instant passe de son ciel de jour à son ciel de nuit (survolez Auto pour l'explication). Si vous utilisez la page à ce moment-là, les deux attendent que vous vous arrêtiez un instant (10 minutes au plus), puis passent doucement d'un thème à l'autre en environ 3 secondes au lieu de sauter. Le responsable du site peut désactiver Auto, et peut aussi faire d'Auto le thème de votre première visite (jusqu'à ce que vous choisissiez Clair ou Sombre). Couleurs sombres ou claires : dans le thème clair, la carte Instant affiche un ciel de jour qui suit la météo (bleu par temps clair, gris-bleu par temps couvert, ardoise sous la pluie) ; la nuit, elle devient un ciel nocturne sombre dans les deux thèmes, avec du texte blanc, des étoiles, la lune (avec la vraie phase de ce soir, comme dans la carte Astronomie, à l'envers au sud de l'équateur) et des étoiles filantes, tandis que ses puces et les autres cartes restent claires. Les valeurs qui changent brillent brièvement en bleu. Les deux thèmes respectent la règle de contraste WCAG AA pour le texte, tout reste donc lisible. |
-| **Langue** | English, 日本語, Español, Français, Deutsch, 中文, 한국어, Ελληνικά. |
+| **Langue** | English, 日本語, Español, Français, Deutsch, Italiano, Nederlands, 繁體中文, 한국어, Ελληνικά. |
 
 **Langues et unités.** Choisir une langue passe aussi aux unités habituellement utilisées là où cette langue est parlée :
 
@@ -94,11 +94,11 @@ Survolez une puce (ou touchez-la, ou atteignez-la avec Tab) pour afficher ses ch
 | Anglais, navigateur britannique | °C | mph | hPa |
 | Anglais, tout autre navigateur | °C | km/h | hPa |
 | Japonais, chinois, coréen | °C | m/s | hPa |
-| Espagnol, français, allemand, grec | °C | km/h | hPa |
+| Espagnol, français, allemand, italien, néerlandais, grec | °C | km/h | hPa |
 
 Vous pouvez ensuite changer n'importe quelle unité. Lors de votre première visite, la page choisit la langue et les unités d'après les réglages de votre navigateur.
 
-**Traductions.** Le texte pas encore traduit reste en anglais. Le japonais est en cours de relecture par une locutrice native. Les autres traductions sont des brouillons en attente de relecture.
+**Traductions.** Le texte pas encore traduit reste en anglais. Le japonais est en cours de relecture par une locutrice native. Les autres traductions sont des brouillons en attente de relecture. Le chinois est écrit en caractères traditionnels (usage de Taïwan).
 
 ### Annonces du responsable de la station
 

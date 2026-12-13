@@ -28,7 +28,7 @@ const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null}
 const UREG = (String(navigator.language || '').match(/-([A-Za-z]{2})$/) || [])[1]?.toUpperCase() || '';
 /* Units that go with a language (owner's rule, 2026-11-26): picking a language in the menu switches to these (app.js).
    English follows the browser's region: US °F / mph / inHg, UK °C / mph / hPa, elsewhere °C / km/h / hPa.
-   Japanese, Chinese, Korean: °C / m/s / hPa (m/s is how JMA, CMA and KMA give wind). Other languages: °C / km/h / hPa. */
+   Japanese, Chinese, Korean: °C / m/s / hPa (m/s is how JMA, Taiwan's CWA and KMA give wind). Other languages: °C / km/h / hPa. */
 const unitsFor = lang => lang === 'en' ? (UREG === 'US' ? { t:'F', w:'mph', p:'inHg' } : UREG === 'GB' ? { t:'C', w:'mph', p:'hPa' } : { t:'C', w:'km/h', p:'hPa' })
   : { t:'C', w:['ja', 'zh', 'ko'].includes(lang) ? 'm/s' : 'km/h', p:'hPa' };
 // First-time visitors: a US or UK browser gets its country's units whatever the language; anyone else gets their language's units. A saved choice always wins.

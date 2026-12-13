@@ -1,6 +1,6 @@
 # Wetter-Dashboard: Benutzerhandbuch
 
-[English](user-manual.md) · [日本語](user-manual.ja.md) · [Español](user-manual.es.md) · [Français](user-manual.fr.md) · **Deutsch** · [中文](user-manual.zh.md) · [한국어](user-manual.ko.md) · [Ελληνικά](user-manual.el.md)
+[English](user-manual.md) · [日本語](user-manual.ja.md) · [Español](user-manual.es.md) · [Français](user-manual.fr.md) · **Deutsch** · [Italiano](user-manual.it.md) · [Nederlands](user-manual.nl.md) · [繁體中文](user-manual.zh.md) · [한국어](user-manual.ko.md) · [Ελληνικά](user-manual.el.md)
 
 > **Maschinelle Übersetzung:** Dieses Handbuch wurde maschinell aus dem Englischen übersetzt und kann Fehler oder holprige Formulierungen enthalten. Bei Abweichungen gilt die [englische Fassung](user-manual.md). Die Texte auf dem Bildschirm können je nach gewählter Sprache der Seite leicht abweichen.
 
@@ -84,7 +84,7 @@ Zeigen Sie auf einen Chip (oder tippen Sie darauf, oder gehen Sie mit Tab dorthi
 | **Wind** | mph, km/h oder m/s. Entfernungen folgen dieser Einstellung: mph zeigt Meilen, die anderen zeigen Kilometer. |
 | **Luftdruck** | inHg oder hPa. |
 | **Design** | Dunkel, Hell oder **Auto**. Auto ist tagsüber hell und nachts dunkel: Es wird bei Sonnenaufgang hell und bei Sonnenuntergang am angezeigten Ort dunkel, im selben Moment, in dem die Jetzt-Karte zwischen Tages- und Nachthimmel wechselt (zeigen Sie auf Auto für die Erklärung). Benutzen Sie die Seite gerade in diesem Moment, warten beide, bis Sie eine Weile innehalten (höchstens 10 Minuten), und blenden dann in etwa 3 Sekunden sanft vom einen Design ins andere über, statt zu springen. Der Betreiber der Seite kann Auto ausschalten und Auto auch zur Einstellung beim ersten Besuch machen (bis Sie Hell oder Dunkel wählen). Dunkle oder helle Farben: Im hellen Design zeigt die Jetzt-Karte einen Taghimmel, der dem Wetter folgt (blau bei klarem Himmel, graublau bei Bewölkung, schiefergrau bei Regen); nachts wird daraus in beiden Designs ein dunkler Nachthimmel mit weißer Schrift, Sternen, dem Mond (mit der echten Phase von heute Nacht wie in der Astronomie-Karte, südlich des Äquators auf dem Kopf) und Sternschnuppen, während die Chips und die anderen Karten hell bleiben. Geänderte Werte leuchten kurz blau auf. Beide Designs erfüllen die WCAG-AA-Kontrastrichtlinie für Text, alles bleibt also lesbar. |
-| **Sprache** | English, 日本語, Español, Français, Deutsch, 中文, 한국어, Ελληνικά. |
+| **Sprache** | English, 日本語, Español, Français, Deutsch, Italiano, Nederlands, 繁體中文, 한국어, Ελληνικά. |
 
 **Sprachen und Einheiten.** Mit der Sprache wechseln auch die Einheiten zu denen, die dort üblich sind, wo die Sprache gesprochen wird:
 
@@ -94,11 +94,11 @@ Zeigen Sie auf einen Chip (oder tippen Sie darauf, oder gehen Sie mit Tab dorthi
 | Englisch, Browser aus Großbritannien | °C | mph | hPa |
 | Englisch, jeder andere Browser | °C | km/h | hPa |
 | Japanisch, Chinesisch, Koreanisch | °C | m/s | hPa |
-| Spanisch, Französisch, Deutsch, Griechisch | °C | km/h | hPa |
+| Spanisch, Französisch, Deutsch, Italienisch, Niederländisch, Griechisch | °C | km/h | hPa |
 
 Danach können Sie jede Einheit noch einzeln ändern. Beim ersten Besuch wählt die Seite Sprache und Einheiten nach den Einstellungen Ihres Browsers.
 
-**Übersetzungen.** Noch nicht übersetzter Text bleibt Englisch. Das Japanische wird gerade von einer Muttersprachlerin geprüft. Die anderen Übersetzungen sind Entwürfe, die noch geprüft werden.
+**Übersetzungen.** Noch nicht übersetzter Text bleibt Englisch. Das Japanische wird gerade von einer Muttersprachlerin geprüft. Die anderen Übersetzungen sind Entwürfe, die noch geprüft werden. Chinesisch wird in Langzeichen (wie in Taiwan) geschrieben.
 
 ### Hinweise des Stationsbetreibers
 

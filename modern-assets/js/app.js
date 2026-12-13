@@ -151,7 +151,8 @@ markTheme(); setInterval(() => themeTick(), 3e4);   // the first check is in sho
    Only the languages switched on in the admin area are listed; with just one there is nothing to choose, so the chip is hidden. */
 if (LANG_READY.length < 2) $('langchip').style.display = 'none';
 $('langtxt').textContent = LANGS[LANG].n;
-{ const n = LANG_READY.length; $('langopts').style.setProperty('--lc', n <= 4 ? n : Math.min(4, Math.ceil(n / 2))); }   // menu columns: balanced rows (overlays.css)
+{ const n = LANG_READY.length, ph = matchMedia('(max-width:480px)').matches;   // menu columns: balanced rows (overlays.css); phones at most 3 (10 names don't fit in 4)
+  $('langopts').style.setProperty('--lc', ph ? (n <= 3 ? n : n % 3 === 1 ? 2 : 3) : n <= 4 ? n : Math.min(4, Math.ceil(n / 2))); }
 $('langopts').innerHTML = LANG_READY.map(l => `<button type="button" data-lang="${l}" class="px-3 py-1 rounded-full whitespace-nowrap${l === LANG ? ' bg-sky-500/40' : ''}" lang="${l}">${LANGS[l].n}</button>`).join('');
 $('langopts').addEventListener('click', e => {
   const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === LANG) return;

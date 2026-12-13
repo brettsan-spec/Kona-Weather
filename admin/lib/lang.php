@@ -17,7 +17,9 @@ const LANG_ALL = [
   'es' => ['name' => 'Español',  'en' => 'Spanish', 'og' => 'es_ES'],
   'fr' => ['name' => 'Français', 'en' => 'French', 'og' => 'fr_FR'],
   'de' => ['name' => 'Deutsch',  'en' => 'German', 'og' => 'de_DE'],
-  'zh' => ['name' => '中文',      'en' => 'Chinese (simplified)', 'hl' => 'zh-Hans', 'og' => 'zh_CN'],
+  'it' => ['name' => 'Italiano', 'en' => 'Italian', 'og' => 'it_IT'],
+  'nl' => ['name' => 'Nederlands', 'en' => 'Dutch', 'og' => 'nl_NL'],
+  'zh' => ['name' => '繁體中文',  'en' => 'Chinese (traditional)', 'hl' => 'zh-Hant', 'og' => 'zh_TW'],
   'ko' => ['name' => '한국어',    'en' => 'Korean', 'og' => 'ko_KR'],
   'el' => ['name' => 'Ελληνικά', 'en' => 'Greek', 'og' => 'el_GR'],
 ];

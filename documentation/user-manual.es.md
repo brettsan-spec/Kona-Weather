@@ -1,6 +1,6 @@
 # Panel meteorológico: manual de usuario
 
-[English](user-manual.md) · [日本語](user-manual.ja.md) · **Español** · [Français](user-manual.fr.md) · [Deutsch](user-manual.de.md) · [中文](user-manual.zh.md) · [한국어](user-manual.ko.md) · [Ελληνικά](user-manual.el.md)
+[English](user-manual.md) · [日本語](user-manual.ja.md) · **Español** · [Français](user-manual.fr.md) · [Deutsch](user-manual.de.md) · [Italiano](user-manual.it.md) · [Nederlands](user-manual.nl.md) · [繁體中文](user-manual.zh.md) · [한국어](user-manual.ko.md) · [Ελληνικά](user-manual.el.md)
 
 > **Traducción automática:** este manual se ha traducido automáticamente del inglés y puede contener errores o expresiones poco naturales. Si hay alguna diferencia, la [versión inglesa](user-manual.md) es la que vale. Los textos en pantalla pueden variar un poco según el idioma elegido en la página.
 
@@ -84,7 +84,7 @@ Señala un chip (o tócalo, o llega a él con Tab) para ver sus opciones y elige
 | **Viento** | mph, km/h o m/s. Las distancias siguen este ajuste: con mph se muestran en millas y con los demás en kilómetros. |
 | **Presión** | inHg o hPa. |
 | **Tema** | Oscuro, Claro o **Auto**. Auto es claro de día y oscuro de noche: se vuelve claro al amanecer y oscuro al anochecer en el lugar mostrado, en el mismo momento en que la tarjeta Ahora cambia entre su cielo de día y de noche (señala Auto para ver la explicación). Si estás usando la página en ese momento, ambos esperan a que dejes de hacerlo un rato (como mucho 10 minutos) y luego pasan suavemente de un tema al otro en unos 3 segundos en lugar de saltar. El responsable del sitio puede desactivar Auto y también puede hacer que Auto sea lo que veas en tu primera visita (hasta que elijas Claro u Oscuro). Colores oscuros o claros: en el tema claro, la tarjeta Ahora muestra un cielo diurno que sigue el tiempo (azul cuando está despejado, gris azulado cuando está cubierto, pizarra con lluvia); de noche se convierte en un cielo nocturno oscuro en ambos temas, con texto blanco, estrellas, la luna (con la fase real de esta noche, como en la tarjeta de Astronomía, al revés al sur del ecuador) y estrellas fugaces, mientras sus chips y las demás tarjetas siguen claros. Los valores que cambian brillan un momento en azul. Ambos temas cumplen la pauta de contraste WCAG AA para el texto, así que todo sigue siendo legible. |
-| **Idioma** | English, 日本語, Español, Français, Deutsch, 中文, 한국어, Ελληνικά. |
+| **Idioma** | English, 日本語, Español, Français, Deutsch, Italiano, Nederlands, 繁體中文, 한국어, Ελληνικά. |
 
 **Idiomas y unidades.** Al elegir un idioma también se cambian las unidades a las que se usan normalmente donde se habla ese idioma:
 
@@ -94,11 +94,11 @@ Señala un chip (o tócalo, o llega a él con Tab) para ver sus opciones y elige
 | Inglés, en un navegador del Reino Unido | °C | mph | hPa |
 | Inglés, en cualquier otro navegador | °C | km/h | hPa |
 | Japonés, chino, coreano | °C | m/s | hPa |
-| Español, francés, alemán, griego | °C | km/h | hPa |
+| Español, francés, alemán, italiano, neerlandés, griego | °C | km/h | hPa |
 
 Después puedes cambiar cualquier unidad. En tu primera visita, la página elige idioma y unidades a partir de los ajustes de tu navegador.
 
-**Traducciones.** El texto que aún no se ha traducido sigue en inglés. Una hablante nativa está revisando el japonés. Las demás traducciones son borradores pendientes de revisión.
+**Traducciones.** El texto que aún no se ha traducido sigue en inglés. Una hablante nativa está revisando el japonés. Las demás traducciones son borradores pendientes de revisión. El chino se escribe con caracteres tradicionales (uso de Taiwán).
 
 ### Avisos del responsable de la estación
 

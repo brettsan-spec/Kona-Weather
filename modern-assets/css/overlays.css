@@ -395,8 +395,8 @@
   #langmenu{right:0}   /* language chip menu: open leftwards, it is the last chip on the right */
   /* Language menu: a grid of equal columns, balanced rows (app.js sets --lc from how many languages the admin switched on: 6 = 3 + 3,
      7 = 4 + 3, 8 = 4 + 4, up to 4 in one row), so a short last row never sits off to one side (owner's report 2026-12-04) */
-  #langopts{display:grid;grid-template-columns:repeat(var(--lc,4),1fr);width:max-content;max-width:min(19rem,calc(100vw - 2rem));border-radius:1rem}
-  #langopts button{text-align:center}
+  #langopts{display:grid;grid-template-columns:repeat(var(--lc,4),auto);width:max-content;max-width:calc(100vw - 2rem);border-radius:1rem}   /* auto columns: each as wide as its longest name (10 languages since 2026-12-13; 1fr squeezed "繁體中文" onto two lines) */
+  #langopts button{text-align:center;white-space:nowrap}   /* (Tailwind's whitespace-nowrap is not in the pre-built tailwind.css) */
   /* Footer credits (index.html): links readable but quiet */
   .foot a{text-decoration:underline;text-underline-offset:2px;text-decoration-color:rgba(148,163,184,.45)}
   .foot a:hover{color:var(--acc)}

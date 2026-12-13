@@ -64,7 +64,8 @@ function ltmap_build(bool $v = false, int $timeout = 150): array {
     if ($el['type'] === 'node' && isset($el['tags']['name'])) {
       [$x, $y] = $xy($el); if (hypot($x, $y) > 52) continue;
       $names = ['' => $el['tags']['name']];
-      foreach ($el['tags'] as $k => $t) if (preg_match('/^name:(en|ja|es|fr|de|zh|ko|el)$/', $k, $m)) $names[$m[1]] = $t;   // the site's languages (LANG_ALL)
+      foreach ($el['tags'] as $k => $t) if (preg_match('/^name:(en|ja|es|fr|de|it|nl|zh|ko|el)$/', $k, $m)) $names[$m[1]] = $t;   // the site's languages (LANG_ALL)
+      $zt = $el['tags']['name:zh-Hant'] ?? $el['tags']['name:zh-TW'] ?? null; if ($zt !== null) $names['zh'] = $zt;   // the page's Chinese is Traditional (2026-12-13)
       $out['p'][] = ['x' => round($x, 1), 'y' => round($y, 1), 'k' => $el['tags']['place'] === 'city' ? 'city' : 'town', 'n' => $names];
     } elseif ($el['type'] === 'way' && !empty($el['geometry'])) {
       $isCoast = ($el['tags']['natural'] ?? '') === 'coastline';

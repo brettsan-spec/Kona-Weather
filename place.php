@@ -31,6 +31,8 @@ $osm = function ($a, $fallback) {
 };
 $LANGS = ['en', 'ja', 'es', 'fr', 'de', 'zh', 'ko', 'el', 'it', 'pt', 'nl', 'ru'];
 $lang = isset($_GET['lang']) && in_array($_GET['lang'], $LANGS, true) ? $_GET['lang'] : 'en';
+// The page's Chinese is Traditional (2026-12-13): OpenStreetMap is asked for zh-Hant / zh-TW names first (Open-Meteo knows only "zh")
+$nomL = fn($l) => $l === 'zh' ? 'zh-Hant,zh-TW,zh' : $l;
 require __DIR__ . '/lib/cache.php';
 
 // ---- search by name ----
@@ -42,7 +44,7 @@ if (isset($_GET['q'])) {
   // otherwise gets German and Chinese matches first)
   if (preg_match('/[\x{3040}-\x{30FF}]/u', $q) || ($lang === 'en' && preg_match('/\p{Han}/u', $q))) $lang = 'ja';
   $low = function_exists('mb_strtolower') ? mb_strtolower($q, 'UTF-8') : strtolower($q);
-  $got = cache_remember("geo:s:$lang:" . md5($low), 'openmeteo', function () use ($get, $osm, $q, $lang) {
+  $got = cache_remember("geo:s:" . ($lang === 'zh' ? 'zht' : $lang) . ':' . md5($low), 'openmeteo', function () use ($get, $osm, $q, $lang, $nomL) {
     $j = $get('https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language=' . $lang . '&name=' . rawurlencode($q));
     if (!$j) return null;
     $r = [];
@@ -54,7 +56,7 @@ if (isset($_GET['q'])) {
     }
     if (!$r && cache_budget_ok('nominatim', false)) {
       cache_count('nominatim');
-      $n = $get('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&featureType=settlement&accept-language=' . $lang . '&q=' . rawurlencode($q));
+      $n = $get('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&featureType=settlement&accept-language=' . rawurlencode($nomL($lang)) . '&q=' . rawurlencode($q));
       foreach ((is_array($n) ? $n : []) as $x) {
         if (!isset($x['lat'], $x['lon'])) continue;
         $p = $osm($x['address'] ?? [], $x['name'] ?? $q);
@@ -74,12 +76,12 @@ $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_va
 if ($lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180) $out(['ok' => false, 'reason' => 'bad request'], 400);
 $lat = round($lat * 20) / 20; $lon = round($lon * 20) / 20;    // 0.05° grid
 $ls = sprintf('%.2f', $lat); $lo = sprintf('%.2f', $lon);
-$got = cache_remember("geo:r:$lang:$ls,$lo", 'nominatim', function () use ($get, $osm, $ls, $lo, $lang) {
+$got = cache_remember('geo:r:' . ($lang === 'zh' ? 'zht' : $lang) . ":$ls,$lo", 'nominatim', function () use ($get, $osm, $ls, $lo, $lang, $nomL) {
   $tz = $get("https://api.open-meteo.com/v1/forecast?latitude=$ls&longitude=$lo&timezone=auto&forecast_days=1");
   $tz = is_array($tz) && !empty($tz['timezone']) && $tz['timezone'] !== 'GMT' ? (string)$tz['timezone'] : null;
   if (!$tz) return null;                                         // without a time zone the page can't use the place
   cache_count('openmeteo');
-  $n = $get("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=$lang&lat=$ls&lon=$lo");
+  $n = $get("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=" . rawurlencode($nomL($lang)) . "&lat=$ls&lon=$lo");
   $p = $osm(is_array($n) ? ($n['address'] ?? []) : [], "$ls, $lo") + ['lat' => (float)$ls, 'lon' => (float)$lo, 'tz' => $tz];
   return [json_encode(['ok' => true, 'r' => [$p]], JSON_UNESCAPED_UNICODE), is_array($n) ? 30 * 86400 : 3600];   // no name yet: try again in an hour
 }, ['ipLimit' => true]);

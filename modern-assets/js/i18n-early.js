@@ -12,8 +12,9 @@
    DECLARES (6): LANGS, LANG_ALL, SLANG (SITE.lang or {}), LANG_READY, LANG, I18N
    ============================================================================= */
 const LANGS = { en:{ n:'English', tag:'en' }, ja:{ n:'日本語', tag:'ja-JP' }, es:{ n:'Español', tag:'es-ES' }, fr:{ n:'Français', tag:'fr-FR' },
-                de:{ n:'Deutsch', tag:'de-DE' }, zh:{ n:'中文', tag:'zh-CN' }, ko:{ n:'한국어', tag:'ko-KR' }, el:{ n:'Ελληνικά', tag:'el-GR' } };
-const LANG_ALL = ['en', 'ja', 'es', 'fr', 'de', 'zh', 'ko', 'el'];   // languages with a pack in modern-assets/js/lang/ (English needs none); = admin/lib/lang.php LANG_ALL
+                de:{ n:'Deutsch', tag:'de-DE' }, it:{ n:'Italiano', tag:'it-IT' }, nl:{ n:'Nederlands', tag:'nl-NL' },
+                zh:{ n:'繁體中文', tag:'zh-TW' }, ko:{ n:'한국어', tag:'ko-KR' }, el:{ n:'Ελληνικά', tag:'el-GR' } };   // zh = Traditional Chinese (Taiwan wording) since 2026-12-13
+const LANG_ALL = ['en', 'ja', 'es', 'fr', 'de', 'it', 'nl', 'zh', 'ko', 'el'];   // languages with a pack in modern-assets/js/lang/ (English needs none); = admin/lib/lang.php LANG_ALL
 const SLANG = (typeof SITE === 'object' && SITE && SITE.lang) || {};
 const LANG_READY = (() => { const on = Array.isArray(SLANG.on) ? LANG_ALL.filter(l => SLANG.on.includes(l)) : []; return on.length ? on : LANG_ALL; })();
 const I18N = {};
