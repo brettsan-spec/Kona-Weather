@@ -596,3 +596,22 @@ html.light .uvbadge{background:color-mix(in srgb,var(--uvc,#64748b) 12%,#fff);bo
 .wseg button:hover{background:color-mix(in srgb,var(--acct) 18%,transparent)}
 .wseg [data-cp][aria-pressed="true"]{background:var(--accb);color:#fff}
 .wseg [data-cp][aria-pressed="true"]:hover{background:var(--accbh)}
+/* ---- Second set (owner 2026-12-14, same rules as the telemetry cards): Astronomy & space, Last 24 hours, Wind rose, Local Airport Information */
+:is([data-card=astro],[data-card=day24],[data-card=rose],[data-card=airport]){font-variant-numeric:tabular-nums}
+/* Tab rows built by mkTabs (core.js; #tabs24, #zc24, #tabsR carry .ttabs): ≥ 36 px touch targets, the chosen tab solid accent with white text
+   (--accb, AA-checked by the admin Look page); aria-pressed comes from mkTabs. !important beats the .!bg-sky-500/30 tint (also !important). */
+.ttabs .btn{min-height:36px;display:inline-flex;align-items:center;font-weight:600}
+html .ttabs .btn[aria-pressed="true"]{background:var(--accb)!important;color:#fff;border-color:var(--accb)}
+html .ttabs .btn[aria-pressed="true"]:hover{background:var(--accbh)!important}
+.ttabs .btn:not([aria-pressed="true"]):hover{background:color-mix(in srgb,var(--acct) 18%,transparent)}
+/* Astronomy: the Aurora / Meteors / Eclipse badges in the shared badge style; the eclipse one is a button, so all three are 36 px tall */
+.astchips .chip{min-height:36px;background:var(--tbg);border-color:var(--tbd);font-size:.8rem}
+/* Airport: decoded report = label | value rows with unbroken dividers (like .tgrid); search box and Back button ≥ 36 px; badges get the shared border */
+.apdec{row-gap:0;column-gap:0}
+.apdec>*{padding-block:.25rem}
+.apdec dd{padding-left:.9rem}
+.apdec>:nth-child(n+3){border-top:1px solid var(--tline)}
+.apdec>:nth-child(-n+2){padding-top:0}
+.apsearch .in,#aphome{min-height:36px}
+.apcat,.aplvl{border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 45%,transparent);line-height:1.2rem}
+#apbody .btn{min-height:36px;display:inline-flex;align-items:center}   /* "See nearest reporting airport" and other buttons inside the card: touch size */

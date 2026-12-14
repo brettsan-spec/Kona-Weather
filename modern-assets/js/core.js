@@ -141,7 +141,7 @@ const tzAb = () => {
 };
 const locHM = ms => new Date(ms).toLocaleTimeString(lc('en-GB'), { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' });
 function mkTabs(id, defs, cur, cb) {
-  $(id).innerHTML = Object.entries(defs).map(([k,d]) => `<button class="btn ${k===cur?'!bg-sky-500/30':''}" data-k="${k}">${tl(d.n)}</button>`).join('');
+  $(id).innerHTML = Object.entries(defs).map(([k,d]) => `<button type="button" class="btn ${k===cur?'!bg-sky-500/30':''}" data-k="${k}" aria-pressed="${k===cur}">${tl(d.n)}</button>`).join('');
   $(id).querySelectorAll('button').forEach(b => b.onclick = () => cb(b.dataset.k));
 }
 const CW = 640, CH = 200, CL = 42, CR = 8, CT = 10, CB = 22;
