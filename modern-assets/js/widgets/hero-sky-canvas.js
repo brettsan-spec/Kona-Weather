@@ -445,7 +445,12 @@
     starA += (Math.max(SKY.night && clear ? (SKY.kind === 'sunny' ? 1 : .5) * Math.min(1, Math.max(0, (-sA - 1) / 9)) : 0, es && clear ? .8 * Math.max(0, (es.obs - .97) / .03) : 0) - starA) * k;   // stars come out as the twilight deepens (full from −10°)
     fogA += ((SKY.fog || SKY.blz) - fogA) * k; frzA += ((SKY.type === 'frz' ? 1 : 0) - frzA) * k;
     stormA += (SKY.storm - stormA) * k; hazeA += (SKY.haze - hazeA) * k; hotA += (SKY.hot - hotA) * k; coldA += (SKY.cold - coldA) * k; icyA += ((SKY.icy || 0) - icyA) * k;
-    const [sx, sy] = skyXY(POS.sun, 18), sv = skyVis(sx, sy, 18, light ? 34 : 64), sg = glow * sv, hiS = Math.min(1, Math.max(0, sA) / 15), lowS = 1 - Math.min(1, Math.max(0, sA) / 8), R0 = Math.min(w, h) * .75 * (.65 + .35 * hiS);   // a low sun: smaller glow, warmer colour
+    /* Sun and moon discs the same size (owner's question 2026-12-14: in the real sky both are ~0.5° across, which is why the moon can just cover
+       the sun in an eclipse; the sun was r 17–18 everywhere, the moon r 22 / 16 on phones): one radius BR from the card's size, 4.2 % of its
+       shorter side, 16–22 px (r 22 on desktop/tablet cards, 16 on phones); the sun's disc, rim, ray starts and eclipse bite scale with it (ss),
+       its glow and halo don't. */
+    const BR = Math.round(Math.min(22, Math.max(16, Math.min(w, h) * .042)) * 2) / 2, ss = BR / 18;
+    const [sx, sy] = skyXY(POS.sun, BR), sv = skyVis(sx, sy, BR, light ? 34 : 64), sg = glow * sv, hiS = Math.min(1, Math.max(0, sA) / 15), lowS = 1 - Math.min(1, Math.max(0, sA) / 8), R0 = Math.min(w, h) * .75 * (.65 + .35 * hiS);   // a low sun: smaller glow, warmer colour
     duskGlow(sA, sx, light, sv);
     if (sg > .01 && !light) {
       /* Dark-theme sun (owner's request 2026-12-06: a pale beige disc in a brownish glow looked dim and muddy): drawn with 'screen' so it ADDS
@@ -461,13 +466,13 @@
       g = cx.createRadialGradient(sx, sy, 12, sx, sy, 75 * pulse);
       g.addColorStop(0, `rgba(255,244,210,${.75 * gw})`); g.addColorStop(.35, `rgba(255,226,150,${.3 * gw})`); g.addColorStop(1, 'rgba(255,214,120,0)');
       cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, 75 * pulse, 0, TAU); cx.fill();
-      g = cx.createRadialGradient(sx, sy, 22, sx, sy, R0 * .62);
+      g = cx.createRadialGradient(sx, sy, 22 * ss, sx, sy, R0 * .62);
       g.addColorStop(0, `rgba(255,236,180,${.34 * gw})`); g.addColorStop(.4, `rgba(255,226,160,${.1 * gw})`); g.addColorStop(1, 'rgba(255,220,150,0)');
       cx.strokeStyle = g; cx.lineWidth = 1.6;
       const rot = now / 70000 * TAU;
-      for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6, L = R0 * (i % 2 ? .45 : .62); cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 22, sy + Math.sin(a) * 22); cx.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); cx.stroke(); }   // long and short rays
-      cx.fillStyle = `rgba(255,${Math.round(214 - 70 * lowS)},${Math.round(110 - 40 * lowS)},${(.55 + .3 * lowS) * sg})`; cx.beginPath(); cx.arc(sx, sy, 18, 0, TAU); cx.fill();   // warm rim, orange near the horizon
-      cx.fillStyle = `rgba(255,${Math.round(252 - 40 * lowS)},${Math.round(238 - 90 * lowS)},${.97 * sg})`; cx.beginPath(); cx.arc(sx, sy, 15, 0, TAU); cx.fill();
+      for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6, L = R0 * (i % 2 ? .45 : .62); cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 22 * ss, sy + Math.sin(a) * 22 * ss); cx.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); cx.stroke(); }   // long and short rays
+      cx.fillStyle = `rgba(255,${Math.round(214 - 70 * lowS)},${Math.round(110 - 40 * lowS)},${(.55 + .3 * lowS) * sg})`; cx.beginPath(); cx.arc(sx, sy, 18 * ss, 0, TAU); cx.fill();   // warm rim, orange near the horizon
+      cx.fillStyle = `rgba(255,${Math.round(252 - 40 * lowS)},${Math.round(238 - 90 * lowS)},${.97 * sg})`; cx.beginPath(); cx.arc(sx, sy, 15 * ss, 0, TAU); cx.fill();
       cx.restore();
     } else if (sg > .01) {
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * (1 + .04 * Math.sin(now / 2500)));
@@ -476,13 +481,13 @@
       cx.save(); skyClip();   // rays and disc only above the ground line
       cx.strokeStyle = `rgba(234,179,8,${.22 * sg * ecf})`; cx.lineWidth = 2;
       const rot = now / 70000 * TAU;
-      for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6; cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 26, sy + Math.sin(a) * 26); cx.lineTo(sx + Math.cos(a) * R0 * .6, sy + Math.sin(a) * R0 * .6); cx.stroke(); }
-      cx.fillStyle = `rgba(${Math.round(250 - 6 * lowS)},${Math.round(204 - 70 * lowS)},${Math.round(21 + 30 * lowS)},${.9 * sg})`; cx.beginPath(); cx.arc(sx, sy, 17, 0, TAU); cx.fill();   // light theme: a golden sun, orange near the horizon
+      for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6; cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 26 * ss, sy + Math.sin(a) * 26 * ss); cx.lineTo(sx + Math.cos(a) * R0 * .6, sy + Math.sin(a) * R0 * .6); cx.stroke(); }
+      cx.fillStyle = `rgba(${Math.round(250 - 6 * lowS)},${Math.round(204 - 70 * lowS)},${Math.round(21 + 30 * lowS)},${.9 * sg})`; cx.beginPath(); cx.arc(sx, sy, 17 * ss, 0, TAU); cx.fill();   // light theme: a golden sun, orange near the horizon
       cx.restore();
     }
     if (es && sg > .01) {   // sg = the sun's glow, faded while it passes behind a text line (skyVis)
       // The moon in front of the sun: a hole cut through what is drawn so far (the card's own sky shows through), refilled with the darkening
-      const R = light ? 17 : 18, mx = sx + es.dx * R, my = sy + es.dy * R, tot = es.obs >= .999 && es.kr >= 1;
+      const R = (light ? 17 : 18) * ss, mx = sx + es.dx * R, my = sy + es.dy * R, tot = es.obs >= .999 && es.kr >= 1;
       if (tot) {   // totality: the pearly corona around the black moon
         cx.save(); cx.globalCompositeOperation = 'screen'; const g = cx.createRadialGradient(sx, sy, R * .95, sx, sy, R * 3.4);
         g.addColorStop(0, `rgba(248,250,255,${.9 * sg})`); g.addColorStop(.22, `rgba(220,228,255,${.38 * sg})`); g.addColorStop(1, 'rgba(200,210,255,0)');
@@ -497,7 +502,7 @@
          old size (disc r 22, 16 on phones), upside down south of the equator; the glow is weaker for a thin crescent. */
       /* Step 3 (2026-12-07): it moves along its real path (skyXY) and is also drawn by day, as in the real sky: then only its lit part, pale
          (day = 1 from the sun at −2°, 0 below −8°: in between the two looks cross-fade; the dark side is gone in a bright twilight sky), no glow. */
-      const mr = w < 480 ? 16 : 22, M = moonPic(mr), { ph, ill } = moonPh(), [mx, my] = skyXY(POS.moon, mr), day = Math.min(1, Math.max(0, (sA + 8) / 6)), mv = skyVis(mx, my, mr, 30), fade = Math.min(1, ill * 25) * mv;   // fades out within about a day of new moon, when it can't be seen
+      const mr = BR, M = moonPic(mr), { ph, ill } = moonPh(), [mx, my] = skyXY(POS.moon, mr), day = Math.min(1, Math.max(0, (sA + 8) / 6)), mv = skyVis(mx, my, mr, 30), fade = Math.min(1, ill * 25) * mv;   // fades out within about a day of new moon, when it can't be seen
       if (day < 1) {   // the halo: pale blue, copper and fainter while Earth's umbra covers the moon (eclipses.js)
         const EL = typeof eclHero === 'function' ? eclHero() : null, red = EL && EL.k === 'l' ? EL.f : 0, hc = `${Math.round(190 + 40 * red)},${Math.round(205 - 110 * red)},${Math.round(255 - 180 * red)}`;
         const g = cx.createRadialGradient(mx, my, 0, mx, my, Math.min(w, h) * .38);
