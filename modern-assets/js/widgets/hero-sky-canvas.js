@@ -449,6 +449,8 @@
        the sun in an eclipse; the sun was r 17–18 everywhere, the moon r 22 / 16 on phones): one radius BR from the card's size, 4.2 % of its
        shorter side, 16–22 px (r 22 on desktop/tablet cards, 16 on phones); the sun's disc, rim, ray starts and eclipse bite scale with it (ss),
        its glow and halo don't. */
+    // Stars first (2026-12-14): behind the sun's glow, the moon and the clouds; a solar eclipse's moon (the hole below) hides those behind it too
+    if (starA > .01) stars.forEach(st => { cx.fillStyle = `rgba(255,255,255,${starA * (.3 + .5 * (.5 + .5 * Math.sin(now / 900 + st.ph))) * (light ? .3 : 1)})`; cx.beginPath(); cx.arc(st.x * w, st.y * h, st.r, 0, TAU); cx.fill(); });
     const BR = Math.round(Math.min(22, Math.max(16, Math.min(w, h) * .042)) * 2) / 2, ss = BR / 18;
     const [sx, sy] = skyXY(POS.sun, BR), sv = skyVis(sx, sy, BR, light ? 34 : 64), sg = glow * sv, hiS = Math.min(1, Math.max(0, sA) / 15), lowS = 1 - Math.min(1, Math.max(0, sA) / 8), R0 = Math.min(w, h) * .75 * (.65 + .35 * hiS);   // a low sun: smaller glow, warmer colour
     duskGlow(sA, sx, light, sv);
@@ -517,7 +519,7 @@
         /* Light theme by day (owner's reports 2026-12-12: the plain picture at .7 looked grey, then white with a faint edge was still hard to see,
            washed out by the partly cloudy look's white puffs): the bright picture, opaque, inside a slate edge (a lit path 2 px larger filled
            first, slate-600 at .8), like the Astronomy card's outline; full strength in a partly cloudy sky too (moon eases to .6 there:
-           min(1, moon / .6)), and drawn AFTER the clouds (dayMoon, below), so they never veil it. */
+           min(1, moon / .6)). It was drawn after the clouds until 2026-12-14; now (owner's request) it passes BEHIND them like the sun. */
         /* Ghost disc (owner's choice 2026-12-14, option E of a comparison; the slate edge round the lit part alone looked like a cut-out sticker and
            hid the phase: a crescent read as a curved line, a half moon as a "D"): the WHOLE disc as a faint slate tint + 1 px outline, like the
            Astronomy card, so the phase reads at a glance; the lit part a brighter picture (moonPic bMin .55: white, not grey-beige) over a pale
@@ -532,7 +534,6 @@
       }
       cx.restore();
     }
-    if (starA > .01) stars.forEach(st => { cx.fillStyle = `rgba(255,255,255,${starA * (.3 + .5 * (.5 + .5 * Math.sin(now / 900 + st.ph))) * (light ? .3 : 1)})`; cx.beginPath(); cx.arc(st.x * w, st.y * h, st.r, 0, TAU); cx.fill(); });
     /* Shooting stars (owner's request 2026-12-06): while a meteor shower is active at the place shown (astronomy.js meteorInfo, checked once a
        minute), on clear nights in the dark theme: a brief white streak now and then, more often for stronger showers (every ~6–90 s; real rates
        are lower, but on a small card a real rate would hardly ever show one). Not with reduced motion (frame returns early). */
@@ -546,6 +547,8 @@
         cx.strokeStyle = g; cx.lineWidth = 1.6; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(hx, hy); cx.lineTo(tx, ty); cx.stroke();
       }
     } else mets = [];
+
+    if (dayMoon) dayMoon();   // the light theme's daytime moon: behind the clouds, like the sun (owner's request 2026-12-14)
 
     // Drifting clouds (partly = a few, overcast = a blanket)
     const ct = Math.round({ sunny:0, partly:3, overcast:6 }[SKY.kind] * Math.max(.7, sc) * (1 + .5 * stormA));
@@ -571,7 +574,6 @@
         g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); cx.fillStyle = g; cx.fillRect(px - rr, py - rr, rr * 2, rr * 2);
       }
     }
-    if (dayMoon) dayMoon();   // the light theme's daytime moon, in front of the clouds
 
     // Haze / dust: a warm tan veil, heavier at the horizon
     if (hazeA > .01) {
