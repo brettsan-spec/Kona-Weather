@@ -7,7 +7,6 @@
 require __DIR__ . '/lib/seo.php';
 header('Content-Type: application/xml; charset=utf-8');
 header('Cache-Control: max-age=3600');
-header('X-Robots-Tag: noindex');
 $site = seo_site(); $base = seo_base($site['seo'], (string)($_SERVER['SCRIPT_NAME'] ?? '/sitemap.php')); $on = $site['lang']['on'];
 $x = fn($s) => htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";

@@ -30,9 +30,9 @@ RewriteRule ^sitemap\.xml$ sitemap.php [L]
 </IfModule>
 
 # Search engines: the small PHP answers (weather data for the page, settings) are not pages, so they never appear in results.
-# index.php (the page) and robots.php are the exceptions (sitemap.php says noindex itself). Admin pages say noindex themselves.
+# index.php (the page), robots.php and sitemap.php (search engines must be free to read the sitemap; 2026-12-13) are the exceptions. Admin pages say noindex themselves.
 <IfModule mod_headers.c>
-<FilesMatch "^(?!index\.php$|robots\.php$).+\.php$">
+<FilesMatch "^(?!index\.php$|robots\.php$|sitemap\.php$).+\.php$">
   Header set X-Robots-Tag "noindex"
 </FilesMatch>
 </IfModule>
