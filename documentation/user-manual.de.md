@@ -226,7 +226,7 @@ Eine Reihe von Chips gibt kurzfristige Aussichten. Sie erscheinen nur, wenn es e
 <a id="6-wind"></a>
 ## 6. Wind
 
-Die Windkarte hat zwei Kompass-Stile. Zeigen Sie auf den **Stil**-Chip oben auf der Karte, um **Modern** oder **Einfach** zu wählen. Ihre Wahl wird gespeichert.
+Die Windkarte hat zwei Kompass-Stile. Wählen Sie mit dem Umschalter **Modern** / **Einfach** oben rechts auf der Karte; der gewählte Stil ist ausgefüllt. Ihre Wahl wird gespeichert.
 
 <img src="images/wind-modern.webp" alt="Die Windkarte im Stil Modern: Geschwindigkeit in der Mitte des Zifferblatts, ein Dreieck auf dem Ring, Böe und Mittel darunter" width="300"> <img src="images/wind-simple.webp" alt="Die Windkarte im Stil Einfach: eine Nadel auf dem Zifferblatt, Jetzt, Mittel und Böe darunter" width="300">
 
@@ -261,7 +261,7 @@ Beide nutzen dasselbe Zifferblatt: einen Ring aus Teilstrichen (alle 5°, länge
 
 *Das Barometer mit seinem 12-Stunden-Diagramm.*
 
-- **Luftdruck:** der aktuelle Druck. Daneben ein Tendenzwort (*Steigend*, *Gleichbleibend* oder *Fallend*) mit Pfeil und darunter, wie stark sich der Druck in den letzten 3 Stunden geändert hat, zum Beispiel „+0.04 in 3 h“ (Meteorologen verwenden diese 3-Stunden-Änderung). Gleichbleibend heißt weniger als etwa 0,5 hPa (0,015 inHg) in 3 Stunden.
+- **Luftdruck:** der aktuelle Druck. Daneben ein Tendenzwort (*Steigend*, *Gleichbleibend* oder *Fallend*) mit Pfeil und darunter, wie stark sich der Druck in den letzten 3 Stunden geändert hat, zum Beispiel „+0.04 in 3 h“ (Meteorologen verwenden diese 3-Stunden-Änderung). Gleichbleibend heißt weniger als etwa 0,5 hPa (0,015 inHg) in 3 Stunden. Die Tendenz steht in einem Badge: in der Akzentfarbe getönt, wenn der Druck steigt, und gelb, wenn er schnell fällt (3,6 hPa, etwa 0,11 inHg, oder mehr in 3 Stunden), was oft stürmischem Wetter vorausgeht.
 - **Diagramm der letzten 12 Stunden:** Es füllt die Karte. Eine gepunktete Linie markiert den Zeitpunkt vor 3 Stunden, von dem aus die obige Änderung gemessen wird.
 - **12-h-Tief und 12-h-Hoch** unter dem Diagramm.
 - **Was das bedeutet:** Fallender Druck kündigt oft unbeständiges Wetter an, steigender Druck oft Aufklaren.
@@ -294,7 +294,7 @@ Beide nutzen dasselbe Zifferblatt: einen Ring aus Teilstrichen (alle 5°, länge
 
 *UV-Index, die heutige Sonnenlichtkurve und die Sonnenstrahlung.*
 
-- **UV-Index:** mit einem nach Stufe gefärbten Balken (Niedrig grün, Mäßig gelb, Hoch orange, Sehr hoch rot, Extrem lila) und dem Namen der Stufe, dazu der heutige Höchstwert.
+- **UV-Index:** mit einem nach Stufe gefärbten Balken (Niedrig grün, Mäßig gelb, Hoch orange, Sehr hoch rot, Extrem lila) und dem Namen der Stufe, dazu der heutige Höchstwert. Der Name der Stufe steht in einem Badge in derselben Farbe.
 - **Sonnenlicht heute:** eine goldene Kurve der heutigen Sonnenstrahlung von Mitternacht bis Mitternacht mit einem Punkt beim jetzigen Moment. Ein glatter Hügel bedeutet einen klaren Tag, ein zackiger oder niedriger einen bewölkten. Zeigen Sie darauf oder tippen Sie darauf für diese Erklärung.
 - **Sonnenstrahlung:** in W/m², mit dem heutigen Höchstwert und dem **theoretischen Maximum**. Das ist die größtmögliche Einstrahlung in diesem Moment an einem völlig klaren Tag. Der Vergleich zeigt, wie viel die Wolken von der Sonne abhalten.
 

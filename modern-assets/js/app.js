@@ -161,11 +161,11 @@ $('langopts').addEventListener('click', e => {
   const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u);
 });
 
-/* Wind compass style: Modern (default) or Simple; chosen from the chip in the Wind widget's corner */
+/* Wind compass style: Modern (default) or Simple; chosen with the two-button switch in the Wind card's corner (#compasschip; a hover menu until 2026-12-14) */
 function applyCompass(m) {
   document.documentElement.dataset.compass = m; if (typeof wgridFit === 'function') wgridFit();   // both styles share one dial since 2026-12-11 (letters inside the ring), so the view no longer changes
   set('cmode', tl(m === 'simple' ? 'Simple' : 'Modern'));
-  document.querySelectorAll('[data-cp]').forEach(b => { const on = b.dataset.cp === m; b.classList.toggle('bg-sky-500/40', on); b.setAttribute('aria-pressed', on); });
+  document.querySelectorAll('[data-cp]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cp === m));   // look from aria-pressed (overlays.css .wseg; the old bg-sky-500/40 tint is !important and would hide the solid accent)
 }
 document.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => { store.set('compass', b.dataset.cp); applyCompass(b.dataset.cp); }));
 applyCompass(store.get('compass') === 'simple' ? 'simple' : 'modern');

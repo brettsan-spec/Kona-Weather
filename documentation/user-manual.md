@@ -218,7 +218,7 @@ A row of chips gives short-term outlooks. They only appear when there is somethi
 
 ## 6. Wind
 
-The wind card has two compass styles. Hover over the **style** chip at the top of the card to choose **Modern** or **Simple**. Your choice is remembered.
+The wind card has two compass styles. Use the **Modern** / **Simple** switch at the top right of the card to choose one; the chosen style is filled in. Your choice is remembered.
 
 <img src="images/wind-modern.webp" alt="The Wind card in the Modern style: speed in the middle of the dial, a triangle on the ring, Gust and Average below" width="300"> <img src="images/wind-simple.webp" alt="The Wind card in the Simple style: a needle on the dial, Now, Average and Gust below" width="300">
 
@@ -252,7 +252,7 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 
 *The barometer with its 12-hour graph.*
 
-- **Air pressure:** the current pressure. Beside it a trend word (*Rising*, *Steady* or *Falling*) with an arrow, and under them how much the pressure changed over the last 3 hours, for example "+0.04 in 3 h" (forecasters use this 3-hour change). Steady means less than about 0.5 hPa (0.015 inHg) in 3 hours.
+- **Air pressure:** the current pressure. Beside it a trend word (*Rising*, *Steady* or *Falling*) with an arrow, and under them how much the pressure changed over the last 3 hours, for example "+0.04 in 3 h" (forecasters use this 3-hour change). Steady means less than about 0.5 hPa (0.015 inHg) in 3 hours. The trend is shown as a badge: tinted in the accent colour while rising, and yellow when the pressure is falling quickly (3.6 hPa, about 0.11 inHg, or more in 3 hours), which often comes before stormy weather.
 - **Graph of the last 12 hours:** it fills the card. A dotted line marks 3 hours ago, where the change above is measured from.
 - **12 h low and 12 h high** under the graph.
 - **What it means:** falling pressure often means unsettled weather is coming, and rising pressure often means it is clearing.
@@ -283,7 +283,7 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 
 *UV index, today's sunlight curve and solar radiation.*
 
-- **UV index:** with a bar coloured by level (Low green, Moderate yellow, High orange, Very high red, Extreme purple) and the level's name, plus today's peak.
+- **UV index:** with a bar coloured by level (Low green, Moderate yellow, High orange, Very high red, Extreme purple) and the level's name, plus today's peak. The level's name sits in a badge of the same colour.
 - **Sunlight today:** a gold curve of today's solar radiation from midnight to midnight, with a dot at the moment now. A smooth hill means a clear day, a jagged or low one a cloudy day. Point at it or tap it for this explanation.
 - **Solar radiation:** in W/m², with today's peak and the **theoretical maximum**. That is the most sunshine possible at this moment on a perfectly clear day. Comparing the two shows how much cloud is blocking the sun.
 

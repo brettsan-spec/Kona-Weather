@@ -56,7 +56,7 @@ Object.assign(I18N, {
   // ---- wind ----
   'Wind': '風', 'Modern': 'モダン', 'Simple': 'シンプル', 'Now': '現在', 'Average': '平均', 'Gust': '突風',
   'Peak gust today': '今日の最大瞬間風速', 'Wind run today': '今日の風程', 'Beaufort': 'ビューフォート風力',
-  'Compass style. Hover or focus to choose Modern or Simple.': 'コンパスのスタイル。ポイントまたはフォーカスでモダン・シンプルを選択。',
+  'Compass style': 'コンパスのスタイル',
   'Wind direction compass': '風向コンパス', 'Beaufort force, taken from the average wind speed': '平均風速から求めたビューフォート風力',
   'Beaufort {n}: {name}': 'ビューフォート風力{n}：{name}',
   'Calm': '静穏', 'Light air': '至軽風', 'Light breeze': '軽風', 'Gentle breeze': '軟風', 'Moderate breeze': '和風', 'Fresh breeze': '疾風',
@@ -70,7 +70,7 @@ Object.assign(I18N, {
   'sunshine hours today': '時間（今日の日照時間）',
 
   // ---- UV & solar (uv| = the UV index category, not the hero's "Low" / "High") ----
-  'UV & solar': '紫外線と日射', "Today's peak": '今日の最大', 'Peak today': '今日の最大', '• Theoretical max': '• 理論上の最大',
+  'UV & solar': '紫外線と日射', "Today's peak": '今日の最大', 'Peak today': '今日の最大', 'Theoretical max': '理論上の最大',
   'uv|Low': '弱い', 'uv|Moderate': '中程度', 'uv|High': '強い', 'uv|Very high': '非常に強い', 'uv|Extreme': '極端に強い',
 
   // ---- card headings and labels elsewhere on the page (their contents follow in later stages) ----

@@ -226,7 +226,7 @@ Una fila di chip dà le tendenze a breve termine. Compaiono solo quando c'è qua
 <a id="6-wind"></a>
 ## 6. Vento
 
-Il riquadro del vento ha due stili di bussola. Passa sopra il **chip dello stile** in cima al riquadro per scegliere **Moderna** o **Semplice**. La tua scelta viene ricordata.
+Il riquadro del vento ha due stili di bussola. Usa l'interruttore **Moderna** / **Semplice** in alto a destra nel riquadro per sceglierne uno; lo stile scelto appare pieno. La tua scelta viene ricordata.
 
 <img src="images/wind-modern.webp" alt="Il riquadro Vento nello stile Moderna: velocità al centro del quadrante, un triangolino sull'anello, Raffica e Media sotto" width="300"> <img src="images/wind-simple.webp" alt="Il riquadro Vento nello stile Semplice: un ago sul quadrante, Ora, Media e Raffica sotto" width="300">
 
@@ -261,7 +261,7 @@ Entrambi hanno lo stesso quadrante: un anello di tacche (ogni 5°, più lunghe o
 
 *Il barometro con il grafico di 12 ore.*
 
-- **Pressione:** la pressione atmosferica attuale. Accanto una parola di tendenza (*In aumento*, *Stabile* o *In calo*) con una freccia, e sotto quanto è cambiata la pressione nelle ultime 3 ore, per esempio "+1,4 in 3 h" (i previsori usano questa variazione su 3 ore). Stabile significa meno di circa 0,5 hPa (0,015 inHg) in 3 ore.
+- **Pressione:** la pressione atmosferica attuale. Accanto una parola di tendenza (*In aumento*, *Stabile* o *In calo*) con una freccia, e sotto quanto è cambiata la pressione nelle ultime 3 ore, per esempio "+1,4 in 3 h" (i previsori usano questa variazione su 3 ore). Stabile significa meno di circa 0,5 hPa (0,015 inHg) in 3 ore. La tendenza è mostrata in un badge: tinto del colore d'accento quando sale, e giallo quando la pressione scende in fretta (3,6 hPa, circa 0,11 inHg, o più in 3 ore), cosa che spesso precede il maltempo.
 - **Grafico delle ultime 12 ore:** riempie il riquadro. Una linea tratteggiata segna 3 ore fa, il punto da cui si misura la variazione sopra.
 - **Minima 12 h e massima 12 h** sotto il grafico.
 - **Cosa significa:** una pressione in calo spesso significa che arriva tempo instabile, una pressione in aumento spesso che si rasserena.
@@ -294,7 +294,7 @@ Entrambi hanno lo stesso quadrante: un anello di tacche (ogni 5°, più lunghe o
 
 *Indice UV, la curva della luce solare di oggi e la radiazione solare.*
 
-- **Indice UV:** con una barra colorata secondo il livello (Basso verde, Moderato giallo, Alto arancio, Molto alto rosso, Estremo viola) e il nome del livello, più il massimo di oggi.
+- **Indice UV:** con una barra colorata secondo il livello (Basso verde, Moderato giallo, Alto arancio, Molto alto rosso, Estremo viola) e il nome del livello, più il massimo di oggi. Il nome del livello è in un badge dello stesso colore.
 - **Luce solare oggi:** una curva dorata della radiazione solare di oggi da mezzanotte a mezzanotte, con un punto sul momento attuale. Una collina liscia significa una giornata serena, una frastagliata o bassa una giornata nuvolosa. Passaci sopra o toccala per questa spiegazione.
 - **Radiazione solare:** in W/m², con il massimo di oggi e il **massimo teorico**. È il sole massimo possibile in questo momento in una giornata perfettamente serena. Confrontando i due vedi quanto sole bloccano le nuvole.
 

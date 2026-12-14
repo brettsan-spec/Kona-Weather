@@ -10,7 +10,7 @@
    USES AT RUN TIME (from other files):
       widgets/history-24h.js: S
       core.js: $, P, U, f, locHM, num, set, tzOff, tl
-   DOM IDs TOUCHED: p3h, pgraph, ph, pl, press, ptrend, ptxt, punit
+   DOM IDs TOUCHED: p3h, pgraph, ph, pl, press, ptbadge, ptrend, ptxt, punit
    ============================================================================= */
 /* ================= BAROMETER: 12-hour graph =================
    History comes from stats.php (Monthly table, 10-min buckets). Live readings only nudge the newest point and add a
@@ -69,5 +69,8 @@ function renderBarometer(d, c) {
   const d3 = press3h(), pt = d3 != null ? d3 / 3 : num(d,'pressTrend') ?? 0, dp = U.p === 'hPa' ? 1 : 2;
   $('ptrend').setAttribute('data-lucide', pt>0.005?'arrow-up-right':pt<-0.005?'arrow-down-right':'arrow-right');
   set('ptxt', tl(pt>0.005?'Rising':pt<-0.005?'Falling':'Steady'));
+  // Badge colour (2026-12-14 redesign): rising = accent, steady/falling = neutral, falling fast = warning yellow: ≥ 3.6 hPa (0.106 inHg) in 3 h,
+  // the marine "falling quickly" threshold; only judged from a real 3-hour change, never from CumulusMX's hourly trend.
+  $('ptbadge').dataset.tr = d3 != null && d3 <= -0.106 ? 'fast' : pt>0.005 ? 'rising' : pt<-0.005 ? 'falling' : 'steady';
   const a3 = d3 == null ? '' : Math.abs(P(d3)).toFixed(dp); set('p3h', d3 == null ? '' : tl('{v} in 3 h', { v:(+a3 ? d3 < 0 ? '−' : '+' : '') + a3 }));   // no sign on 0.0
 }

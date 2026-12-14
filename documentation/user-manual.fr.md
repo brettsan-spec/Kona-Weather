@@ -226,7 +226,7 @@ Une rangée de puces donne des tendances à court terme. Elles n'apparaissent qu
 <a id="6-wind"></a>
 ## 6. Vent
 
-La carte du vent propose deux styles de boussole. Survolez la puce de **style** en haut de la carte pour choisir **Moderne** ou **Simple**. Votre choix est mémorisé.
+La carte du vent propose deux styles de boussole. Utilisez le sélecteur **Moderne** / **Simple** en haut à droite de la carte ; le style choisi apparaît en plein. Votre choix est mémorisé.
 
 <img src="images/wind-modern.webp" alt="La carte Vent en style Moderne : vitesse au centre du cadran, un triangle sur l'anneau, Rafale et Moyen en dessous" width="300"> <img src="images/wind-simple.webp" alt="La carte Vent en style Simple : une aiguille sur le cadran, Instant, Moyen et Rafale en dessous" width="300">
 
@@ -261,7 +261,7 @@ Les deux partagent le même cadran : un anneau de graduations (tous les 5°, plu
 
 *Le baromètre avec son graphique sur 12 heures.*
 
-- **Pression atmosphérique :** la pression actuelle. À côté, un mot de tendance (*En hausse*, *Stable* ou *En baisse*) avec une flèche et, en dessous, de combien la pression a changé au cours des 3 dernières heures, par exemple « +0.04 en 3 h » (les prévisionnistes utilisent cette variation sur 3 heures). Stable signifie moins d'environ 0,5 hPa (0,015 inHg) en 3 heures.
+- **Pression atmosphérique :** la pression actuelle. À côté, un mot de tendance (*En hausse*, *Stable* ou *En baisse*) avec une flèche et, en dessous, de combien la pression a changé au cours des 3 dernières heures, par exemple « +0.04 en 3 h » (les prévisionnistes utilisent cette variation sur 3 heures). Stable signifie moins d'environ 0,5 hPa (0,015 inHg) en 3 heures. La tendance s'affiche dans un badge : teinté de la couleur d'accent quand elle monte, et jaune quand la pression baisse vite (3,6 hPa, environ 0,11 inHg, ou plus en 3 heures), ce qui annonce souvent du mauvais temps.
 - **Graphique des 12 dernières heures :** il remplit la carte. Une ligne pointillée marque le moment d'il y a 3 heures, à partir duquel la variation ci-dessus est mesurée.
 - **Min et max sur 12 h** sous le graphique.
 - **Ce que cela signifie :** une pression en baisse annonce souvent un temps instable, une pression en hausse une amélioration.
@@ -294,7 +294,7 @@ Les deux partagent le même cadran : un anneau de graduations (tous les 5°, plu
 
 *Indice UV, la courbe d'ensoleillement du jour et le rayonnement solaire.*
 
-- **Indice UV :** avec une barre colorée selon le niveau (Faible vert, Modéré jaune, Élevé orange, Très élevé rouge, Extrême violet) et le nom du niveau, ainsi que le pic du jour.
+- **Indice UV :** avec une barre colorée selon le niveau (Faible vert, Modéré jaune, Élevé orange, Très élevé rouge, Extrême violet) et le nom du niveau, ainsi que le pic du jour. Le nom du niveau figure dans un badge de la même couleur.
 - **Ensoleillement aujourd'hui :** une courbe dorée du rayonnement solaire du jour de minuit à minuit, avec un point à l'instant présent. Une colline lisse signifie une journée claire ; une colline irrégulière ou basse, une journée nuageuse. Survolez-la ou touchez-la pour cette explication.
 - **Rayonnement solaire :** en W/m², avec le pic du jour et le **maximum théorique**. C'est le plus fort ensoleillement possible à ce moment par une journée parfaitement claire. Comparer les deux montre combien les nuages masquent le soleil.
 

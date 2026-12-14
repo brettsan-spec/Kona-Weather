@@ -226,7 +226,7 @@ Una fila de chips da previsiones a corto plazo. Solo aparecen cuando hay algo qu
 <a id="6-wind"></a>
 ## 6. Viento
 
-La tarjeta de viento tiene dos estilos de brújula. Señala el chip de **estilo** en la parte superior de la tarjeta para elegir **Moderno** o **Simple**. Tu elección se guarda.
+La tarjeta de viento tiene dos estilos de brújula. Usa el interruptor **Moderno** / **Simple** de la esquina superior derecha de la tarjeta para elegir uno; el estilo elegido aparece relleno. Tu elección se guarda.
 
 <img src="images/wind-modern.webp" alt="La tarjeta de viento en estilo Moderno: velocidad en el centro de la esfera, un triángulo en el anillo, Racha y Media debajo" width="300"> <img src="images/wind-simple.webp" alt="La tarjeta de viento en estilo Simple: una aguja en la esfera, Ahora, Media y Racha debajo" width="300">
 
@@ -261,7 +261,7 @@ Ambos comparten la misma esfera: un anillo de marcas (cada 5°, más largas cada
 
 *El barómetro con su gráfico de 12 horas.*
 
-- **Presión atmosférica:** la presión actual. A su lado una palabra de tendencia (*Subiendo*, *Estable* o *Bajando*) con una flecha y, debajo, cuánto ha cambiado la presión en las últimas 3 horas, por ejemplo «+0.04 en 3 h» (los meteorólogos usan este cambio de 3 horas). Estable significa menos de unos 0,5 hPa (0,015 inHg) en 3 horas.
+- **Presión atmosférica:** la presión actual. A su lado una palabra de tendencia (*Subiendo*, *Estable* o *Bajando*) con una flecha y, debajo, cuánto ha cambiado la presión en las últimas 3 horas, por ejemplo «+0.04 en 3 h» (los meteorólogos usan este cambio de 3 horas). Estable significa menos de unos 0,5 hPa (0,015 inHg) en 3 horas. La tendencia aparece como una insignia: con el color de acento cuando sube, y amarilla cuando la presión baja deprisa (3,6 hPa, unas 0,11 inHg, o más en 3 horas), lo que a menudo anuncia mal tiempo.
 - **Gráfico de las últimas 12 horas:** ocupa la tarjeta. Una línea de puntos marca hace 3 horas, desde donde se mide el cambio anterior.
 - **Mínima y máxima de 12 h** bajo el gráfico.
 - **Qué significa:** una presión que baja suele anunciar tiempo inestable, y una presión que sube suele indicar que mejora.
@@ -294,7 +294,7 @@ Ambos comparten la misma esfera: un anillo de marcas (cada 5°, más largas cada
 
 *Índice UV, la curva de luz solar de hoy y la radiación solar.*
 
-- **Índice UV:** con una barra coloreada según el nivel (Bajo verde, Moderado amarillo, Alto naranja, Muy alto rojo, Extremo morado) y el nombre del nivel, además del máximo de hoy.
+- **Índice UV:** con una barra coloreada según el nivel (Bajo verde, Moderado amarillo, Alto naranja, Muy alto rojo, Extremo morado) y el nombre del nivel, además del máximo de hoy. El nombre del nivel aparece en una insignia del mismo color.
 - **Luz solar hoy:** una curva dorada de la radiación solar de hoy de medianoche a medianoche, con un punto en el momento actual. Una colina suave significa un día despejado; una irregular o baja, un día nublado. Señálala o tócala para ver esta explicación.
 - **Radiación solar:** en W/m², con el máximo de hoy y el **máximo teórico**. Es la mayor radiación posible en este momento en un día perfectamente despejado. Comparar ambos muestra cuánto sol tapan las nubes.
 

@@ -226,7 +226,7 @@ Een rij chips geeft vooruitzichten voor de korte termijn. Ze verschijnen alleen 
 <a id="6-wind"></a>
 ## 6. Wind
 
-De windkaart heeft twee kompasstijlen. Wijs de **stijlchip** bovenaan de kaart aan om **Modern** of **Eenvoudig** te kiezen. Je keuze wordt onthouden.
+De windkaart heeft twee kompasstijlen. Kies er een met de schakelaar **Modern** / **Eenvoudig** rechtsboven op de kaart; de gekozen stijl is ingekleurd. Je keuze wordt onthouden.
 
 <img src="images/wind-modern.webp" alt="De kaart Wind in de stijl Modern: snelheid in het midden van de wijzerplaat, een driehoekje op de ring, Windstoot en Gemiddeld eronder" width="300"> <img src="images/wind-simple.webp" alt="De kaart Wind in de stijl Eenvoudig: een naald op de wijzerplaat, Nu, Gemiddeld en Windstoot eronder" width="300">
 
@@ -261,7 +261,7 @@ Beide hebben dezelfde wijzerplaat: een ring van streepjes (elke 5°, langer elke
 
 *De barometer met de grafiek van 12 uur.*
 
-- **Luchtdruk:** de huidige luchtdruk. Ernaast een trendwoord (*Stijgend*, *Stabiel* of *Dalend*) met een pijl, en eronder hoeveel de luchtdruk in de afgelopen 3 uur veranderde, bijvoorbeeld "+1,4 in 3 u" (weervoorspellers gebruiken deze verandering over 3 uur). Stabiel betekent minder dan ongeveer 0,5 hPa (0,015 inHg) in 3 uur.
+- **Luchtdruk:** de huidige luchtdruk. Ernaast een trendwoord (*Stijgend*, *Stabiel* of *Dalend*) met een pijl, en eronder hoeveel de luchtdruk in de afgelopen 3 uur veranderde, bijvoorbeeld "+1,4 in 3 u" (weervoorspellers gebruiken deze verandering over 3 uur). Stabiel betekent minder dan ongeveer 0,5 hPa (0,015 inHg) in 3 uur. De trend staat in een badge: getint in de accentkleur als de druk stijgt, en geel als hij snel daalt (3,6 hPa, ongeveer 0,11 inHg, of meer in 3 uur), wat vaak voorafgaat aan stormachtig weer.
 - **Grafiek van de afgelopen 12 uur:** die vult de kaart. Een stippellijn markeert 3 uur geleden, het punt waarvandaan de verandering hierboven gemeten wordt.
 - **Laagste 12 u en hoogste 12 u** onder de grafiek.
 - **Wat het betekent:** dalende luchtdruk betekent vaak dat er wisselvallig weer aankomt, stijgende luchtdruk vaak dat het opklaart.
@@ -294,7 +294,7 @@ Beide hebben dezelfde wijzerplaat: een ring van streepjes (elke 5°, langer elke
 
 *UV-index, de zonlichtcurve van vandaag en de zonnestraling.*
 
-- **UV-index:** met een balk gekleurd naar niveau (Laag groen, Matig geel, Hoog oranje, Zeer hoog rood, Extreem paars) en de naam van het niveau, plus het hoogste van vandaag.
+- **UV-index:** met een balk gekleurd naar niveau (Laag groen, Matig geel, Hoog oranje, Zeer hoog rood, Extreem paars) en de naam van het niveau, plus het hoogste van vandaag. De naam van het niveau staat in een badge in dezelfde kleur.
 - **Zonlicht vandaag:** een gouden curve van de zonnestraling van vandaag van middernacht tot middernacht, met een stip op het huidige moment. Een gladde heuvel betekent een heldere dag, een grillige of lage een bewolkte dag. Wijs hem aan of tik erop voor deze uitleg.
 - **Zonnestraling:** in W/m², met het hoogste van vandaag en het **theoretisch maximum**. Dat is de meeste zon die op dit moment mogelijk is op een volkomen heldere dag. Als je de twee vergelijkt, zie je hoeveel bewolking de zon tegenhoudt.
 

@@ -4,20 +4,22 @@
    PURPOSE: "UV & solar" card: renderUvSolar() paints it from one reading.
    STAGE B (new file): body of renderUvSolar() is the "// UV & solar" block of the old render(), verbatim. Added: the
    function header.
-   DECLARES (3): renderUvSolar, SDK, drawSolDay
+   DECLARES (4): UVL, renderUvSolar, SDK, drawSolDay
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       core.js: $, f, locHM, num, set, tl, tlc, tzOff; widgets/history-24h.js: S; LANG (i18n-early.js)
    DOM IDs TOUCHED: solar, solbar, solcur, solday, soldaybox, solmax, uv, uvbar, uvlbl, uvmax
    ============================================================================= */
 // "UV & solar" card. Called by render(). Uses only the reading d.
+const UVL = [[3,'Low','#34d399','#047857'],[6,'Moderate','#facc15','#a16207'],[8,'High','#fb923c','#c2410c'],[11,'Very high','#ef4444','#dc2626'],[99,'Extreme','#c026d3','#a21caf']];   // [below, category, dark colour, light colour]
 function renderUvSolar(d, c) {
   // UV & solar
   const uv = num(d,'uv') ?? 0;
   set('uv', uv.toFixed(1)); set('uvmax', f(num(d,'uvMax'),1));
   // Colour per UV category; index 3 = the light theme's deeper shade (≥ 3:1 on its light track, WCAG graphics)
-  const lv = [[3,'Low','#34d399','#047857'],[6,'Moderate','#facc15','#a16207'],[8,'High','#fb923c','#c2410c'],[11,'Very high','#ef4444','#dc2626'],[99,'Extreme','#c026d3','#a21caf']].find(x => uv < x[0]);
+  const lv = UVL.find(x => uv < x[0]);
   set('uvlbl', tlc('uv', lv[1]));   // UV category ('uv|Low' in a language pack: not the hero's "Low")
+  $('uvlbl').dataset.lv = UVL.indexOf(lv);   // badge colour per category, 0 Low … 4 Extreme (overlays.css .uvbadge, 2026-12-14 redesign)
   // The bar (2026-12-12: this line had been swallowed by the comment above since 2026-11-24, so the bar never filled)
   $('uvbar').style.cssText = `width:${Math.max(2,Math.min(100,uv/12*100))}%;background:${lv[document.documentElement.classList.contains('light') ? 3 : 2]}`;
   const sr = num(d,'solar') ?? 0, sm = num(d,'solarMax') ?? 0;
