@@ -486,7 +486,8 @@ if ($p === 'fccheck') {
   $pct = fn($v) => $v === null ? '–' : round($v * 100) . ' %';
   $chip = fn(string $lab, array $o, bool $on) => '<a class="abtn" href="' . h($qs($o)) . '"' . ($on ? ' aria-current="true"' : '') . '>' . h($lab) . '</a>';
 
-  $html = '<p class="amuted">Every morning at ' . FC_HOUR . ':00 the every-minute task saves what each forecast says for the next 7 days. After each day it compares them with what your station really measured. So you can see which source is closest at your station, instead of going by impression. Differences are forecast minus real: a positive high means the forecast was too warm.</p>';
+  $html = '<p class="amuted">Which forecast comes closest at your station, measured instead of going by impression.</p>'
+    . '<details class="adet amethod"><summary>How the check works</summary><p>Every morning at ' . FC_HOUR . ':00 the every-minute task saves what each forecast says for the next 7 days. After each day it compares them with what your station really measured.</p><p>Differences are <b>forecast minus real</b>: a positive high means the forecast was too warm.</p></details>';
   // state of the log
   $first = $S['first'] ?? null; $made = $S['made'] ?? null;
   if (!$made) $html .= '<section class="acard"><p><span class="ast ast-info">Not started</span> No forecasts saved yet. The first ones are saved at the first run of the every-minute task after ' . FC_HOUR . ':00 (station time), and the first comparison is possible the day after. Needs the every-minute task (see Status).' . (!empty($S['err']) ? ' Last try: ' . h($S['err']) : '') . '</p></section>';
@@ -496,37 +497,40 @@ if ($p === 'fccheck') {
       . (!empty($S['miss']) ? ' Missing that morning: ' . h(implode(', ', array_map(fn($s) => FC_SRC[$s] ?? $s, $S['miss']))) . '.' : '')
       . ($old ? ' Nothing was saved since: is the every-minute task running?' : '') . (!empty($S['aerr']) ? ' Real values could not be read: ' . h($S['aerr']) : '') . '</p>';
   }
-  $html .= '<div class="aseg achips fcseg" role="group" aria-label="How far ahead">' . implode('', array_map(fn($l) => $chip($LEADS[$l], ['l' => $l], $l === $lead), array_keys($LEADS))) . '</div>'
-    . '<div class="aseg achips fcseg" role="group" aria-label="Period and units">' . implode('', array_map(fn($d) => $chip($d === 365 ? '1 year' : "$d days", ['d' => $d], $d === $n), [14, 30, 90, 365]))
-    . ' ' . $chip('°C, mm', ['u' => null], !$F) . $chip('°F, in', ['u' => 'f'], $F) . '</div>';
+  // three labelled control groups (2026-12-14): how far ahead (main choice, filled), period (outlined), units (small switch on the right)
+  $html .= '<div class="actls"><div class="actl"><span class="actll" id="fcl-l">How far ahead</span><div class="aseg ajoin fcseg" role="group" aria-labelledby="fcl-l">' . implode('', array_map(fn($l) => $chip($LEADS[$l], ['l' => $l], $l === $lead), array_keys($LEADS))) . '</div></div>'
+    . '<div class="actl"><span class="actll" id="fcl-d">Period</span><div class="aseg ajoin aline fcseg" role="group" aria-labelledby="fcl-d">' . implode('', array_map(fn($d) => $chip($d === 365 ? '1 year' : "$d days", ['d' => $d], $d === $n), [14, 30, 90, 365])) . '</div></div>'
+    . '<div class="actl aunits"><span class="actll" id="fcl-u">Units</span><div class="aseg ajoin" role="group" aria-labelledby="fcl-u">' . $chip('°C, mm', ['u' => null], !$F) . $chip('°F, in', ['u' => 'f'], $F) . '</div></div></div>';
 
   // the verdict, in words, once a source has a week of days
   $ok = array_filter($st, fn($x) => $x['n'] >= 7 && $x['hiMae'] !== null && $x['loMae'] !== null);
   $html .= '<section class="acard"><h2>Forecasts for ' . h($LW[$lead]) . ($lead ? '' : ' (made at ' . FC_HOUR . ':00)') . ', last ' . ($n === 365 ? 'year' : "$n days") . '</h2>';
-  if (!$ok) $html .= '<p class="amuted">Too few days to judge yet: wait until at least a week of days has been compared (' . max(0, ...array_column($st, 'n')) . ' so far for ' . h($LW[$lead]) . ').</p>';
+  if (!$ok) $html .= '<div class="acall" role="note"><span class="acic" aria-hidden="true">i</span><div><b>Too few days to judge yet</b><p>A verdict appears once at least a week of days has been compared. So far: ' . max(0, ...array_column($st, 'n')) . ' for ' . h($LW[$lead]) . '.</p></div></div>';
   else {
     uasort($ok, fn($a, $b) => ($a['hiMae'] + $a['loMae']) <=> ($b['hiMae'] + $b['loMae'])); $best = array_key_first($ok); $b = $ok[$best];
     $html .= '<p class="fcverd">Closest so far: <b>' . h(FC_SRC[$best]) . '</b>. Its highs were typically ' . $deg($b['hiMae']) . ' off and its lows ' . $deg($b['loMae']) . ' (' . $b['n'] . ' days).';
     foreach (['xw'] as $s) if ($s !== $best && isset($ok[$s])) $html .= ' ' . h(FC_SRC[$s]) . ': ' . $deg($ok[$s]['hiMae']) . ' and ' . $deg($ok[$s]['loMae']) . '.';
     $html .= '</p>';
     if (isset($ok['xw'], $ok['xwh']) && $ok['xw']['loMae'] - $ok['xwh']['loMae'] >= .5)
-      $html .= '<p class="ahint">Xweather\'s forecast days run from 7 am to 7 am, so the low on its tiles is usually the next morning\'s. Counted midnight to midnight like your station, the same Xweather forecast\'s lows were ' . $deg($ok['xwh']['loMae']) . ' off instead of ' . $deg($ok['xw']['loMae']) . ': that part of the difference is only how the day is cut, not a worse forecast.</p>';
+      $html .= '<div class="acall" role="note"><span class="acic" aria-hidden="true">i</span><div><b>Part of Xweather\'s low miss is how the day is cut</b><p>Xweather\'s forecast days run from 7 am to 7 am, so the low on its tiles is usually the next morning\'s. Counted midnight to midnight like your station, the same forecast\'s lows were ' . $deg($ok['xwh']['loMae']) . ' off instead of ' . $deg($ok['xw']['loMae']) . '.</p></div></div>';
   }
   // the scores
   $cols = ['hiMae', 'loMae', 'rMae']; $low = [];
   foreach ($cols as $c) { $v = array_filter(array_map(fn($x) => $x['n'] >= 3 ? $x[$c] : null, $st), fn($x) => $x !== null); $low[$c] = $v ? min($v) : null; }
   $vHit = array_filter(array_map(fn($x) => $x['n'] >= 3 ? $x['rHit'] : null, $st), fn($x) => $x !== null); $low['rHit'] = $vHit ? max($vHit) : null;
-  $mark = fn($c, $v) => $v !== null && $low[$c] !== null && abs($v - $low[$c]) < 1e-9 ? ' class="fcbest"' : '';
+  $isb = fn($c, $v) => $v !== null && $low[$c] !== null && abs($v - $low[$c]) < 1e-9;
+  $mark = fn($c, $v) => $isb($c, $v) ? ' class="fcbest"' : '';
+  $bm = fn($c, $v) => $isb($c, $v) ? '<span class="fcbm" aria-hidden="true">✓</span><span class="asr"> (best)</span>' : '';   // not by colour alone
   $html .= '<div class="fcscroll"><table class="fctbl fcsc"><thead><tr><th scope="col">Source</th><th scope="col" class="vr">Days</th><th scope="col">High: typical miss</th><th scope="col">Low: typical miss</th><th scope="col">Rain or not: right</th><th scope="col">Rain amount: typical miss</th></tr></thead><tbody>';
   foreach (FC_SRC as $s => $name) {
     $x = $st[$s]; if ($s === 'xwh' && !in_array($lead, [1, 2], true)) continue;   // the 96 hourly values only cover tomorrow and the day after whole
     $html .= '<tr><th scope="row"><span class="fck fc-' . $s . '" aria-hidden="true"></span>' . h($name) . '</th><td class="vr fcn" data-l="Days">' . $x['n'] . '</td>'
-      . '<td data-l="High"' . $mark('hiMae', $x['hiMae']) . '>' . $deg($x['hiMae']) . '<span class="ahint">' . h($bias($x['hiBias'])) . ($x['hiW2'] !== null ? ' · ' . $pct($x['hiW2']) . ' within ' . ($F ? '4°' : '2°') : '') . '</span></td>'
-      . '<td data-l="Low"' . $mark('loMae', $x['loMae']) . '>' . $deg($x['loMae']) . '<span class="ahint">' . h($bias($x['loBias'])) . ($x['loW2'] !== null ? ' · ' . $pct($x['loW2']) . ' within ' . ($F ? '4°' : '2°') : '') . '</span></td>'
-      . '<td data-l="Rain or not"' . $mark('rHit', $x['rHit']) . '>' . $pct($x['rHit']) . '</td><td data-l="Rain amount"' . $mark('rMae', $x['rMae']) . '>' . $mm($x['rMae']) . '</td></tr>';
+      . '<td data-l="High"' . $mark('hiMae', $x['hiMae']) . '>' . $deg($x['hiMae']) . $bm('hiMae', $x['hiMae']) . '<span class="ahint">' . h($bias($x['hiBias'])) . ($x['hiW2'] !== null ? ' · ' . $pct($x['hiW2']) . ' within ' . ($F ? '4°' : '2°') : '') . '</span></td>'
+      . '<td data-l="Low"' . $mark('loMae', $x['loMae']) . '>' . $deg($x['loMae']) . $bm('loMae', $x['loMae']) . '<span class="ahint">' . h($bias($x['loBias'])) . ($x['loW2'] !== null ? ' · ' . $pct($x['loW2']) . ' within ' . ($F ? '4°' : '2°') : '') . '</span></td>'
+      . '<td data-l="Rain or not"' . $mark('rHit', $x['rHit']) . '>' . $pct($x['rHit']) . $bm('rHit', $x['rHit']) . '</td><td data-l="Rain amount"' . $mark('rMae', $x['rMae']) . '>' . $mm($x['rMae']) . $bm('rMae', $x['rMae']) . '</td></tr>';
   }
-  $html .= '</tbody></table></div><p class="ahint"><b>Typical miss</b> = the average size of the error, whichever way. <b>Rain or not</b> = how often the forecast was right about whether there would be at least 1 mm. The best in each column is marked. Rain is compared with '
-    . (defined('JMA_PRECIP') && JMA_PRECIP !== '' ? 'JMA\'s heated rain gauge nearby when it has the whole day (your station\'s gauge under-reads when snow plugs it), else your station' : 'your station\'s rain gauge') . '. A forecast is a best guess for an area of a few kilometres; a valley, hill or coast near the station can make a steady difference for every source.</p></section>';
+  $html .= '</tbody></table></div><details class="adet amethod"><summary>How these scores work</summary><p><b>Typical miss</b>: the average size of the error, whichever way.</p><p><b>Rain or not</b>: how often the forecast was right about whether there would be at least 1 mm.</p><p>The best in each column is marked with ✓. Rain is compared with '
+    . (defined('JMA_PRECIP') && JMA_PRECIP !== '' ? 'JMA\'s heated rain gauge nearby when it has the whole day (your station\'s gauge under-reads when snow plugs it), else your station' : 'your station\'s rain gauge') . '.</p><p>A forecast is a best guess for an area of a few kilometres: a valley, hill or coast near the station can make a steady difference for every source.</p></details></section>';
 
   // highs and lows of the last (up to) 45 days as lines: the real values thick, each source thin
   $last = array_slice($rows, -45, null, true);
@@ -651,7 +655,7 @@ if ($p === 'visits') {
   $tbl .= '</table></div>';
   $ccName = fn($c) => class_exists('Locale') ? (Locale::getDisplayRegion('-' . $c, 'en') ?: $c) : $c;   // without PHP's intl the two letters stay, and admin.js names them (data-cc)
   $langName = fn($c) => isset(LANG_ALL[$c]) ? LANG_ALL[$c]['en'] : $c;
-  $per = '<div class="aseg achips" role="group" aria-label="Period">' . implode('', array_map(fn($d) => '<a class="abtn" href="./?p=visits&amp;d=' . $d . '"' . ($d === $n ? ' aria-current="true"' : '') . '>' . ($d === 365 ? '1 year' : $d . ' days') . '</a>', [7, 30, 90, 365])) . '</div>';
+  $per = '<div class="aseg achips ajoin" role="group" aria-label="Period">' . implode('', array_map(fn($d) => '<a class="abtn" href="./?p=visits&amp;d=' . $d . '"' . ($d === $n ? ' aria-current="true"' : '') . '>' . ($d === 365 ? '1 year' : $d . ' days') . '</a>', [7, 30, 90, 365])) . '</div>';
   $tile = fn($v, $l, $hint = '') => '<div class="vtile"><b>' . $v . '</b><span>' . h($l) . '</span>' . ($hint !== '' ? '<span class="ahint">' . h($hint) . '</span>' : '') . '</div>';
   $html = '<p class="amuted">How the site is doing. Counted anonymously: only daily totals are kept, nothing that identifies a visitor (no cookies, no addresses). Browsers that ask not to be tracked, robots, and your own visits from the home network are left out.</p>'
     . $per
@@ -1079,7 +1083,7 @@ $html .= '<section class="acard" id="activity"><h2>Recent activity</h2>'
   . '<p class="amuted">Changes and sign-ins in the admin area, and problems the every-minute checks noticed: missed uploads from CumulusMX, the history database, outside services that stop answering, the console. Each problem gets a second line when it is fixed.</p>'
   . '<form method="get" action="./#activity" class="asearch afilt" role="search" aria-label="Filter the activity">'
   . '<button type="submit" class="asr" tabindex="-1" aria-hidden="true">Apply</button>'   // first button: Enter in a box applies the dates, not a chip
-  . '<div class="aseg achips" role="group" aria-label="Time period">' . $chipB('today', 'Today') . $chipB('7', '7 days') . $chipB('30', '30 days') . $chipB('all', 'All') . '</div>'
+  . '<div class="aseg achips ajoin" role="group" aria-label="Time period">' . $chipB('today', 'Today') . $chipB('7', '7 days') . $chipB('30', '30 days') . $chipB('all', 'All') . '</div>'
   . '<label>From <input type="date" name="from" value="' . h($from) . '" max="' . $today->format('Y-m-d') . '"></label>'
   . '<label>To <input type="date" name="to" value="' . h($to) . '" max="' . $today->format('Y-m-d') . '"></label>'
   . '<label>Show <select name="t"><option value="">Everything</option><option value="adm"' . ($t === 'adm' ? ' selected' : '') . '>Admin changes and sign-ins</option><option value="prob"' . ($t === 'prob' ? ' selected' : '') . '>Problems and fixes</option></select></label>'

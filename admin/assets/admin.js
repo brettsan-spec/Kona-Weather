@@ -8,11 +8,12 @@
    picking your own accent colour shows at once how it will look and whether it passes the contrast checks (the server works out
    the shades: ?p=look&derive=, the same maths as saving). Status page (2026-12-05): the console chip's details open on hover too.
    Notice page (2026-12-05): B / I / U buttons wrap the selected words in **, * or __ and the preview shows the result.
-   Visitors page (2026-12-05): country codes in the lists (data-cc) get their English names; weeks / months in the numbers table open to their days. */
+   Visitors page (2026-12-05): country codes in the lists (data-cc) get their English names; weeks / months in the numbers table open to their days.
+   Sidebar (2026-12-14): under 1024 px the page list folds behind the "Menu" button (html.js: without script the list just shows). */
 (() => {
   const root = document.documentElement, get = () => { try { return localStorage.getItem('admintheme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } };
   const apply = t => { root.classList.toggle('dark', t === 'dark'); root.classList.toggle('light', t !== 'dark'); const b = document.getElementById('themebtn'); if (b) { b.textContent = t === 'dark' ? 'Light theme' : 'Dark theme'; b.setAttribute('aria-pressed', String(t === 'dark')); } };
-  apply(get());
+  apply(get()); root.classList.add('js');
   document.addEventListener('DOMContentLoaded', () => {
     apply(get());
     const b = document.getElementById('themebtn');
@@ -24,7 +25,7 @@
       setTimeout(() => { btn.textContent = 'Copy'; }, 2500);
     }));
     document.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
-    layout(); langs(); look(); conChip(); notice();
+    layout(); langs(); look(); conChip(); notice(); menu();
     // Visitors page: country codes → names, when the server has no PHP intl (the browser knows every country's name)
     document.querySelectorAll('.vexp').forEach(b => b.addEventListener('click', () => {   // Visitors table: a week / month opens to its days
       const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(open));
@@ -46,6 +47,15 @@
     }
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && d.open) { d.open = false; hov = false; s.focus(); } });
     document.addEventListener('click', e => { if (d.open && !d.contains(e.target)) { d.open = false; hov = false; } });
+  }
+
+  // ---------------- Sidebar on phones / tablets: "Menu" opens the grouped page list under it; Esc or a click outside closes it ----------------
+  function menu() {
+    const nav = document.getElementById('aside'), b = document.getElementById('amtog'); if (!nav || !b) return;
+    const set = o => { nav.classList.toggle('open', o); b.setAttribute('aria-expanded', String(o)); };
+    b.addEventListener('click', () => set(!nav.classList.contains('open')));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { set(false); b.focus(); } });
+    document.addEventListener('click', e => { if (nav.classList.contains('open') && !nav.contains(e.target)) set(false); });
   }
 
   // ---------------- Notice page: B / I / U wrap the selection in marks; live preview with the same rules as the server

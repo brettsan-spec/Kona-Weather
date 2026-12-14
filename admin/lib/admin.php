@@ -17,7 +17,7 @@ require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 require_once dirname(__DIR__, 2) . '/lib/release.php';      // the Updates page, and the version in the admin bar
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261213c');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261214');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -196,8 +196,27 @@ function ago_txt(int $ts): string {
 }
 
 // ---- page frame: admin bar (indigo accent and the word "Admin" so it never looks like the public site), then the content ----
-// admin pages in the tab row under the bar: key => [label, address]; $GLOBALS['ADMIN_CUR'] marks the open one
-const ADMIN_PAGES = ['status' => ['Status', './'], 'visits' => ['Visitors', './?p=visits'], 'feedback' => ['Feedback', './?p=feedback'], 'fccheck' => ['Forecast check', './?p=fccheck'], 'layout' => ['Layout', './?p=layout'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'look' => ['Look', './?p=look'], 'seo' => ['Search', './?p=seo'], 'keys' => ['Keys', './?p=keys'], 'update' => ['Updates', './?p=update']];
+// admin pages: key => [label, address]; $GLOBALS['ADMIN_CUR'] marks the open one. Shown in a sidebar in three groups (owner's choice 2026-12-14:
+// eleven tabs in one row ran off the screen); phones/tablets get the same list behind a "Menu" button (admin.js; without script it is simply shown)
+const ADMIN_PAGES = ['status' => ['Status', './'], 'visits' => ['Visitors', './?p=visits'], 'feedback' => ['Feedback', './?p=feedback'], 'fccheck' => ['Forecast check', './?p=fccheck'], 'layout' => ['Layout', './?p=layout'], 'look' => ['Look', './?p=look'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'seo' => ['Search', './?p=seo'], 'keys' => ['Keys', './?p=keys'], 'update' => ['Updates', './?p=update']];
+const ADMIN_GROUPS = ['Monitor' => ['status', 'visits', 'feedback', 'fccheck'], 'Site' => ['layout', 'look', 'notice', 'lang', 'seo'], 'System' => ['keys', 'update']];
+// the sidebar: group name, then its pages; Feedback shows how many messages are new, Updates a dot when the saved GitHub answer
+// (admin_data/rel-latest.json, read only: no request from here) names a newer version than the installed one
+function admin_nav(): string {
+  $cur = $GLOBALS['ADMIN_CUR'] ?? ''; $o = ''; $gi = 0;
+  $upd = false; try { $lat = rel_jr(REL_DATA . '/rel-latest.json'); $upd = !empty($lat['v']) && rel_newer(rel_installed(), $lat); } catch (Throwable $e) {}
+  foreach (ADMIN_GROUPS as $g => $keys) {
+    $id = 'ang' . (++$gi); $o .= '<div class="angrp"><p class="angh" id="' . $id . '">' . h($g) . '</p><ul aria-labelledby="' . $id . '">';
+    foreach ($keys as $k) { $v = ADMIN_PAGES[$k];
+      $o .= '<li><a href="' . $v[1] . '"' . ($cur === $k ? ' aria-current="page"' : '') . '><span>' . h($v[0]) . '</span>'
+        . ($k === 'feedback' && ($fn = admin_fb_unread()) ? '<span class="atabn">' . $fn . '<span class="asr"> new</span></span>' : '')
+        . ($k === 'update' && $upd ? '<span class="anupd" aria-hidden="true"></span><span class="asr"> (a new version is available)</span>' : '') . '</a></li>'; }
+    $o .= '</ul></div>';
+  }
+  $cl = isset(ADMIN_PAGES[$cur]) ? ADMIN_PAGES[$cur][0] : 'Pages';
+  return '<nav class="aside" id="aside" aria-label="Admin pages"><button type="button" class="amtog" id="amtog" aria-expanded="false" aria-controls="anavl">'
+    . '<span class="amtl">Menu</span><b>' . h($cl) . '</b><span class="amchev" aria-hidden="true"></span></button><div class="anavl" id="anavl">' . $o . '</div></nav>';
+}
 // New visitor messages, shown as a number on the Feedback tab (lib/feedback.php; 0 when the file can't be read)
 function admin_fb_unread(): int { try { require_once dirname(__DIR__, 2) . '/lib/feedback.php'; return fb_unread(); } catch (Throwable $e) { return 0; } }
 // Tab icon: the site's seasonal icon with a wrench badge (owner's request 2026-12-05). Same rule as modern-assets/js/season-icon.js,
@@ -215,14 +234,12 @@ function page(string $title, string $body, int $code = 200): never {
     . '<link rel="icon" href="' . admin_icon() . '?v=' . ADMIN_V . '" type="image/svg+xml">'
     . '<link rel="stylesheet" href="../modern-assets/css/fonts.css?v=' . ADMIN_V . '"><link rel="stylesheet" href="assets/admin.css?v=' . ADMIN_V . '">'
     . '<script src="assets/admin.js?v=' . ADMIN_V . '"></script></head><body>'
-    . '<header class="abar"><div class="awrap abarin"><span class="abadge">Admin</span><b class="aname">' . h(STATION_NAME) . '</b>' . (($rv = rel_installed()) ? '<span class="aver">v' . h($rv['v']) . '</span>' : '') . '<nav class="anav">'
+    . '<header class="abar"><div class="awrap abarin' . ($authed ? ' awide' : '') . '"><span class="abadge">Admin</span><b class="aname">' . h(STATION_NAME) . '</b>' . (($rv = rel_installed()) ? '<span class="aver">v' . h($rv['v']) . '</span>' : '') . '<nav class="anav">'
     . '<a class="abtn" href="../">View site</a><button type="button" class="abtn" id="themebtn" aria-pressed="false">Dark theme</button>'
     . ($authed ? '<form method="post" action="./?p=logout" class="ainline">' . csrf_field() . '<button class="abtn" type="submit">Log out</button></form>' : '')
     . '</nav></div>'
-    . ($authed ? '<nav class="atabs" aria-label="Admin pages"><div class="awrap atabsin">' . implode('', array_map(fn($k, $v) => '<a href="' . $v[1] . '"' . (($GLOBALS['ADMIN_CUR'] ?? '') === $k ? ' aria-current="page"' : '') . '>' . $v[0] . ($k === 'feedback' && ($fn = admin_fb_unread()) ? ' <span class="atabn">' . $fn . '<span class="asr"> new</span></span>' : '') . '</a>',
-        array_keys(ADMIN_PAGES), ADMIN_PAGES)) . '</div></nav>' : '')
-    . '</header><main class="awrap">'
+    . '</header>' . ($authed ? '<div class="ashell">' . admin_nav() . '<main class="amain" id="main">' : '<main class="awrap" id="main">')
     . ($msg !== '' ? '<p class="amsg" role="status">' . h($msg) . '</p>' : '')
-    . '<h1>' . h($title) . '</h1>' . $body . '</main></body></html>';
+    . '<h1>' . h($title) . '</h1>' . $body . '</main>' . ($authed ? '</div>' : '') . '</body></html>';
   exit;
 }
