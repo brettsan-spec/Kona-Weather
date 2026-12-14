@@ -279,7 +279,7 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 
 The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). Its pages are listed in a menu on the left, in three groups: **Monitor** (Status, Visitors, Feedback, Forecast check), **Site** (Layout, Look, Notice, Languages, Search) and **System** (Keys, Updates). On a phone or tablet the list is folded behind the **Menu** button at the top. A number beside **Feedback** counts new messages; a red dot beside **Updates** means a newer version is out. The pages:
 
-<img src="images/admin-status.webp" alt="The admin Status page on a new install: 5 problems and 4 to check, with rows for the live file, CumulusMX version, history database and Xweather key" width="720">
+<img src="images/admin-status.webp" alt="The admin Status page on a new install: the page menu on the left, 7 problems and 3 to check, with rows for the live file, history database and Xweather key" width="720">
 
 *The Status page on a new install that is not set up yet: each row says what is missing and what to do. Once everything is set up it says "Everything is working".*
 
