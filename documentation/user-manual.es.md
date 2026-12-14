@@ -226,7 +226,7 @@ Una fila de chips da previsiones a corto plazo. Solo aparecen cuando hay algo qu
 <a id="6-wind"></a>
 ## 6. Viento
 
-La tarjeta de viento tiene dos estilos de brújula. Usa el interruptor **Moderno** / **Simple** de la esquina superior derecha de la tarjeta para elegir uno; el estilo elegido aparece relleno. Tu elección se guarda.
+La tarjeta de viento tiene dos estilos de brújula. Usa el interruptor **Moderno** / **Simple** de la esquina superior derecha de la tarjeta para elegir uno; el estilo elegido aparece resaltado. Tu elección se guarda.
 
 <img src="images/wind-modern.webp" alt="La tarjeta de viento en estilo Moderno: velocidad en el centro de la esfera, un triángulo en el anillo, Racha y Media debajo" width="300"> <img src="images/wind-simple.webp" alt="La tarjeta de viento en estilo Simple: una aguja en la esfera, Ahora, Media y Racha debajo" width="300">
 

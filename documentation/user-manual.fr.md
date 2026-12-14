@@ -226,7 +226,7 @@ Une rangée de puces donne des tendances à court terme. Elles n'apparaissent qu
 <a id="6-wind"></a>
 ## 6. Vent
 
-La carte du vent propose deux styles de boussole. Utilisez le sélecteur **Moderne** / **Simple** en haut à droite de la carte ; le style choisi apparaît en plein. Votre choix est mémorisé.
+La carte du vent propose deux styles de boussole. Utilisez le sélecteur **Moderne** / **Simple** en haut à droite de la carte ; le style choisi est mis en évidence. Votre choix est mémorisé.
 
 <img src="images/wind-modern.webp" alt="La carte Vent en style Moderne : vitesse au centre du cadran, un triangle sur l'anneau, Rafale et Moyen en dessous" width="300"> <img src="images/wind-simple.webp" alt="La carte Vent en style Simple : une aiguille sur le cadran, Instant, Moyen et Rafale en dessous" width="300">
 

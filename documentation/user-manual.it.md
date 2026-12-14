@@ -226,7 +226,7 @@ Una fila di chip dà le tendenze a breve termine. Compaiono solo quando c'è qua
 <a id="6-wind"></a>
 ## 6. Vento
 
-Il riquadro del vento ha due stili di bussola. Usa l'interruttore **Moderna** / **Semplice** in alto a destra nel riquadro per sceglierne uno; lo stile scelto appare pieno. La tua scelta viene ricordata.
+Il riquadro del vento ha due stili di bussola. Usa l'interruttore **Moderna** / **Semplice** in alto a destra nel riquadro per sceglierne uno; lo stile scelto è evidenziato. La tua scelta viene ricordata.
 
 <img src="images/wind-modern.webp" alt="Il riquadro Vento nello stile Moderna: velocità al centro del quadrante, un triangolino sull'anello, Raffica e Media sotto" width="300"> <img src="images/wind-simple.webp" alt="Il riquadro Vento nello stile Semplice: un ago sul quadrante, Ora, Media e Raffica sotto" width="300">
 

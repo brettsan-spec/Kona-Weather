@@ -218,7 +218,7 @@ A row of chips gives short-term outlooks. They only appear when there is somethi
 
 ## 6. Wind
 
-The wind card has two compass styles. Use the **Modern** / **Simple** switch at the top right of the card to choose one; the chosen style is filled in. Your choice is remembered.
+The wind card has two compass styles. Use the **Modern** / **Simple** switch at the top right of the card to choose one; the chosen style is highlighted. Your choice is remembered.
 
 <img src="images/wind-modern.webp" alt="The Wind card in the Modern style: speed in the middle of the dial, a triangle on the ring, Gust and Average below" width="300"> <img src="images/wind-simple.webp" alt="The Wind card in the Simple style: a needle on the dial, Now, Average and Gust below" width="300">
 

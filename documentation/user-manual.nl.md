@@ -226,7 +226,7 @@ Een rij chips geeft vooruitzichten voor de korte termijn. Ze verschijnen alleen 
 <a id="6-wind"></a>
 ## 6. Wind
 
-De windkaart heeft twee kompasstijlen. Kies er een met de schakelaar **Modern** / **Eenvoudig** rechtsboven op de kaart; de gekozen stijl is ingekleurd. Je keuze wordt onthouden.
+De windkaart heeft twee kompasstijlen. Kies er een met de schakelaar **Modern** / **Eenvoudig** rechtsboven op de kaart; de gekozen stijl is gemarkeerd. Je keuze wordt onthouden.
 
 <img src="images/wind-modern.webp" alt="De kaart Wind in de stijl Modern: snelheid in het midden van de wijzerplaat, een driehoekje op de ring, Windstoot en Gemiddeld eronder" width="300"> <img src="images/wind-simple.webp" alt="De kaart Wind in de stijl Eenvoudig: een naald op de wijzerplaat, Nu, Gemiddeld en Windstoot eronder" width="300">
 

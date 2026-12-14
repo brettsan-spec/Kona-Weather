@@ -54,7 +54,6 @@
   html[data-compass="simple"] .cm{display:none}
   html:not([data-compass="simple"]) .cs{display:none}
   .shut > span.absolute{display:none !important}   /* menu closed right after a choice (see app.js) */
-  .wsel{position:absolute;top:.9rem;right:.9rem}
   .wsel > span.wpop{left:auto;right:0}
   /* Modern compass degree number: glows while the dot travels, then fades back slowly */
   #wdeg2{filter:none;transition:filter 1.8s ease-out}
@@ -588,14 +587,17 @@ html.light .uvbadge[data-lv="0"]{--uvc:#047857}html.light .uvbadge[data-lv="1"]{
 html.light .uvbadge{background:color-mix(in srgb,var(--uvc,#64748b) 12%,#fff);border-color:var(--uvc,#64748b)}
 /* Snow-blocked gauge warning: the full card width, so it reads as an alert rather than a chip */
 #gaugechip{display:flex;width:100%}
-/* Wind compass style switch: two always-visible buttons, ≥ 36 px tall (touch), the chosen one solid accent with white text (--accb, checked
-   for AA by the admin Look page). Corner position as before (.wsel); the dial's top corner is empty there. */
-.wsel{top:.75rem;right:.75rem;z-index:2}
+/* Wind compass style switch: two always-visible buttons, ≥ 36 px tall (touch), in the header row beside the title (.whead, owner 2026-12-14);
+   the chosen one tinted with the accent and outlined (aria-pressed from app.js). */
+.whead{display:flex;align-items:center;justify-content:space-between;gap:.5rem;align-self:stretch;margin-block:var(--whm,-.3rem)}   /* header row; the negative margin lets the 42 px switch hang into the padding so the dial keeps its room */
+.whead .t{align-self:center}
+#wsvg{width:var(--wsz,11rem);height:var(--wsz,11rem);margin:var(--wmt,0) 0 var(--wmb,-.75rem);flex:none}   /* dial: even space above and below the ring (owner 2026-12-14), see index.html */
 .wseg{display:inline-flex;gap:2px;padding:2px;border-radius:9999px;border:1px solid var(--tbd);background:var(--tbg)}
 .wseg button{min-height:36px;padding:0 .75rem;border-radius:9999px;font-size:.75rem;font-weight:600;color:var(--fg);background:transparent;transition:background .15s,color .15s}
 .wseg button:hover{background:color-mix(in srgb,var(--acct) 18%,transparent)}
-.wseg [data-cp][aria-pressed="true"]{background:var(--accb);color:#fff}
-.wseg [data-cp][aria-pressed="true"]:hover{background:var(--accbh)}
+.wseg{background:transparent}
+.wseg [data-cp][aria-pressed="true"]{background:color-mix(in srgb,var(--acct) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 70%,transparent)}   /* quieter than a solid fill: a display setting, not the card's main reading */
+html.light .wseg [data-cp][aria-pressed="true"]{background:color-mix(in srgb,var(--acct) 16%,#fff)}
 /* ---- Second set (owner 2026-12-14, same rules as the telemetry cards): Astronomy & space, Last 24 hours, Wind rose, Local Airport Information */
 :is([data-card=astro],[data-card=day24],[data-card=rose],[data-card=airport]){font-variant-numeric:tabular-nums}
 /* Tab rows built by mkTabs (core.js; #tabs24, #zc24, #tabsR carry .ttabs): ≥ 36 px touch targets, the chosen tab solid accent with white text

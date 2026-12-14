@@ -226,7 +226,7 @@ Eine Reihe von Chips gibt kurzfristige Aussichten. Sie erscheinen nur, wenn es e
 <a id="6-wind"></a>
 ## 6. Wind
 
-Die Windkarte hat zwei Kompass-Stile. Wählen Sie mit dem Umschalter **Modern** / **Einfach** oben rechts auf der Karte; der gewählte Stil ist ausgefüllt. Ihre Wahl wird gespeichert.
+Die Windkarte hat zwei Kompass-Stile. Wählen Sie mit dem Umschalter **Modern** / **Einfach** oben rechts auf der Karte; der gewählte Stil ist hervorgehoben. Ihre Wahl wird gespeichert.
 
 <img src="images/wind-modern.webp" alt="Die Windkarte im Stil Modern: Geschwindigkeit in der Mitte des Zifferblatts, ein Dreieck auf dem Ring, Böe und Mittel darunter" width="300"> <img src="images/wind-simple.webp" alt="Die Windkarte im Stil Einfach: eine Nadel auf dem Zifferblatt, Jetzt, Mittel und Böe darunter" width="300">
 
