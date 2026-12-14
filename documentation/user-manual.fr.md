@@ -257,7 +257,7 @@ Les deux partagent le même cadran : un anneau de graduations (tous les 5°, plu
 <a id="7-barometer"></a>
 ## 7. Baromètre
 
-<img src="images/barometer.webp" alt="La carte Baromètre : pression, En hausse avec la variation sur 3 heures, et un graphique des 12 dernières heures" width="300">
+<img src="images/barometer.webp" alt="La carte Baromètre : pression, Stable avec la variation sur 3 heures, et un graphique des 12 dernières heures" width="300">
 
 *Le baromètre avec son graphique sur 12 heures.*
 

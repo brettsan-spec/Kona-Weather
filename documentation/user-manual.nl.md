@@ -257,7 +257,7 @@ Beide hebben dezelfde wijzerplaat: een ring van streepjes (elke 5°, langer elke
 <a id="7-barometer"></a>
 ## 7. Barometer
 
-<img src="images/barometer.webp" alt="De kaart Barometer: luchtdruk, Stijgend met de verandering over 3 uur, en een grafiek van de afgelopen 12 uur" width="300">
+<img src="images/barometer.webp" alt="De kaart Barometer: luchtdruk, Stabiel met de verandering over 3 uur, en een grafiek van de afgelopen 12 uur" width="300">
 
 *De barometer met de grafiek van 12 uur.*
 

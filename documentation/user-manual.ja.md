@@ -257,7 +257,7 @@
 <a id="7-barometer"></a>
 ## 7. 気圧
 
-<img src="images/barometer.webp" alt="気圧のカード：気圧、上昇と3時間の変化、過去12時間のグラフ" width="300">
+<img src="images/barometer.webp" alt="気圧のカード：気圧、横ばいと3時間の変化、過去12時間のグラフ" width="300">
 
 *12時間のグラフのある気圧計。*
 

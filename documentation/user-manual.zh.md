@@ -257,7 +257,7 @@
 <a id="7-barometer"></a>
 ## 7. 氣壓
 
-<img src="images/barometer.webp" alt="氣壓卡片：氣壓、上升及 3 小時變化，以及過去 12 小時的圖表" width="300">
+<img src="images/barometer.webp" alt="氣壓卡片：氣壓、穩定及 3 小時變化，以及過去 12 小時的圖表" width="300">
 
 *氣壓卡片及其 12 小時圖表。*
 

@@ -257,7 +257,7 @@ Ambos comparten la misma esfera: un anillo de marcas (cada 5°, más largas cada
 <a id="7-barometer"></a>
 ## 7. Barómetro
 
-<img src="images/barometer.webp" alt="La tarjeta Barómetro: presión, Subiendo con el cambio en 3 horas y un gráfico de las últimas 12 horas" width="300">
+<img src="images/barometer.webp" alt="La tarjeta Barómetro: presión, Estable con el cambio en 3 horas y un gráfico de las últimas 12 horas" width="300">
 
 *El barómetro con su gráfico de 12 horas.*
 

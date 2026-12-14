@@ -257,7 +257,7 @@ Entrambi hanno lo stesso quadrante: un anello di tacche (ogni 5°, più lunghe o
 <a id="7-barometer"></a>
 ## 7. Barometro
 
-<img src="images/barometer.webp" alt="Il riquadro Barometro: pressione, In aumento con la variazione in 3 ore, e un grafico delle ultime 12 ore" width="300">
+<img src="images/barometer.webp" alt="Il riquadro Barometro: pressione, Stabile con la variazione in 3 ore, e un grafico delle ultime 12 ore" width="300">
 
 *Il barometro con il grafico di 12 ore.*
 

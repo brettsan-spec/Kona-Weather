@@ -248,7 +248,7 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 
 ## 7. Barometer
 
-<img src="images/barometer.webp" alt="The Barometer card: pressure, Rising with the 3-hour change, and a graph of the last 12 hours" width="300">
+<img src="images/barometer.webp" alt="The Barometer card: pressure, Steady with the 3-hour change, and a graph of the last 12 hours" width="300">
 
 *The barometer with its 12-hour graph.*
 

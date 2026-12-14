@@ -257,7 +257,7 @@ Beide nutzen dasselbe Zifferblatt: einen Ring aus Teilstrichen (alle 5°, länge
 <a id="7-barometer"></a>
 ## 7. Barometer
 
-<img src="images/barometer.webp" alt="Die Barometerkarte: Luftdruck, Steigend mit der Änderung über 3 Stunden und ein Diagramm der letzten 12 Stunden" width="300">
+<img src="images/barometer.webp" alt="Die Barometerkarte: Luftdruck, Gleichbleibend mit der Änderung über 3 Stunden und ein Diagramm der letzten 12 Stunden" width="300">
 
 *Das Barometer mit seinem 12-Stunden-Diagramm.*
 

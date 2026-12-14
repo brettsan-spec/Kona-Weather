@@ -257,7 +257,7 @@
 <a id="7-barometer"></a>
 ## 7. 기압
 
-<img src="images/barometer.webp" alt="기압 카드: 기압, 3시간 변화가 있는 상승, 최근 12시간 그래프" width="300">
+<img src="images/barometer.webp" alt="기압 카드: 기압, 3시간 변화가 있는 안정, 최근 12시간 그래프" width="300">
 
 *12시간 그래프가 있는 기압 카드.*
 
