@@ -112,7 +112,7 @@ Object.assign(I18N, {
   'Now': "Nu",
   'Average': "Gemiddeld",
   'Gust': "Windstoot",
-  'Peak gust today': "Hoogste windstoot vandaag",
+  'Peak gust today': "Max. windstoot vandaag",
   'Wind run today': "Windloop vandaag",
   'Beaufort': "Beaufort",
   'Compass style': "Kompasstijl",

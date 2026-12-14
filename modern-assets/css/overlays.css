@@ -571,6 +571,7 @@ html.light{--tline:rgba(15,23,42,.1);--tbg:rgba(15,23,42,.04);--tbd:rgba(15,23,4
 .tpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.75rem;border-top:1px solid var(--tline);padding-top:.5rem}
 .tpair>div{min-width:0;overflow-wrap:anywhere;hyphens:auto} .tpair .m.text-xs{line-height:1.2}
 [data-card=wind] .tpair{text-align:center}
+.tpair.tp1{grid-template-columns:minmax(0,1fr);row-gap:.25rem;text-align:left} .tpair.tp1>div{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem} .tpair.tp1>div>div:last-child{font-size:.75rem;line-height:1rem;text-align:right;white-space:nowrap}   /* wind.js wgridFit: long-language labels stacked as label … value rows */
 /* Status badge: Beaufort, pressure trend, UV level */
 .tbadge{display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .6rem;border-radius:9999px;border:1px solid var(--tbd);background:var(--tbg);color:var(--fg);line-height:1.15rem;white-space:nowrap}
 .tbadge.flash,.tbadge .flash{border-radius:9999px}

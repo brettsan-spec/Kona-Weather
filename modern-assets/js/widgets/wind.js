@@ -108,6 +108,11 @@ function wgridFit() {
   const cw = (g.clientWidth - gap * (n - 1)) / n, cx = (wgridCv ||= document.createElement('canvas').getContext('2d'));
   cx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   g.classList.toggle('w2l', labs.some(l => cx.measureText(l.textContent.replace(/\s+/g, ' ').trim()).width > cw - 1));
+  // Peak gust | Wind run strip (.tpair): when either label won't fit its half on one line (el, fr, es: "Διαδρομή ανέμου σήμερα"), stack the two
+  // as full-width "label … value" rows (.tp1) instead of letting both wrap: the card stays near its old height (owner's choice 2026-12-14)
+  const tp = g.parentElement.querySelector('.tpair'); if (tp) { const tl2 = [...tp.querySelectorAll(':scope > div > div:first-child')], ts = getComputedStyle(tp);
+    const hw = (tp.clientWidth - (parseFloat(ts.columnGap) || 0)) / 2, ls = getComputedStyle(tl2[0]); cx.font = `${ls.fontWeight} ${ls.fontSize} ${ls.fontFamily}`;
+    tp.classList.toggle('tp1', tl2.some(l => cx.measureText(l.textContent.replace(/\s+/g, ' ').trim()).width > hw - 1)); }
 }
 addEventListener('resize', () => { clearTimeout(wgridFit.t); wgridFit.t = setTimeout(wgridFit, 150); });
 // Wind widget painting. Called by render(). c.w = reading in mph. Returns the wind bearing, which render() passes on to the sky logic.

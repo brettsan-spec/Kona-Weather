@@ -250,7 +250,7 @@ Beide hebben dezelfde wijzerplaat: een ring van streepjes (elke 5°, langer elke
 ### In beide stijlen
 
 - **Kleuren:** windsnelheden zijn gekleurd naar sterkte: blauw (zwak), groen, geel, oranje, rood (storm of sterker).
-- **Hoogste windstoot vandaag:** de sterkste windstoot sinds middernacht en het tijdstip.
+- **Max. windstoot vandaag:** de sterkste windstoot sinds middernacht en het tijdstip.
 - **Windloop vandaag:** hoe ver de wind vandaag heeft "gereisd" (gemiddelde snelheid × tijd).
 - **Beaufort:** het getal en de naam van de windkracht in Beaufort, zoals "4 · Matige wind", op basis van de gemiddelde wind.
 
