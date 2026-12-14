@@ -312,14 +312,15 @@
   // eNow(): the time the sky shows: now, or during a ?eclipse= preview the eclipse's time (eclipses.js eclOff, days ahead)
   const eNow = () => Date.now() + (typeof eclOff === 'function' ? eclOff() * 864e5 : 0);
   const moonPh = () => { const ph = (((eNow() / 864e5 + 2440587.5 - 2451550.1) / 29.530588853) % 1 + 1) % 1; return { ph, ill:(1 - Math.cos(2 * Math.PI * ph)) / 2 }; };
-  // A thin crescent is brightened (astronomy.js moonGlowB; owner's request 2026-12-11), in every look; the light theme's daytime moon gets a
-  // slate edge where it is drawn instead (owner's report 2026-12-12: the plain picture it used looked grey).
-  const MI = { img:null, key:'' };
-  function moonPic(r) {
+  // A thin crescent is brightened (astronomy.js moonGlowB; owner's request 2026-12-11), in every look; the light theme's daytime moon is drawn as a
+  // ghost disc with a brighter picture (dayMoon, 2026-12-14).
+  // bMin (light theme by day, 2026-12-14): brighten at least this much at every phase, so a daytime gibbous / full moon is white, not grey-beige; own cache per bMin
+  const MI = {};
+  function moonPic(r, bMin = 0) {
     if (typeof moonSVG !== 'function') return null;
     // During a lunar eclipse: the Astronomy card's eclipse picture (Earth's shadow, copper red in totality; eclipses.js), rebuilt as the shadow moves
     const { ph, ill } = moonPh(), S = Math.round(r * 100 / 44 * Math.min(devicePixelRatio || 1, 2)), E = typeof eclHero === 'function' ? eclHero() : null, el = E && E.k === 'l';
-    const b = el || typeof moonGlowB !== 'function' ? 0 : moonGlowB(ill), key = (el ? 'e' + E.key : Math.round(ph * 200)) + ',' + S + ',' + b.toFixed(2), m = MI;
+    const b = el || typeof moonGlowB !== 'function' ? 0 : Math.max(bMin, moonGlowB(ill)), key = (el ? 'e' + E.key : Math.round(ph * 200)) + ',' + S + ',' + b.toFixed(2), m = MI[bMin] || (MI[bMin] = { img:null, key:'' });
     if (key !== m.key) {
       m.key = key; const im = new Image();
       im.onload = () => { if (m.key === key) m.img = im; };
@@ -512,7 +513,16 @@
            washed out by the partly cloudy look's white puffs): the bright picture, opaque, inside a slate edge (a lit path 2 px larger filled
            first, slate-600 at .8), like the Astronomy card's outline; full strength in a partly cloudy sky too (moon eases to .6 there:
            min(1, moon / .6)), and drawn AFTER the clouds (dayMoon, below), so they never veil it. */
-        if (day > 0 && light) dayMoon = () => { cx.save(); skyClip(); cx.translate(mx, my); if (LOC.lat < 0) cx.rotate(Math.PI); cx.globalAlpha = Math.min(1, moon / .6) * fade * day; cx.fillStyle = 'rgba(71,85,105,.8)'; litPath(mr + 2, ph); cx.fill(); litPath(mr, ph); cx.clip(); cx.drawImage(M, -D / 2, -D / 2, D, D); cx.restore(); };
+        /* Ghost disc (owner's choice 2026-12-14, option E of a comparison; the slate edge round the lit part alone looked like a cut-out sticker and
+           hid the phase: a crescent read as a curved line, a half moon as a "D"): the WHOLE disc as a faint slate tint + 1 px outline, like the
+           Astronomy card, so the phase reads at a glance; the lit part a brighter picture (moonPic bMin .55: white, not grey-beige) over a pale
+           fill that casts a soft shadow (no hard border). shadowBlur is in canvas pixels, hence × dpr. */
+        if (day > 0 && light) { const M2 = moonPic(mr, .55) || M, dpr = Math.min(devicePixelRatio || 1, 2); dayMoon = () => {
+          cx.save(); skyClip(); cx.translate(mx, my); if (LOC.lat < 0) cx.rotate(Math.PI); cx.globalAlpha = Math.min(1, moon / .6) * fade * day;
+          cx.fillStyle = 'rgba(51,65,85,.16)'; cx.beginPath(); cx.arc(0, 0, mr, 0, TAU); cx.fill();
+          cx.strokeStyle = 'rgba(71,85,105,.55)'; cx.lineWidth = 1; cx.beginPath(); cx.arc(0, 0, mr - .5, 0, TAU); cx.stroke();
+          cx.save(); cx.shadowColor = 'rgba(30,41,59,.55)'; cx.shadowBlur = 3 * dpr; cx.shadowOffsetY = .5 * dpr; cx.fillStyle = '#fbfaf5'; litPath(mr, ph); cx.fill(); cx.restore();
+          litPath(mr, ph); cx.clip(); cx.drawImage(M2, -D / 2, -D / 2, D, D); cx.restore(); }; }
         else if (day > 0) { cx.globalAlpha = moon * fade * day * .55; litPath(mr, ph); cx.clip(); cx.drawImage(M, -D / 2, -D / 2, D, D); }
       }
       cx.restore();

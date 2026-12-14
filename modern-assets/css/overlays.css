@@ -633,3 +633,11 @@ html .ttabs .btn[aria-pressed="true"]:hover{background:var(--accbh)!important}
 @container (max-width:17rem){.rc3>.rcn~.rcn>*{border-top:0;padding-block:0}.rc3>.rcn>.rcdt{padding-left:0;line-height:1rem}}   /* narrow panels: .rcn is a block again (name over date) and carries the line itself */
 .rcl .rcdt{opacity:1;color:color-mix(in srgb,var(--fg) 62%,transparent)} html.light .rcl .rcdt{color:color-mix(in srgb,var(--fg) 76%,transparent)}   /* muted by colour, not opacity: opacity also faded the cell's divider line */
 @media (max-width:767px){.rcl>.rcn,.rcl>.rcv,.rc3>.rcn>*{padding-block:.1rem}}   /* phones had a tighter .2rem row gap: same row height plus the line */
+
+  /* Now card (owner approved 2026-12-14, same look rules as the other cards): fixed-width digits for the details line, the outlook chips and
+     High / Low / trend (the big temperature keeps its proportional digits); 36 px tap targets for the preview button, the warnings button and
+     the outlook chips; the card's spare height (it is stretched to the Forecast card) goes into ONE gap above the description instead of being
+     shared out between the warnings, outlook and description rows (margin-top:auto beats justify-between). */
+  #hero .m,#hilo,#outlook{font-variant-numeric:tabular-nums}
+  #pv,#wbtn,#outlook .chip{min-height:36px}
+  #outlook+div{margin-top:auto}
