@@ -618,3 +618,18 @@ html .ttabs .btn[aria-pressed="true"]:hover{background:var(--accbh)!important}
 .apsearch .in,#aphome{min-height:36px}
 .apcat,.aplvl{border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 45%,transparent);line-height:1.2rem}
 #apbody .btn{min-height:36px;display:inline-flex;align-items:center}   /* "See nearest reporting airport" and other buttons inside the card: touch size */
+/* ---- Third set (owner 2026-12-14, same rules): History & comparison, Totals & records, Forecast & radar. #tabsH and #fcsw carry .ttabs (above). */
+:is([data-card=history],[data-card=records],[data-card=forecast]){font-variant-numeric:tabular-nums}
+#hp,#hc{min-height:36px}
+/* History summary: one divider above every item; the first row's lines are clipped away (the grid has 1–3 columns, so "first row" isn't fixed) */
+.hsg{row-gap:0;margin-top:-1px;clip-path:inset(1px 0 0 0)}
+.hsi{border-top:1px solid var(--tline);padding-block:.2rem}   /* .4rem in all = the old .45rem gap + the line: same height */
+/* Records panels: unbroken row dividers. .rcl = name | value; .rc3 = name | date | value with .rcn as display:contents, so its children carry the line */
+.rcl{row-gap:0}
+.rcl>.rcn,.rcl>.rcv,.rc3>.rcn>*{padding-block:.2rem}   /* = the old .4rem row gap */
+.rcl>.rcn~.rcn,.rcl>.rcv~.rcv,.rc3>.rcn~.rcn>*{border-top:1px solid var(--tline)}
+.rcl{column-gap:0} .rcl>.rcv,.rc3>.rcn>.rcdt{padding-left:.75rem}
+.rcl{align-items:stretch} .rc3>.rcn>.rcdt{line-height:1.25rem}   /* cells fill the row (baseline alignment put the smaller date's line lower); the date's line box = the row's, so it still reads level */
+@container (max-width:17rem){.rc3>.rcn~.rcn>*{border-top:0;padding-block:0}.rc3>.rcn>.rcdt{padding-left:0;line-height:1rem}}   /* narrow panels: .rcn is a block again (name over date) and carries the line itself */
+.rcl .rcdt{opacity:1;color:color-mix(in srgb,var(--fg) 62%,transparent)} html.light .rcl .rcdt{color:color-mix(in srgb,var(--fg) 76%,transparent)}   /* muted by colour, not opacity: opacity also faded the cell's divider line */
+@media (max-width:767px){.rcl>.rcn,.rcl>.rcv,.rc3>.rcn>*{padding-block:.1rem}}   /* phones had a tighter .2rem row gap: same row height plus the line */
