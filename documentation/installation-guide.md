@@ -75,11 +75,23 @@ The site's files live at a hosting company; the station and CumulusMX stay at ho
 - **History:** let CumulusMX write to the host's MySQL database. The host must allow database connections **from outside** (often called "Remote MySQL" in cPanel, where you add your home's address); not every host does.
 - **Scheduled tasks:** set them up in the host's control panel (usually "Cron jobs"), with the host's path to the site, e.g. `php /home/you/public_html/tools/build_airports.php`.
 - **Check the server type first:** the host must use **Apache or LiteSpeed**. Hosts that use only Nginx ignore `.htaccess`, and then your settings files with keys could be read by anyone (see the [Security checklist](#security-checklist)).
-- **The admin area** only opens from the server's own network by default, and on rented space you are never on it. Two changes make it reachable:
-  1. In `station_config.php`, set `admin_from` to your home's internet address (e.g. `['203.0.113.7']`, or a range like `'203.0.113.0/24'`), or to `'anywhere'` if your address changes. The password, the authenticator code and the lockout still apply, and from outside the admin area only opens over **https://**.
-  2. In `admin/.htaccess`, replace the line starting with `Require ip` with `Require all granted` (or add your address to it). This file is a second lock that only allows home-network addresses; PHP can't change it for you. Keep a note: an update of the files puts the original line back.
+- **The admin area** only opens from the server's own network by default, and on rented space you are never on it. Make these two changes **before you upload the files** (or edit the two files on the host afterwards, e.g. in cPanel's File Manager):
+  1. In `station_config.php`, change the line `'admin_from' => 'home',` to
 
-  The Status page's **Admin area opens from** row shows the setting in use.
+     ```php
+     'admin_from' => 'anywhere',
+     ```
+
+     or, if your home's internet address never changes, to that address only, e.g. `'admin_from' => ['203.0.113.7'],` (a range such as `'203.0.113.0/24'` works too). The password, the authenticator code and the lockout still apply, and from outside the admin area only opens over **https://**.
+  2. In `admin/.htaccess`, replace the line that starts with `Require ip` with
+
+     ```apache
+     Require all granted
+     ```
+
+     (or add your own address to the end of the `Require ip` line). This file is a second lock that only allows home-network addresses; PHP can't change it for you.
+
+  Keep a note of both changes: when you copy a newer version of the files over by hand, put them back (the admin area's Updates page keeps them for you). The Status page's **Admin area opens from** row shows the setting in use. Then follow [First-time setup](#the-admin-area) using your public `https://` address.
 
 ### Which web address: a folder, a subdomain or the whole domain
 
@@ -156,6 +168,8 @@ The history charts, records, wind rose and "average year" read CumulusMX's own M
    ```
 
 5. Copy `stats_config.example.php` to **`stats_config.php`** and fill in the database name, user and password.
+
+   **On rented web space (cPanel or similar):** you usually can't run `CREATE USER` in phpMyAdmin. Instead, in the control panel's **MySQL Databases** page: create the database, create a user, and under **Add user to database** give that user the **SELECT** right on it. The host puts your account name in front of both names (e.g. `abcd1234_cumuluspws` and `abcd1234_pws_read`); copy the **full** names into `stats_config.php`. The host is almost always `localhost`. CumulusMX at home writes into this same database from outside, so also add your home's internet address under **Remote MySQL**, and give CumulusMX its own user with full rights on the database (it creates the tables). Until CumulusMX has created the `Monthly` table, the admin Status page shows the history database as "cannot connect".
 6. **Time zone:** set your station's time zone in `station_config.php` (`timezone`, e.g. `'Europe/London'` or `'America/Denver'`); see [Step 9](#step-9-make-it-your-own-station).
 
 The website can only read this database, never change it.
@@ -172,6 +186,13 @@ A small second database keeps saved copies of outside data and counts requests, 
 5. Copy `cache_config.example.php` to **`cache_config.php`** and fill in:
    - **the password** you just chose;
    - **`salt`:** any long random text you make up. It scrambles visitors' internet addresses before they are stored.
+
+**On rented web space (cPanel or similar):** the file's first lines (`CREATE DATABASE`, `CREATE USER`, `GRANT`) need the administrator, which you aren't on shared hosting. Do those parts by hand instead:
+
+1. In the control panel's **MySQL Databases** page, create a database (e.g. `pws_cache`; it becomes something like `abcd1234_pws_cache`) and a user with a strong password (e.g. `abcd1234_pws_cache_rw`).
+2. Under **Add user to database**, give that user **SELECT, INSERT, UPDATE and DELETE** on the new database.
+3. Open phpMyAdmin, click the new database on the left, go to the **SQL** tab and paste `tools/cache_setup.sql` from the line `-- Saved copies of outside data` down to the end (leave out everything above it, including `USE pws_cache;`). Press **Go**.
+4. In `cache_config.php`, use the **full** names: `dbname=abcd1234_pws_cache` in the `dsn` line, and `abcd1234_pws_cache_rw` as the user. Keep `host=localhost`.
 
 If this database can't be reached, the site keeps working using files in `xw_cache/`, but the request limits are then less exact.
 
@@ -329,16 +350,16 @@ The admin area's settings are saved as data in `admin_data/site.json` (layout, l
 **First-time setup:**
 
 1. Make sure the folder `admin_data/` exists and the web server can write to it (Step 2). It holds the account, so it is blocked from the web and kept out of Git.
-2. On a computer or phone **at home**, open the admin area by the server's **home-network address**, e.g. `http://192.168.1.20/pws/admin/`, not your public web address. (The public address goes out to the internet and back, so the site can't tell you're at home.)
+2. On a computer or phone **at home**, open the admin area by the server's **home-network address**, e.g. `http://192.168.1.20/pws/admin/`, not your public web address. (The public address goes out to the internet and back, so the site can't tell you're at home.) **On rented web space**, first make the two changes in [On rented web space](#on-rented-web-space-hosted-install), then open `https://your-site/admin/`; do the setup soon after uploading.
 3. The page asks for a **setup code**. The site has just saved it in `admin_data/setup-code.txt`; open that file in File Station (or over SSH) and copy the code. If you copied the file somewhere else to open it, delete that copy after setup. This proves you can reach the server's files, so a stranger on your network can't claim the admin area first.
 4. Choose a password of at least 8 characters (a few words in a row work well). Following the NIST guideline (SP 800-63B), there are no "must contain a symbol" rules, but the site refuses passwords that attackers try first: the ~2,000 most common ones (also with numbers added, like `sunshine2026!`), repeated or in-a-row characters (`aaaaaaaa`, `abcdefgh`), and passwords made only from your station's name or words like "weather" and "admin". To require longer passwords, raise `admin_pw_min` in `station_config.php`; it can't go below 8.
 5. In an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy…), add an account and **scan the QR code** the page shows (or open "Can't scan it?" and type the key), then type the 6-digit code it gives you. Keep the key in a password manager too. The QR code is made on your own server, so the key is never sent anywhere.
 
 Setup is then done and the code file deletes itself.
 
-**Check it is really closed to the outside:** on your phone, switch Wi-Fi off and open `https://your-site/admin/` over mobile data. You should see "Not available here". If you see the login page instead, your server isn't reading `admin/.htaccess` or sits behind a proxy that hides visitors' addresses: don't use the admin area until that is fixed.
+**Check it is really closed to the outside** (home installs; skip this on rented web space, where you opened it on purpose): on your phone, switch Wi-Fi off and open `https://your-site/admin/` over mobile data. You should see "Not available here". If you see the login page instead, your server isn't reading `admin/.htaccess` or sits behind a proxy that hides visitors' addresses: don't use the admin area until that is fixed.
 
-**Lost your phone or password?** Delete `admin_data/account.json` in File Station and set up again from step 2 (a new setup code is made).
+**Lost your phone or password?** Delete `admin_data/account.json` in File Station (or the host's File Manager) and set up again from step 2 (a new setup code is made).
 
 **Away from home?** Use a VPN into your home network (Synology VPN Server, or Tailscale) and then the home-network address. When the site runs at home, keep `admin_from` at `'home'`: there is no need to open the admin area to the internet.
 
@@ -455,6 +476,7 @@ Sometimes a release needs a change to the cache database: the Updates page then 
 | **Errors about writing files** | One of the folders in Step 2 isn't writable by the web server. |
 | **"Use my location" does nothing** | The site isn't on https://, or the visitor refused permission. |
 | **Admin area says "Not available here" at home** | You opened it by the public address. Use the server's home-network address (e.g. `http://192.168.1.20/…/admin/`). If it still says so, open `admin_data/denied.log` in File Station: each refused visit lists the addresses the site saw. Any address that isn't a home-network one (192.168.x.x, 10.x.x.x, 172.16–31.x.x) is the reason, e.g. a reverse proxy or VPN on the way. |
+| **Admin Status page: "History database" or "Cache database" says "cannot connect"** | Check the names in `stats_config.php` / `cache_config.php`. On rented web space the host adds your account name in front of database and user names (`abcd1234_pws_cache`): use the full names, keep `host=localhost`, and check the user was added to the database (cPanel **MySQL Databases** → Add user to database). The history database also shows this until CumulusMX has created its `Monthly` table. To see the real error, set `'debug' => true` for a moment: for the history database, `stats.php?a=live` then shows it in the browser; for the cache database it goes to the host's PHP error log (cPanel **Errors** or `error_log` in the site folder). Set it back to `false` afterwards. |
 | **Admin area says "Use a secure address"** | `admin_from` lets you in from outside, but the address starts with http://. Use https://. Behind a proxy that hides HTTPS from the server, it must send `X-Forwarded-Proto: https` (Cloudflare does this itself). |
 | **Hosted site: the admin area gives a plain "Forbidden"** | `admin/.htaccess` still only allows home-network addresses. See [On rented web space](#on-rented-web-space-hosted-install). |
 | **Visitors page stays empty** | Open **Last messages received** on the Visitors page: it lists the last 30 messages from browsers and what happened to each (counted, from your home network, robot, refused…). Nothing listed at all: the browser may ask sites not to track it (Do Not Track / Global Privacy Control), so it sends nothing on purpose; the message also goes only a few seconds after the page opens. Your own visits from home count only as "your own visits". `admin_data/` must be writable. |
