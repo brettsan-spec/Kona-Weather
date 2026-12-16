@@ -28,7 +28,7 @@
       i18n-early.js: LANG, LANGS, LANG_READY
    USES AT RUN TIME (from other files):
       site-early.js: cardOn, siteOrder, siteNotice, siteHit
-      widgets/pws.js: pwsApply, pwsLoad, pwsReset
+      widgets/pws.js: pwsApply, pwsLoad, pwsReset, pwsShow
       core.js: $, FL, OPTS, U, set, store, unitsFor, str, toMph, tzAb, tl, lc, applyI18n, isHome, atHome, placeKey, statsUrl, esc
       config.js: CFG, K, MOCK, LOC
       widgets/wind-rose.js: ROSE, loadRose
@@ -66,13 +66,13 @@ async function poll(force) {
     render(shown); FL.on = true;
     // Station data older than 10 minutes (CumulusMX timeUTC "y,m,d,H,M,S", month from 1) = the station has stopped sending: "Offline"
     const tu = home ? String(live.timeUTC || '').split(',').map(Number) : [], age = tu.length === 6 && tu.every(isFinite) ? (Date.now() - Date.UTC(tu[0], tu[1] - 1, tu[2], tu[3], tu[4], tu[5])) / 6e4 : 0, stale = age > 10;
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-400' + (stale ? '' : ' livepulse'); set('livetxt', tl(stale ? 'Offline' : home || shown.pws ? 'Live' : 'Estimated'));   // data arriving: the dot pulses
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-400' + (home && !stale ? ' livepulse' : ''); $('live').dataset.ok = '1'; set('livetxt', tl(stale ? 'Offline' : home || shown.pws ? 'Live' : 'Estimated'));   // the dot pulses only for fresh CumulusMX readings (owner 2026-12-17: beside a place's pulsing amber (i) it was too much); data-ok = this place's data arrived (pws.js)
     if (home) { liveTip(stale ? tl('No new reading from the station: the last one came {t}.', { t:ago(Date.now() - age * 6e4) }) : ''); liveState(stale ? 'off' : 'on'); }
-    if (!home) pwsLoad();
+    if (!home) { if ($('live').dataset.st === 'na') pwsShow(); pwsLoad(); }   // data back after a break: the grey dot goes at once (pwsLoad may wait up to 5 min)
   } catch (e) {
     if (key !== placeKey()) return;
     if (home && last === MOCK && !poll.rendered) render(MOCK);
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; set('livetxt', tl(home ? 'Demo data' : 'Unavailable'));   // offline: same green, but still (owner's choice 2026-11-27)
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; delete $('live').dataset.ok; set('livetxt', tl(home ? 'Demo data' : 'Unavailable'));   // offline: same green, but still (owner's choice 2026-11-27)
     liveState(home ? 'off' : 'na');   // the station can't be read: red outline + dot; a place whose model data can't be reached: grey dot, plain outline
   }
   poll.rendered = true;
@@ -236,7 +236,7 @@ function showPlace() {
   if (typeof setSeasonIcon === 'function') setSeasonIcon(LOC.lat, LOC.tz);   // season-icon.js: the place's season (southern places reversed)
   liveTip(atHome() ? '' : tl('Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.'));
   { const i = $('livei'); i.hidden = atHome(); i.classList.remove('lipulse'); void i.offsetWidth; i.classList.add('lipulse'); }   // amber (i): pulses again for each place opened
-  if (!atHome()) { liveState(''); set('livetxt', tl('Estimated')); }   // a new place starts plain; pws.js turns it green when a nearby station is found
+  if (!atHome()) { liveState(''); $('live').firstElementChild.classList.remove('livepulse'); set('livetxt', tl('Estimated')); }   // a new place starts plain; pws.js turns it green when a nearby station is found
   $('ftjma').hidden = !CFG.snowJma;                         // credit for JMA's gauges only where they are used
   themeTick(true);   // Auto theme: the new place's own sunrise / sunset
 }

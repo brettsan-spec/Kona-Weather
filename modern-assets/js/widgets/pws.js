@@ -60,7 +60,7 @@ function pwsShow() {
     if (window.lucide) lucide.createIcons();
   }
   if (atHome()) return;
-  const ok = $('live').firstElementChild.classList.contains('livepulse'), gone = !p && PWS.key === placeKey() && !!PWS.data;   // gone: the station found for this place has sent nothing for 40 min
+  const ok = $('live').dataset.ok === '1', gone = !p && PWS.key === placeKey() && !!PWS.data;   // gone: the station found for this place has sent nothing for 40 min
   if (ok) set('livetxt', tl(p ? 'Live' : 'Estimated'));
   liveTip(tl(p && p.src === 'xw' ? 'Temperature and humidity are measured by a nearby weather station (Xweather); the other cards are estimated from computer weather models.' : p ? 'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.'
     : gone ? 'The nearby weather station has stopped reporting, so these values are estimated from computer weather models (Open-Meteo).' : 'Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.'));

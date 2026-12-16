@@ -337,7 +337,7 @@
   html.light .z24dim{fill:rgba(255,255,255,.62)}
   .z24win{fill:color-mix(in srgb,var(--acct) 12%,transparent);stroke:var(--acc);stroke-width:1.5}
   .z24h{fill:var(--acc)}
-  /* Live chip (app.js poll): the green dot pulses while readings arrive and stands still when offline */
+  /* Live chip (app.js poll): the green dot pulses while CumulusMX readings arrive; still when offline and for other places */
   .livepulse{animation:livep 2s ease-out infinite}
   #live[data-st=on]{border-color:#34d399} #live[data-st=off]{border-color:#f87171} html.light #live[data-st=on]{border-color:#059669} html.light #live[data-st=off]{border-color:#dc2626} #live[data-st=off]>span:first-child{background:#f87171;animation:none} html.light #live[data-st=off]>span:first-child{background:#dc2626} #live[data-st=na]>span:first-child{background:#94a3b8} html.light #live[data-st=na]>span:first-child{background:#64748b}   /* the dot matches: red when offline, grey when a place's data can't be reached */   /* Live chip outline: green = a station is reporting, red = it is offline (app.js liveState; light theme deeper, ≥ 3:1 on white) */
   @keyframes livep{0%{box-shadow:0 0 0 0 rgba(52,211,153,.75)}70%{box-shadow:0 0 0 .45rem rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
