@@ -40,7 +40,6 @@ Object.assign(I18N, {
   'Auto': 'Αυτόματο',
   'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': 'Ανοιχτό τη μέρα, σκούρο τη νύχτα: αλλάζει μόνο του με την ανατολή και τη δύση του ηλίου στο τόπο που εμφανίζεται.',
   'Language. Hover or focus to choose.': 'Γλώσσα. Περάστε τον δείκτη ή εστιάστε για επιλογή.',
-  'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.': 'Ο καιρός σε {p} εκτιμάται από μετεωρολογικά μοντέλα (Open-Meteo) για τη γύρω περιοχή και δεν μετριέται από μετεωρολογικό σταθμό.',
   'just now': 'μόλις τώρα',
   '{n} min ago': 'πριν από {n} λεπ.',
   '{n} h ago': 'πριν από {n} ώρ.',
@@ -882,7 +881,6 @@ Object.assign(I18N, {
   'operated by {o}': 'λειτουργεί από {o}',
   'Add your own station': 'Προσθέστε τον δικό σας σταθμό',
   'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': 'Η θερμοκρασία και η υγρασία μετρώνται από κοντινό ιδιωτικό μετεωρολογικό σταθμό (Windy.com)· οι άλλες κάρτες είναι εκτιμήσεις από μετεωρολογικά μοντέλα.',
-  'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': 'Η θερμοκρασία, η υγρασία και η μέγιστη/ελάχιστη σήμερα για {p} προέρχονται από κοντινό ιδιωτικό μετεωρολογικό σταθμό· οι υπόλοιπες τιμές είναι εκτιμήσεις από μετεωρολογικά μοντέλα (Open-Meteo).',
   '; nearby station readings from Windy.com Open data': '· μετρήσεις κοντινών σταθμών: ανοικτά δεδομένα Windy.com',
   // Distribution prep: station name / model from config.js (2026-12-02)
   'JMA has nothing issued for {p} right now.': 'Η JMA δεν έχει εκδώσει τίποτα για {p} αυτή τη στιγμή.',

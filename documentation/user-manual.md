@@ -134,15 +134,15 @@ You can show the dashboard for anywhere in the world.
 
 - The page remembers the place and opens there on your next visit.
 - **A soft change:** the heading says "Loading …" for a moment, then the whole page fades from the old place to the new one, including a change between a day and a night sky (and between light and dark, if your theme is Auto). Cards that need longer show only their title and fade in when their data arrives. If your device is set to reduce motion, the page changes without the fade.
-- An amber note under the header explains that the values are model estimates, not measurements.
+- The status chip in the header says **Estimated** (or **Live** when a nearby weather station supplies the temperature) and carries an amber **ⓘ**. Point at the chip, tap it or Tab to it to read where the numbers come from. The ⓘ pulses a few times when a place opens, then stays still.
 - **Nearby weather station:** if someone runs a public weather station (shared openly on Windy.com) within 5 km of the place, at a similar height (no more than 150 m higher or lower), with a reading from the last 30 minutes, the Now card uses its **real measurements** for temperature, feels like, dew point, humidity, today's high and low (when the station has reported since midnight) and the last-hour change. The status chip then says **Live**, and a line under the numbers names the station (linked to its page on Windy.com), its operator, and how far away it is, with a link to add your own station. The other cards stay on model estimates. Where there is no such station, everything stays estimated: this is a bonus, not something the page relies on. On a site without its own weather station, the home place works the same way.
 - A few station-only items disappear: the Davis chip, the 2-second wind reading, the station's own forecast sentence, the sunshine figure and the software version.
 
 Choosing any point within about 8 km of the station counts as the station itself. For how estimates differ from station readings, see [section 17](#17-station-data-and-estimated-data).
 
-<img src="images/place-london.webp" alt="The dashboard showing London: the header says Estimated and an amber note explains that the values are model estimates" width="880">
+<img src="images/place-london.webp" alt="The dashboard showing London: the status chip in the header says Estimated, with an amber information sign" width="880">
 
-*Another place (central London): **Estimated** in the header, and the amber note under it.*
+*Another place (central London): **Estimated** in the header; the amber ⓘ explains what that means.*
 
 ## 4. Now: current conditions
 

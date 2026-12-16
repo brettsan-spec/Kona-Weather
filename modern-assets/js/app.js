@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (17): poll, liveState, reloadForPlace, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
+   DECLARES (18): poll, liveState, liveTip, reloadForPlace, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
              themeTick, markTheme, thBusy
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
@@ -44,7 +44,7 @@
       widgets/airport.js: apForPlace, AP
       widgets/astronomy.js: loadAurora
       render.js: last, render
-   DOM IDs TOUCHED: langchip, langtxt, langopts, nowtitle, c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, ftabout, live, nowplace, station, livetxt, radar, up, ut, uw
+   DOM IDs TOUCHED: livei, livesay, langchip, langtxt, langopts, nowtitle, c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, ftabout, live, nowplace, station, livetxt, radar, up, ut, uw
    ============================================================================= */
 /* ================= DATA LOOP ================= */
 // Station: CumulusMX's realtimegauges.txt every CFG.interval. Visitor place: wx.php?a=now (model data that changes every
@@ -67,7 +67,7 @@ async function poll(force) {
     // Station data older than 10 minutes (CumulusMX timeUTC "y,m,d,H,M,S", month from 1) = the station has stopped sending: "Offline"
     const tu = home ? String(live.timeUTC || '').split(',').map(Number) : [], age = tu.length === 6 && tu.every(isFinite) ? (Date.now() - Date.UTC(tu[0], tu[1] - 1, tu[2], tu[3], tu[4], tu[5])) / 6e4 : 0, stale = age > 10;
     dot.className = 'w-2 h-2 rounded-full bg-emerald-400' + (stale ? '' : ' livepulse'); set('livetxt', tl(stale ? 'Offline' : home || shown.pws ? 'Live' : 'Estimated'));   // data arriving: the dot pulses
-    if (home) { $('live').title = stale ? tl('No new reading from the station: the last one came {t}.', { t:ago(Date.now() - age * 6e4) }) : ''; liveState(stale ? 'off' : 'on'); }
+    if (home) { liveTip(stale ? tl('No new reading from the station: the last one came {t}.', { t:ago(Date.now() - age * 6e4) }) : ''); liveState(stale ? 'off' : 'on'); }
     if (!home) pwsLoad();
   } catch (e) {
     if (key !== placeKey()) return;
@@ -81,6 +81,16 @@ async function poll(force) {
    or a nearby Windy station for a place), red when that station is offline (home: file unreadable or older than 10 min; place: the
    Windy station known for it stopped reporting, pws.js), plain when there is no station (model estimates). The dot matches (owner 2026-12-11):
    red with a red outline, grey ('na') when a place's data can't be reached, else the green Live dot. */
+/* The chip's explanation (2026-12-16: a title before, which phones and keyboards never showed, so an amber note above the cards repeated it and
+   pushed the page down for every place but the station). A .tip that also opens by tap (focus); Esc or a tap elsewhere closes it. */
+function liveTip(t) {
+  const e = $('live'); if ((e.dataset.tip || '') === t) return;
+  $('livesay').textContent = t; e.classList.toggle('tip', !!t);
+  if (t) { e.dataset.tip = t; e.tabIndex = 0; } else { delete e.dataset.tip; e.removeAttribute('tabindex'); }
+}
+$('live').addEventListener('click', () => {});   // iPhones only treat an element with a click handler as tappable
+document.addEventListener('pointerdown', e => { if (document.activeElement === $('live') && !$('live').contains(e.target)) $('live').blur(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement === $('live')) $('live').blur(); });
 function liveState(s) { const e = $('live'); if (s) e.dataset.st = s; else delete e.dataset.st; }
 /* Called by place-picker.js after LOC changes: blank the cards (so the old place's numbers never show under the new name),
    forget the old place's history, and load the new place's data. */
@@ -224,7 +234,9 @@ function showPlace() {
   // Station-only parts (Davis chip, 2-second wind, CumulusMX forecast sentence, sunshine, version) hide for visitor places (.homeonly)
   document.documentElement.classList.toggle('placemode', !atHome()); document.documentElement.classList.toggle('awaymode', !isHome());   // awaymode: a visitor's place (hides .hereonly)
   if (typeof setSeasonIcon === 'function') setSeasonIcon(LOC.lat, LOC.tz);   // season-icon.js: the place's season (southern places reversed)
-  $('live').title = atHome() ? '' : tl('Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.');  if (!atHome()) { liveState(''); set('livetxt', tl('Estimated')); }   // a new place starts plain; pws.js turns it green when a nearby station is found
+  liveTip(atHome() ? '' : tl('Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.'));
+  { const i = $('livei'); i.hidden = atHome(); i.classList.remove('lipulse'); void i.offsetWidth; i.classList.add('lipulse'); }   // amber (i): pulses again for each place opened
+  if (!atHome()) { liveState(''); set('livetxt', tl('Estimated')); }   // a new place starts plain; pws.js turns it green when a nearby station is found
   $('ftjma').hidden = !CFG.snowJma;                         // credit for JMA's gauges only where they are used
   themeTick(true);   // Auto theme: the new place's own sunrise / sunset
 }

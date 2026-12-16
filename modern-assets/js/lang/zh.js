@@ -41,7 +41,6 @@ Object.assign(I18N, {
   'Auto': '自動',
   'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': '白天淺色，夜間深色：在所顯示地點日出和日落時自動切換。',
   'Language. Hover or focus to choose.': '語言。指向或聚焦以選擇。',
-  'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.': '{p}的天氣由天氣模型（Open-Meteo）針對周邊地區估算，並非氣象站實測。',
   'just now': '剛剛',
   '{n} min ago': '{n}分鐘前',
   '{n} h ago': '{n}小時前',
@@ -883,7 +882,6 @@ Object.assign(I18N, {
   'operated by {o}': '運營者：{o}',
   'Add your own station': '添加你自己的氣象站',
   'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': '氣溫和濕度由附近的個人氣象站（Windy.com）測得；其他卡片為數值天氣模式的估算值。',
-  'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': '{p}的氣溫、濕度及今日最高/最低氣溫來自附近的個人氣象站；其他數值為數值天氣模式（Open-Meteo）的估算值。',
   '; nearby station readings from Windy.com Open data': '；附近氣象站資料：Windy.com 開放資料',
   // Distribution prep: station name / model from config.js (2026-12-02)
   'JMA has nothing issued for {p} right now.': '日本氣象廳目前未對{p}發布任何資訊。',

@@ -342,6 +342,18 @@
   #live[data-st=on]{border-color:#34d399} #live[data-st=off]{border-color:#f87171} html.light #live[data-st=on]{border-color:#059669} html.light #live[data-st=off]{border-color:#dc2626} #live[data-st=off]>span:first-child{background:#f87171;animation:none} html.light #live[data-st=off]>span:first-child{background:#dc2626} #live[data-st=na]>span:first-child{background:#94a3b8} html.light #live[data-st=na]>span:first-child{background:#64748b}   /* the dot matches: red when offline, grey when a place's data can't be reached */   /* Live chip outline: green = a station is reporting, red = it is offline (app.js liveState; light theme deeper, ≥ 3:1 on white) */
   @keyframes livep{0%{box-shadow:0 0 0 0 rgba(52,211,153,.75)}70%{box-shadow:0 0 0 .45rem rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
   @media (prefers-reduced-motion:reduce){ .livepulse{animation:none} }
+  /* Live / Estimated chip: its explanation opens BELOW (the header is at the top of the page), on hover, keyboard focus or a tap (app.js liveTip).
+     The (i) shown for other places is the caution amber of the owner's warning notice; it pulses 3 times (4.8 s: motion that starts by itself must
+     stop within 5 s, WCAG 2.2.2) each time a place opens, then stays amber. */
+  #live.tip::after{bottom:auto;top:calc(100% + 8px)}
+  #live.tip:focus::after{display:block;opacity:1;transform:none}
+  #live:hover,#live:focus{z-index:40}
+  .livei{display:inline-flex;border-radius:9999px;color:#fbbf24;--lip:251,191,36} .livei[hidden]{display:none} .livei svg{width:.95rem;height:.95rem}
+  html.light .livei{color:#b45309;--lip:180,83,9}
+  .lipulse{animation:lip 1.6s ease-out 3}
+  @keyframes lip{0%{box-shadow:0 0 0 0 rgba(var(--lip),.8);transform:scale(1)}25%{transform:scale(1.2)}70%{box-shadow:0 0 0 .5rem rgba(var(--lip),0);transform:scale(1)}100%{box-shadow:0 0 0 0 rgba(var(--lip),0)}}
+  #live:hover .lipulse,#live:focus .lipulse{animation:none}
+  @media (prefers-reduced-motion:reduce){ .lipulse{animation:none} }
   /* Header place row: the name (a button when the picker is on) and the accent "See your local weather" button */
   .plrow{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem}
   .plname{display:inline-flex;align-items:center;gap:.35rem;font:inherit;color:inherit;text-align:left;border-radius:.7rem;padding:.1rem .4rem;margin-left:-.4rem;cursor:default}
@@ -400,8 +412,6 @@
   .plund{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .5rem;margin-top:.4rem}
   #plundo{min-height:2.25rem;padding:0 .6rem;border-radius:.6rem;font-weight:700;color:var(--acc);text-decoration:underline;cursor:pointer}
   .plhint{margin-top:.5rem}
-  .plnote{display:flex;gap:.5rem;align-items:flex-start;padding:.55rem .9rem;border-radius:1rem;font-size:.8rem;line-height:1.4;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35)}
-  .plnote[hidden]{display:none}
   /* Visitor places (html.placemode, set by showPlace in app.js): station-only parts hide; the wind card keeps Average + Gust */
   html.placemode .homeonly{display:none!important}
   html.awaymode .hereonly{display:none!important}   /* shown for the owner's own place, with or without a station (2026-12-16) */
@@ -419,7 +429,6 @@
   /* Footer credits (index.html): links readable but quiet */
   .foot a{text-decoration:underline;text-underline-offset:2px;text-decoration-color:rgba(148,163,184,.45)}
   .foot a:hover{color:var(--acc)}
-  .plnote svg{flex-shrink:0;margin-top:.1rem;color:#f59e0b}
   /* Totals, records & average year (history-24h.js recs(), 2026-12-03): three list panels instead of one-number tiles */
   .rcg{display:grid;grid-template-columns:1fr;gap:.75rem}
   @media (min-width:768px){.rcg{grid-template-columns:repeat(3,minmax(0,1fr))}.rcg.rc2{grid-template-columns:repeat(2,minmax(0,1fr))}}

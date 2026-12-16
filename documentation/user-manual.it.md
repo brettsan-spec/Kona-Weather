@@ -139,15 +139,15 @@ Puoi mostrare la dashboard per qualsiasi luogo del mondo.
 
 - La pagina ricorda il luogo e si apre lì alla prossima visita.
 - **Un cambio graduale:** il titolo indica per un momento il caricamento, poi tutta la pagina passa in dissolvenza dal vecchio luogo al nuovo, anche tra cielo diurno e notturno (e tra chiaro e scuro, se il tema è Auto). Le schede che richiedono più tempo mostrano solo il titolo e compaiono gradualmente quando arrivano i dati. Se il tuo dispositivo è impostato per ridurre il movimento, la pagina cambia senza dissolvenza.
-- Un avviso giallo-arancio sotto l'intestazione spiega che i valori sono stime di modello, non misure.
+- Il chip di stato nell'intestazione dice **Stimato** (o **Live** quando una stazione vicina fornisce la temperatura) e porta una **ⓘ** giallo-arancio. Passa sopra il chip, toccalo o raggiungilo con Tab per leggere da dove vengono i valori. La ⓘ pulsa qualche volta quando si apre un luogo, poi resta ferma.
 - **Stazione meteo vicina:** se qualcuno ha una stazione meteo pubblica entro 5 km dal luogo (condivisa apertamente su Windy.com), più o meno alla stessa altitudine (non più di 150 m più in alto o più in basso), con una lettura degli ultimi 30 minuti, il riquadro Ora usa le sue **letture vere** per temperatura, temperatura percepita, punto di rugiada, umidità, massima e minima di oggi (se la stazione trasmette da mezzanotte) e la variazione nell'ultima ora. Il chip di stato dice allora **Live**, e una riga sotto i numeri nomina la stazione (con un link alla sua pagina su Windy.com), il gestore e la distanza, con un link per aggiungere la tua stazione. Gli altri riquadri restano stime di modello. Dove non c'è una stazione del genere tutto resta stimato: è un extra, non qualcosa su cui la pagina conta. In un sito senza una propria stazione meteo, il luogo principale funziona allo stesso modo.
 - Alcune parti che riguardano solo la stazione spariscono: il chip Davis, la lettura del vento ogni 2 secondi, la frase di previsione della stazione, le ore di sole e la versione del programma.
 
 Ogni punto entro circa 8 km dalla stazione conta come la stazione stessa. Come le stime differiscono dalle letture della stazione è spiegato nel [capitolo 17](#17-station-data-and-estimated-data).
 
-<img src="images/place-london.webp" alt="La dashboard per Londra: nell'intestazione c'è Stimato e un avviso giallo-arancio spiega che i valori sono stime di modello" width="880">
+<img src="images/place-london.webp" alt="La dashboard per Londra: il chip di stato nell'intestazione dice Stimato, con un segno di informazione giallo-arancio" width="880">
 
-*Un altro luogo (centro di Londra): **Stimato** nell'intestazione, e l'avviso giallo-arancio sotto.*
+*Un altro luogo (centro di Londra): **Stimato** nell'intestazione; la ⓘ giallo-arancio spiega che cosa significa.*
 
 <a id="4-now-current-conditions"></a>
 ## 4. Ora: condizioni attuali

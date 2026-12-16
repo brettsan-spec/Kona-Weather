@@ -139,15 +139,15 @@ Sie können das Dashboard für jeden Ort der Welt anzeigen.
 
 - Die Seite merkt sich den Ort und öffnet ihn beim nächsten Besuch.
 - **Ein sanfter Wechsel:** Die Überschrift zeigt kurz an, dass geladen wird, dann blendet die ganze Seite vom alten zum neuen Ort über, auch zwischen Tag- und Nachthimmel (und zwischen Hell und Dunkel, wenn Ihr Design auf Auto steht). Karten, die länger brauchen, zeigen nur ihren Titel und werden eingeblendet, sobald ihre Daten da sind. Wenn Ihr Gerät auf weniger Bewegung eingestellt ist, wechselt die Seite ohne Überblendung.
-- Ein bernsteinfarbener Hinweis unter der Kopfzeile erklärt, dass die Werte Modellschätzungen und keine Messungen sind.
+- Der Status-Chip in der Kopfzeile sagt **Geschätzt** (oder **Live**, wenn eine nahe Wetterstation die Temperatur liefert) und trägt ein bernsteinfarbenes **ⓘ**. Zeigen Sie auf den Chip, tippen Sie ihn an oder springen Sie mit Tab hin, um zu lesen, woher die Werte stammen. Das ⓘ pulsiert ein paar Mal, wenn ein Ort geöffnet wird, und steht dann still.
 - **Nahe Wetterstation:** Betreibt jemand im Umkreis von 5 km um den Ort eine öffentliche Wetterstation (offen auf Windy.com geteilt), auf ähnlicher Höhe (höchstens 150 m höher oder tiefer), mit einem Messwert aus den letzten 30 Minuten, verwendet die Jetzt-Karte deren **echte Messwerte** für Temperatur, gefühlte Temperatur, Taupunkt, Luftfeuchte, heutiges Hoch und Tief (wenn die Station seit Mitternacht gemeldet hat) und die Änderung in der letzten Stunde. Der Status-Chip zeigt dann **Live**, und eine Zeile unter den Zahlen nennt die Station (mit Link zu ihrer Seite auf Windy.com), ihren Betreiber und die Entfernung, mit einem Link, um eine eigene Station hinzuzufügen. Die anderen Karten bleiben bei Modellschätzungen. Wo es keine solche Station gibt, bleibt alles geschätzt: Das ist eine Zugabe, auf die sich die Seite nicht verlässt. Auf einer Website ohne eigene Wetterstation funktioniert der Heimatort genauso.
 - Einige reine Stationsangaben verschwinden: der Davis-Chip, der Windwert im 2-Sekunden-Takt, der Vorhersagesatz der Station selbst, die Sonnenscheindauer und die Softwareversion.
 
 Jeder Punkt im Umkreis von etwa 8 km um die Station gilt als die Station selbst. Wie sich Schätzungen von Stationsmesswerten unterscheiden, steht in [Abschnitt 17](#17-station-data-and-estimated-data).
 
-<img src="images/place-london.webp" alt="Das Dashboard zeigt London: Die Kopfzeile sagt Geschätzt, und ein bernsteinfarbener Hinweis erklärt, dass die Werte Modellschätzungen sind" width="880">
+<img src="images/place-london.webp" alt="Das Dashboard zeigt London: Der Status-Chip in der Kopfzeile sagt Geschätzt und trägt ein bernsteinfarbenes Infozeichen" width="880">
 
-*Ein anderer Ort (Londoner Innenstadt): **Geschätzt** in der Kopfzeile und darunter der bernsteinfarbene Hinweis.*
+*Ein anderer Ort (Londoner Innenstadt): **Geschätzt** in der Kopfzeile; das bernsteinfarbene ⓘ erklärt, was das bedeutet.*
 
 <a id="4-now-current-conditions"></a>
 ## 4. Jetzt: aktuelle Bedingungen

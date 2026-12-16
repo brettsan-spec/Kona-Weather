@@ -40,7 +40,6 @@ Object.assign(I18N, {
   'Auto': '자동',
   'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': '낮에는 밝게, 밤에는 어둡게: 표시된 장소의 해 뜰 때와 해 질 때 자동으로 바뀝니다.',
   'Language. Hover or focus to choose.': '언어. 마우스를 올리거나 포커스하여 선택하세요.',
-  'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.': '{p}의 날씨는 주변 지역에 대해 기상 모델(Open-Meteo)로 추정한 값이며, 기상 관측소에서 측정한 값이 아닙니다.',
   'just now': '방금',
   '{n} min ago': '{n}분 전',
   '{n} h ago': '{n}시간 전',
@@ -882,7 +881,6 @@ Object.assign(I18N, {
   'operated by {o}': '운영: {o}',
   'Add your own station': '내 관측소 추가',
   'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': '기온과 습도는 근처 개인 기상 관측소(Windy.com)의 측정값이며, 다른 카드는 기상 모델의 추정값입니다.',
-  'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': '{p}의 기온, 습도, 오늘의 최고·최저 기온은 근처 개인 기상 관측소의 측정값이며, 나머지 값은 기상 모델(Open-Meteo)의 추정값입니다.',
   '; nearby station readings from Windy.com Open data': '; 근처 관측소 데이터: Windy.com 오픈 데이터',
   // Distribution prep: station name / model from config.js (2026-12-02)
   'JMA has nothing issued for {p} right now.': '현재 일본 기상청이 {p}에 발표한 것이 없습니다.',

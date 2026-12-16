@@ -139,15 +139,15 @@ Puedes mostrar el panel para cualquier lugar del mundo.
 
 - La página recuerda el lugar y se abre allí en tu próxima visita.
 - **Un cambio suave:** el título indica por un momento que se está cargando y después toda la página se funde del lugar anterior al nuevo, incluido el paso entre cielo de día y de noche (y entre claro y oscuro, si tu tema es Automático). Las tarjetas que tardan más muestran solo su título y aparecen poco a poco cuando llegan sus datos. Si tu dispositivo está configurado para reducir el movimiento, la página cambia sin el fundido.
-- Una nota ámbar bajo la cabecera explica que los valores son estimaciones de un modelo, no mediciones.
+- El chip de estado de la cabecera dice **Estimado** (o **En directo** cuando una estación cercana aporta la temperatura) y lleva una **ⓘ** ámbar. Señala el chip, tócalo o llega a él con Tab para leer de dónde salen los datos. La ⓘ late unas pocas veces al abrir un lugar y luego se queda quieta.
 - **Estación meteorológica cercana:** si alguien tiene una estación meteorológica pública (compartida abiertamente en Windy.com) a menos de 5 km del lugar, a una altura parecida (no más de 150 m más alta o más baja), con una lectura de los últimos 30 minutos, la tarjeta Ahora usa sus **mediciones reales** para la temperatura, la sensación, el punto de rocío, la humedad, la máxima y la mínima de hoy (si la estación ha enviado datos desde medianoche) y el cambio de la última hora. El chip de estado dice entonces **En directo**, y una línea bajo los números nombra la estación (con enlace a su página en Windy.com), su operador y a qué distancia está, con un enlace para añadir tu propia estación. Las demás tarjetas siguen con estimaciones del modelo. Donde no hay una estación así, todo sigue estimado: es un extra, no algo de lo que dependa la página. En un sitio sin estación meteorológica propia, el lugar principal funciona igual.
 - Desaparecen algunos elementos propios de la estación: el chip Davis, la lectura de viento cada 2 segundos, la frase de pronóstico de la propia estación, la cifra de sol y la versión del programa.
 
 Cualquier punto a menos de unos 8 km de la estación cuenta como la propia estación. Para ver en qué se diferencian las estimaciones de las lecturas de la estación, consulta la [sección 17](#17-station-data-and-estimated-data).
 
-<img src="images/place-london.webp" alt="El panel mostrando Londres: la cabecera dice Estimado y una nota ámbar explica que los valores son estimaciones de un modelo" width="880">
+<img src="images/place-london.webp" alt="El panel mostrando Londres: el chip de estado de la cabecera dice Estimado, con un signo de información ámbar" width="880">
 
-*Otro lugar (centro de Londres): **Estimado** en la cabecera y la nota ámbar debajo.*
+*Otro lugar (centro de Londres): **Estimado** en la cabecera; la ⓘ ámbar explica qué significa.*
 
 <a id="4-now-current-conditions"></a>
 ## 4. Ahora: condiciones actuales

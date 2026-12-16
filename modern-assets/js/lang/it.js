@@ -40,7 +40,6 @@ Object.assign(I18N, {
   'Auto': "Auto",
   'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': "Chiaro di giorno, scuro di notte: cambia da solo all’alba e al tramonto nel luogo mostrato.",
   'Language. Hover or focus to choose.': "Lingua. Passa sopra o metti a fuoco per scegliere.",
-  'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.': "Il meteo per {p} è stimato con modelli meteorologici al computer (Open-Meteo) per la zona circostante, non misurato da una stazione meteo.",
   'just now': "proprio ora",
   '{n} min ago': "{n} min fa",
   '{n} h ago': "{n} h fa",
@@ -882,7 +881,6 @@ Object.assign(I18N, {
   'operated by {o}': "gestita da {o}",
   'Add your own station': "Aggiungi la tua stazione",
   'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': "Temperatura e umidità sono misurate da una stazione meteo personale vicina (Windy.com); le altre schede sono stimate con modelli meteorologici al computer.",
-  'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': "Temperatura, umidità e massima e minima di oggi per {p} provengono da una stazione meteo personale vicina; gli altri valori sono stimati con modelli meteorologici al computer (Open-Meteo).",
   '; nearby station readings from Windy.com Open data': "; letture delle stazioni vicine da Windy.com Open data",
   // Distribution prep: station name / model from config.js (2026-12-02)
   'JMA has nothing issued for {p} right now.': "Al momento la JMA non ha emesso nulla per {p}.",

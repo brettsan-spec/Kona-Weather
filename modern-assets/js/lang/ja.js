@@ -29,8 +29,6 @@ Object.assign(I18N, {
   'Auto': '自動',
   'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': '昼はライト、夜はダーク：表示中の場所の日の出と日の入りに自動で切り替わります。',
   'Language. Hover or focus to choose.': '言語。ポイントまたはフォーカスで選択。',
-  'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.':
-    '{p}の天気は、気象観測所の実測値ではなく、周辺地域のコンピューター気象モデル（Open-Meteo）による推定値です。',
   'just now': 'たった今', '{n} min ago': '{n}分前', '{n} h ago': '{n}時間前', '{n} d ago': '{n}日前',
 
   // ---- hero ----
@@ -518,7 +516,6 @@ Object.assign(I18N, {
   'operated by {o}': '運営：{o}',
   'Add your own station': '自分の観測所を追加',
   'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': '気温と湿度は近くの個人気象観測所（Windy.com）の観測値です。ほかのカードは数値予報モデルによる推定値です。',
-  'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': '{p}の気温・湿度・今日の最高／最低は近くの個人気象観測所の観測値です。そのほかの値は数値予報モデル（Open-Meteo）による推定値です。',
   '; nearby station readings from Windy.com Open data': '；近くの観測所のデータ：Windy.com オープンデータ',
   // Distribution prep: station name / model from config.js (2026-12-02)
   'JMA has nothing issued for {p} right now.': '現在、気象庁から{p}への発表はありません。',

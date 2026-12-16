@@ -40,7 +40,6 @@ Object.assign(I18N, {
   'Auto': "Auto",
   'Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.': "Licht overdag, donker ’s nachts: wisselt vanzelf bij zonsopkomst en zonsondergang op de getoonde plaats.",
   'Language. Hover or focus to choose.': "Taal. Wijs aan of focus om te kiezen.",
-  'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.': "Het weer voor {p} is geschat met computerweermodellen (Open-Meteo) voor de omgeving, niet gemeten door een weerstation.",
   'just now': "zojuist",
   '{n} min ago': "{n} min geleden",
   '{n} h ago': "{n} u geleden",
@@ -882,7 +881,6 @@ Object.assign(I18N, {
   'operated by {o}': "beheerd door {o}",
   'Add your own station': "Voeg je eigen station toe",
   'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.': "Temperatuur en luchtvochtigheid worden gemeten door een particulier weerstation in de buurt (Windy.com); de andere kaarten zijn geschat met computerweermodellen.",
-  'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).': "Temperatuur, luchtvochtigheid en de hoogste en laagste waarde van vandaag voor {p} komen van een particulier weerstation in de buurt; de andere waarden zijn geschat met computerweermodellen (Open-Meteo).",
   '; nearby station readings from Windy.com Open data': "; metingen van stations in de buurt via Windy.com Open data",
   // Distribution prep: station name / model from config.js (2026-12-02)
   'JMA has nothing issued for {p} right now.': "De JMA heeft nu niets uitgegeven voor {p}.",

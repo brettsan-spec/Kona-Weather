@@ -14,7 +14,7 @@
       config.js: K, LOC
       app.js: poll (poll.model = the last model reading, re-rendered with the station's values when they arrive), liveState (Live chip outline)
       render.js: render
-   DOM IDs TOUCHED: pwsnote, live, plnotetxt
+   DOM IDs TOUCHED: pwsnote, live
    ============================================================================= */
 const PWS = { key:'', data:null, at:0, busy:false };
 const pwsOld = p => Date.now() - p.at > (p.src === 'xw' ? 54e5 : 24e5);   // too old to show: 40 min, or 90 min for a station from Xweather (airports report once an hour)
@@ -48,7 +48,7 @@ function pwsApply(d) {
   o.pws = true;
   return o;
 }
-// Credit line under the Now numbers, the Live/Estimated chip and the amber place note
+// Credit line under the Now numbers, and the Live/Estimated chip with its explanation
 function pwsShow() {
   const el = $('pwsnote'), p = !atHome() && PWS.key === placeKey() && PWS.data && !pwsOld(PWS.data) ? PWS.data : null;
   el.hidden = !p;
@@ -62,9 +62,7 @@ function pwsShow() {
   if (atHome()) return;
   const ok = $('live').firstElementChild.classList.contains('livepulse'), gone = !p && PWS.key === placeKey() && !!PWS.data;   // gone: the station found for this place has sent nothing for 40 min
   if (ok) set('livetxt', tl(p ? 'Live' : 'Estimated'));
-  $('live').title = tl(p && p.src === 'xw' ? 'Temperature and humidity are measured by a nearby weather station (Xweather); the other cards are estimated from computer weather models.' : p ? 'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.'
-    : gone ? 'The nearby weather station has stopped reporting, so these values are estimated from computer weather models (Open-Meteo).' : 'Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.');
+  liveTip(tl(p && p.src === 'xw' ? 'Temperature and humidity are measured by a nearby weather station (Xweather); the other cards are estimated from computer weather models.' : p ? 'Temperature and humidity are measured by a nearby personal weather station (Windy.com); the other cards are estimated from computer weather models.'
+    : gone ? 'The nearby weather station has stopped reporting, so these values are estimated from computer weather models (Open-Meteo).' : 'Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.'));
   if (ok) liveState(p ? 'on' : gone ? 'off' : '');   // green / red / plain outline (app.js)
-  $('plnotetxt').innerHTML = tl(p ? 'Temperature, humidity and today’s high and low for {p} come from a nearby personal weather station; the other values are estimated from computer weather models (Open-Meteo).'
-    : 'Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.', { p:`<b>${esc(LOC.name)}</b>` });
 }

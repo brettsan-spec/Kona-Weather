@@ -24,7 +24,7 @@
       widgets/forecast.js: aKey
       vendor/lucide.min.js: lucide
    CALLED FROM: app.js (initPlace, at start-up before the first render)
-   DOM IDs TOUCHED: plsay, station, plstar, plfav, plfavn, plfavl, plund, plhint, plbtn, plname, pltxt, plwelcome, plwtxt, plwgeo, plwfind, plwx, plpop, plq, plres, plmsg, plgeo, plhome, plcopy, plnote, plnotetxt
+   DOM IDs TOUCHED: plsay, station, plstar, plfav, plfavn, plfavl, plund, plhint, plbtn, plname, pltxt, plwelcome, plwtxt, plwgeo, plwfind, plwx, plpop, plq, plres, plmsg, plgeo, plhome, plcopy
    ============================================================================= */
 const PL = { on:(!!CFG.places && cardOn('places')) || new URLSearchParams(location.search).get('places') === '1', open:false, t:0, seq:0, res:[], from:null,   // from = the button that opened the popup
   // Place names come back in the visitor's browser language when place.php knows it (until the page itself is translated, step 7)
@@ -139,8 +139,7 @@ function plLabel() {
   const home = isHome();
   $('pltxt').textContent = tl(home ? 'See your local weather' : 'Change place');
   $('plname').title = tl('Choose another place');
-  $('plnote').hidden = home; PL.gone = null; favDraw();
-  $('plnotetxt').innerHTML = tl('Weather for {p} is estimated from computer weather models (Open-Meteo) for the surrounding area, not measured by a weather station.', { p:`<b>${esc(LOC.name)}</b>` });
+  PL.gone = null; favDraw();
 }
 
 /* Start-up: a shared link (?lat=&lon=) wins, then the visitor's last choice, else the station. Runs before the first render. */

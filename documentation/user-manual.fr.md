@@ -139,15 +139,15 @@ Vous pouvez afficher le tableau de bord pour n'importe quel endroit du monde.
 
 - La page mémorise le lieu et s'y ouvre lors de votre prochaine visite.
 - **Un changement en douceur :** le titre indique un instant le chargement, puis toute la page passe en fondu de l'ancien lieu au nouveau, y compris entre un ciel de jour et un ciel de nuit (et entre clair et sombre si votre thème est Auto). Les cartes plus lentes n'affichent que leur titre et apparaissent en fondu à l'arrivée de leurs données. Si votre appareil est réglé pour réduire les animations, la page change sans fondu.
-- Une note ambre sous l'en-tête explique que les valeurs sont des estimations de modèle, pas des mesures.
+- La puce d'état de l'en-tête indique **Estimé** (ou **En direct** quand une station proche fournit la température) et porte un **ⓘ** ambre. Survolez la puce, touchez-la ou atteignez-la avec Tab pour lire d'où viennent les valeurs. Le ⓘ pulse quelques fois à l'ouverture d'un lieu, puis reste immobile.
 - **Station météo proche :** si quelqu'un exploite une station météo publique (partagée ouvertement sur Windy.com) à moins de 5 km du lieu, à une altitude similaire (pas plus de 150 m au-dessus ou en dessous), avec une mesure des 30 dernières minutes, la carte Instant utilise ses **vraies mesures** pour la température, le ressenti, le point de rosée, l'humidité, le maximum et le minimum du jour (quand la station a transmis depuis minuit) et la variation sur la dernière heure. La puce d'état indique alors **En direct**, et une ligne sous les nombres nomme la station (avec un lien vers sa page sur Windy.com), son exploitant et sa distance, avec un lien pour ajouter votre propre station. Les autres cartes restent sur les estimations du modèle. Là où il n'y a pas de telle station, tout reste estimé : c'est un bonus, pas quelque chose dont la page dépend. Sur un site sans station météo propre, le lieu principal fonctionne de la même façon.
 - Quelques éléments propres à la station disparaissent : la puce Davis, la mesure de vent toutes les 2 secondes, la phrase de prévision de la station elle-même, la durée d'ensoleillement et la version du logiciel.
 
 Tout point à moins d'environ 8 km de la station compte comme la station elle-même. Pour savoir en quoi les estimations diffèrent des mesures de la station, voir la [section 17](#17-station-data-and-estimated-data).
 
-<img src="images/place-london.webp" alt="Le tableau de bord affichant Londres : l'en-tête indique Estimé et une note ambre explique que les valeurs sont des estimations de modèle" width="880">
+<img src="images/place-london.webp" alt="Le tableau de bord affichant Londres : la puce d'état de l'en-tête indique Estimé, avec un signe d'information ambre" width="880">
 
-*Un autre lieu (centre de Londres) : **Estimé** dans l'en-tête et la note ambre en dessous.*
+*Un autre lieu (centre de Londres) : **Estimé** dans l'en-tête ; le ⓘ ambre explique ce que cela signifie.*
 
 <a id="4-now-current-conditions"></a>
 ## 4. Instant : conditions actuelles

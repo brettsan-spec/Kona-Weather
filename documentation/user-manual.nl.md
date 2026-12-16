@@ -139,15 +139,15 @@ Je kunt het dashboard voor elke plaats ter wereld tonen.
 
 - De pagina onthoudt de plaats en opent daar bij je volgende bezoek.
 - **Een zachte overgang:** de kop geeft even aan dat er geladen wordt, daarna vloeit de hele pagina over van de oude naar de nieuwe plaats, ook tussen een dag- en een nachthemel (en tussen licht en donker, als je thema op Auto staat). Kaarten die langer nodig hebben tonen alleen hun titel en verschijnen geleidelijk zodra hun gegevens er zijn. Als je apparaat is ingesteld op minder beweging, wisselt de pagina zonder overgang.
-- Een oranjegele mededeling onder de kop legt uit dat de waarden modelschattingen zijn, geen metingen.
+- De statuschip in de kop zegt **Geschat** (of **Live** als een weerstation in de buurt de temperatuur levert) en heeft een oranjegele **ⓘ**. Wijs de chip aan, tik erop of ga er met Tab naartoe om te lezen waar de waarden vandaan komen. De ⓘ pulseert een paar keer als een plaats opent en staat daarna stil.
 - **Weerstation in de buurt:** als iemand binnen 5 km van de plaats een openbaar weerstation heeft (openlijk gedeeld op Windy.com), op ongeveer dezelfde hoogte (niet meer dan 150 m hoger of lager), met een meting van de afgelopen 30 minuten, gebruikt de kaart Nu de **echte metingen** daarvan voor temperatuur, gevoelstemperatuur, dauwpunt, luchtvochtigheid, de hoogste en laagste waarde van vandaag (als het station sinds middernacht heeft gemeld) en de verandering in het afgelopen uur. De statuschip zegt dan **Live**, en een regel onder de getallen noemt het station (met een link naar zijn pagina op Windy.com), de beheerder en de afstand, met een link om je eigen station toe te voegen. De andere kaarten blijven modelschattingen. Waar zo'n station er niet is, blijft alles geschat: dit is een extraatje, niets waar de pagina op rekent. Op een site zonder eigen weerstation werkt de thuisplaats op dezelfde manier.
 - Een paar onderdelen die alleen bij het station horen verdwijnen: de Davis-chip, de windmeting per 2 seconden, de eigen verwachtingszin van het station, het aantal zonuren en de softwareversie.
 
 Elk punt binnen ongeveer 8 km van het station geldt als het station zelf. Hoe schattingen verschillen van stationsmetingen, lees je in [hoofdstuk 17](#17-station-data-and-estimated-data).
 
-<img src="images/place-london.webp" alt="Het dashboard voor Londen: in de kop staat Geschat en een oranjegele mededeling legt uit dat de waarden modelschattingen zijn" width="880">
+<img src="images/place-london.webp" alt="Het dashboard voor Londen: de statuschip in de kop zegt Geschat, met een oranjegeel informatieteken" width="880">
 
-*Een andere plaats (centrum van Londen): **Geschat** in de kop, en de oranjegele mededeling eronder.*
+*Een andere plaats (centrum van Londen): **Geschat** in de kop; de oranjegele ⓘ legt uit wat dat betekent.*
 
 <a id="4-now-current-conditions"></a>
 ## 4. Nu: actuele omstandigheden
