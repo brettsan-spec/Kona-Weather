@@ -123,6 +123,18 @@ Puedes mostrar el panel para cualquier lugar del mundo.
 
 *Buscar un lugar: escribe parte del nombre y elígelo de la lista.*
 
+### Guardar tus lugares favoritos
+
+- **Guardar:** mientras se muestra otro lugar, pulsa la **estrella** ☆ junto a su nombre. La estrella se rellena y el lugar pasa a tu lista. Puedes guardar hasta **8 lugares**.
+- **Abrir:** pulsa el nombre del lugar (o **Cambiar lugar**) y elige uno en **Lugares guardados**. La estación principal siempre es la primera de la lista, y una marca señala el lugar que estás viendo.
+- **Quitar:** pulsa la estrella rellena ★, junto al nombre o en la lista. Después de quitar uno en la lista puedes pulsar **Deshacer**.
+- **Si la lista está llena,** la página te pide que quites antes un lugar. Nada se quita por sí solo.
+- **Se guardan solo en este navegador:** no hace falta ninguna cuenta y la lista nunca se envía al servidor. Por eso no aparece en tus otros dispositivos, y se pierde si borras los datos del navegador o usas una ventana privada. Safari también puede borrarla si lo usas unos 7 días sin abrir este sitio.
+
+<img src="images/saved-places.webp" alt="El selector de lugar con tres lugares guardados bajo la estación principal y una estrella rellena junto al nombre de Londres" width="880">
+
+*Lugares guardados: primero la estación y luego tu lista. La estrella junto al nombre guarda o quita el lugar mostrado.*
+
 **Qué cambia en otro lugar:**
 
 - La página recuerda el lugar y se abre allí en tu próxima visita.
@@ -468,7 +480,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
   - NOAA SWPC, Windy.com y OpenStreetMap
 - **Privacidad:**
   - **Sin seguimiento:** el sitio no usa cookies ni hace seguimiento.
-  - **Tus ajustes se quedan en tu navegador:** tus unidades, idioma, tema, estilo de brújula, lugar elegido y aeropuerto elegido se guardan solo en tu propio navegador, nunca en el servidor.
+  - **Tus ajustes se quedan en tu navegador:** tus unidades, idioma, tema, estilo de brújula, lugar elegido, lugares guardados y aeropuerto elegido se guardan solo en tu propio navegador, nunca en el servidor.
   - **Las ubicaciones se redondean:** cualquier ubicación se redondea (a unos 1–10 km) antes de consultar a un servicio meteorológico, así que tu posición exacta nunca se envía ni se guarda.
   - **Protección contra abusos:** para evitar abusos, se guarda durante un día una forma codificada de tu dirección de internet.
   - **Recuento anónimo de visitas:** el responsable del sitio ve cuántas veces se vio la página cada día y los totales diarios de algunas opciones (idioma, unidades, tema, móvil u ordenador, el lugar consultado, el país y el sitio que enlazó aquí). No se guarda nada que te identifique, y no se cuenta nada si tu navegador pide no ser rastreado (Do Not Track o Global Privacy Control). Si una parte de la página falla en tu navegador, se envían el mensaje de error y el nombre del navegador para poder corregirlo.

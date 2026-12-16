@@ -118,6 +118,18 @@ You can show the dashboard for anywhere in the world.
 
 *Searching for a place: type part of the name and pick it from the list.*
 
+### Saving your favorite places
+
+- **Save:** while another place is shown, press the **star** ☆ beside its name. The star fills in, and the place joins your list. You can save up to **8 places**.
+- **Open:** press the place name (or **Change place**) and pick one from **Saved places**. The home station is always first in the list, and a tick marks the place you are looking at.
+- **Remove:** press the filled star ★, beside the name or in the list. After removing one in the list you can press **Undo**.
+- **If the list is full,** the page asks you to remove a place first. Nothing is removed by itself.
+- **Saved only in this browser:** no account is needed, and the list never goes to the server. It therefore doesn't appear on your other devices, and it is lost if you clear the browser's data or use a private window. Safari may also delete it if you use Safari for about 7 days without opening this site.
+
+<img src="images/saved-places.webp" alt="The place chooser with three saved places under the home station; a filled star beside the name London" width="880">
+
+*Saved places: the station first, then your own list. The star beside the name saves or removes the place shown.*
+
 **What changes for another place:**
 
 - The page remembers the place and opens there on your next visit.
@@ -450,7 +462,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
   - NOAA SWPC, Windy.com and OpenStreetMap
 - **Privacy:**
   - **No tracking:** the site sets no cookies and does no tracking.
-  - **Your settings stay in your browser:** your units, language, theme, compass style, chosen place and chosen airport are stored only in your own browser, never on the server.
+  - **Your settings stay in your browser:** your units, language, theme, compass style, chosen and saved places and chosen airport are stored only in your own browser, never on the server.
   - **Locations are rounded:** any location is rounded (to about 1–10 km) before a weather service is asked, so your exact position is never sent or stored.
   - **Abuse protection:** to prevent abuse, a scrambled form of your internet address is kept for one day.
   - **Anonymous page counts:** the site owner sees how many times the page was viewed each day, and daily totals of a few choices (language, units, theme, phone or computer, the place looked at, the country and the site that linked here). Nothing that identifies you is kept, and nothing at all is counted if your browser asks not to be tracked (Do Not Track or Global Privacy Control). If part of the page fails in your browser, the error message and the browser's name are sent so it can be fixed.

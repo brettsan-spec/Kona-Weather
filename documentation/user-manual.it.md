@@ -123,6 +123,18 @@ Puoi mostrare la dashboard per qualsiasi luogo del mondo.
 
 *Cercare un luogo: scrivi parte del nome e scegli dall'elenco.*
 
+### Salvare i luoghi preferiti
+
+- **Salvare:** mentre è mostrato un altro luogo, premi la **stella** ☆ accanto al suo nome. La stella si riempie e il luogo entra nel tuo elenco. Puoi salvare fino a **8 luoghi**.
+- **Aprire:** premi il nome del luogo (o **Cambia località**) e scegline uno in **Luoghi salvati**. La stazione di casa è sempre la prima dell'elenco, e un segno di spunta indica il luogo che stai guardando.
+- **Rimuovere:** premi la stella piena ★, accanto al nome o nell'elenco. Dopo aver rimosso un luogo dall'elenco puoi premere **Annulla**.
+- **Se l'elenco è pieno,** la pagina ti chiede di rimuovere prima un luogo. Niente viene rimosso da solo.
+- **Salvati solo in questo browser:** non serve alcun account e l'elenco non viene mai inviato al server. Per questo non compare sugli altri tuoi dispositivi, e si perde se cancelli i dati del browser o usi una finestra privata. Anche Safari può cancellarlo se lo usi per circa 7 giorni senza aprire questo sito.
+
+<img src="images/saved-places.webp" alt="La scelta del luogo con tre luoghi salvati sotto la stazione di casa e una stella piena accanto al nome di Londra" width="880">
+
+*Luoghi salvati: prima la stazione, poi il tuo elenco. La stella accanto al nome salva o rimuove il luogo mostrato.*
+
 **Cosa cambia con un altro luogo:**
 
 - La pagina ricorda il luogo e si apre lì alla prossima visita.
@@ -468,7 +480,7 @@ Tre pannelli che riassumono i dati a lungo termine. Il titolo dice "Totali e rec
   - NOAA SWPC, Windy.com e OpenStreetMap
 - **Privacy:**
   - **Nessun tracciamento:** il sito non usa cookie e non ti traccia.
-  - **Le tue impostazioni restano nel browser:** unità, lingua, tema, stile della bussola, luogo scelto e aeroporto scelto vengono conservati solo nel tuo browser, mai sul server.
+  - **Le tue impostazioni restano nel browser:** unità, lingua, tema, stile della bussola, luogo scelto, luoghi salvati e aeroporto scelto vengono conservati solo nel tuo browser, mai sul server.
   - **Le posizioni vengono arrotondate:** ogni posizione viene arrotondata (a circa 1–10 km) prima di chiedere qualcosa a un servizio meteo, quindi la tua posizione esatta non viene mai inviata né conservata.
   - **Protezione dagli abusi:** per evitare abusi, una forma resa irriconoscibile del tuo indirizzo internet viene conservata per un giorno.
   - **Conteggi anonimi delle pagine:** il proprietario del sito vede quante volte la pagina è stata vista ogni giorno, e i totali giornalieri di alcune scelte (lingua, unità, tema, telefono o computer, il luogo guardato, il paese e il sito che ha portato qui). Non viene conservato nulla che ti renda riconoscibile, e non si conta proprio niente se il tuo browser chiede di non essere tracciato (Do Not Track o Global Privacy Control). Se una parte della pagina si guasta nel tuo browser, vengono inviati il messaggio d'errore e il nome del browser perché si possa correggere.

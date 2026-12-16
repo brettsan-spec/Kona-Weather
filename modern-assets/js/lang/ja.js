@@ -90,8 +90,8 @@ Object.assign(I18N, {
   // ---- footer ----
   'Updated': '更新', 'Data:': 'データ：',
   '; history from Copernicus ERA5': '；過去データ：Copernicus ERA5', '· Radar by': '· レーダー：', '· Place names': '· 地名：',
-  'Privacy: this site sets no cookies and does no tracking. Your settings and any place you choose are kept only in your own browser; locations are rounded (to about 1 to 10 km) before any weather service is asked, and to prevent abuse a scrambled form of your internet address is kept for one day. The embedded Windy radar map is a separate service with its own privacy policy.':
-    'プライバシー：このサイトはクッキーを使わず、追跡も行いません。設定と選んだ場所はお使いのブラウザー内にのみ保存されます。位置は気象サービスに問い合わせる前に約1〜10kmに丸められ、不正利用を防ぐため、IPアドレスを変換した値を1日だけ保存します。埋め込みのWindyレーダー地図は別のサービスで、独自のプライバシーポリシーがあります。',
+  'Privacy: this site sets no cookies and does no tracking. Your settings and any places you choose or save are kept only in your own browser; locations are rounded (to about 1 to 10 km) before any weather service is asked, and to prevent abuse a scrambled form of your internet address is kept for one day. The embedded Windy radar map is a separate service with its own privacy policy.':
+    'プライバシー：このサイトはクッキーを使わず、追跡も行いません。設定と、選んだ場所や保存した場所はお使いのブラウザー内にのみ保存されます。位置は気象サービスに問い合わせる前に約1〜10kmに丸められ、不正利用を防ぐため、IPアドレスを変換した値を1日だけ保存します。埋め込みのWindyレーダー地図は別のサービスで、独自のプライバシーポリシーがあります。',
 
   // ---- place picker ----
   'Choose a place': '場所を選ぶ', 'Search for a town or city, or use your location.': '市区町村を検索するか、現在地を使ってください。',
@@ -793,4 +793,13 @@ Object.assign(I18N, {
   "Temperature and humidity are measured by a nearby weather station (Xweather); the other cards are estimated from computer weather models.": "気温と湿度は近くの気象観測所（Xweather）の観測値です。ほかのカードは数値予報モデルによる推定値です。",
   "Warnings not shown here": "警報は表示していません",
   "This site doesn't show official weather warnings. Please check your national weather service.": "このサイトでは公式の気象警報を表示していません。お住まいの国の気象機関でご確認ください。",
+  "Saved places": "保存した場所",
+  "{n} of {m}": "{n} / {m}",
+  "Save this place": "この場所を保存",
+  "Remove {p} from saved places": "{p}を保存した場所から削除",
+  "Saved only in this browser.": "このブラウザーにのみ保存されます。",
+  "{p} removed.": "{p}を削除しました。",
+  "Undo": "元に戻す",
+  "You can save up to {n} places. Remove one to make room for {p}.": "保存できる場所は{n}か所までです。{p}を保存するには、どれかを削除してください。",
+  "To save this place, press the star beside its name.": "この場所を保存するには、名前の横の星を押してください。",
 });

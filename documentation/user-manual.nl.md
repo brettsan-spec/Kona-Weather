@@ -123,6 +123,18 @@ Je kunt het dashboard voor elke plaats ter wereld tonen.
 
 *Een plaats zoeken: typ een deel van de naam en kies uit de lijst.*
 
+### Je favoriete plaatsen opslaan
+
+- **Opslaan:** druk, terwijl een andere plaats wordt getoond, op de **ster** ☆ naast de naam. De ster wordt gevuld en de plaats komt in je lijst. Je kunt maximaal **8 plaatsen** opslaan.
+- **Openen:** druk op de plaatsnaam (of op **Plaats wijzigen**) en kies er een uit **Opgeslagen plaatsen**. Het eigen station staat altijd bovenaan, en een vinkje geeft aan welke plaats je bekijkt.
+- **Verwijderen:** druk op de gevulde ster ★, naast de naam of in de lijst. Na verwijderen in de lijst kun je op **Ongedaan maken** drukken.
+- **Als de lijst vol is,** vraagt de pagina je eerst een plaats te verwijderen. Er verdwijnt niets vanzelf.
+- **Alleen in deze browser opgeslagen:** je hebt geen account nodig en de lijst wordt nooit naar de server gestuurd. Daarom verschijnt hij niet op je andere apparaten, en raak je hem kwijt als je de browsergegevens wist of een privévenster gebruikt. Safari kan hem ook wissen als je Safari ongeveer 7 dagen gebruikt zonder deze site te openen.
+
+<img src="images/saved-places.webp" alt="De plaatskiezer met drie opgeslagen plaatsen onder het eigen station en een gevulde ster naast de naam Londen" width="880">
+
+*Opgeslagen plaatsen: eerst het station, dan je eigen lijst. De ster naast de naam slaat de getoonde plaats op of verwijdert hem.*
+
 **Wat er verandert bij een andere plaats:**
 
 - De pagina onthoudt de plaats en opent daar bij je volgende bezoek.
@@ -468,7 +480,7 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
   - NOAA SWPC, Windy.com en OpenStreetMap
 - **Privacy:**
   - **Geen volgen:** de site plaatst geen cookies en volgt je niet.
-  - **Je instellingen blijven in je browser:** je eenheden, taal, thema, kompasstijl, gekozen plaats en gekozen vliegveld worden alleen in je eigen browser bewaard, nooit op de server.
+  - **Je instellingen blijven in je browser:** je eenheden, taal, thema, kompasstijl, gekozen plaats, opgeslagen plaatsen en gekozen vliegveld worden alleen in je eigen browser bewaard, nooit op de server.
   - **Locaties worden afgerond:** elke locatie wordt afgerond (op ongeveer 1–10 km) voordat een weerdienst iets wordt gevraagd, dus je exacte positie wordt nooit verstuurd of bewaard.
   - **Bescherming tegen misbruik:** om misbruik te voorkomen wordt een onherkenbaar gemaakte vorm van je internetadres één dag bewaard.
   - **Anonieme paginatellingen:** de eigenaar van de site ziet hoe vaak de pagina elke dag bekeken werd, en dagtotalen van een paar keuzes (taal, eenheden, thema, telefoon of computer, de bekeken plaats, het land en de site die hierheen linkte). Niets wat jou herkenbaar maakt wordt bewaard, en er wordt helemaal niets geteld als je browser vraagt om niet gevolgd te worden (Do Not Track of Global Privacy Control). Als een deel van de pagina in je browser misgaat, worden de foutmelding en de naam van de browser verstuurd zodat het opgelost kan worden.

@@ -123,6 +123,18 @@ Sie können das Dashboard für jeden Ort der Welt anzeigen.
 
 *Einen Ort suchen: einen Teil des Namens eingeben und aus der Liste wählen.*
 
+### Lieblingsorte speichern
+
+- **Speichern:** Drücken Sie, während ein anderer Ort angezeigt wird, auf den **Stern** ☆ neben seinem Namen. Der Stern wird ausgefüllt und der Ort kommt in Ihre Liste. Sie können bis zu **8 Orte** speichern.
+- **Öffnen:** Drücken Sie auf den Ortsnamen (oder auf **Ort ändern**) und wählen Sie einen Ort unter **Gespeicherte Orte**. Die eigene Station steht immer an erster Stelle, und ein Häkchen markiert den angezeigten Ort.
+- **Entfernen:** Drücken Sie auf den ausgefüllten Stern ★ neben dem Namen oder in der Liste. Nach dem Entfernen in der Liste können Sie **Rückgängig** drücken.
+- **Wenn die Liste voll ist,** bittet die Seite Sie, zuerst einen Ort zu entfernen. Nichts wird von selbst entfernt.
+- **Nur in diesem Browser gespeichert:** Sie brauchen kein Konto, und die Liste wird nie an den Server gesendet. Sie erscheint deshalb nicht auf Ihren anderen Geräten und geht verloren, wenn Sie die Browserdaten löschen oder ein privates Fenster verwenden. Safari kann sie auch löschen, wenn Sie Safari etwa 7 Tage lang benutzen, ohne diese Seite zu öffnen.
+
+<img src="images/saved-places.webp" alt="Die Ortsauswahl mit drei gespeicherten Orten unter der eigenen Station und einem ausgefüllten Stern neben dem Namen London" width="880">
+
+*Gespeicherte Orte: zuerst die Station, dann Ihre eigene Liste. Der Stern neben dem Namen speichert oder entfernt den angezeigten Ort.*
+
 **Was sich für einen anderen Ort ändert:**
 
 - Die Seite merkt sich den Ort und öffnet ihn beim nächsten Besuch.
@@ -468,7 +480,7 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
   - NOAA SWPC, Windy.com und OpenStreetMap
 - **Datenschutz:**
   - **Kein Tracking:** Die Seite setzt keine Cookies und betreibt kein Tracking.
-  - **Ihre Einstellungen bleiben in Ihrem Browser:** Ihre Einheiten, Sprache, Ihr Design, Kompass-Stil, gewählter Ort und gewählter Flughafen werden nur in Ihrem eigenen Browser gespeichert, nie auf dem Server.
+  - **Ihre Einstellungen bleiben in Ihrem Browser:** Ihre Einheiten, Sprache, Ihr Design, Kompass-Stil, gewählter Ort, gespeicherte Orte und gewählter Flughafen werden nur in Ihrem eigenen Browser gespeichert, nie auf dem Server.
   - **Standorte werden gerundet:** Jeder Standort wird (auf etwa 1–10 km) gerundet, bevor ein Wetterdienst gefragt wird, Ihre genaue Position wird also nie gesendet oder gespeichert.
   - **Schutz vor Missbrauch:** Um Missbrauch zu verhindern, wird eine verschlüsselte Form Ihrer Internetadresse einen Tag lang gespeichert.
   - **Anonyme Seitenaufrufe:** Der Betreiber der Seite sieht, wie oft die Seite jeden Tag aufgerufen wurde, und Tagessummen einiger Auswahlen (Sprache, Einheiten, Design, Smartphone oder Computer, der angesehene Ort, das Land und die Seite, die hierher verlinkt hat). Nichts, was Sie identifiziert, wird gespeichert, und gar nichts wird gezählt, wenn Ihr Browser darum bittet, nicht verfolgt zu werden (Do Not Track oder Global Privacy Control). Schlägt ein Teil der Seite in Ihrem Browser fehl, werden die Fehlermeldung und der Name des Browsers gesendet, damit es behoben werden kann.

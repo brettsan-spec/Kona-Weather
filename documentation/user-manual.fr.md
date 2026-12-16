@@ -123,6 +123,18 @@ Vous pouvez afficher le tableau de bord pour n'importe quel endroit du monde.
 
 *Rechercher un lieu : tapez une partie du nom et choisissez-le dans la liste.*
 
+### Enregistrer vos lieux favoris
+
+- **Enregistrer :** quand un autre lieu est affiché, appuyez sur l'**étoile** ☆ à côté de son nom. L'étoile se remplit et le lieu rejoint votre liste. Vous pouvez enregistrer jusqu'à **8 lieux**.
+- **Ouvrir :** appuyez sur le nom du lieu (ou sur **Changer de lieu**) et choisissez-en un dans **Lieux enregistrés**. La station principale est toujours en tête de liste, et une coche indique le lieu affiché.
+- **Retirer :** appuyez sur l'étoile pleine ★, à côté du nom ou dans la liste. Après un retrait dans la liste, vous pouvez appuyer sur **Annuler**.
+- **Si la liste est pleine,** la page vous demande de retirer d'abord un lieu. Rien n'est retiré tout seul.
+- **Enregistrés uniquement dans ce navigateur :** aucun compte n'est nécessaire et la liste n'est jamais envoyée au serveur. Elle n'apparaît donc pas sur vos autres appareils, et elle est perdue si vous effacez les données du navigateur ou utilisez une fenêtre privée. Safari peut aussi la supprimer si vous l'utilisez environ 7 jours sans ouvrir ce site.
+
+<img src="images/saved-places.webp" alt="Le choix du lieu avec trois lieux enregistrés sous la station principale et une étoile pleine à côté du nom de Londres" width="880">
+
+*Lieux enregistrés : la station d'abord, puis votre liste. L'étoile à côté du nom enregistre ou retire le lieu affiché.*
+
 **Ce qui change pour un autre lieu :**
 
 - La page mémorise le lieu et s'y ouvre lors de votre prochaine visite.
@@ -468,7 +480,7 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
   - NOAA SWPC, Windy.com et OpenStreetMap
 - **Confidentialité :**
   - **Aucun pistage :** le site ne dépose aucun cookie et ne fait aucun pistage.
-  - **Vos réglages restent dans votre navigateur :** vos unités, votre langue, votre thème, votre style de boussole, le lieu et l'aéroport choisis ne sont enregistrés que dans votre propre navigateur, jamais sur le serveur.
+  - **Vos réglages restent dans votre navigateur :** vos unités, votre langue, votre thème, votre style de boussole, le lieu et l'aéroport choisis et vos lieux enregistrés ne sont enregistrés que dans votre propre navigateur, jamais sur le serveur.
   - **Les positions sont arrondies :** toute position est arrondie (à environ 1 à 10 km) avant qu'un service météo soit interrogé, si bien que votre position exacte n'est jamais envoyée ni enregistrée.
   - **Protection contre les abus :** pour prévenir les abus, une forme brouillée de votre adresse internet est conservée un jour.
   - **Comptage anonyme des visites :** le responsable du site voit combien de fois la page a été vue chaque jour, et les totaux quotidiens de quelques choix (langue, unités, thème, téléphone ou ordinateur, le lieu consulté, le pays et le site qui a mené ici). Rien qui vous identifie n'est conservé, et rien du tout n'est compté si votre navigateur demande à ne pas être suivi (Do Not Track ou Global Privacy Control). Si une partie de la page échoue dans votre navigateur, le message d'erreur et le nom du navigateur sont envoyés pour pouvoir corriger le problème.

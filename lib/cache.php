@@ -197,7 +197,9 @@ function cache_budget_ok(string $src, bool $home, ?int $cap = null): bool {
 }
 
 // ---- per-visitor limit (for requests that depend on the visitor's choice of place; not used by the fixed home requests) ----
-function cache_ip_ok(int $perMin = 20): bool {
+// 60 a minute: one new place makes 12-13 of them (measured 2026-12-16), so with saved places 20 left cards empty on the second quick switch.
+// The services themselves are protected by CACHE_LIMITS (per minute and the visitors' share of the day).
+function cache_ip_ok(int $perMin = 60): bool {
   $db = cache_db();
   require_once __DIR__ . '/clientip.php';   // behind Cloudflare REMOTE_ADDR is Cloudflare's server, not the visitor (fixed 2026-12-04)
   if (!$db) return cache_tally(function (&$T) use ($perMin) { $k = substr(hash('sha1', $T['salt'] . '|' . client_ip()), 0, 16); return ($T['ip'][$k] = ($T['ip'][$k] ?? 0) + 1) <= $perMin; }) ?? true;
