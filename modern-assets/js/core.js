@@ -29,11 +29,11 @@
 const $ = id => document.getElementById(id);
 /* set() also flashes a value when it changes (only the ids listed, and only for live updates, not unit/theme switches) */
 const FLASH = new Set(['summary','temp','feels','dew','hum','cbase','hi','lo','ttrend','press','ptxt','p3h','pl','ph','rtoday','r7t','rrate','wpk','wrun','rpeak','rmonth','ryear','sunh','sundiff','rcm','rcy','rca','rcwet','rcp','scm','scy','sca','scp','rch','rcc','rcg','rcw','rcat','rcwy','rclr','rcly','scda','scsd','scly','uv','uvlbl','uvmax','solar','solmax','solcur','wchill','ltn5','lthr','ltday','rclt','snowd','sndep','sndch','snn24','snmax','snnorm','snpct','jpr','gaugetxt','rcsnw','rcsnd','tdnow','eclsub']);
-const FL = { on:false, quiet:0 }, FLASH_BOX = { temp:'tempbox' };   // temp flashes together with its °F / °C
+const FL = { on:false, quiet:0, hold:0 }, FLASH_BOX = { temp:'tempbox' };   // temp flashes together with its °F / °C
 function flash(e) { e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); }
 const set = (id, v) => {
   const e = $(id); if (!e) return; const t = String(v), old = e.textContent; if (old === t) return; e.textContent = t;
-  if (FL.on && !FL.quiet && FLASH.has(id) && old !== '--' && old !== '') flash(FLASH_BOX[id] ? $(FLASH_BOX[id]) : e);
+  if (FL.on && !FL.quiet && !FL.hold && FLASH.has(id) && old !== '--' && old !== '') flash(FLASH_BOX[id] ? $(FLASH_BOX[id]) : e);
 };
 const num = (d, k) => { const v = parseFloat(d[K[k]]); return isNaN(v) ? null : v; };
 const str = (d, k) => d[K[k]] ?? '';

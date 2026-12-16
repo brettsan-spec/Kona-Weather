@@ -8,7 +8,7 @@
             localStorage 'places' (this browser only, nothing is sent to the server); listed in the popup with the station on top.
             Switched off unless CFG.places is true or the address has ?places=1 (preview while the weather cards still only
             show the station; go-global plan steps 4-5 make them follow the place).
-   DECLARES (25): PL, PL_MAX, plSame, favRead, favSave, favAt, favToggle, favRemove, favDraw, favView, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plWelcome, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop
+   DECLARES (28): plSwN, plNap, plSwap, PL, PL_MAX, plSame, favRead, favSave, favAt, favToggle, favRemove, favDraw, favView, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plWelcome, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
       config.js: CFG
@@ -18,12 +18,13 @@
       config.js: CFG, LOC, LOC_HOME
       core.js: $, esc, store, placePop, tl, isHome
       site-early.js: siteHit
-      app.js: showPlace, tickClock, reloadForPlace
+      app.js: showPlace, tickClock, reloadForPlace (returns the loaders, so plSwap knows when each card is ready)
+      core.js: FL.hold (no value flashes during a switch); hero-sky.js: SKY.snap; history-24h.js: S
       widgets/astronomy.js: drawAstro
       widgets/forecast.js: aKey
       vendor/lucide.min.js: lucide
    CALLED FROM: app.js (initPlace, at start-up before the first render)
-   DOM IDs TOUCHED: plstar, plfav, plfavn, plfavl, plund, plhint, plbtn, plname, pltxt, plwelcome, plwtxt, plwgeo, plwfind, plwx, plpop, plq, plres, plmsg, plgeo, plhome, plcopy, plnote, plnotetxt
+   DOM IDs TOUCHED: plsay, station, plstar, plfav, plfavn, plfavl, plund, plhint, plbtn, plname, pltxt, plwelcome, plwtxt, plwgeo, plwfind, plwx, plpop, plq, plres, plmsg, plgeo, plhome, plcopy, plnote, plnotetxt
    ============================================================================= */
 const PL = { on:(!!CFG.places && cardOn('places')) || new URLSearchParams(location.search).get('places') === '1', open:false, t:0, seq:0, res:[], from:null,   // from = the button that opened the popup
   // Place names come back in the visitor's browser language when place.php knows it (until the page itself is translated, step 7)
@@ -74,15 +75,59 @@ function favView() {
 
 /* Show a place (null = the station). Anything within 8 km of the station counts as the station, so its real data is used. */
 function setPlace(p) {
-  const home = !plValid(p) || plKm(p, LOC_HOME) < 8;
-  LOC = home ? LOC_HOME : plClean(p);
+  const home = !plValid(p) || plKm(p, LOC_HOME) < 8, to = home ? LOC_HOME : plClean(p);
+  plSwap(to, () => plCommit(to, home));
+}
+// Everything that makes the page show the place; runs while plSwap holds a picture of the old page. Returns the loaders (reloadForPlace).
+function plCommit(to, home) {
+  LOC = to;
   store.set('loc', home ? '' : JSON.stringify(LOC));
   if (!home) siteHit('p');                                // site-early.js: anonymous "place looked at" for the admin's Visitors page
   plWelcome(false);                                       // a place has been chosen: the welcome bar has done its job
   plUrl();
   showPlace(); tickClock(); drawAstro(); plLabel();
   aKey = '';
-  reloadForPlace();                                       // app.js: blank the cards and load the new place's weather
+  return reloadForPlace();                                // app.js: blank the cards and load the new place's weather
+}
+/* ---- Changing place as one soft fade (owner's request 2026-12-16; it used to blank every card at once and fill them one by one) ----
+   1. At once: the heading says "Loading …" and the old cards dim.  2. View Transition: the browser keeps a still picture of the old page
+   while commit() runs and the new place loads behind it, so old numbers can never stand under the new name; it waits for the Now readings
+   and the forecast (+ up to .25 s for the rest), 1.5 s at most (browsers give up at 4 s).  3. One cross-fade of .6 s, or 1.2 s when Auto
+   turns the whole page light <-> dark (the sky, theme, name and numbers are already the new ones; SKY.snap puts clouds, stars, rain and wind
+   straight into the new weather).  4. Cards still loading show their title only (.plwait) and fade in when ready, keeping their old
+   height meanwhile so nothing below jumps. Reduced motion: the same swap without the fades. No View Transitions: steps 1 and 4 only.
+   plSwN = number of the latest switch: an older one that is still waiting gives way. */
+let plSwN = 0;
+const plNap = ms => new Promise(r => setTimeout(r, ms));
+async function plSwap(to, commit) {
+  const my = ++plSwN, root = document.documentElement, cards = [...document.querySelectorAll('main>section[data-card]')], nm = tl(to.name);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, vt = !!document.startViewTransition && !document.hidden;
+  root.classList.add('plgoing'); $('station').textContent = $('plsay').textContent = tl('Loading {d}…', { d:nm }); $('plstar').disabled = true;
+  await plNap(still ? 30 : 180); if (my !== plSwN) return;
+  const was = root.classList.contains('light'), hs = cards.map(c => c.offsetHeight);
+  const settle = () => { if (my !== plSwN) return; FL.hold = 0; cards.forEach(c => { c.style.minHeight = ''; }); };
+  const run = async () => {
+    if (my !== plSwN) return;
+    FL.hold = 1; SKY.snap = true; root.classList.remove('plshow');
+    const L = commit();
+    root.classList.remove('plgoing'); $('plstar').disabled = false;
+    if (root.classList.contains('light') !== was) root.classList.add('plfade2');
+    const of = c => Promise.race([Promise.resolve(L[c.dataset.card]).catch(() => {}), plNap(8000)]);
+    const all = Promise.all(cards.map((c, i) => {
+      if (hs[i]) c.style.minHeight = hs[i] + 'px';
+      if (!L[c.dataset.card]) return null;
+      c.classList.add('plwait');
+      // no history for this place: the 24 h graph and records would still hold the old place's, so they stay hidden until loadStats succeeds
+      return of(c).then(() => { if (my === plSwN && !(/^(day24|records)$/.test(c.dataset.card) && !S)) c.classList.remove('plwait'); });
+    }));
+    all.then(() => { settle(); if (my === plSwN) { $('plsay').textContent = tl('Now in {p}', { p:nm }); setTimeout(() => { if (my === plSwN) root.classList.remove('plshow'); }, 700); } });
+    if (vt) await Promise.race([Promise.all([L.now, L.forecast]).then(() => Promise.race([all, plNap(250)])), plNap(1500)]);
+  };
+  if (!vt) { await run(); if (!still) root.classList.add('plshow'); return; }
+  root.classList.remove('plfade2'); root.classList.add('plfade');
+  const t = document.startViewTransition(run), go = () => { if (my === plSwN && !still) root.classList.add('plshow'); };
+  t.ready.then(go, go); t.updateCallbackDone.catch(() => {});
+  const end = () => { if (my === plSwN) root.classList.remove('plfade', 'plfade2'); }; t.finished.then(end, end);
 }
 function plUrl() {                                       // shareable address; other parameters (e.g. ?places=1) are kept
   const u = new URL(location.href);

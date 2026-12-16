@@ -531,6 +531,21 @@ html.light .eclsun{stroke:#b45309;stroke-width:1}
 /* Auto theme (app.js themeTick, 2026-12-08): the switch at sunrise / sunset cross-fades the whole page over 3 s (View Transitions; was 1.5 s, owner 2026-12-10: too quick),
    so someone watching sees a gentle change, not a flash. Only while html.thfade is set (a click on Light / Dark stays instant). */
 html.thfade::view-transition-old(root),html.thfade::view-transition-new(root){animation-duration:3s;animation-timing-function:ease-in-out}
+/* Changing place (place-picker.js plSwap, 2026-12-16): old cards dim, then one cross-fade to the new place: .6 s, or 1.2 s (.plfade2) when the
+   whole page turns light <-> dark with it. Clicks go through to the new page during the fade. .plwait = a card still loading: title only. */
+html.plgoing main{opacity:.55;transition:opacity .18s}
+html.plfade::view-transition{pointer-events:none}
+html.plfade::view-transition-old(root),html.plfade::view-transition-new(root){animation-duration:.6s;animation-timing-function:ease-in-out}
+html.plfade2::view-transition-old(root),html.plfade2::view-transition-new(root){animation-duration:1.2s}
+html.plfade #hero,html.plfade #needle,html.plfade .bar,html.plfade .wc{transition:none}
+main>.plwait>:not(canvas):not(.t):not(.whead):not(:has(.t)){opacity:0!important}
+html.plshow main>section>:not(canvas){transition:opacity .5s}
+.rdwait{opacity:0} #radar iframe{transition:opacity .5s}
+@media (prefers-reduced-motion:reduce){
+  html.plgoing main{transition:none} #radar iframe{transition:none}
+  html.plfade::view-transition-group(*),html.plfade::view-transition-old(root),html.plfade::view-transition-new(root){animation:none}
+}
+.plsay{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #thauto{cursor:pointer}
 /* A muted line holding a hover explanation (.tip, e.g. the Now card's Cloud base): muted by COLOUR, not opacity, because opacity also
    fades the explanation box drawn inside it and the chips behind showed through (owner's report 2026-12-08). Same strength as .m. */

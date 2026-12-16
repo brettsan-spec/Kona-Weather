@@ -328,7 +328,7 @@ async function loadStats() {
     if (key !== placeKey()) return;                                   // answer for a place that is no longer shown
     j.day24.forEach(r => { let s = String(r.LogDateTime).trim().replace(' ', 'T'); if (!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) s += '+09:00'; r.t = Date.parse(s); });   // station log times are JST (CumulusMX on the NAS), whatever place is shown
     j.day24 = j.day24.filter(r => isFinite(r.t)).sort((a, b) => a.t - b.t);
-    S = j; set('histnote', histNote(j));
+    S = j; set('histnote', histNote(j)); document.querySelectorAll('[data-card=day24],[data-card=records]').forEach(c => setTimeout(() => c.classList.remove('plwait')));   // after the redraw below (place-picker.js plSwap)
   } catch (e) {
     if (key !== placeKey()) return;
     if (atHome()) { if (!S) S = mockStats(); set('histnote', 'Demo history: stats.php not reachable'); }

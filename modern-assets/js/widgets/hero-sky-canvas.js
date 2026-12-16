@@ -420,9 +420,11 @@
   }
   function frame(now) {
     const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+    const snap = SKY.snap; SKY.snap = false;   // another place (place-picker.js plSwap): start in its weather instead of easing there from the old place's
+    if (snap) { sd = SKY.dir; sls = +SKY.slant || 0; gA = SKY.snowcm > 0 ? 1 : 0; ps = []; clouds = []; winds = []; bolt = null; }
     cx.clearRect(0, 0, w, h);
     const isWet = SKY.level > 0 && ['rain', 'drizzle', 'sleet', 'frz'].includes(SKY.type) ? 1 : 0, isFr = Math.max(SKY.type === 'frz' ? 1 : 0, SKY.cold ? .8 : 0);
-    gA += ((SKY.snowcm > 0 ? 1 : 0) - gA) * Math.min(1, dt * 1.5); wA += (isWet - wA) * Math.min(1, dt * 1.5);
+    gA += ((SKY.snowcm > 0 ? 1 : 0) - gA) * Math.min(1, dt * 1.5); wA += (isWet - wA) * (snap ? 1 : Math.min(1, dt * 1.5));
     obsUpdate(now); seaUpdate(now);
     if (rm.matches || !w) { if (w) vista(document.documentElement.classList.contains('light') && !box.classList.contains('nite'), SKY.snowcm > 0 ? 1 : 0, isWet, isFr, true); requestAnimationFrame(frame); return; }
     if (SKY.reset) { ps = []; SKY.reset = false; }
@@ -430,7 +432,7 @@
        over ~30 s, so clouds, fog banks and petals slow down, stop and drift back the other way; streaks keep their own direction and fade
        out / in with sd; the rain/snow slant (sls) eases too. hero-sky.js adds hysteresis so a wind near due north/south doesn't flip-flop. */
     sd += Math.max(-dt / 15, Math.min(dt / 15, SKY.dir - sd)); sls += ((+SKY.slant || 0) - sls) * Math.min(1, dt * .12);   // || 0: a reading without a bearing must not leave NaN behind
-    const light = document.documentElement.classList.contains('light') && !box.classList.contains('nite'), sc = Math.max(.6, w / 560), k = Math.min(1, dt * 1.5), clear = SKY.kind !== 'overcast';
+    const light = document.documentElement.classList.contains('light') && !box.classList.contains('nite'), sc = Math.max(.6, w / 560), k = snap ? 1 : Math.min(1, dt * 1.5), clear = SKY.kind !== 'overcast';
     /* Solar eclipse going on here (eclipses.js eclHero: coverage obs, the moon's radius kr and offset dx/dy in sun radii, zenith up): the sun's
        glow fades with the share covered (ecf), the dark scene darkens from 75 % covered, stars show near totality (from 97 % the card also
        turns to its night look: hero-sky.js eclDark, so the light theme's dark text never sits on a darkened sky). */
@@ -553,7 +555,7 @@
     // Drifting clouds (partly = a few, overcast = a blanket)
     const ct = Math.round({ sunny:0, partly:3, overcast:6 }[SKY.kind] * Math.max(.7, sc) * (1 + .5 * stormA));
     let alive = clouds.filter(c => !c.dying).length;
-    while (alive < ct) { clouds.push(spawnCloud('rand')); alive++; }
+    while (alive < ct) { clouds.push(spawnCloud('rand')); alive++; if (snap) clouds[clouds.length - 1].a = 1; }
     for (const c of clouds) if (!c.dying && alive > ct) { c.dying = true; alive--; }
     clouds = clouds.filter(c => !(c.dying && c.a <= 0));
     const ccol = stormA > .3 ? (light ? '50,60,80' : '100,112,140') : light ? '90,105,130' : SKY.night ? '150,165,200' : '225,232,245';
@@ -623,7 +625,7 @@
 
     // Rain / snow (light theme: deeper colours and a third stronger, to show on the light sky gradient)
     const target = SKY.level ? Math.round([0, 40, 100, 210][SKY.level] * Math.max(.5, w * h / 150000) * (SKY.type === 'snow' ? 1 * (1 + SKY.wind * .45) : SKY.type === 'frz' ? .8 : SKY.type === 'hail' ? .7 : SKY.fine ? 1.5 : 1)) : 0;
-    while (ps.length < Math.min(target, ps.length + 2)) ps.push(spawnDrop(ps.length < 5));
+    while (ps.length < (snap ? target : Math.min(target, ps.length + 2))) ps.push(spawnDrop(ps.length < 5));
     if (ps.length > target) ps.splice(0, Math.min(3, ps.length - target));
     const sl = sls;
     ps.forEach((p, i) => {

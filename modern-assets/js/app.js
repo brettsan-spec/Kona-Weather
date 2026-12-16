@@ -41,7 +41,7 @@
       widgets/hero-warnings.js: WARN, jmaHere
       widgets/hero-sky.js: AQ, loadAQ
       widgets/quake-chip.js: QK, loadQuakes
-      widgets/airport.js: apForPlace
+      widgets/airport.js: apForPlace, AP
       widgets/astronomy.js: loadAurora
       render.js: last, render
    DOM IDs TOUCHED: langchip, langtxt, langopts, nowtitle, c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, ftabout, live, nowplace, station, livetxt, radar, up, ut, uw
@@ -84,15 +84,18 @@ async function poll(force) {
 function liveState(s) { const e = $('live'); if (s) e.dataset.st = s; else delete e.dataset.st; }
 /* Called by place-picker.js after LOC changes: blank the cards (so the old place's numbers never show under the new name),
    forget the old place's history, and load the new place's data. */
+// Returns, per card (data-card), a promise that settles when its data for the new place is in (place-picker.js plSwap)
 function reloadForPlace() {
   S = null; pbuf = []; ROSE.today = null; ROSE.todayAt = 0; WN.mph = null; poll.model = null; pwsReset();
   FL.quiet = 1; render({}); FL.quiet = 0;
-  poll(true); loadStats(); loadHist(); if (ROSE.mode !== 'today') loadRose();
+  const now = poll(true), st = loadStats(), hist = loadHist(), rose = ROSE.mode !== 'today' ? loadRose() : now;
   // Forecast, outlook chips, air quality, quakes, airport and radar for the new place (each drops answers for an old place)
   aerisData = null; hourly = null; $('aeris').textContent = ''; outlookReset(); AQ.pm = AQ.dust = null; QK = null;
-  loadAeris(); loadAQ(); loadQuakes(); apForPlace(); setRadar(); loadAurora(); loadSnow(); loadTides();   // loadTides: tides for a place near the sea (tides.js); aurora advice depends on the place's latitude; loadSnow: JMA snow, home station only (forgets it for a place)
+  const fc = loadAeris(), ap = apForPlace().then(async () => { for (let i = 0; cardOn('airport') && AP.busy && i < 80; i++) await new Promise(r => setTimeout(r, 100)); });   // the chosen airport's reports load in a second step
+  loadAQ(); loadQuakes(); setRadar(); loadAurora(); loadSnow(); loadTides();   // loadTides: tides for a place near the sea (tides.js); aurora advice depends on the place's latitude; loadSnow: JMA snow, home station only (forgets it for a place)
   setTimeout(xwTick, 3000);
   Object.assign(WARN, { items:[], codes:new Set(), status:'loading', at:0, rep:'', src:jmaHere() ? 'jma' : 'xw' }); renderWarn(); loadWarn();   // warnings for the new place   // outlook chips for the new place, like at start-up (the hourly forecast is there by then for the rain/thunder checks)
+  return { now, wind:now, pressure:now, rain:now, uv:now, forecast:fc, day24:st, records:st, history:hist, rose, airport:ap };
 }
 
 /* ================= UI ================= */
@@ -246,6 +249,7 @@ function setRadar() {
   const u = isHome() ? CFG.radar : CFG.radar.replace(/([?&]lat=)[^&]*/, '$1' + LOC.lat.toFixed(2)).replace(/([?&]lon=)[^&]*/, '$1' + LOC.lon.toFixed(2));
   if (setRadar.u === u) return; setRadar.u = u;
   $('radar').innerHTML = `<iframe src="${esc(u)}" class="w-full h-full border-0" loading="lazy" title="Radar"></iframe>`;
+  if (poll.rendered) { const f = $('radar').firstElementChild; f.classList.add('rdwait'); f.addEventListener('load', () => f.classList.remove('rdwait')); }   // a new place: Windy's map fades in when it has loaded
 }
 setRadar();
 /* WEB CAM (disabled for now): remove these comment marks together with the HTML ones to enable.
