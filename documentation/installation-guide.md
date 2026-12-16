@@ -20,7 +20,7 @@ This guide explains how to install the weather dashboard on your own web server 
 7. [Step 4: Connect the weather history (MySQL)](#step-4-connect-the-weather-history-mysql)
 8. [Step 5: Create the cache database](#step-5-create-the-cache-database)
 9. [Step 6: Add your Xweather key](#step-6-add-your-xweather-key)
-10. [Step 7: Build the airport list](#step-7-build-the-airport-list)
+10. [Step 7: Set up the scheduled task](#step-7-set-up-the-scheduled-task)
 11. [Step 8: Check that it works](#step-8-check-that-it-works)
 12. [Step 9: Make it your own station](#step-9-make-it-your-own-station)
     - [Running without a weather station](#running-without-a-weather-station)
@@ -64,7 +64,7 @@ The browser never talks to an outside weather service directly. Every outside re
 
 ## Choosing where it runs
 
-The site needs four things wherever it runs: a web server with PHP that reads `.htaccess` files (Apache or LiteSpeed), CumulusMX delivering the live file, a MySQL/MariaDB database, and a few scheduled tasks. There are two usual set-ups.
+The site needs four things wherever it runs: a web server with PHP that reads `.htaccess` files (Apache or LiteSpeed), CumulusMX delivering the live file, a MySQL/MariaDB database, and one scheduled task. There are two usual set-ups.
 
 ### At home (local install)
 
@@ -77,7 +77,7 @@ To let people on the internet see it, either forward a port on your router to th
 The site's files live at a hosting company; the station and CumulusMX stay at home.
 - **Live data:** in CumulusMX's Internet settings, let it **upload** `realtimegauges.txt` by FTP/SFTP into the site's `data/` folder. Every 10 to 30 seconds is plenty; every few seconds is heavy for FTP.
 - **History:** let CumulusMX write to the host's MySQL database. The host must allow database connections **from outside** (often called "Remote MySQL" in cPanel, where you add your home's address); not every host does.
-- **Scheduled tasks:** set them up in the host's control panel (usually "Cron jobs"), with the host's path to the site, e.g. `php /home/you/public_html/tools/build_airports.php`.
+- **Scheduled task:** there is one, set up in the host's control panel (usually "Cron jobs"); see [Step 7](#step-7-set-up-the-scheduled-task).
 - **Check the server type first:** the host must use **Apache or LiteSpeed**. Hosts that use only Nginx ignore `.htaccess`, and then your settings files with keys could be read by anyone (see the [Security checklist](#security-checklist)).
 - **The admin area** only opens from the server's own network by default, and on rented space you are never on it. Make these two changes **before you upload the files** (or edit the two files on the host afterwards, e.g. in cPanel's File Manager):
   1. In `station_config.php`, change the line `'admin_from' => 'home',` to
@@ -109,7 +109,7 @@ All addresses inside the site are relative, so it works in any of these without 
 
 **Search engines:** `robots.txt` is only read at the root of an address. With a subdomain or the whole domain the site's own one works (`robots.php`, answered for `/robots.txt` by `.htaccess`); in a folder the admin Search page shows the lines to add to the domain's own robots.txt, if you manage it. The sitemap (`sitemap.xml`) works in all three.
 
-What changes with the address is outside the site: the folder path in the scheduled tasks (e.g. `/volume1/web/pws/tools/…` or `/volume1/web/weather/tools/…`), where CumulusMX copies or uploads the live file, and the DNS/HTTPS set-up for a subdomain. The home-network address the admin area suggests adjusts itself.
+What changes with the address is outside the site: the folder path in the scheduled task (e.g. `/volume1/web/pws/tools/…` or `/volume1/web/weather/tools/…`), where CumulusMX copies or uploads the live file, and the DNS/HTTPS set-up for a subdomain. The home-network address the admin area suggests adjusts itself.
 
 ## Step 1: Download the files
 
@@ -132,10 +132,11 @@ You don't need these files on the server:
    | `xw_cache/` | Backup cache when the database can't be reached |
    | `airport_cache/` | Saved airport reports |
    | `stats_cache/` | Saved history answers (created automatically if possible) |
-   | `airport_data/` | Airport list (created by the tool in Step 7) |
+   | `airport_data/` | The newest airport list (renewed by the scheduled task, Step 7; created automatically. Until then the site uses the copy it came with, in `lib/airports/`) |
    | `data/` | Where CumulusMX puts the live data files (Step 3) |
    | `admin_data/` | The admin area's account, settings, change log and problem log ([The admin area](#the-admin-area)) |
-   | `lightning_data/` | The strike map's background (coast, borders, towns), made by the every-minute task ([Optional extras](#optional-extras), Lightning log step 6; created automatically) |
+   | `lightning_data/` | The strike map's background (coast, borders, towns), made by the scheduled task ([Optional extras](#optional-extras), Lightning log step 7; created automatically) |
+   | `windy_data/` | The list of nearby Windy stations, if you add a Windy key (made by the scheduled task; created automatically) |
 
    On a Synology NAS: right-click each folder in File Station → **Properties** → **Permission**, and give the `http` user **Read & Write**.
 
@@ -187,20 +188,18 @@ The website can only read this database, never change it.
 A small second database keeps saved copies of outside data and counts requests, so your Xweather allowance is never exceeded.
 
 1. Open phpMyAdmin as the administrator (root) and go to the **SQL** tab.
-2. Paste the contents of `tools/cache_setup.sql`.
+2. Paste **part 1** of `tools/cache_setup.sql` (from the top down to the line that says PART 2).
 3. **In the phpMyAdmin box only,** replace `CHANGE-ME` with a new strong password. Don't save it in the file.
-4. Press **Go**. This creates the database `pws_cache`, a user `pws_cache_rw` (allowed to read and write that database only) and six tables (three for saved copies and request counts, two for the lightning log, see Optional extras, and one for the snow log, see Step 9 "Snow from JMA"). It is safe to run twice.
-   - **Already set this up before December 2026?** Paste only the parts at the end of the file that you don't have yet: from "Lightning log" down for the lightning tables, and the "Snow log" part (`snow_hour`) for the winter snow totals.
-5. Copy `cache_config.example.php` to **`cache_config.php`** and fill in:
-   - **the password** you just chose;
-   - **`salt`:** any long random text you make up. It scrambles visitors' internet addresses before they are stored.
+4. Press **Go**. This creates the database `pws_cache` and a user `pws_cache_rw` that can only use that database. It is safe to run twice.
+5. Copy `cache_config.example.php` to **`cache_config.php`** and fill in **the password** you just chose.
 
-**On rented web space (cPanel or similar):** the file's first lines (`CREATE DATABASE`, `CREATE USER`, `GRANT`) need the administrator, which you aren't on shared hosting. Do those parts by hand instead:
+**The website makes its tables by itself** the first time it connects, and adds any that a later version needs. The admin Status page shows "Cache database: connected", or names the tables it could not make. (That happens when the database user has no CREATE right, for example on a site set up before December 2026. Nothing is wrong as long as all tables are there; if one is missing, paste part 2 of `tools/cache_setup.sql`.)
+
+**On rented web space (cPanel or similar):** you don't need phpMyAdmin or the SQL file. Use the control panel instead:
 
 1. In the control panel's **MySQL Databases** page, create a database (e.g. `pws_cache`; it becomes something like `abcd1234_pws_cache`) and a user with a strong password (e.g. `abcd1234_pws_cache_rw`).
-2. Under **Add user to database**, give that user **SELECT, INSERT, UPDATE and DELETE** on the new database.
-3. Open phpMyAdmin, click the new database on the left, go to the **SQL** tab and paste `tools/cache_setup.sql` from the line `-- Saved copies of outside data` down to the end (leave out everything above it, including `USE pws_cache;`). Press **Go**.
-4. In `cache_config.php`, use the **full** names: `dbname=abcd1234_pws_cache` in the `dsn` line, and `abcd1234_pws_cache_rw` as the user. Keep `host=localhost`.
+2. Under **Add user to database**, tick **All privileges** for that user on the new database (at least SELECT, INSERT, UPDATE, DELETE and CREATE).
+3. In `cache_config.php`, use the **full** names: `dbname=abcd1234_pws_cache` in the `dsn` line, and `abcd1234_pws_cache_rw` as the user. Keep `host=localhost`.
 
 If this database can't be reached, the site keeps working using files in `xw_cache/`. The daily request limits still apply; they are then counted in a file there.
 
@@ -217,21 +216,46 @@ If this database can't be reached, the site keeps working using files in `xw_cac
 
 **How many requests does it use?** Every answer is saved and shared between visitors. The home page uses a few hundred requests a day. The air-quality map (opened from the Now card's air quality chip, through `aqmap.php`, which needs no setup) costs 4 requests per picture; the colours are saved for 3 hours and the background map for 30 days, so it adds at most about 30 a day, and only when someone opens it. Visitor places may use up to 3,500 a day before the page switches them to free Open-Meteo forecasts. The limits are in `lib/cache.php` (`CACHE_LIMITS`). If your plan has a different allowance, change them there.
 
-## Step 7: Build the airport list
+## Step 7: Set up the scheduled task
 
-The airport card needs a list of the world's airports and runways. A tool builds it from public data.
+One small program does everything that has to happen while nobody has the page open. Let your server run it **every minute**:
 
-1. Run it once by hand, from a command line on the server:
+| What it does | How often |
+|---|---|
+| Renews the **airport list** (the site comes with one, so the airport card works from the start) | once a month |
+| Renews the list of **nearby Windy stations**, if you add a Windy key | once a day |
+| Keeps the **lightning log** and, in Japan, the **snow log** (both need the cache database, Step 5) | while there is thunder about / every hour |
+| Draws the **coast and towns** for the strike map | once, and again if you move |
+| Looks for **problems** (no live data, a service not answering) for the admin area | every minute |
+| Saves the forecasts for the admin area's **Forecast check** (with a station) | once a day |
+
+**The site works without it.** You then miss the parts in this table, and the airport list stays as old as your download.
+
+**On a Synology NAS:**
+
+1. **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**, user `root`.
+2. **Schedule:** daily, **repeating every minute** (every 5 minutes also works), with **Last run time 23:59**. DSM may fill in an earlier time, such as 00:59, and then stops for the rest of the day.
+3. **Command**, with your own folder:
 
    ```
-   php /path/to/your/site/tools/build_airports.php
+   /usr/local/bin/php82 /volume1/web/<folder>/tools/every_minute.php
    ```
 
-   On a Synology NAS, the path is usually `/volume1/web/<folder>/tools/build_airports.php`.
-2. It creates `airport_data/airports.json`, `airports.json.gz` and `runways.json`.
-3. **Run it monthly.** On a Synology NAS: **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**, run as `root`, monthly, with the same command.
+   Use Web Station's PHP by its full path as shown: the plain `php` on a NAS usually can't reach the database. `ls /usr/local/bin/ | grep php` lists the ones you have.
 
-Without this list, airport search and the "nearest airport" fallback don't work, but the home airport still shows.
+**On rented web space (cPanel or similar):** open **Cron Jobs**, choose **Once per minute** (or the shortest time your host allows; every 5 minutes is fine, every 15 loses some lightning), and enter the command with your own account name and folder:
+
+```
+php /home/you/public_html/tools/every_minute.php >/dev/null 2>&1
+```
+
+The end part (`>/dev/null 2>&1`) stops the host from sending you an e-mail every time. If nothing happens, your host may need PHP's full path, often `/usr/local/bin/php`.
+
+**Check it:** after a minute or two, the admin Status page ([The admin area](#the-admin-area)) shows "Troubleshooting checks … last run just now" under **Scheduled tasks**. To see what it does, run the same command by hand with ` -v` at the end.
+
+**Set up before December 2026?**
+- The separate monthly task (`tools/build_airports.php`) and daily task (`tools/build_windy.php`) are no longer needed: once this one runs, you can delete them. Leaving them does no harm.
+- A command that still says `tools/lightning_watch.php` works too, but the Status page asks you to change it to `tools/every_minute.php`.
 
 ### Extending the eclipse table (only every 10 years or so)
 
@@ -335,7 +359,7 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 - **Favicon:** the browser-tab icons in `modern-assets/icons/` show a sun and cloud over mountains, one for each season. The Now card's landscape changes with the same seasons; add `?season=spring` (or `summer`, `autumn`, `winter`) to the address to check how both look. Replace them with your own if you like. The admin area uses copies of the same four with a wrench badge (`admin/assets/favicon-<season>.svg`); if you replace the site's icons, copy them there too and keep the badge part at the end of each file.
 - **Road conditions chip:** set an optional `roadPlace` in `xweather_config.php` (a point on a road you care about) or leave it out.
 - **Place picker:** to show only your own station, set `CFG.places` in `config.js` to `false`.
-- **Strike map background:** nothing to do. The every-minute task makes a new map of your coast and towns by itself after you change your station's place (Optional extras, Lightning log step 6).
+- **Strike map background:** nothing to do. The every-minute task makes a new map of your coast and towns by itself after you change your station's place (Optional extras, Lightning log step 7).
 
 ## The admin area
 
@@ -411,9 +435,8 @@ Setup is then done and the code file deletes itself.
   1. Set `CFG.webcam` in `config.js` to your camera image's address, e.g. `'webcam.jpg'`.
   2. Remove the comment markers around the "WEB CAM" sections in `index.html` (they are labelled).
 - **Real flight delays:** prepared but not built. It would need a paid FlightAware AeroAPI key in `airport_config.php`.
-- **Every-minute task (`tools/every_minute.php`): lightning log, snow log and problem checks.** One scheduled task does several jobs (listed below); the lightning part is described first. **Lightning log (complete lightning counts):** at your station the Now card counts lightning strikes within 50 km ("Lightning: 140 in the last hour · 312 today") and keeps every strike in the cache database (tables `lightning_strike` and `lightning_check`, Step 5) for later analysis. Xweather only shows the last 5 minutes, so strikes are only counted while something checks. The page checks while thunder is possible, but only while someone has it open. To count while nobody is looking:
-  1. **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**, run as `root`, daily, **repeating every minute** (if your DSM only offers every 5 minutes, that also works) with **Last run time 23:59** (DSM may fill in an earlier time, such as 00:59, and then stops repeating the task after that time each day), with the command `php /path/to/your/site/tools/every_minute.php`. **This task needs a PHP with the MySQL driver.** On a Synology NAS the plain `php` usually has none, so give Web Station's PHP by its full path, e.g. `/usr/local/bin/php82 /volume1/web/<folder>/tools/every_minute.php` (`ls /usr/local/bin/ | grep php` lists them; `/usr/local/bin/php82 -m | grep pdo_mysql` checks one).
-   - **Set this up before December 2026?** The task used to be called `tools/lightning_watch.php`. That name still works, but the admin Status page asks you to change the command to `tools/every_minute.php` (same PHP path); afterwards you can delete `tools/lightning_watch.php`.
+- **What the every-minute task does (`tools/every_minute.php`, [Step 7](#step-7-set-up-the-scheduled-task)).** One scheduled task does several jobs; the lightning part is described first. **Lightning log (complete lightning counts):** at your station the Now card counts lightning strikes within 50 km ("Lightning: 140 in the last hour · 312 today") and keeps every strike in the cache database (tables `lightning_strike` and `lightning_check`) for later analysis. Xweather only shows the last 5 minutes, so strikes are only counted while something checks. The page checks while thunder is possible, but only while someone has it open. To count while nobody is looking:
+  1. Set up the task as described in [Step 7](#step-7-set-up-the-scheduled-task). The lightning and snow logs also need the cache database (Step 5) and a PHP with the MySQL driver.
   2. Most minutes it does nothing. It only checks while thunder is possible: thunder in the Xweather hourly forecast for the next 3 hours, a JMA thunderstorm advisory (Japan), or strikes in the last 30 minutes.
   3. **Cost:** about 130–150 Xweather requests an hour while thunder is possible, plus at most 24 a day to keep the forecast fresh. The page and the task share one saved answer, so they never pay twice.
   4. **The same task also keeps the snow log** (Japan only, Step 9 "Snow from JMA"): every minute it asks for the saved JMA answer (JMA itself at most every 5 minutes; free, no key) and writes each new hour to the `snow_hour` table. The admin Status page shows "Snow log (JMA, hourly)" with the newest hour logged.
@@ -436,8 +459,7 @@ Setup is then done and the code file deletes itself.
   5. To see what your CumulusMX version offers, CumulusMX's dashboard has a list of all web tags (the battery, `Davis…` reception and `LatestError` tags are used).
 - **Nearby personal weather stations (Windy):** for visitors' places, the Now card can use real readings from a nearby Windy "Open" station instead of model estimates (within 5 km, at most 150 m height difference, reading no older than 30 minutes). Without this setup the page simply keeps the estimates. To switch it on:
   1. Get a Windy Stations API key at stations.windy.com, copy `windy_config.example.php` to `windy_config.php` and paste the key (or paste it on the admin area's **Keys** page). It is blocked from the web and not part of the download, like the other settings files. Keep `windy_config.php` for the `'exclude'` list even if the key is on the Keys page.
-  2. Build the station list once by hand: `php /path/to/your/site/tools/build_windy.php` (about a minute; creates `windy_data/stations.json`).
-  3. **Run it daily:** **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**, run as `root`, daily, with the same command. Windy asks sites to keep this list and reuse it rather than download it all the time.
+  2. That's all, if the [scheduled task](#step-7-set-up-the-scheduled-task) is set up: within a few minutes it downloads Windy's station list (`windy_data/stations.json`) and then renews it once a day. Windy asks sites to keep this list and reuse it rather than download it all the time. Without the task, build it by hand: `php /path/to/your/site/tools/build_windy.php` (1–2 minutes).
 
   **Windy's conditions** (from their permission email, 2026-12-02): show the readings only on your own site; the page credits each station (its name linked to its Windy page, the operator, and an "Add your own station" link), so leave that line in place. **If a station operator asks to be removed:** add the station's id (the part after `pws-` in its Windy address) to `'exclude'` in `windy_config.php`, then run `php /path/to/your/site/tools/windy_purge.php <id>` to delete everything the site has saved from it.
 
@@ -460,14 +482,14 @@ Updates are published as **signed releases** on the project's GitHub Releases pa
 
 *After **Download and check**: what the update would change (open **Show the files** for the names), then the code box and **Install**.*
 
-What an update never touches: your settings files with keys and passwords (`*_config.php`), `admin_data/` (account, layout, languages, look, saved keys), `data/`, the cache folders and the lists the scheduled tasks build.
+What an update never touches: your settings files with keys and passwords (`*_config.php`), `admin_data/` (account, layout, languages, look, saved keys), `data/`, the cache folders and the lists the scheduled task builds.
 
 **Files you changed yourself** are recognised (each release lists the exact contents of every file):
 - A file you changed that the update doesn't change stays as you left it.
 - Your **station settings** (`station_config.php`, `modern-assets/js/config.js`, `.htaccess`, `admin/.htaccess`) are **always kept**. When the update brings a new version of one of them, that copy is saved in `admin_data/update-new/` (blocked from the web): open both in File Station and copy any new lines into yours, then press "I have compared them" on the Updates page.
 - Any other file you changed that the update replaces gets the new version; your copy stays in the backup folder.
 
-Sometimes a release needs a change to the cache database: the Updates page then shows the SQL to run once in phpMyAdmin (as root).
+New tables in the cache database are made by the site itself. Should a release need another change to it, the Updates page shows the SQL to run once in phpMyAdmin (as root).
 
 **By hand** (a copy from Git, or a server that can't update itself): download the new release zip and copy its files over the old ones, without your settings files (below). Copying `release.json` as well lets the Updates page take over from then on.
 
@@ -492,8 +514,7 @@ Sometimes a release needs a change to the cache database: the Updates page then 
   ```
 
 - **Cleaning up:** old cache rows delete themselves; nothing needs doing.
-- **Airport list:** refreshed monthly by the scheduled task (Step 7).
-- **Windy station list** (if you use nearby stations): refreshed daily by its scheduled task (Optional extras).
+- **Airport list** (monthly) and **Windy station list** (daily, if you use nearby stations): renewed by the scheduled task (Step 7).
 
 ## Security checklist
 
@@ -514,7 +535,7 @@ Sometimes a release needs a change to the cache database: the Updates page then 
 | **History shows demo values** | `stats.php` can't reach MySQL. Check `stats_config.php`. Temporarily set `'debug' => true` there to see the error, then set it back to `false`. |
 | **The forecast comes from Open-Meteo although you have an Xweather key** | Check the Xweather keys (admin area: **Keys → Test the key in use**, or `xweather_config.php`). Open `aeris.php` in a browser: `"success":true` means it works. |
 | **Outside data never loads; every proxy answers `{"ok":false}`** | PHP can't make HTTPS calls. Turn on the **OpenSSL** extension and `allow_url_fopen` in your PHP settings. |
-| **Airport search finds nothing** | The airport list hasn't been built. Run Step 7. |
+| **Airport search finds nothing** | The list that came with the site is missing: copy the folder `lib/airports/` from the download again. |
 | **Errors about writing files** | One of the folders in Step 2 isn't writable by the web server. |
 | **"Use my location" does nothing** | The site isn't on https://, or the visitor refused permission. |
 | **Admin area says "Not available here" at home** | You opened it by the public address. Use the server's home-network address (e.g. `http://192.168.1.20/…/admin/`). If it still says so, open `admin_data/denied.log` in File Station: each refused visit lists the addresses the site saw. Any address that isn't a home-network one (192.168.x.x, 10.x.x.x, 172.16–31.x.x) is the reason, e.g. a reverse proxy or VPN on the way. |
@@ -524,7 +545,7 @@ Sometimes a release needs a change to the cache database: the Updates page then 
 | **Visitors page stays empty** | Open **Last messages received** on the Visitors page: it lists the last 30 messages from browsers and what happened to each (counted, from your home network, robot, refused…). Nothing listed at all: the browser may ask sites not to track it (Do Not Track / Global Privacy Control), so it sends nothing on purpose; the message also goes only a few seconds after the page opens. Your own visits from home count only as "your own visits". `admin_data/` must be writable. |
 | **Admin area says "That form had expired"** | You waited too long or logged in in another tab. Reload the page and try again. |
 | **No snow shown in winter** (Japan) | It only appears while JMA reports snow at your `jma_snow` station. Open `snow.php` in a browser: `"ok":true` with a `depth` means it works; `"off":true` means no snow or rain station is set (admin Station page); `"ok":false` means JMA couldn't be reached (check OpenSSL, above). A station that doesn't measure snow gives no `snow` part: pick another number. |
-| **"Snowfall this winter" is missing** | The `snow_hour` table is missing (admin Status page: "Snow log … table not found"; paste the "Snow log" part of `tools/cache_setup.sql` in phpMyAdmin as root), or nothing has been logged yet this winter. |
+| **"Snowfall this winter" is missing** | The `snow_hour` table is missing and the site could not make it (admin Status page, "Cache database"; paste part 2 of `tools/cache_setup.sql` in phpMyAdmin as root), or nothing has been logged yet this winter. |
 | **Wrong times on the page** | The station's time zone is wrong: check it on the admin Station page, under "Set the position by hand". |
 
 ## Trying it on your own computer

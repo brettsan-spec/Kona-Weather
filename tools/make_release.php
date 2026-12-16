@@ -48,6 +48,9 @@ $pub = base64_encode(sodium_crypto_sign_publickey_from_secretkey($sk));
 if (!str_contains((string)file_get_contents($relPhp), "define('REL_PUBKEY', '$pub')")) $die('lib/release.php does not hold this key\'s public half, so installed sites would refuse the update. Did --keygen run on this PC, and is lib/release.php committed?');
 if ($run('git status --porcelain') !== '') $die('there are changes that are not committed. Commit them first, so the release is exactly what is in Git.');
 $head = $run('git rev-parse HEAD');
+// The airport list that new installs start with (lib/lists.php). An old one still works, so this only warns.
+require_once "$root/lib/lists.php"; $days = intdiv(time() - airports_built("$root/lib/airports/airports.json.gz"), 86400);
+if ($days > 45) echo "Note: the airport list that ships with the site is $days days old. To renew it: php tools/build_airports.php --ship, commit, then run this again.\n";
 $tags = array_filter(explode("\n", $run('git tag --list "v*"')), fn($t) => preg_match('/^v\d+\.\d+\.\d+$/', $t));
 foreach ($tags as $t) if (version_compare(substr($t, 1), $v, '>=')) $die("version $v is not higher than the existing tag $t.");
 if (empty($opt['dry-run'])) {

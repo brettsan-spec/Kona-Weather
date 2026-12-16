@@ -86,6 +86,7 @@ function status_sections(): array {
   // ---------------- Outside services ----------------
   $S = [];
   require_once "$root/lib/cache.php";
+  $di = cache_db_info();                                                   // looks at the tables again (and makes missing ones) on every view
   $db = cache_db();
   require_once "$root/lib/secrets.php";                                    // keys from the admin area's Keys page win over the files
   $xc = secrets_apply('xweather', st_cfg('xweather_config.php', 'XWEATHER_API', []) ?? []);
@@ -125,13 +126,16 @@ function status_sections(): array {
   // Renamed 2026-12-05 (lightning_watch.php → every_minute.php): the old name still works through a stand-in, but say so until the NAS task is changed
   if ($ran && !empty($HS['oldname'])) $T[] = st_item('Every-minute task name', 'warn', 'still started as tools/lightning_watch.php (old name)',
       'It works, but please change the command in Task Scheduler to tools/every_minute.php (same PHP path). Then tools/lightning_watch.php can be deleted.');
-  $ap = "$root/airport_data/airports.json";
-  $T[] = is_file($ap) ? st_item('Airport list (monthly task)', st_age_state(filemtime($ap), 35 * 86400, 62 * 86400), 'built ' . ago_txt(filemtime($ap)), st_age_state(filemtime($ap), 35 * 86400, 62 * 86400) === 'ok' ? '' : 'Check the monthly task running tools/build_airports.php.')
-       : st_item('Airport list (monthly task)', 'bad', 'not built yet', 'Run tools/build_airports.php once by hand, then monthly (installation guide, step 7).');
+  // The two lists (lib/lists.php): the airport list ships with the site, the every-minute task renews both
+  require_once "$root/lib/lists.php"; $ap = airports_src(); $al = lists_state(airports_dir());
+  $fail = fn(array $s) => $s['err'] ? 'The last automatic try (' . ago_txt((int)$s['try']) . ') failed: ' . rtrim($s['err'], '. ') . '. ' : '';
+  $T[] = !$ap ? st_item('Airport list', 'bad', 'missing', 'Copy the lib/airports/ folder from the download to the site again.')
+    : st_item('Airport list (renewed monthly)', time() - $ap['built'] < 62 * 86400 ? 'ok' : 'info', 'made ' . ago_txt($ap['built']) . ($ap['own'] ? '' : ' (the copy that came with the site)'),
+        time() - $ap['built'] < 35 * 86400 ? '' : $fail($al) . 'The every-minute task renews it by itself; an older list still works, only new airports are missing.');
   if (st_filled($wc['api_key'] ?? '')) {                                   // the list is only needed (and can only be built) with a key
-    $wl = "$root/windy_data/stations.json";
-    $T[] = is_file($wl) ? st_item('Windy station list (daily task)', st_age_state(filemtime($wl), 2 * 86400, 4 * 86400), 'built ' . ago_txt(filemtime($wl)), st_age_state(filemtime($wl), 2 * 86400, 4 * 86400) === 'ok' ? '' : 'Check the daily task running tools/build_windy.php.')
-         : st_item('Windy station list (daily task)', 'bad', 'not built yet', 'Run tools/build_windy.php once by hand, then daily.');
+    $wl = windy_file(); $ws = lists_state(dirname($wl)); $wa = is_file($wl) ? st_age_state(filemtime($wl), 2 * 86400, 4 * 86400) : 'warn';
+    $T[] = st_item('Windy station list (renewed daily)', $wa, is_file($wl) ? 'made ' . ago_txt(filemtime($wl)) : 'not made yet',
+      $wa === 'ok' ? '' : $fail($ws) . 'The every-minute task makes it by itself, within a few minutes of the key being set, then once a day.');
   }
   // Strike map background (lib/ltmap.php): made once by the every-minute task, or by hand
   require_once "$root/lib/ltmap.php"; $mi = ltmap_info();
@@ -150,14 +154,14 @@ function status_sections(): array {
       $T[] = st_item('Lightning checks (every-minute task)', $nas ? 'ok' : 'info', $nas ? 'last check by the task ' . ago_txt((int)$nas) . ' (' . st_time((int)$nas) . ')' : 'no check by the task yet',
         $nas ? 'It only checks while thunder is possible, so days without checks are normal.' : 'Normal until the first thunder risk. If thunder came and went, check the task (tools/every_minute.php, run with Web Station\'s PHP).');
       $T[] = st_item('Lightning today', 'info', number_format($today) . ' strike' . ($today === 1 ? '' : 's') . ' within 50 km' . ($any ? ' · last check ' . ago_txt((int)$any) : ''));
-    } catch (Throwable $e) { $T[] = st_item('Lightning log', 'warn', 'tables not found', 'Paste the "Lightning log" part of tools/cache_setup.sql into phpMyAdmin (as root).'); }
+    } catch (Throwable $e) { $T[] = st_item('Lightning log', 'warn', 'tables not found', 'See "Cache database" below.'); }
     // Snow log (lib/jmasnow.php): hourly JMA rows written by the page and the every-minute task; only when a JMA station is set
     if (JMA_SNOW !== '' || JMA_PRECIP !== '') {
       try {
         $sl = $db->query('SELECT MAX(ts) FROM snow_hour')->fetchColumn();
         $T[] = st_item('Snow log (JMA, hourly)', $sl ? st_age_state((int)$sl, 3 * 3600, 12 * 3600) : 'info', $sl ? 'newest hour ' . ago_txt((int)$sl) . ' (' . st_time((int)$sl) . ')' : 'nothing logged yet',
           $sl && st_age_state((int)$sl, 3 * 3600, 12 * 3600) === 'ok' ? '' : 'The every-minute task (tools/every_minute.php) writes a row each hour. Run it with -v to see what it says about snow.');
-      } catch (Throwable $e) { $T[] = st_item('Snow log (JMA, hourly)', 'warn', 'table not found', 'Paste the "Snow log" part of tools/cache_setup.sql into phpMyAdmin (as root). Until then "Snowfall this winter" can\'t be shown.'); }
+      } catch (Throwable $e) { $T[] = st_item('Snow log (JMA, hourly)', 'warn', 'table not found', 'See "Cache database" below. Until then "Snowfall this winter" can\'t be shown.'); }
     }
   }
   $out[] = ['Scheduled tasks', $T];
@@ -167,9 +171,12 @@ function status_sections(): array {
   $V[] = st_item('PHP', version_compare(PHP_VERSION, '8.0', '>=') ? 'ok' : 'warn', PHP_VERSION, version_compare(PHP_VERSION, '8.0', '>=') ? '' : 'PHP 8 or newer is recommended (Web Station → Script Language Settings).');
   foreach (['pdo_mysql' => 'databases', 'openssl' => 'outside services over HTTPS', 'mbstring' => 'text in other languages'] as $ext => $why)
     $V[] = st_item("PHP extension $ext", extension_loaded($ext) ? 'ok' : 'bad', extension_loaded($ext) ? 'on' : 'off', extension_loaded($ext) ? '' : "Needed for $why: switch it on in Web Station's PHP profile.");
-  $cc = st_cfg('cache_config.php', 'CACHE_API', []);
-  $V[] = $cc === null ? st_item('Cache database', STATION_LIVE ? 'warn' : 'info', 'not set up: using files in xw_cache/ instead', 'Works without it. The lightning and snow logs and the day-by-day request counts need it (installation guide, step 5).')
-       : ($db ? st_item('Cache database', 'ok', 'connected') : st_item('Cache database', 'bad', 'cannot connect', 'Check cache_config.php and that the pws_cache database exists (tools/cache_setup.sql).'));
+  $V[] = $di === null ? st_item('Cache database', STATION_LIVE ? 'warn' : 'info', 'not set up: using files in xw_cache/ instead', 'Works without it. The lightning and snow logs and the day-by-day request counts need it (installation guide, step 5).')
+       : ($di['state'] === 'ok' ? st_item('Cache database', 'ok', 'connected' . ($di['made'] ? '; made its tables just now' : ''))
+       : ($di['state'] === 'miss' ? st_item('Cache database', array_intersect(CACHE_CORE, $di['miss']) ? 'bad' : 'warn', 'connected, but missing: ' . implode(', ', $di['miss']),
+           'The site could not make ' . (count($di['miss']) === 1 ? 'this table' : 'these tables') . ' itself. Give its database user the CREATE right, or paste part 2 of tools/cache_setup.sql into phpMyAdmin (as the administrator).'
+           . (array_intersect(CACHE_CORE, $di['miss']) ? ' Until then the site uses files in xw_cache/.' : ''))
+         : st_item('Cache database', 'bad', 'cannot connect', 'Check the database name, user and password in cache_config.php, and that the database exists (installation guide, step 5).')));
   $V[] = st_item('Station location', STATION_SAVED ? 'ok' : 'info', STATION_NAME . ' · ' . STATION_PLACE . ' · ' . STATION_TZ, STATION_SAVED ? '' : 'From station_config.php and config.js. Save it once on the Station page and you no longer need to edit those files.');
   foreach (['xw_cache', 'airport_cache', 'stats_cache', 'admin_data'] as $d) {
     if ($d === 'stats_cache' && !STATION_LIVE) continue;                  // saved history answers: only with a station

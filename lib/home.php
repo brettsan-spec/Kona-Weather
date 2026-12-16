@@ -2,7 +2,7 @@
 /* =============================================================================
    lib/home.php — works out what belongs to a station's position (admin Station page, 2026-12-16). Web-blocked by lib/.htaccess.
      home_now()               the station in use: admin_data/station.json, else the two settings files (station_config.php + config.js)
-     home_airports($lat,$lon) the nearest airports that send weather reports (airport_data/airports.json, no request), nearest first
+     home_airports($lat,$lon) the nearest airports that send weather reports (the site's own list, lib/lists.php, no request), nearest first
      home_jma($lat,$lon)      Japan only: JMA town code + warning feed, nearest snow-depth station and nearest rain gauge
      home_drop_caches()       throws away saved answers whose file name doesn't hold the position, after the station moved
    Sources for home_jma (free, no key; only ever asked by a logged-in admin, with the position rounded to 0.01°):
@@ -25,11 +25,11 @@ function home_now(): array {
     'lat' => STATION_LAT, 'lon' => STATION_LON, 'tz' => STATION_TZ, 'model' => $get('stationModel', $js), 'horizon' => $get('horizon', $loc), 'airport' => $get('airport', $js),
     'jma_feed' => JMA_FEED, 'jma_area' => JMA_AREA, 'jma_snow' => JMA_SNOW, 'jma_precip' => JMA_PRECIP];
 }
-// [['icao','name','km'], …] nearest first, or null when the airport list hasn't been built
+// [['icao','name','km'], …] nearest first, or null when there is no airport list
 function home_airports(float $lat, float $lon, int $n = 4): ?array {
-  $f = dirname(__DIR__) . '/airport_data/airports.json'; if (!is_file($f)) return null;
+  require_once __DIR__ . '/lists.php'; if (!airports_src()) return null;
   $c = [];
-  foreach (json_decode((string)file_get_contents($f), true)['a'] ?? [] as $r)
+  foreach (airports_all() as $r)
     if (($r[7] & 1) && $r[0] !== '' && $r[5] !== null && abs($r[5] - $lat) <= 8) $c[] = ['icao' => $r[0], 'name' => $r[2], 'km' => home_km($lat, $lon, $r[5], $r[6])];
   usort($c, fn($a, $b) => $a['km'] <=> $b['km']);
   return array_slice($c, 0, $n);

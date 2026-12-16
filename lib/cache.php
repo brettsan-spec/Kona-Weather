@@ -1,6 +1,6 @@
 <?php
 // Shared cache for the PHP proxies: saved copies of outside data live in the MySQL database `pws_cache` (login in the gitignored
-// cache_config.php; tables made by tools/cache_setup.sql). One upstream call per key per TTL no matter how many visitors, a
+// cache_config.php; the site makes its tables itself when it may, cache_tables() below). One upstream call per key per TTL no matter how many visitors, a
 // stale copy when the outside service is down, and per-service request counters so Xweather stays inside 5,000/day, 100/min.
 // If the database can't be reached (e.g. on the owner's PC, where MySQL isn't available) it quietly falls back to small files
 // in xw_cache/, so the page keeps working (since 2026-12-16 the request limits are then counted too, in xw_cache/_budget.json:
@@ -39,10 +39,56 @@ function cache_db(): ?PDO {
   } catch (Throwable $e) {
     $db = null; @touch($down);
     if (!empty($c['debug'])) error_log('pws_cache: ' . $e->getMessage());
+    return null;
   }
+  if (array_intersect(CACHE_CORE, cache_tables($db, $c)['miss'])) $db = null;   // connected, but nowhere to save or count: use the files, so the request limits still hold
   return $db;
 }
-function cache_salt(): string { static $s = null; if ($s === null) { $f = dirname(__DIR__) . '/cache_config.php'; $c = is_file($f) ? require $f : []; $s = (string)($c['salt'] ?? 'pws'); } return $s; }
+
+// ---- the tables (setup wizard step 3, 2026-12-16) ----
+// Missing tables are made from tools/cache_setup.sql (the one place they are written down) when the database account may (CREATE). An
+// account without that right (like the owner's) keeps working: everything is there already, or the Status page says what to paste.
+// The result is kept in xw_cache/_tables.json, so normal visits don't ask; after a failure it is tried again every 10 minutes.
+const CACHE_CORE = ['api_cache', 'api_budget', 'rate_ip'];                                     // saved copies, counters, per-visitor limit
+const CACHE_TABLES = ['api_cache', 'api_budget', 'rate_ip', 'lightning_strike', 'lightning_check', 'snow_hour'];
+// ['miss' => tables that aren't there, 'made' => made just now, 'err' => why not, 'at' => unix]; $force asks the database even when the answer is saved
+function cache_tables(PDO $db, array $c, bool $force = false): array {
+  $f = dirname(__DIR__) . '/xw_cache/_tables.json'; $k = md5(($c['dsn'] ?? '') . '|' . ($c['user'] ?? '') . '|' . implode(',', CACHE_TABLES));
+  $s = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
+  if (!$force && is_array($s) && ($s['k'] ?? '') === $k && is_array($s['miss'] ?? null) && (!$s['miss'] || time() - (int)($s['at'] ?? 0) < 600)) return $s;
+  $o = ['k' => $k, 'miss' => [], 'made' => [], 'err' => null, 'at' => time()];
+  $have = function () use ($db): array { return array_map('strtolower', $db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN)); };
+  try {
+    $o['miss'] = array_values(array_diff(CACHE_TABLES, $have()));
+    if ($o['miss']) {
+      $sql = (string)@file_get_contents(dirname(__DIR__) . '/tools/cache_setup.sql');
+      preg_match_all('/^CREATE TABLE IF NOT EXISTS (\w+) \(.*?^\) ENGINE=[^;]*;/ms', $sql, $m, PREG_SET_ORDER);
+      if (!$m) $o['err'] = 'tools/cache_setup.sql is missing';
+      foreach ($m as $q) if (in_array($q[1], $o['miss'], true)) {
+        try { $db->exec($q[0]); $o['made'][] = $q[1]; } catch (Throwable $e) { $o['err'] = $e->getMessage(); }
+      }
+      $o['miss'] = array_values(array_diff(CACHE_TABLES, $have()));
+    }
+  } catch (Throwable $e) { $o['err'] = $e->getMessage(); if (!$o['miss'] && !$force) return $o; }   // couldn't even look: carry on, ask again next time
+  $t = $f . '.' . getmypid() . '.tmp';                                                        // a new file swapped in: the task (root) and the web server both write it
+  if (@file_put_contents($t, json_encode($o)) === false || !@rename($t, $f)) @unlink($t);
+  return $o;
+}
+// For the admin Status page and the task's -v: null = no database set up, else 'state' no (can't connect) | miss | ok, with cache_tables()' answer
+function cache_db_info(): ?array {
+  $f = dirname(__DIR__) . '/cache_config.php'; if (!is_file($f)) return null;
+  $c = (array)require $f;
+  try { $db = new PDO($c['dsn'], $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 2]); }
+  catch (Throwable $e) { return ['state' => 'no', 'miss' => [], 'made' => [], 'err' => $e->getMessage()]; }
+  $t = cache_tables($db, $c, true); return ['state' => $t['miss'] ? 'miss' : 'ok'] + $t;
+}
+// Mixed into visitors' hashed addresses (rate_ip). 'salt' in cache_config.php is optional since 2026-12-16: without one (or with the
+// example text) it is worked out from the database login, which is just as secret.
+function cache_salt(): string {
+  static $s = null; if ($s !== null) return $s;
+  $f = dirname(__DIR__) . '/cache_config.php'; $c = is_file($f) ? (array)require $f : []; $s = trim((string)($c['salt'] ?? ''));
+  return $s = $s !== '' && $s !== 'any-long-random-text' ? $s : hash('sha256', 'pws|' . ($c['dsn'] ?? '') . '|' . ($c['user'] ?? '') . '|' . ($c['pass'] ?? ''));
+}
 
 // ---- raw get / put (database, or files when there is no database) ----
 function cache_file(string $k): ?string { $d = dirname(__DIR__) . '/xw_cache'; return is_dir($d) && is_writable($d) ? "$d/c_" . md5($k) . '.json' : null; }

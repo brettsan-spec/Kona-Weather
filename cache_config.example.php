@@ -8,6 +8,5 @@ return [
   'dsn'   => 'mysql:host=localhost;dbname=pws_cache;charset=utf8mb4',  // same host as in stats_config.php
   'user'  => 'pws_cache_rw',
   'pass'  => 'your-cache-db-password',
-  'salt'  => 'any-long-random-text',   // scrambles visitors' internet addresses in the rate_ip table; make up your own
   'debug' => false,   // true ONLY while troubleshooting: shows the real error in the browser
 ];

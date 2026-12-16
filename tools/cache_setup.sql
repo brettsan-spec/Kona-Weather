@@ -1,16 +1,21 @@
--- One-time setup for the shared data cache (used by the PHP proxies from step 1 of the "go global" plan).
--- Run in phpMyAdmin while logged in as the MariaDB admin (root): open the "SQL" tab, paste everything, press "Go".
+-- One-time setup for the shared data cache.
+-- Run in phpMyAdmin while logged in as the MariaDB admin (root): open the "SQL" tab, paste PART 1 only, press "Go". The website makes
+-- the tables (part 2) by itself. Paste part 2 too only if the admin Status page says it could not.
+-- On rented web space: skip part 1 (the control panel makes the database and the user); see the installation guide, step 5.
 -- BEFORE pressing Go, replace CHANGE-ME below with a new strong password IN THE PHPMYADMIN BOX ONLY (never save it in this
 -- file; it goes only in the gitignored cache_config.php). Safe to run twice: everything uses IF NOT EXISTS.
 -- Kept separate from CumulusMX's `cumuluspws` database so the website can never change the weather history.
 
+-- ---- PART 1: the database and the website's account -------------------------------------------------------------------------
 CREATE DATABASE IF NOT EXISTS pws_cache CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
--- Website account: read/write rows in pws_cache only. No rights on cumuluspws, and it can't create or delete tables.
+-- Website account: pws_cache only, no rights on cumuluspws. CREATE lets the website make its own tables (also ones a later version adds).
 CREATE USER IF NOT EXISTS 'pws_cache_rw'@'localhost' IDENTIFIED BY 'CHANGE-ME';
-GRANT SELECT, INSERT, UPDATE, DELETE ON pws_cache.* TO 'pws_cache_rw'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE ON pws_cache.* TO 'pws_cache_rw'@'localhost';
 FLUSH PRIVILEGES;
 
+-- ---- PART 2: the tables. Made by the website itself: lib/cache.php cache_tables() reads them from here, so keep each statement as
+-- "CREATE TABLE IF NOT EXISTS name (" ... ") ENGINE=...;" with both ends at the start of a line. ----------------------------------
 USE pws_cache;
 
 -- Saved copies of outside data. k = which request + rounded place + language, e.g. "xw:forecast:day:40.3,140.3".
@@ -22,7 +27,7 @@ CREATE TABLE IF NOT EXISTS api_cache (
   fetched_at INT UNSIGNED  NOT NULL,
   expires_at INT UNSIGNED  NOT NULL,
   KEY by_expiry (expires_at)                      -- fast clean-up of old rows
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Request counters per outside service, so we stay inside Xweather's 5,000/day and 100/min.
 -- period = 'd20261124' (one row per day) or 'm202611241530' (one row per minute).
@@ -31,7 +36,7 @@ CREATE TABLE IF NOT EXISTS api_budget (
   period VARCHAR(14)  NOT NULL,
   calls  INT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (src, period)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Per-visitor limit so one visitor (or a robot) can't use up the daily allowance. Stores a scrambled (hashed) form of
 -- the internet address, never the address itself; rows older than a day are deleted automatically.
@@ -41,7 +46,7 @@ CREATE TABLE IF NOT EXISTS rate_ip (
   calls   SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (ip_hash, minute),
   KEY by_minute (minute)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Lightning log for the home station (added 2026-12-03; lib/lightning.php, tools/every_minute.php). Already set up the
@@ -58,7 +63,7 @@ CREATE TABLE IF NOT EXISTS lightning_strike (
   peak_a  INT                NULL,                  -- peak current in amps (sign = polarity)
   sensors TINYINT UNSIGNED   NULL,                  -- how many network sensors detected it
   KEY by_time (ts)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- One row per lightning check (also when nothing was found): shows which minutes were watched, so totals and later
 -- analysis know when strikes could have been missed. src = 'web' (the page) or 'nas' (the Task Scheduler job).
@@ -66,7 +71,7 @@ CREATE TABLE IF NOT EXISTS lightning_check (
   ts    INT UNSIGNED      NOT NULL PRIMARY KEY,
   found SMALLINT UNSIGNED NOT NULL,
   src   VARCHAR(4)        NOT NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Snow log (2026-12-05, lib/jmasnow.php): one row per JMA AMeDAS station per hour, written by snow.php and the every-minute task
 -- (INSERT IGNORE). JMA keeps only recent days online, so this is what "Snowfall this winter" / "Deepest this winter" are worked
@@ -79,4 +84,4 @@ CREATE TABLE IF NOT EXISTS snow_hour (
   snow1h SMALLINT          NULL,
   prec1h DECIMAL(5,1)      NULL,
   PRIMARY KEY (st, ts)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

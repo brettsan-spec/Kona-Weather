@@ -1,7 +1,8 @@
 <?php
 require_once __DIR__ . '/lib/station.php';   // station position, time zone, User-Agent (station_config.php)
+require_once __DIR__ . '/lib/lists.php';     // the airport list
 // Airport weather proxy for the Local Airport Information widget (widgets/airport.js). Uses aviationweather.gov (no key; it does
-// not allow browsers to call it directly anyway) plus the trimmed OurAirports files tools/build_airports.php writes monthly.
+// not allow browsers to call it directly anyway) plus the trimmed OurAirports list (lib/lists.php: ships with the site, renewed monthly).
 //   ?a=list          trimmed airport list for the search box (~430 KB gzipped, browser-cached for a day)
 //   ?a=wx&id=XXXX    METAR + TAF for one airport. id = ICAO (4) or IATA (3) code, letters/digits only; anything else is refused.
 //                    METAR cached 5 min, TAF 20 min, per airport in airport_cache/. If an airport sends no METAR (none in 72 h) or
@@ -15,16 +16,17 @@ require_once __DIR__ . '/lib/station.php';   // station position, time zone, Use
 // aviationweather.gov allows 100 requests/min; this script makes at most 40/min (global counter), then serves cached copies.
 header('Content-Type: application/json');
 ini_set('serialize_precision', '-1');   // short numbers in the JSON (65.3, not 65.299999999999997) whatever the server's PHP default is
-$DATA = __DIR__ . '/airport_data'; $CACHE = __DIR__ . '/airport_cache';
+$CACHE = __DIR__ . '/airport_cache';
 $out = function ($arr, $code = 200, $age = 60) { http_response_code($code); header("Cache-Control: public, max-age=$age"); echo json_encode($arr, JSON_UNESCAPED_UNICODE); exit; };
 $a = $_GET['a'] ?? '';
 
 if ($a === 'list') {
-  $f = "$DATA/airports.json";
-  if (!is_file($f)) $out(['ok' => false, 'reason' => 'airport list not built yet'], 503);
+  $f = airports_src();
+  if (!$f) $out(['ok' => false, 'reason' => 'no airport list'], 503);
   header('Cache-Control: public, max-age=86400'); header('Vary: Accept-Encoding');
-  if (is_file("$f.gz") && strpos($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '', 'gzip') !== false) { header('Content-Encoding: gzip'); readfile("$f.gz"); exit; }
-  readfile($f); exit;
+  if ($f['gz'] && strpos($_SERVER['HTTP_ACCEPT_ENCODING'] ?? '', 'gzip') !== false) { header('Content-Encoding: gzip'); readfile($f['gz']); exit; }
+  if ($f['json']) readfile($f['json']); else readgzfile($f['gz']);
+  exit;
 }
 if ($a === 'delays') {
   $cfgFile = __DIR__ . '/airport_config.php';
@@ -41,10 +43,9 @@ if (isset($_GET['lat']) || isset($_GET['lon'])) {
 }
 if ($a === 'near') {
   if (!$pt) $out(['ok' => false, 'reason' => 'bad request'], 400);
-  $f = "$DATA/airports.json";
-  if (!is_file($f)) $out(['ok' => false, 'reason' => 'airport list not built yet'], 503);
+  if (!airports_src()) $out(['ok' => false, 'reason' => 'no airport list'], 503);
   $best = null; $r0 = M_PI / 180;
-  foreach (json_decode((string)file_get_contents($f), true)['a'] ?? [] as $r) {
+  foreach (airports_all() as $r) {
     if (!($r[7] & 1) || $r[0] === '' || $r[5] === null || abs($r[5] - $pt[0]) > 5) continue;   // METAR airports within ~5° of latitude
     $h = sin(($r[5] - $pt[0]) * $r0 / 2) ** 2 + cos($pt[0] * $r0) * cos($r[5] * $r0) * sin(($r[6] - $pt[1]) * $r0 / 2) ** 2; $d = 12742 * asin(sqrt($h));
     if (!$best || $d < $best[0]) $best = [$d, $r];
@@ -59,8 +60,8 @@ if (!preg_match('/^[A-Z0-9]{3,4}$/', $id)) $out(['ok' => false, 'reason' => 'bad
 // The cache folder must exist and be writable; without it every visit would go to aviationweather.gov, so refuse instead.
 if (!is_dir($CACHE) || !is_writable($CACHE)) $out(['ok' => false, 'reason' => 'airport_cache folder missing or not writable'], 500);
 
-// ---- the airport list (may be missing before the first monthly build: then only 4-letter ICAO codes work, without fallback)
-$L = is_file("$DATA/airports.json") ? (json_decode((string)file_get_contents("$DATA/airports.json"), true)['a'] ?? []) : [];
+// ---- the airport list (if it were missing, only 4-letter ICAO codes would work, without fallback)
+$L = airports_all();
 $me = null;
 foreach ($L as $r) if ((strlen($id) === 4 && $r[0] === $id) || (strlen($id) === 3 && $r[1] === $id)) { $me = $r; break; }
 if (!$me) { if (strlen($id) === 3 || $L) $out(['ok' => false, 'reason' => 'unknown airport'], 404, 3600); $me = [$id, '', '', '', '', null, null, 3]; }
@@ -144,7 +145,7 @@ foreach (array_merge($cands, $nearest(2)) as [$d, $r]) {
   if ($x['d']) { $taf = ['src' => $src($r, $d), 'data' => $x['d']]; break; }
 }
 
-$rw = is_file("$DATA/runways.json") ? json_decode((string)file_get_contents("$DATA/runways.json"), true) : [];
+$rw = airports_runways();
 $out(['ok' => true, 'at' => time(), 'stale' => $stale,
       'airport' => ['icao' => $icao, 'iata' => $me[1], 'name' => $me[2] ?: ($metar['data']['name'] ?? $icao), 'city' => $me[3], 'country' => $me[4],
                     'fromStation' => $me[5] === null ? null : $km($pt[0] ?? STATION_LAT, $pt[1] ?? STATION_LON, $me[5], $me[6])],   // km from the weather station (CFG.lat / CFG.lon) or the visitor's place

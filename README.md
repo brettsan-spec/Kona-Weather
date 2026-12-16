@@ -34,7 +34,7 @@ There is no build step: the dashboard is plain HTML, JavaScript and PHP files.
    - connecting CumulusMX and the history database
    - the cache database
    - your keys
-   - the scheduled tasks
+   - the scheduled task
    - **Step 9: making it your own station.** You pick your place on the admin area's Station page; no files to edit.
 3. The **[User Manual](documentation/user-manual.md)** explains every part of the page. Machine translations: [日本語](documentation/user-manual.ja.md) · [Español](documentation/user-manual.es.md) · [Français](documentation/user-manual.fr.md) · [Deutsch](documentation/user-manual.de.md) · [Italiano](documentation/user-manual.it.md) · [Nederlands](documentation/user-manual.nl.md) · [繁體中文](documentation/user-manual.zh.md) · [한국어](documentation/user-manual.ko.md) · [Ελληνικά](documentation/user-manual.el.md) (the English one is the reference).
 4. **Updates:** the admin area's Updates page installs new releases for you. Each release is signed and checked before anything changes, your settings are kept, and the last update can be rolled back (installation guide, "Updating").

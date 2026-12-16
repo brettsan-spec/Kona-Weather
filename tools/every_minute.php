@@ -12,7 +12,9 @@
 //     console loses contact / reports a low battery. Runs also without an Xweather key or lightning tables.
 //  2. Snow log (lib/jmasnow.php, 2026-12-05; Japan only): JMA's hourly snow depth / new snow / rain gauge into pws_cache.snow_hour.
 //  2b. Forecast check (lib/fclog.php, 2026-12-13): this morning's forecasts from several sources and, after each day, the real values.
-//  3. Strike map background (lib/ltmap.php): built once when lightning_data/map.json is missing or the station moved (at the very end).
+//  3. At the very end, so they never delay the rest: the strike map background (lib/ltmap.php), built once when lightning_data/map.json
+//     is missing or the station moved; the airport list, once a month, and Windy's station list, once a day with a Windy key
+//     (lib/lists.php, 2026-12-16; they used to need their own monthly and daily tasks).
 //  4. Lightning log (owner's request 2026-12-03): keeps it complete while nobody has the page open. Xweather's standard plan only shows
 //     the last 5 minutes of lightning, so strikes are only counted while something checks. Most minutes it does nothing and makes no
 //     outside call. It only checks while thunder is possible:
@@ -41,6 +43,8 @@ try { require_once "$root/lib/fclog.php"; fc_run($v); } catch (Throwable $e) { i
 // The strike map's background (lib/ltmap.php, 2026-12-05): built by itself when it is missing or the station moved, at most one try a day.
 // Runs at the very end (also after the early exits below), so a slow answer from the map service never delays this minute's lightning check.
 register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/ltmap.php"; ltmap_auto($v); } catch (Throwable $e) { if ($v) echo 'map background: ' . $e->getMessage() . "\n"; } });
+// The airport list (monthly) and Windy's station list (daily), after the map: lib/lists.php, 2026-12-16.
+register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/lists.php"; lists_auto($v); } catch (Throwable $e) { if ($v) echo 'lists: ' . $e->getMessage() . "\n"; } });
 $cfg = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(require "$root/xweather_config.php") : []);
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) exit(0);
@@ -56,9 +60,10 @@ if (!cache_db()) {
     if (!is_file($f)) echo "cache_config.php not found\n";
     elseif (!is_readable($f)) echo "cache_config.php exists but this user can't read it (run the task as root)\n";
     elseif (extension_loaded('pdo_mysql')) {
-      $c = require $f; echo 'dsn: ' . preg_replace('/password=[^;]*/i', 'password=***', (string)($c['dsn'] ?? '')) . "\n";
-      try { new PDO($c['dsn'], $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 2]); echo "direct connection: OK (an earlier failure within the last minute paused it; try again in a minute)\n"; }
-      catch (Throwable $e) { echo 'connection error: ' . $e->getMessage() . "\n"; }
+      $c = require $f; echo 'dsn: ' . preg_replace('/password=[^;]*/i', 'password=***', (string)($c['dsn'] ?? '')) . "\n"; $di = cache_db_info();
+      if ($di['state'] === 'no') echo 'connection error: ' . $di['err'] . "\n";
+      elseif ($di['state'] === 'miss') echo 'connected, but these tables are missing: ' . implode(', ', $di['miss']) . ($di['err'] ? ' (could not make them: ' . $di['err'] . ')' : '') . "\n";
+      else echo "direct connection: OK (an earlier failure within the last minute paused it; try again in a minute)\n";
     }
   }
   exit(1);

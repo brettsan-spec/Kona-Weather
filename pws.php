@@ -66,7 +66,7 @@ $key = (string)($cfg['api_key'] ?? '');
 if ($key === '' || strpos($key, 'PASTE') !== false) $none('not set up');
 $skip = array_flip(array_map('strval', $cfg['exclude'] ?? []));   // operators who asked to be removed: never shown, even from an older list
 $listFile = __DIR__ . '/windy_data/stations.json';
-if (!is_file($listFile)) $none('no station list');
+if (!is_file($listFile)) $none('no station list');   // made by the every-minute task (lib/lists.php), a minute or two after the key is set
 
 $day = (new DateTime('now', new DateTimeZone($tz)))->format('Y-m-d');
 $got = cache_remember("windy:near:$la,$lo:$day", 'windy', function () use ($la, $lo, $tz, $day, $key, $skip, $listFile, $opt) {

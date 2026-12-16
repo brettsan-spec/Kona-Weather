@@ -91,8 +91,8 @@ function ltmap_auto(bool $v = false): void {
   $i = ltmap_info(); if (ltmap_fits($i)) return;
   if ($i['try'] && time() - (int)$i['try'] < LTMAP_RETRY) { if ($v) echo "map background: missing, next automatic try in about " . max(1, (int)ceil(((int)$i['try'] + LTMAP_RETRY - time()) / 3600)) . " h\n"; return; }
   $dir = ltmap_dir(); if (!is_dir($dir)) { if (!@mkdir($dir, 0755)) return; ltmap_own($dir); }
-  $st = "$dir/build.json"; $save = function (array $a) use ($st) { @file_put_contents($st, json_encode($a)); ltmap_own($st); };
-  $save(['try' => time(), 'err' => null]);
+  $st = "$dir/build.json"; $save = function (array $a) use ($st) { $ok = @file_put_contents($st, json_encode($a)); ltmap_own($st); return $ok !== false; };
+  if (!$save(['try' => time(), 'err' => null])) { if ($v) echo "map background: cannot write into $dir\n"; return; }   // the try can't be noted: don't ask the map service every minute
   $r = ltmap_build(false, 90);
   $save(['try' => time(), 'err' => $r['ok'] ? null : $r['msg']]);
   if ($v) echo 'map background: ' . $r['msg'] . "\n";
