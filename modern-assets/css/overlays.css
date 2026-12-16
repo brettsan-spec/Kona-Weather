@@ -610,7 +610,7 @@ html.light .uvbadge{background:color-mix(in srgb,var(--uvc,#64748b) 12%,#fff);bo
 #gaugechip{display:flex;width:100%}
 /* Wind compass style switch: two always-visible buttons, ≥ 36 px tall (touch), in the header row beside the title (.whead, owner 2026-12-14);
    the chosen one tinted with the accent and outlined (aria-pressed from app.js). */
-.whead{display:flex;align-items:center;justify-content:space-between;gap:.5rem;align-self:stretch;margin-block:var(--whm,-.3rem)}   /* header row; the negative margin lets the 42 px switch hang into the padding so the dial keeps its room */
+.whead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;align-self:stretch;margin-block:var(--whm,-.3rem)}   /* header row; the negative margin lets the 42 px switch hang into the padding so the dial keeps its room; wraps only when title + switch do not fit (Greek, large text on a phone, 2026-12-16) */
 .whead .t{align-self:center}
 #wsvg{width:var(--wsz,11rem);height:var(--wsz,11rem);margin:var(--wmt,0) 0 var(--wmb,-.75rem);flex:none}   /* dial: even space above and below the ring (owner 2026-12-14), see index.html */
 .wseg{display:inline-flex;gap:2px;padding:2px;border-radius:9999px;border:1px solid var(--tbd);background:var(--tbg)}
