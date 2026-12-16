@@ -5,7 +5,8 @@
      (logged out)      login: password + 6-digit authenticator code
      (logged in)       status page (read-only); ?p=layout cards on/off and order (step 2); ?p=lang languages on/off, default and
                        own wording (step 3: &l=xx language, &q= find, &f=mine|todo, &pg= page, &export=1 download); ?p=look default theme,
-                       accent colour, font (step 4; &derive=%23rrggbb = JSON preview of a custom colour); ?p=keys API keys, write-only
+                       accent colour, font (step 4; &derive=%23rrggbb = JSON preview of a custom colour); ?p=station where the station is and its name
+                       (2026-12-16; &at=lat,lon&cc=XX = JSON of nearby airports and JMA stations); ?p=keys API keys, write-only
                        (step 5: POST do=save|remove need the authenticator code again, do=test makes one real request); ?p=update signed updates from GitHub
                        (lib/release.php; POST do=check|prepare|cancel|install|rollback|clearnew, install/rollback need the code again); POST ?p=logout logs out
    ============================================================================= */
@@ -57,7 +58,9 @@ if (!$acc) {
     if (!totp_check($pend['totp'], (string)($_POST['otp'] ?? ''), $last)) { flash('That code did not match. Check that the phone\'s clock is right, and type the newest code.'); go('./'); }
     if (!ad_write('account.json', ['hash' => $pend['hash'], 'totp' => $pend['totp'], 'last' => $last, 'created' => time()])) { flash('Could not save the account: is admin_data/ writable?'); go('./'); }
     @unlink(ad_path('setup-code.txt')); unset($_SESSION['pending']); lock_clear();
-    admin_login_now(); admin_log('Admin account created'); flash('All set. Your admin account is ready.'); go('./');
+    admin_login_now(); admin_log('Admin account created');
+    if (!STATION_SAVED) { flash('Your admin account is ready. Next: tell the site where your weather station is.'); go('./?p=station'); }
+    flash('All set. Your admin account is ready.'); go('./');
   }
   if (!empty($_SESSION['pending'])) {
     $sec = $_SESSION['pending']['totp'];
@@ -846,7 +849,7 @@ if ($p === 'seo') {
     $tx = seo_texts($c, $st); $u = count($on) > 1 ? seo_lurl($base, $c) : $base;
     $pv .= '<div class="serp" lang="' . h(seo_tag($c)) . '"><span class="serpl">' . h(LANG_ALL[$c]['en']) . '</span><span class="serpu">' . h($u) . '</span><span class="serpt">' . h($tx['title']) . '</span><span class="serpd">' . h($tx['desc']) . '</span></div>';
   }
-  $html .= '<section class="acard"><h2>How it may look in search results</h2><p class="amuted">Search engines choose their own wording at times; this is what the page offers them. The place names come from config.js and the language packs (change a name\'s translation on the Languages page, e.g. "' . h($st['name']) . '"). The description: Languages page, search for "Live weather from".</p><div class="serps">' . $pv . '</div></section>';
+  $html .= '<section class="acard"><h2>How it may look in search results</h2><p class="amuted">Search engines choose their own wording at times; this is what the page offers them. The place names come from the Station page and the language packs (change a name\'s translation on the Languages page, e.g. "' . h($st['name']) . '"). The description: Languages page, search for "Live weather from".</p><div class="serps">' . $pv . '</div></section>';
   // robots.txt and the sitemap
   $lines = "User-agent: *\nDisallow: {$dir}admin/\nDisallow: {$dir}tools/" . ($was['index'] ? "\nSitemap: {$base}sitemap.xml" : '');   // = robots.php
   $html .= '<section class="acard"><h2>robots.txt and sitemap</h2>'
@@ -861,6 +864,94 @@ if ($p === 'seo') {
     . '<li>Cloudflare\'s bot protection lets the known search engines through. Robots and test tools never count as visitors on the Visitors page.</li>'
     . '<li>It takes days to weeks before a new or changed site shows in results.</li></ul></section>';
   page('Search', $html);
+}
+
+// ---------------- station: where it is and what it is called (setup step 1, 2026-12-16; replaces editing station_config.php and config.js by hand) ----------------
+// GET &at=lat,lon&cc=XX = JSON for admin.js: nearest airports and, in Japan, JMA's town and stations (lib/home.php). Town search and names come from
+// the site's own place.php. Every box is a normal form field, so the page also works without script.
+if ($p === 'station') {
+  require dirname(__DIR__) . '/lib/home.php'; require __DIR__ . '/lib/site.php';
+  $GLOBALS['ADMIN_CUR'] = 'station';
+  if (isset($_GET['at'])) {
+    session_write_close(); header('Content-Type: application/json; charset=utf-8');
+    if (!preg_match('/^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/', (string)$_GET['at'], $m) || abs((float)$m[1]) > 90 || abs((float)$m[2]) > 180) { http_response_code(400); echo '{"ok":false}'; exit; }
+    $la = round((float)$m[1], 2); $lo = round((float)$m[2], 2);
+    echo json_encode(['ok' => true, 'airports' => home_airports($la, $lo), 'jma' => ($_GET['cc'] ?? '') === 'JP' ? home_jma($la, $lo) : null], JSON_UNESCAPED_UNICODE); exit;
+  }
+  $was = home_now();
+  if ($post && ($_POST['do'] ?? '') === 'files') {                         // back to the settings files (a copy stays in admin_data/backups/)
+    site_backup('station'); if (is_file(station_file()) && !@unlink(station_file())) { flash('Could not remove the saved station: is admin_data/ writable?'); go('./?p=station'); }
+    home_drop_caches(); admin_log('Station: back to the settings files'); flash('Done. The site uses station_config.php and config.js again.'); go('./?p=station');
+  }
+  if ($post) {
+    [$new, $bad] = station_check($_POST);
+    if ($new['airport'] === '' && !isset($bad['airport'])) $bad['airport'] = 'Please enter an airport code. You can hide the airport card on the Layout page.';
+    if ($bad) { $_SESSION['stform'] = [array_intersect_key(array_map(fn($v) => is_string($v) ? substr($v, 0, 300) : '', $_POST), array_flip(STATION_FIELDS)), $bad]; go('./?p=station'); }
+    $what = [];
+    foreach (['name' => 'name', 'region' => 'region', 'country' => 'country', 'cc' => 'country code', 'lat' => 'latitude', 'lon' => 'longitude', 'tz' => 'time zone', 'model' => 'station model', 'horizon' => 'skyline text', 'airport' => 'airport',
+              'jma_area' => 'JMA town', 'jma_feed' => 'JMA feed', 'jma_snow' => 'JMA snow station', 'jma_precip' => 'JMA rain gauge'] as $k => $l)
+      if ((string)$new[$k] !== (string)($k === 'lat' || $k === 'lon' ? round((float)$was[$k], 2) : $was[$k])) $what[] = $l . ': ' . ($new[$k] === '' ? 'none' : $new[$k]);
+    if (!$what && STATION_SAVED) { flash('Nothing was changed.'); go('./?p=station'); }
+    site_backup('station');
+    if (!ad_write('station.json', ['v' => 1] + $new)) { flash('Could not save: is admin_data/ writable?'); go('./?p=station'); }
+    home_drop_caches();                                                    // earthquakes, warnings, snow and history of the old place
+    admin_log('Station: ' . ($what ? implode('; ', $what) : 'saved here instead of in the settings files'));
+    flash('Saved. The weather page uses it the next time it loads.'); go('./?p=station');
+  }
+  [$cur, $bad] = $_SESSION['stform'] ?? [$was, []]; unset($_SESSION['stform']); $cur += array_fill_keys(STATION_FIELDS, '');
+  $xc = home_xw_place();
+  $ap = is_numeric($cur['lat']) && is_numeric($cur['lon']) ? home_airports((float)$cur['lat'], (float)$cur['lon']) : [];
+  $full = implode(', ', array_filter([$cur['name'], $cur['region'], $cur['country']], fn($x) => $x !== ''));
+  // one labelled box with its hint and, after a refused save, the reason
+  $fld = function (string $k, string $label, string $hint = '', string $attr = '') use ($cur, $bad) {
+    $e = $bad[$k] ?? '';
+    return '<div class="stf"><label for="st-' . $k . '">' . $label . '</label><input id="st-' . $k . '" name="' . $k . '" value="' . h($cur[$k]) . '" autocomplete="off"' . ($attr ? ' ' . $attr : '')
+      . ($hint || $e ? ' aria-describedby="sth-' . $k . '"' : '') . ($e ? ' aria-invalid="true"' : '') . '>'
+      . ($hint || $e ? '<p class="ahint" id="sth-' . $k . '">' . ($e ? '<span class="aterr">' . h($e) . '</span> ' : '') . $hint . '</p>' : '') . '</div>';
+  };
+  // suggestions: buttons that fill the box above them (admin.js redraws them after another place is picked)
+  $sug = function (string $k, array $items) use ($cur) {
+    $o = ''; foreach ($items as [$v, $t]) $o .= '<button type="button" class="abtn" data-v="' . h($v) . '" aria-pressed="' . ($cur[$k] === $v ? 'true' : 'false') . '">' . h($t) . '</button>';
+    return '<div class="stsug jsonly" data-for="st-' . $k . '" role="group" aria-label="Suggestions">' . $o . '</div>';
+  };
+  $tzs = ''; foreach (timezone_identifiers_list() as $z) $tzs .= '<option value="' . h($z) . '">';
+  $osm = fn($a, $b) => 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$a) . '&mlon=' . rawurlencode((string)$b) . '#map=12/' . rawurlencode((string)$a) . '/' . rawurlencode((string)$b);
+  $now = ''; try { $now = (new DateTime('now', new DateTimeZone((string)$cur['tz'])))->format('H:i'); } catch (Throwable $e) {}
+  $apn = ''; foreach ((array)$ap as $a) if ($a['icao'] === $cur['airport']) $apn = $a['name'] . ' · ' . round($a['km']) . ' km';
+  $pos = isset($bad['lat']) || isset($bad['lon']) || isset($bad['tz']) || isset($bad['cc']);
+  $html = '<p class="amuted">Tell the site where your weather station is and what to call it. The forecast, warnings, radar, sunrise times and page title all follow from this page.</p>'
+    . '<p class="asum ast-' . (STATION_SAVED ? 'ok' : 'info') . '">' . (STATION_SAVED ? 'Saved on this page' : 'Not saved here yet: using the settings files') . '</p>'
+    . ($bad ? '<p class="amsg astbad" role="alert"><b>Not saved.</b> ' . h(implode(' ', array_unique($bad))) . '</p>' : '')
+    . ($xc !== '' ? '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><b>Xweather is asked about another place</b><p>The <code>place</code> line in xweather_config.php (' . h($xc) . ') wins over this page for Xweather\'s forecast and alerts. Remove that line to use the location below.</p></div></div>' : '')
+    . '<form method="post" action="./?p=station" id="stform">' . csrf_field()
+    . '<section class="acard"><h2>Location</h2>'
+    . '<div class="stfind jsonly"><div class="stf"><label for="stq">Find your place</label><input id="stq" type="search" maxlength="600" autocomplete="off" placeholder="Town, coordinates or a map link" aria-describedby="stqh"></div>'
+    . '<button type="button" class="abtn aprimary" id="stgo">Search</button><button type="button" class="abtn" id="stgeo">Use my location</button></div>'
+    . '<p class="ahint jsonly" id="stqh">For example <b>Smithville</b>, <b>40.71, -74.01</b> or a link copied from Google Maps or OpenStreetMap.<span id="stgeoh" hidden> The "Use my location" button only appears when this page is open over https.</span></p>'
+    . '<p id="stmsg" class="stmsg" role="status"></p><ul id="stres" class="stres" aria-label="Places found" hidden></ul>'
+    . '<div class="stsum"><svg class="stpin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s7-6.4 7-11.7a7 7 0 1 0-14 0c0 5.3 7 11.7 7 11.7Z"/><circle cx="12" cy="9.8" r="2.6"/></svg><div><b id="stfull">' . h($full) . '</b>'
+    . '<dl><div><dt>Position</dt><dd><span id="stpos">' . h(sprintf('%.2f, %.2f', (float)$cur['lat'], (float)$cur['lon'])) . '</span> <a id="stmap" href="' . h($osm($cur['lat'], $cur['lon'])) . '" target="_blank" rel="noopener noreferrer">Check on a map<span class="asr"> (opens in a new tab)</span> ↗</a></dd></div>'
+    . '<div><dt>Time there</dt><dd><span id="stnow">' . h($now) . '</span> <span class="amuted" id="sttz">' . h($cur['tz']) . '</span></dd></div>'
+    . '<div><dt>Airport</dt><dd id="stap">' . h($cur['airport'] . ($apn !== '' ? ' · ' . $apn : '')) . '</dd></div></dl></div></div>'
+    . '<p class="ahint">Positions are rounded to two decimals (about 1 km), because visitors can see them.</p>'
+    . '<details class="adet amethod"' . ($pos ? ' open' : '') . ' id="stfine"><summary>Set the position by hand</summary><div class="stgrid">'
+    . $fld('lat', 'Latitude', 'North is positive, south negative.', 'required') . $fld('lon', 'Longitude', 'East is positive, west negative.', 'required')
+    . $fld('tz', 'Time zone', 'Type a city to find it, e.g. Europe/London.', 'list="sttzs" required') . $fld('cc', 'Country code', 'Two letters. It decides where weather warnings come from.', 'maxlength="2" required')
+    . '</div><datalist id="sttzs">' . $tzs . '</datalist></details></section>'
+    . '<section class="acard"><h2>Name</h2><p class="amuted">Shown at the top of the weather page, in the browser tab and in search results.</p><div class="stgrid">'
+    . $fld('name', 'Station name', 'Your town, or any name you like.', 'maxlength="60" required') . $fld('region', 'State or region', '', 'maxlength="60"') . $fld('country', 'Country', '', 'maxlength="60"')
+    . $fld('model', 'Station make and model (optional)', 'Shown in the page header and footer.', 'maxlength="60" placeholder="Davis Vantage Pro2"')
+    . $fld('horizon', 'What hides your sunrise? (optional)', 'For the sunrise tip, e.g. "The hills to the east". Empty: "Hills or buildings".', 'maxlength="80"') . '</div></section>'
+    . '<section class="acard"><h2>Airport</h2><p class="amuted">The Local airport information card starts with this airport.</p>'
+    . $fld('airport', 'Airport code', 'The four-letter (ICAO) code. Nearest airports with weather reports:', 'maxlength="4" required class="stshort"')
+    . $sug('airport', array_map(fn($a) => [$a['icao'], $a['icao'] . ' · ' . $a['name'] . ' · ' . round($a['km']) . ' km'], (array)$ap)) . '<p class="ahint" id="stapno"' . ($ap === null ? '' : ' hidden') . '>No suggestions yet: the airport list hasn\'t been built (see the Status page).</p></section>'
+    . '<section class="acard" id="stjma"' . ($cur['cc'] === 'JP' ? '' : ' hidden') . '><h2>Japan: warnings and snow</h2><p class="amuted">In Japan, warnings and snow depth come straight from the Japan Meteorological Agency (JMA). Picking a place above fills these in.</p><input type="hidden" id="st-jma_feed" name="jma_feed" value="' . h($cur['jma_feed']) . '"><div class="stgrid">'
+    . '<div>' . $fld('jma_area', 'Town code for warnings', 'Seven digits. Pick your town:', 'inputmode="numeric" maxlength="7" class="stshort"') . $sug('jma_area', []) . '</div>'
+    . '<div>' . $fld('jma_snow', 'Snow depth station', 'Five digits. Empty: no snow depth.', 'inputmode="numeric" maxlength="5" class="stshort"') . $sug('jma_snow', []) . '</div>'
+    . '<div>' . $fld('jma_precip', 'Rain gauge', 'Five digits. Used when snow blocks your own gauge.', 'inputmode="numeric" maxlength="5" class="stshort"') . $sug('jma_precip', []) . '</div></div></section>'
+    . '<div class="aactions"><button class="abtn aprimary" type="submit">Save station</button><a class="abtn" href="./?p=station">Undo changes</a></div></form>'
+    . (STATION_SAVED ? '<form method="post" action="./?p=station">' . csrf_field() . '<input type="hidden" name="do" value="files"><p class="amuted">This page wins over station_config.php and config.js. <button class="abtn asmall" type="submit" data-confirm="Use the values in station_config.php and config.js again? A copy of this page\'s values is kept in admin_data/backups.">Use the files instead</button></p></form>' : '');
+  page('Station', $html);
 }
 
 // ---------------- notice: a short note under the page header (2026-12-05) ----------------

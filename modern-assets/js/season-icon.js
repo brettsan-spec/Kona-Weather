@@ -20,4 +20,4 @@ function setSeasonIcon(lat = 40.30, tz = 'Asia/Tokyo') {
   const link = document.getElementById('favicon');
   if (link) link.href = `modern-assets/icons/favicon-${seasonAt(lat, tz)}.svg`;
 }
-setSeasonIcon();
+{ const s = window.SITE && SITE.station; if (s) setSeasonIcon(s.lat, s.tz); else setSeasonIcon(); }   // the admin Station page's position (site-settings.php)

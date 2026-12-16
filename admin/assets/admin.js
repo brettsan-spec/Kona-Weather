@@ -9,6 +9,7 @@
    the shades: ?p=look&derive=, the same maths as saving). Status page (2026-12-05): the console chip's details open on hover too.
    Notice page (2026-12-05): B / I / U buttons wrap the selected words in **, * or __ and the preview shows the result.
    Visitors page (2026-12-05): country codes in the lists (data-cc) get their English names; weeks / months in the numbers table open to their days.
+   Station page (2026-12-16): place search, "Use my location", and suggestions for the airport and (Japan) JMA stations.
    Sidebar (2026-12-14): under 1024 px the page list folds behind the "Menu" button (html.js: without script the list just shows). */
 (() => {
   const root = document.documentElement, get = () => { try { return localStorage.getItem('admintheme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } };
@@ -25,7 +26,7 @@
       setTimeout(() => { btn.textContent = 'Copy'; }, 2500);
     }));
     document.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
-    layout(); langs(); look(); conChip(); notice(); menu();
+    layout(); langs(); look(); conChip(); notice(); station(); menu();
     // Visitors page: country codes → names, when the server has no PHP intl (the browser knows every country's name)
     document.querySelectorAll('.vexp').forEach(b => b.addEventListener('click', () => {   // Visitors table: a week / month opens to its days
       const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(open));
@@ -47,6 +48,114 @@
     }
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && d.open) { d.open = false; hov = false; s.focus(); } });
     document.addEventListener('click', e => { if (d.open && !d.contains(e.target)) { d.open = false; hov = false; } });
+  }
+
+  // ---------------- Station page (2026-12-16): find a place (town, coordinates, map link or the browser's own position), then fill the form's boxes.
+  // Names and time zones come from the site's place.php; airports and JMA stations from ?p=station&at=. Nothing is saved until "Save station". ----------------
+  function station() {
+    const F = document.getElementById('stform'); if (!F) return;
+    const $ = id => document.getElementById(id), v = k => $('st-' + k), q = $('stq'), list = $('stres'), msg = $('stmsg'); let run = 0;
+    const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('stbad', !!bad); };
+    const json = u => fetch(u, { credentials:'same-origin' }).then(r => r.json());
+    const r2 = n => Math.round(n * 100) / 100, okPt = (a, b) => isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180;
+    // "40.71, -74.01", or the position inside a Google Maps / OpenStreetMap / Apple Maps link
+    const point = s => {
+      let d = s; try { d = decodeURIComponent(s); } catch (e) {}
+      const N = '(-?\\d{1,3}(?:\\.\\d+)?)', at = re => d.match(new RegExp(re));
+      const m = at('^\\s*' + N + '\\s*[,; ]\\s*' + N + '\\s*$') || (/^https?:/i.test(d) && (at('!3d' + N + '!4d' + N) || at('mlat=' + N + '&mlon=' + N)
+        || at('[?&](?:q|ll|query|center)=(?:loc:)?' + N + ',\\s*' + N) || at('@' + N + ',' + N) || at('#map=[\\d.]+/' + N + '/' + N)));
+      return m && okPt(+m[1], +m[2]) ? [+m[1], +m[2]] : null;
+    };
+    const sum = () => {
+      $('stfull').textContent = [v('name'), v('region'), v('country')].map(e => e.value.trim()).filter(Boolean).join(', ') || 'No name yet';
+      const a = parseFloat(v('lat').value), b = parseFloat(v('lon').value), ok = okPt(a, b);
+      $('stpos').textContent = ok ? a.toFixed(2) + ', ' + b.toFixed(2) : 'not set'; $('stmap').hidden = !ok;
+      if (ok) $('stmap').href = `https://www.openstreetmap.org/?mlat=${a}&mlon=${b}#map=12/${a}/${b}`;
+      $('sttz').textContent = v('tz').value;
+      try { $('stnow').textContent = new Intl.DateTimeFormat('en-GB', { timeZone:v('tz').value, hour:'2-digit', minute:'2-digit' }).format(new Date()); } catch (e) { $('stnow').textContent = ''; }
+      const c = v('airport').value.toUpperCase(), s = [...document.querySelectorAll('[data-for="st-airport"] button')].find(x => x.dataset.v === c);
+      $('stap').textContent = s ? s.textContent : c || 'not set';
+      $('stjma').hidden = v('cc').value.toUpperCase() !== 'JP';
+      document.querySelectorAll('.stsug').forEach(g => { const t = $(g.dataset.for).value.toUpperCase(); g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === t))); });
+    };
+    // Suggestion buttons under a box; pick = also put the nearest one in the box (a new place was chosen)
+    const offer = (k, items, pick) => {
+      const g = document.querySelector(`[data-for="st-${k}"]`); g.textContent = '';
+      items.forEach(([val, txt, feed]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'abtn'; b.dataset.v = val; if (feed) b.dataset.feed = feed; b.textContent = txt; g.append(b); });
+      if (pick) { v(k).value = items.length ? items[0][0] : ''; if (k === 'jma_area') v('jma_feed').value = items.length ? items[0][2] : ''; }
+    };
+    document.querySelectorAll('.stsug').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $(g.dataset.for).value = b.dataset.v; if (b.dataset.feed) v('jma_feed').value = b.dataset.feed; sum(); }));
+    const km = n => Math.round(n) + ' km';
+    // What belongs to the position: airports, and in Japan JMA's town and stations
+    const around = async (pick, my) => {
+      const a = parseFloat(v('lat').value), b = parseFloat(v('lon').value); if (!okPt(a, b)) return true;
+      const j = await json(`./?p=station&at=${a},${b}&cc=${encodeURIComponent(v('cc').value.toUpperCase())}`); if (my !== run) return false;
+      if (!j.ok) throw 0;
+      $('stapno').hidden = j.airports !== null;
+      offer('airport', (j.airports || []).map(x => [x.icao, `${x.icao} · ${x.name} · ${km(x.km)}`]), pick);
+      const J = j.jma || { area:[], snow:[], precip:[] };
+      offer('jma_area', J.area.map(x => [x.code, x.name, x.feed]), pick);
+      ['snow', 'precip'].forEach(k => offer('jma_' + k, J[k].map(x => [x.code, `${x.name} · ${km(x.km)}`]), pick));
+      sum(); return true;
+    };
+    const choose = async (p, exact) => {
+      const my = ++run; list.hidden = true; say('Looking up the details…'); F.setAttribute('aria-busy', 'true');
+      try {
+        if (!p.tz || !p.name) {                                      // a bare point, or an OpenStreetMap result without a time zone
+          const j = await json(`../place.php?lat=${p.lat}&lon=${p.lon}&lang=en`); if (my !== run) return; if (!j.ok) throw 0;
+          p = p.name ? Object.assign({}, p, { tz:j.r[0].tz, cc:p.cc || j.r[0].cc }) : Object.assign({}, j.r[0]);
+        }
+        const at = exact || [p.lat, p.lon];
+        v('lat').value = r2(at[0]).toFixed(2); v('lon').value = r2(at[1]).toFixed(2); v('tz').value = p.tz || ''; v('cc').value = p.cc || '';
+        v('name').value = p.name || ''; v('region').value = p.region || ''; v('country').value = p.country || ''; v('horizon').value = '';   // the skyline text belonged to the old place
+        F.querySelectorAll('[aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
+        sum(); if (!await around(true, my)) return;
+        say(`${$('stfull').textContent} is filled in below. Check it, then press Save station.`);
+      } catch (e) { if (my === run) say('The place lookup is not answering right now. Try again in a minute, or set the position by hand.', true); }
+      finally { if (my === run) F.removeAttribute('aria-busy'); }
+    };
+    const search = async () => {
+      const s = q.value.trim(); if (!s) { q.focus(); return; }
+      const pt = point(s); if (pt) { choose({ lat:pt[0], lon:pt[1] }, pt); return; }
+      if (/^https?:/i.test(s)) { say('No position found in that link. Short share links hide it: open the link, then copy the long address from the browser, or type the coordinates.', true); return; }
+      const my = ++run; list.hidden = true; say('Searching…');
+      try {
+        const j = await json('../place.php?lang=en&q=' + encodeURIComponent(s)); if (my !== run) return;
+        if (!j.ok && j.reason === 'bad request') { say('Please type a place name of at least two letters.', true); return; }
+        if (!j.ok) throw 0;
+        if (!j.r.length) { say('No place found. Check the spelling, try a bigger town nearby, or type coordinates.', true); return; }
+        list.textContent = '';
+        j.r.forEach(p => {
+          const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('b'), w = document.createElement('span');
+          b.type = 'button'; t.textContent = p.name; w.textContent = [p.region, p.country].filter(Boolean).join(', ') + ` · ${p.lat.toFixed(2)}, ${p.lon.toFixed(2)}`;
+          b.append(t, w); b.addEventListener('click', () => { choose(p); q.focus(); }); li.append(b); list.append(li);
+        });
+        list.hidden = false; list.scrollTop = 0; say(j.r.length === 1 ? '1 place found. Pick it if it is right.' : `${j.r.length} places found. Pick yours.`);
+      } catch (e) { if (my === run) say('The place search is not answering right now. Try again in a minute, or type coordinates.', true); }
+    };
+    $('stgo').addEventListener('click', search);
+    q.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); search(); }       // not the form's Save
+      else if (e.key === 'ArrowDown' && !list.hidden) { e.preventDefault(); list.querySelector('button').focus(); }
+      else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); list.hidden = true; say(''); }
+    });
+    list.addEventListener('keydown', e => {
+      const b = [...list.querySelectorAll('button')], i = b.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); b[Math.min(i + 1, b.length - 1)].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); (i > 0 ? b[i - 1] : q).focus(); }
+      else if (e.key === 'Escape') { list.hidden = true; say(''); q.focus(); }
+    });
+    if (!window.isSecureContext || !navigator.geolocation) { $('stgeo').hidden = true; $('stgeoh').hidden = false; }
+    $('stgeo').addEventListener('click', () => {
+      say('Asking your browser for your position…');
+      navigator.geolocation.getCurrentPosition(g => choose({ lat:r2(g.coords.latitude), lon:r2(g.coords.longitude) }, [g.coords.latitude, g.coords.longitude]),
+        e => say(e.code === 1 ? 'Your browser did not allow it. Search for your town instead.' : 'Your position could not be found. Search for your town instead.', true), { timeout:10000, maximumAge:600000 });
+    });
+    F.addEventListener('input', e => { if (e.target.name) sum(); if (e.target.name === 'jma_area') v('jma_feed').value = ([...document.querySelectorAll('[data-for="st-jma_area"] button')].find(b => b.dataset.v === e.target.value) || { dataset:{} }).dataset.feed || ''; });
+    // a closed "by hand" section would hide the browser's "fill in this field" message
+    F.addEventListener('invalid', e => { if ($('stfine').contains(e.target)) $('stfine').open = true; }, true);
+    ['lat', 'lon', 'cc'].forEach(k => v(k).addEventListener('change', () => around(false, ++run).catch(() => {})));   // typed by hand: new suggestions, the boxes stay
+    sum(); if (v('cc').value.toUpperCase() === 'JP') around(false, ++run).catch(() => {});
   }
 
   // ---------------- Sidebar on phones / tablets: "Menu" opens the grouped page list under it; Esc or a click outside closes it ----------------

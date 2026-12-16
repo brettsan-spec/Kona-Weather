@@ -35,7 +35,7 @@ There is no build step: the dashboard is plain HTML, JavaScript and PHP files.
    - the cache database
    - your keys
    - the scheduled tasks
-   - **Step 9: making it your own station.** You only edit two settings files, `modern-assets/js/config.js` and `station_config.php`.
+   - **Step 9: making it your own station.** You pick your place on the admin area's Station page; no files to edit.
 3. The **[User Manual](documentation/user-manual.md)** explains every part of the page. Machine translations: [日本語](documentation/user-manual.ja.md) · [Español](documentation/user-manual.es.md) · [Français](documentation/user-manual.fr.md) · [Deutsch](documentation/user-manual.de.md) · [Italiano](documentation/user-manual.it.md) · [Nederlands](documentation/user-manual.nl.md) · [繁體中文](documentation/user-manual.zh.md) · [한국어](documentation/user-manual.ko.md) · [Ελληνικά](documentation/user-manual.el.md) (the English one is the reference).
 4. **Updates:** the admin area's Updates page installs new releases for you. Each release is signed and checked before anything changes, your settings are kept, and the last update can be rolled back (installation guide, "Updating").
 
@@ -53,6 +53,7 @@ The code is under the MIT licence, but the data is not: each service has its own
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (Overpass API) | Strike map background (coast, borders, towns), fetched once by `tools/build_lightning_map.php` | ODbL; "Map data © OpenStreetMap contributors" shown under the map |
 | [Windy](https://www.windy.com/) | Radar map; nearby-station readings (optional) | Station readings need your own key. Show them only on your own site, with a credit and an "Add your own station" link, and remove a station's data if its operator asks. The [Installation Guide](documentation/installation-guide.md) explains how. |
 | [Japan Meteorological Agency](https://www.jma.go.jp/) | Warnings for stations in Japan; snow depth and a heated rain gauge (AMeDAS) for winter; tide tables for visitor places in Japan | Public data under JMA's terms: credit the source and say the data is processed ("processed by this site" in the footer) |
+| [GSI Japan](https://maps.gsi.go.jp/) (reverse geocoder) | Finds the municipality of a station in Japan, only while its owner picks a place on the admin Station page | Free, no key |
 | [USGS](https://earthquake.usgs.gov/) | Earthquakes | Public domain |
 | [aviationweather.gov](https://aviationweather.gov/) and [OurAirports](https://ourairports.com/) | Airport reports and the airport list | Public data; aviationweather.gov asks for a custom User-Agent |
 | [NOAA SWPC](https://www.swpc.noaa.gov/) | Aurora (Kp index) | Public domain |

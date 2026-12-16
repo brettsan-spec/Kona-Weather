@@ -3,8 +3,47 @@
 // STATION_NAME, STATION_LAT, STATION_LON, STATION_PLACE ("40.30,140.27" for Xweather), STATION_TZ, PWS_UA_NAME, PWS_UA (a ready User-Agent
 // header line), JMA_FEED, JMA_AREA, JMA_SNOW / JMA_PRECIP (AMeDAS station numbers for snow and precipitation), ADMIN_PW_MIN (shortest admin password, at least 8) and ADMIN_FROM ('home', 'anywhere' or a list of
 // addresses/ranges; anything unrecognised counts as 'home'). Web-blocked by lib/.htaccess.
+// The admin area's Station page (2026-12-16) saves the same values as data in admin_data/station.json; a valid one wins over
+// station_config.php for everything about the place (STATION_SAVED = true), so nobody has to edit a PHP file. admin_pw_min and admin_from stay in the file.
+const STATION_FIELDS = ['name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport', 'jma_feed', 'jma_area', 'jma_snow', 'jma_precip'];
+const JMA_FEED_RE = '#^https://www\.jma\.go\.jp/bosai/warning/data/r8/\d{6}\.json$#';
+// Checks every value (the names reach the page's HTML, so no < > & " or control characters). Returns [clean values, [field => what is wrong]]
+function station_check(array $in): array {
+  $o = []; $bad = []; $t = fn($k) => is_scalar($in[$k] ?? null) ? trim((string)$in[$k]) : '';
+  foreach (['name' => ['the name', 60], 'region' => ['the region', 60], 'country' => ['the country', 60], 'model' => ['the station model', 60], 'horizon' => ['the skyline text', 80]] as $k => [$nm, $max]) {
+    $o[$k] = $t($k);
+    if (!preg_match('//u', $o[$k]) || (int)preg_match_all('/./su', $o[$k]) > $max) $bad[$k] = "Please keep $nm to $max characters or fewer.";
+    elseif (preg_match('/[<>&"`\x00-\x1F\x7F]/', $o[$k])) $bad[$k] = 'Please leave out < > & " and line breaks.';
+  }
+  if ($o['name'] === '') $bad['name'] = 'Please give your station a name.';
+  foreach (['lat' => ['latitude', 90], 'lon' => ['longitude', 180]] as $k => [$nm, $max]) {
+    $v = $t($k); $o[$k] = is_numeric($v) ? round((float)$v, 2) : 0.0;      // 0.01° (about 1 km): the page is public, so never the exact house
+    if (!is_numeric($v) || abs((float)$v) > $max) $bad[$k] = "The $nm must be a number from -$max to $max.";
+  }
+  $o['tz'] = $t('tz'); if (!in_array($o['tz'], timezone_identifiers_list(DateTimeZone::ALL_WITH_BC), true)) $bad['tz'] = 'Please pick a time zone from the list, such as Europe/London.';
+  $o['cc'] = strtoupper($t('cc')); if (!preg_match('/^[A-Z]{2}$/', $o['cc'])) $bad['cc'] = 'Please use the two-letter country code, such as US or JP.';
+  $o['airport'] = strtoupper($t('airport')); if ($o['airport'] !== '' && !preg_match('/^[A-Z0-9]{4}$/', $o['airport'])) $bad['airport'] = 'An airport code has four letters or digits, such as KJFK.';
+  $jp = $o['cc'] === 'JP';                                                  // JMA's data is for stations in Japan only
+  $o['jma_feed'] = $jp ? $t('jma_feed') : ''; if ($o['jma_feed'] !== '' && !preg_match(JMA_FEED_RE, $o['jma_feed'])) $bad['jma_area'] = 'That is not a JMA warning feed address.';
+  $o['jma_area'] = $jp ? $t('jma_area') : ''; if ($o['jma_area'] !== '' && !preg_match('/^\d{7}$/', $o['jma_area'])) $bad['jma_area'] = 'A JMA town code has seven digits.';
+  foreach (['jma_snow', 'jma_precip'] as $k) { $o[$k] = $jp ? $t($k) : ''; if ($o[$k] !== '' && !preg_match('/^\d{5}$/', $o[$k])) $bad[$k] = 'A JMA station number has five digits.'; }
+  return [$o, $bad];
+}
+function station_file(): string { return dirname(__DIR__) . '/admin_data/station.json'; }
+// The saved station, or null (none saved, unreadable, or a value that doesn't pass: then the settings files count)
+function station_saved(): ?array {
+  $f = station_file(); if (!is_file($f)) return null;
+  $j = json_decode((string)@file_get_contents($f), true); if (!is_array($j)) return null;
+  [$o, $bad] = station_check($j); return $bad ? null : $o;
+}
 if (!defined('STATION_LAT')) {
-  $__st = require dirname(__DIR__) . '/station_config.php';
+  $__st = require dirname(__DIR__) . '/station_config.php'; $__sv = station_saved();
+  define('STATION_SAVED', $__sv !== null);
+  if ($__sv) {
+    $__st = ['name' => $__sv['name'], 'lat' => $__sv['lat'], 'lon' => $__sv['lon'], 'timezone' => $__sv['tz'], 'jma_feed' => $__sv['jma_feed'], 'jma_area' => $__sv['jma_area'],
+      'jma_snow' => $__sv['jma_snow'], 'jma_precip' => $__sv['jma_precip'],
+      'user_agent' => (trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($__sv['name'])), '-') ?: 'pws') . '-weather-page'] + $__st;   // outside services see this site's own name, not the download's
+  }
   define('STATION_NAME', (string)($__st['name'] ?? 'Weather station'));
   define('STATION_LAT', (float)$__st['lat']);
   define('STATION_LON', (float)$__st['lon']);
@@ -19,5 +58,5 @@ if (!defined('STATION_LAT')) {
   define('ADMIN_PW_MIN', max(8, (int)($__st['admin_pw_min'] ?? 8)));   // never below 8, whatever the file says
   $__af = $__st['admin_from'] ?? 'home';
   define('ADMIN_FROM', $__af === 'anywhere' ? 'anywhere' : (is_array($__af) ? array_values(array_filter(array_map('strval', $__af), fn($r) => (bool)preg_match('~^[0-9a-fA-F.:]+(/\d{1,3})?$~', $r))) : 'home'));
-  unset($__st, $__af);
+  unset($__st, $__sv, $__af);
 }

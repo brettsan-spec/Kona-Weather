@@ -21,7 +21,7 @@ $a = isset($_GET['a']) && is_string($_GET['a']) ? $_GET['a'] : '';
 if (!isset($REQ[$a])) { http_response_code(400); echo '{"ok":false}'; exit; }
 [$url, $ttl] = $REQ[$a];
 require __DIR__ . '/lib/cache.php';
-$got = cache_remember("ext:$a", $a === 'kp' ? 'noaa' : 'openmeteo', function () use ($url, $ttl) {
+$got = cache_remember("ext:$a" . ($a === 'kp' ? '' : ':' . STATION_PLACE), $a === 'kp' ? 'noaa' : 'openmeteo', function () use ($url, $ttl) {
   $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'header' => PWS_UA]]));
   return is_string($res) && is_array(json_decode($res, true)) ? [$res, $ttl] : null;
 }, ['home' => true]);

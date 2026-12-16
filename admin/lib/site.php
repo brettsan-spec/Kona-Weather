@@ -120,5 +120,8 @@ function site_public(array $s, string $dataDir): array {
   $l['custom'] = array_values(array_filter($l['on'], fn($c) => is_file($dataDir . '/lang-' . $c . '.json')));
   $o = ['cards' => site_clean_cards($s['cards'] ?? []), 'lang' => $l, 'look' => look_public($s['look'] ?? [])];
   if ($nt = notice_public($s['notice'] ?? [])) $o['notice'] = $nt;
+  // The station saved on the admin Station page (admin_data/station.json); core.js siteStation() puts it over config.js. Nothing secret: it is all shown on the page.
+  if ($st = station_saved()) $o['station'] = array_intersect_key($st, array_flip(['name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport']))
+    + ['warnJma' => $st['jma_feed'], 'warnArea' => $st['jma_area'], 'snow' => $st['jma_snow'] !== '' || $st['jma_precip'] !== ''];
   return $o;
 }

@@ -436,3 +436,33 @@ html.dark .serpt{color:#8ab4f8}
 .amethod[open] summary::before{transform:rotate(45deg)}
 @media (prefers-reduced-motion:reduce){.amethod summary::before{transition:none}}
 @media (max-width:640px){.actl .ajoin .abtn{flex:1 1 auto}}   /* phones: the joined bar's buttons share each row evenly */
+/* ---- Station page (2026-12-16): search row, results, summary of the chosen place, two-column fields, suggestion buttons ---- */
+html:not(.js) .jsonly{display:none}
+#stform [hidden]{display:none!important}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:.9rem 1.2rem;align-items:start}
+.stf{display:flex;flex-direction:column;gap:.25rem;min-width:0}
+.stf label{font-size:.85rem;font-weight:600}
+.stf input{font:inherit;font-size:.95rem;width:100%;min-height:2.5rem;padding:.45rem .7rem;color:var(--fg);background:var(--card);border:1px solid var(--line2);border-radius:var(--r1)}
+.stf input.stshort{max-width:11rem}
+.stf input::placeholder{color:var(--muted);opacity:1}
+.stf input[aria-invalid]{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.stf .ahint{margin:0}.stf .aterr{display:inline-block;font-weight:600}
+.astbad{background:var(--badbg);border-left-color:var(--bad)}
+.stfind{display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-end}
+.stfind .stf{flex:1 1 18rem}.stfind .abtn{min-height:2.5rem}
+.stmsg{margin:.5rem 0;font-weight:600}.stmsg:empty{display:none}.stmsg.stbad{color:var(--bad)}
+.stres{list-style:none;margin:.2rem 0 .8rem;padding:.25rem;border:1px solid var(--line);border-radius:var(--r2);background:var(--card2);max-height:19rem;overflow:auto}
+.stres button{display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:.1rem .6rem;width:100%;min-height:2.75rem;padding:.4rem .7rem;font:inherit;text-align:left;color:var(--fg);background:none;border:0;border-radius:var(--r1);cursor:pointer}
+.stres button span{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.stres button:hover{background:var(--hover)}
+.stres button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.stsum{display:flex;gap:.9rem;margin:.9rem 0 .5rem;padding:.95rem 1.1rem;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:var(--r2);background:var(--accsoft)}
+.stsum>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.stpin{flex:none;width:1.7rem;height:1.7rem;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linejoin:round}
+#stfull{font-size:1.15rem;line-height:1.35}
+.stsum dl{display:flex;flex-wrap:wrap;gap:.5rem 1.8rem;margin:.5rem 0 0;font-variant-numeric:tabular-nums}
+.stsum dt{font-size:.8rem;font-weight:600;color:var(--muted)}.stsum dd{margin:0}
+#stform .amethod .stgrid{margin:.5rem 0 .2rem}
+.stsug{display:flex;flex-wrap:wrap;gap:.4rem;margin:.45rem 0 0}
+.stsug .abtn{text-align:left;justify-content:flex-start;border-radius:var(--r2);overflow-wrap:anywhere}
+.stsug [aria-pressed="true"]{background:var(--accsoft);color:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}

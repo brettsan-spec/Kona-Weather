@@ -2,7 +2,7 @@
 
 This guide explains how to install the weather dashboard on your own web server and connect it to your own weather station. For how to use the finished page, see the [User Manual](user-manual.md).
 
-> The dashboard was built for one station in Fujisato, Japan, and works for any CumulusMX station. To make it yours, you only edit two settings files; [Step 9](#step-9-make-it-your-own-station) lists them. See also the [README](../README.md) and the [licence](../LICENSE) (MIT).
+> The dashboard was built for one station in Fujisato, Japan, and works for any CumulusMX station. To make it yours, you pick your place on the admin area's Station page; see [Step 9](#step-9-make-it-your-own-station). See also the [README](../README.md) and the [licence](../LICENSE) (MIT).
 
 ---
 
@@ -170,7 +170,7 @@ The history charts, records, wind rose and "average year" read CumulusMX's own M
 5. Copy `stats_config.example.php` to **`stats_config.php`** and fill in the database name, user and password.
 
    **On rented web space (cPanel or similar):** you usually can't run `CREATE USER` in phpMyAdmin. Instead, in the control panel's **MySQL Databases** page: create the database, create a user, and under **Add user to database** give that user the **SELECT** right on it. The host puts your account name in front of both names (e.g. `abcd1234_cumuluspws` and `abcd1234_pws_read`); copy the **full** names into `stats_config.php`. The host is almost always `localhost`. CumulusMX at home writes into this same database from outside, so also add your home's internet address under **Remote MySQL**, and give CumulusMX its own user with full rights on the database (it creates the tables). Until CumulusMX has created the `Monthly` table, the admin Status page shows the history database as "cannot connect".
-6. **Time zone:** set your station's time zone in `station_config.php` (`timezone`, e.g. `'Europe/London'` or `'America/Denver'`); see [Step 9](#step-9-make-it-your-own-station).
+6. **Time zone:** the history is read in your station's time zone, which the Station page sets when you pick your place; see [Step 9](#step-9-make-it-your-own-station).
 
 The website can only read this database, never change it.
 
@@ -246,9 +246,22 @@ The two numbers are the first and last year (2001–2100). The tool downloads NA
 
 ## Step 9: Make it your own station
 
-Everything about the Fujisato station lives in two settings files. Change them to your own station, and the page title, headings, buttons and messages follow automatically.
+Set your station's place and name in the admin area. There are no files to edit.
 
-### Required
+1. Open the admin area and create your account ([First-time setup](#the-admin-area)). The first time, it takes you straight to the **Station** page; later you find it in the menu under **Site**.
+2. Under **Find your place**, type your town and press **Search**, then pick it from the list. You can also type coordinates (`40.71, -74.01`), paste a link copied from Google Maps or OpenStreetMap, or press **Use my location** (this button only appears when the page is open over https://).
+3. The page fills in the position, time zone, country, nearest airport and radar position. In Japan it also suggests your town for JMA warnings and the nearest snow and rain stations. **Check on a map** shows the point, so you can see that it is right.
+4. Change the **name** if you like, add your station's make and model, and press **Save station**. The weather page uses it the next time it loads.
+
+<img src="images/admin-station.webp" alt="The admin Station page: a search box for your town, a summary with the position, time and airport, and boxes for the name" width="720">
+
+*The Station page after picking a town.*
+
+Positions are rounded to two decimals (about 1 km), because visitors can see them. The values are kept in `admin_data/station.json`, which updates never touch. They win over the two settings files below; **Use the files instead** at the bottom of the page goes back to those.
+
+### Setting it in the files instead
+
+You only need this if you don't want to use the admin area. Once something is saved on the Station page, these station values in the files are no longer used (`admin_pw_min` and `admin_from` still are).
 
 | File | What to change |
 |---|---|
@@ -257,7 +270,7 @@ Everything about the Fujisato station lives in two settings files. Change them t
 
 ### Warnings
 
-Which source the home station's warnings come from depends on the country code `cc` in `LOC_HOME` (`config.js`):
+Which source the home station's warnings come from depends on your station's country. The Station page sets this for you; the file settings named here are only for setting it by hand:
 - **Outside Japan:** warnings come from Xweather automatically, for your station's position (`lat` and `lon` in `station_config.php`). Nothing else to set up.
   - Xweather carries official alerts for the US, Canada, Mexico, Brazil, most of Europe (including the UK), South Africa, India, South Korea, Japan and Australia.
   - In other countries the warning strip says "No warning feed for this country".
@@ -268,7 +281,7 @@ Which source the home station's warnings come from depends on the country code `
 ### Snow from JMA (Japan only)
 
 In snowy places a rain gauge clogs with snow and reads nothing. In Japan the page can show the snow on the ground and the precipitation measured by a nearby **heated** JMA rain gauge (Now card, Rain & sunshine card, a Snow tab in Last 24 hours, and "Snowfall / Deepest this winter" in the records card). Everything appears only while there is snow.
-- In `station_config.php` set two JMA AMeDAS station numbers (5 digits):
+- The Station page suggests the nearest stations and fills them in. By hand, set two JMA AMeDAS station numbers (5 digits) in `station_config.php`:
   - `jma_snow`: the nearest station that **measures snow depth** (not every station does). Fujisato uses `'32126'` (Takanosu, 12 km).
   - `jma_precip`: the nearest **rain gauge** (in snowy regions JMA's gauges are heated). Fujisato uses `'32071'` (Fujisato, 3 km).
   - To find numbers: open JMA's AMeDAS map (https://www.jma.go.jp/bosai/amedas/), click a station near you and choose *Snow depth* (積雪深) to see if it measures snow; the number is in the page address (`amdno=32126`). Or search `https://www.jma.go.jp/bosai/amedas/const/amedastable.json` for your town's name.
@@ -286,7 +299,7 @@ In snowy places a rain gauge clogs with snow and reads nothing. In Japan the pag
 
 ### Language files
 
-Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional:** to show the name in another language (for example your town in Japanese script on the Japanese page), add a line such as `'Smithville': 'スミスビル',` to that language's file in `modern-assets/js/lang/`. Do the same for your region, country and `horizon` text if you like. The existing `Fujisato`, `Akita` and `The mountains around Fujisato` lines are for the original station; they do no harm and can stay.
+Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional:** to show the name in another language (for example your town in Japanese script on the Japanese page), use **Add a text that is not in the list** on the admin Languages page, or add a line such as `'Smithville': 'スミスビル',` to that language's file in `modern-assets/js/lang/`. Do the same for your region, country and `horizon` text if you like. The existing `Fujisato`, `Akita` and `The mountains around Fujisato` lines are for the original station; they do no harm and can stay.
 
 ### Nice to have
 
@@ -294,11 +307,11 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 - **Favicon:** the browser-tab icons in `modern-assets/icons/` show a sun and cloud over mountains, one for each season. The Now card's landscape changes with the same seasons; add `?season=spring` (or `summer`, `autumn`, `winter`) to the address to check how both look. Replace them with your own if you like. The admin area uses copies of the same four with a wrench badge (`admin/assets/favicon-<season>.svg`); if you replace the site's icons, copy them there too and keep the badge part at the end of each file.
 - **Road conditions chip:** set an optional `roadPlace` in `xweather_config.php` (a point on a road you care about) or leave it out.
 - **Place picker:** to show only your own station, set `CFG.places` in `config.js` to `false`.
-- **Strike map background:** nothing to do. The every-minute task makes a new map of your coast and towns by itself after you change `lat`/`lon` in `station_config.php` (Optional extras, Lightning log step 6).
+- **Strike map background:** nothing to do. The every-minute task makes a new map of your coast and towns by itself after you change your station's place (Optional extras, Lightning log step 6).
 
 ## The admin area
 
-The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). Its pages are listed in a menu on the left, in three groups: **Monitor** (Status, Visitors, Feedback, Forecast check), **Site** (Layout, Look, Notice, Languages, Search) and **System** (Keys, Updates). On a phone or tablet the list is folded behind the **Menu** button at the top. A number beside **Feedback** counts new messages; a red dot beside **Updates** means a newer version is out. The pages:
+The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). Its pages are listed in a menu on the left, in three groups: **Monitor** (Status, Visitors, Feedback, Forecast check), **Site** (Station, Layout, Look, Notice, Languages, Search) and **System** (Keys, Updates). On a phone or tablet the list is folded behind the **Menu** button at the top. A number beside **Feedback** counts new messages; a red dot beside **Updates** means a newer version is out. The pages:
 
 <img src="images/admin-status.webp" alt="The admin Status page on a new install: the page menu on the left, 7 problems and 3 to check, with rows for the live file, history database and Xweather key" width="720">
 
@@ -315,6 +328,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
   The counts are kept in `admin_data/visits/` (one small file a day, kept 400 days); the page sends them to `hit.php`. Nothing needs setting up.
 - **Forecast check:** which forecast comes closest at your station. Every morning at 6:00 the every-minute task saves what Xweather (as the forecast tiles show it, and the same Xweather forecast counted midnight to midnight), the JMA models, ECMWF and GFS forecast for the next 7 days; after each day it compares them with your station's real high, low and rain (in Japan, rain from JMA's heated gauge nearby when it has the whole day, because snow plugs a station's gauge). Pick **How far ahead** (the same day, tomorrow, 2, 3 or 5 days), the **Period** and the **Units** (°C, mm or °F, in) in the three labelled rows of buttons. **How the check works** and **How these scores work** open short explanations; the best value in each column of the score table is marked with ✓. It shows the closest source in words, each source's typical miss and whether it runs too warm or too cold, how often it got "rain or not" right, highs and lows as lines, and every day in numbers. Needs the every-minute task; the first comparison appears the day after it first runs, and a fair verdict after about a week. Cost: no extra Xweather requests on most days (it uses the page's saved forecasts) and one Open-Meteo request a day. Files: `admin_data/fclog/` (kept 14 months).
   - **Why Xweather's tile low can look wrong:** Xweather's forecast days run from 7 am to 7 am, so the low on a tile is usually the *next* morning's, while your station's daily low is midnight to midnight. The page measures that separately ("Xweather, midnight to midnight").
+- **Station:** where your station is and what it is called ([Step 9](#step-9-make-it-your-own-station)). Change it here if you move or want another name; saved answers for the old place are thrown away.
 - **Notice:** a short note for every visitor under the page header, for example "Site maintenance on Sunday from 10:00 to 12:00". Switch it on or off, choose **Information** (your accent colour) or **Warning** (amber), and optionally a start and end time in station time: with an end time it hides itself, also on pages already open. **B**, **I** and **U** wrap the selected words in `**bold**`, `*italic*` or `__underline__`; the site turns those marks into formatting and never accepts HTML. Up to 200 characters, one line, not translated; the count of characters left, top right of the box, turns amber with 40 left and red with 10 left. Visitors can close it; a changed notice shows again.
 
   <img src="images/admin-notice.webp" alt="The admin Notice page: a text box with B, I and U buttons, the characters left, and a preview of the notice" width="720">
@@ -438,9 +452,9 @@ Sometimes a release needs a change to the cache database: the Updates page then 
   - `airport_config.php`
   - `windy_config.php` (if you use nearby stations)
 
-  They are not part of the download, so a normal update leaves them alone. The same goes for the folder `admin_data/` (your admin account, the layout, languages and look you chose, your own wording, and any keys saved on the Keys page).
+  They are not part of the download, so a normal update leaves them alone. The same goes for the folder `admin_data/` (your admin account, your station's place and name, the layout, languages and look you chose, your own wording, and any keys saved on the Keys page).
 
-  **Two files hold your station's details but *are* part of the download:** `station_config.php` and `modern-assets/js/config.js` (and `index.html`, if you changed its title). Keep a copy of them before updating, and put your values back afterwards, or skip those files when you copy the update over.
+  **If you set your station in the files instead of on the Station page:** two files hold your station's details but *are* part of the download: `station_config.php` and `modern-assets/js/config.js` (and `index.html`, if you changed its title). Keep a copy of them before updating, and put your values back afterwards, or skip those files when you copy the update over.
 
   If you change a CSS or JavaScript file yourself, also change the `?v=…` tag at the end of every CSS/JS address in `index.html` (for example to today's date), so browsers fetch the new copy straight away.
 - **Checking your Xweather use:** in phpMyAdmin, open `pws_cache` → `api_budget`. Rows starting with `d` are daily counts and rows starting with `l` show what Xweather says is left. Or run:
@@ -481,9 +495,9 @@ Sometimes a release needs a change to the cache database: the Updates page then 
 | **Hosted site: the admin area gives a plain "Forbidden"** | `admin/.htaccess` still only allows home-network addresses. See [On rented web space](#on-rented-web-space-hosted-install). |
 | **Visitors page stays empty** | Open **Last messages received** on the Visitors page: it lists the last 30 messages from browsers and what happened to each (counted, from your home network, robot, refused…). Nothing listed at all: the browser may ask sites not to track it (Do Not Track / Global Privacy Control), so it sends nothing on purpose; the message also goes only a few seconds after the page opens. Your own visits from home count only as "your own visits". `admin_data/` must be writable. |
 | **Admin area says "That form had expired"** | You waited too long or logged in in another tab. Reload the page and try again. |
-| **No snow shown in winter** (Japan) | It only appears while JMA reports snow at your `jma_snow` station. Open `snow.php` in a browser: `"ok":true` with a `depth` means it works; `"off":true` means `jma_snow`/`jma_precip` are empty in `station_config.php`; `"ok":false` means JMA couldn't be reached (check OpenSSL, above). A station that doesn't measure snow gives no `snow` part: pick another number. |
+| **No snow shown in winter** (Japan) | It only appears while JMA reports snow at your `jma_snow` station. Open `snow.php` in a browser: `"ok":true` with a `depth` means it works; `"off":true` means no snow or rain station is set (admin Station page); `"ok":false` means JMA couldn't be reached (check OpenSSL, above). A station that doesn't measure snow gives no `snow` part: pick another number. |
 | **"Snowfall this winter" is missing** | The `snow_hour` table is missing (admin Status page: "Snow log … table not found"; paste the "Snow log" part of `tools/cache_setup.sql` in phpMyAdmin as root), or nothing has been logged yet this winter. |
-| **Wrong times on the page** | `LOC_HOME.tz` in `config.js` or `timezone` in `station_config.php` isn't your station's. |
+| **Wrong times on the page** | The station's time zone is wrong: check it on the admin Station page, under "Set the position by hand". |
 
 ## Trying it on your own computer
 

@@ -39,8 +39,9 @@ function seo_site(): array {
   $s = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null; $s = is_array($s) ? $s : [];
   return ['seo' => site_clean_seo($s['seo'] ?? []), 'lang' => site_clean_lang($s['lang'] ?? [])];
 }
-// The station's names from config.js (LOC_HOME) without running it; station_config.php's name if config.js can't be read
+// The station's names: the admin Station page's (admin_data/station.json), else from config.js (LOC_HOME) without running it; station_config.php's name if config.js can't be read
 function seo_station(): array {
+  if ($s = station_saved()) return ['name' => $s['name'], 'region' => $s['region'], 'country' => $s['country'], 'model' => $s['model'], 'lat' => $s['lat'], 'lon' => $s['lon']];   // admin Station page
   $js = (string)@file_get_contents(seo_root() . '/modern-assets/js/config.js');
   $o = ['name' => '', 'region' => '', 'country' => '', 'model' => ''];
   if (preg_match('/const\s+LOC_HOME\s*=\s*\{(.*?)\};/s', $js, $m))

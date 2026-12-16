@@ -164,6 +164,7 @@ function status_sections(): array {
   $cc = st_cfg('cache_config.php', 'CACHE_API', []);
   $V[] = $cc === null ? st_item('Cache database', 'warn', 'cache_config.php is missing: using files in xw_cache/ instead', 'Request limits are less exact without it (installation guide, step 5).')
        : ($db ? st_item('Cache database', 'ok', 'connected') : st_item('Cache database', 'bad', 'cannot connect', 'Check cache_config.php and that the pws_cache database exists (tools/cache_setup.sql).'));
+  $V[] = st_item('Station location', STATION_SAVED ? 'ok' : 'info', STATION_NAME . ' · ' . STATION_PLACE . ' · ' . STATION_TZ, STATION_SAVED ? '' : 'From station_config.php and config.js. Save it once on the Station page and you no longer need to edit those files.');
   foreach (['xw_cache', 'airport_cache', 'stats_cache', 'admin_data'] as $d) {
     $p = "$root/$d"; $ok = is_dir($p) && is_writable($p);
     $V[] = st_item("Folder $d/", $ok ? 'ok' : ($d === 'stats_cache' && !is_dir($p) ? 'warn' : 'bad'), $ok ? 'writable' : (is_dir($p) ? 'exists but the web server cannot write to it' : 'missing'),

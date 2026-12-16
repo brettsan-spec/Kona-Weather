@@ -9,9 +9,21 @@
    DECLARES (68): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, unitsFor, U0, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, cbFt, cbU, cbV, cbDew, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, UREG, tl, tlc, lc, applyI18n, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, atHome, placeKey, statsUrl, placeQs, locToday, UTCd, addD, addY, monthsBack, span
    NEEDS AT LOAD TIME (must already be loaded): i18n-early.js: LANG (first-visit units)
    USES AT RUN TIME (from other files):
-      config.js: CFG, K, LOC
+      config.js: CFG, K, LOC, LOC_HOME
+      site-settings.php: SITE.station (at load time: puts the admin Station page's values over CFG / LOC_HOME)
       i18n-early.js: I18N, LANG, LANGS
    ============================================================================= */
+/* ================= STATION FROM THE ADMIN AREA ================= */
+/* The admin Station page's values (SITE.station, from site-settings.php) win over the ones in config.js. Done here and not in config.js,
+   because an update keeps a config.js its owner has edited, and that older copy wouldn't know about this (2026-12-16). Runs before anything reads them. */
+(() => {
+  const s = typeof SITE === 'object' && SITE && SITE.station; if (!s || !isFinite(s.lat) || !isFinite(s.lon) || !s.name) return;
+  Object.assign(CFG, { lat:s.lat, lon:s.lon, warnJma:s.warnJma || '', warnArea:s.warnArea || '', snowJma:!!s.snow, stationModel:s.model || '' });
+  if (s.airport) CFG.airport = s.airport;
+  if (CFG.radar) CFG.radar = CFG.radar.replace(/([?&]lat=)[^&]*/, '$1' + s.lat.toFixed(2)).replace(/([?&]lon=)[^&]*/, '$1' + s.lon.toFixed(2));
+  Object.assign(LOC_HOME, { lat:s.lat, lon:s.lon, tz:s.tz, tzAbbr:'', name:s.name, region:s.region, country:s.country, cc:s.cc, horizon:s.horizon });   // tzAbbr: TZ_ABBR below knows JST and KST
+})();
+
 /* ================= HELPERS ================= */
 const $ = id => document.getElementById(id);
 /* set() also flashes a value when it changes (only the ids listed, and only for live updates, not unit/theme switches) */
