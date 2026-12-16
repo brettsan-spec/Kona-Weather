@@ -5,10 +5,27 @@
    otherwise the gitignored config file's value is used, so an existing setup keeps working without the admin area.
      secrets_apply('xweather', $cfg)  → $cfg with client_id / client_secret from the admin area where set
      secrets_apply('windy', $cfg)     → $cfg with api_key from the admin area where set
+     db_cfg('stats'|'cache')          → the login for the history / cache database: {dsn, user, pass, debug, salt?, src 'here'|'file'} or null.
+                                        Typed on the setup guide's Connect screen or the Keys page (2026-12-16; kept in the same keys.json),
+                                        else from stats_config.php / cache_config.php. EVERY reader of a database login goes through it.
    Only these fields; everything else in the config files (place, roadPlace, exclude…) stays there. Nothing here ever prints a key.
    ============================================================================= */
 const SECRET_FIELDS = ['xweather' => ['client_id', 'client_secret'], 'windy' => ['api_key']];
 
+const DB_FILES = ['stats' => ['stats_config.php', 'STATS_API'], 'cache' => ['cache_config.php', 'CACHE_API']];
+const DB_HOST_RE = '/^[A-Za-z0-9._-]{1,120}(:\d{1,5})?$/';                    // "localhost", "192.168.1.5:3307"; nothing that could add to the dsn
+const DB_NAME_RE = '/^[A-Za-z0-9_$-]{1,64}$/';
+
+function db_dsn(array $a): string { [$h, $p] = explode(':', $a['host'] . ':', 3); return "mysql:host=$h;" . ($p !== '' ? "port=$p;" : '') . "dbname={$a['name']};charset=utf8mb4"; }
+function db_cfg(string $w): ?array {
+  $a = secrets_admin()["db_$w"] ?? null;
+  if (is_array($a) && preg_match(DB_HOST_RE, (string)($a['host'] ?? '')) && preg_match(DB_NAME_RE, (string)($a['name'] ?? '')) && (string)($a['user'] ?? '') !== '')
+    return ['dsn' => db_dsn($a), 'user' => (string)$a['user'], 'pass' => (string)($a['pass'] ?? ''), 'debug' => false, 'src' => 'here'];
+  [$file, $guard] = DB_FILES[$w]; $f = dirname(__DIR__) . "/$file"; if (!is_file($f)) return null;
+  if (!defined($guard)) define($guard, true);
+  try { $c = require $f; } catch (Throwable $e) { return null; }
+  return is_array($c) && isset($c['dsn']) ? ['src' => 'file', 'user' => (string)($c['user'] ?? ''), 'pass' => (string)($c['pass'] ?? '')] + $c : null;
+}
 function secrets_file(): string { return dirname(__DIR__) . '/admin_data/keys.json'; }
 function secrets_admin(bool $fresh = false): array {
   static $j = null;

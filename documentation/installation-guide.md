@@ -1,36 +1,36 @@
 # Weather Dashboard: Installation Guide
 
-This guide explains how to install the weather dashboard on your own web server and connect it to your own weather station. For how to use the finished page, see the [User Manual](user-manual.md).
+This guide explains how to put the weather dashboard on your own web space or home server. You upload the files, open the site, and a **setup guide** asks a few questions: your town, whether you have a weather station, and which extras you want. There are no files to edit. For how to use the finished page, see the [User Manual](user-manual.md).
 
-> The dashboard was built for one station in Fujisato, Japan, and works for any CumulusMX station. To make it yours, you pick your place on the admin area's Station page; see [Step 9](#step-9-make-it-your-own-station). See also the [README](../README.md) and the [licence](../LICENSE) (MIT).
+> **You don't need a weather station.** Without one, the site shows the weather for your place from outside weather services. See [Running without a weather station](#running-without-a-weather-station).
 
-
-> **No weather station?** The site also runs without one. It then shows the weather for your place from outside weather services. You can skip Step 3 (live data), Step 4 (history database) and, if you like, Steps 5 and 6. See [Running without a weather station](#running-without-a-weather-station).
+See also the [README](../README.md) and the [licence](../LICENSE) (MIT).
 
 ---
 
 ## Contents
 
+**Installing**
+
 1. [What you need](#what-you-need)
-2. [How the pieces fit together](#how-the-pieces-fit-together)
-3. [Choosing where it runs](#choosing-where-it-runs)
-4. [Step 1: Download the files](#step-1-download-the-files)
-5. [Step 2: Copy the files to your web server](#step-2-copy-the-files-to-your-web-server)
-6. [Step 3: Send live data from CumulusMX](#step-3-send-live-data-from-cumulusmx)
-7. [Step 4: Connect the weather history (MySQL)](#step-4-connect-the-weather-history-mysql)
-8. [Step 5: Create the cache database](#step-5-create-the-cache-database)
-9. [Step 6: Add your Xweather key](#step-6-add-your-xweather-key)
-10. [Step 7: Set up the scheduled task](#step-7-set-up-the-scheduled-task)
-11. [Step 8: Check that it works](#step-8-check-that-it-works)
-12. [Step 9: Make it your own station](#step-9-make-it-your-own-station)
-    - [Running without a weather station](#running-without-a-weather-station)
-13. [The admin area](#the-admin-area)
-14. [Optional extras](#optional-extras)
-15. [Updating](#updating)
-16. [Keeping it running](#keeping-it-running)
-17. [Security checklist](#security-checklist)
-18. [Troubleshooting](#troubleshooting)
-19. [Trying it on your own computer](#trying-it-on-your-own-computer)
+2. [Step 1: Upload the files](#step-1-upload-the-files)
+3. [Step 2: Follow the setup guide](#step-2-follow-the-setup-guide)
+4. [Step 3: Check that it works](#step-3-check-that-it-works)
+
+**Details, when you need them**
+
+5. [Connect your station](#connect-your-station)
+6. [Running without a weather station](#running-without-a-weather-station)
+7. [The scheduled task](#the-scheduled-task)
+8. [Where to run it](#where-to-run-it)
+9. [Your station's settings](#your-stations-settings)
+10. [The admin area](#the-admin-area)
+11. [Optional extras](#optional-extras)
+12. [Updating](#updating)
+13. [Keeping it running](#keeping-it-running)
+14. [Security checklist](#security-checklist)
+15. [Troubleshooting](#troubleshooting)
+16. [Trying it on your own computer](#trying-it-on-your-own-computer)
 
 ---
 
@@ -38,267 +38,116 @@ This guide explains how to install the weather dashboard on your own web server 
 
 | Item | Details |
 |---|---|
-| **A weather station with CumulusMX** (optional) | CumulusMX (version 4 or 5) is free software that reads your station and writes the live data files and the history database. The dashboard was built with a Davis Vantage Pro2 and CumulusMX 5.2. |
-| **A web server with PHP** | Apache with PHP 8.0 or newer. A Synology NAS with Web Station works well. PHP needs these features switched on: **PDO MySQL**, **OpenSSL** (for HTTPS calls), **mbstring**, **zlib** and `allow_url_fopen`. Most PHP installations have them by default. |
-| **MySQL or MariaDB** (needed with a station) | One database holds CumulusMX's weather history, and a second, small database is a cache. MariaDB on a Synology NAS is fine. |
-| **An Xweather account** (recommended with a station, optional without) | Xweather supplies the forecasts, air quality (and its map), lightning, rain-next-hour and alerts. Weather-station owners who share their data with Xweather can get a free "PWS contributor" plan (5,000 requests a day). |
-| **HTTPS (recommended)** | Browsers only allow "Use my location" on secure (https://) sites. |
+| **Web space or a home server with PHP** | PHP 8.0 or newer, on **Apache or LiteSpeed** (most rented web space with cPanel, or a Synology NAS with Web Station). Servers that only use Nginx ignore the site's protection rules, so your keys could be read by anyone; the setup guide warns you about this. |
+| **An authenticator app on your phone** | For logging in to your admin area: Google Authenticator, Microsoft Authenticator, 1Password, Authy or similar. |
+| **https://** (recommended) | Rented web space usually includes it, and the admin area needs it there. Browsers also only allow "Use my location" on https:// sites. |
 
-**Free services with no key needed:** Open-Meteo (weather for other places and history), JMA (Japanese warnings), USGS (earthquakes), aviationweather.gov (airport reports), OurAirports (airport list), NOAA SWPC (aurora), NOAA CO-OPS and JMA tide tables plus Open-Meteo Marine (tides for visitor places near the sea, through `tide.php`, which needs no setup), Windy (radar map) and OpenStreetMap (place names). Eclipses need no service at all: NASA's predictions for 2026–2045 are built into `modern-assets/js/eclipse-data.js` (see "Extending the eclipse table" below).
+**Only with your own weather station:**
 
-There is **no build step**. There is nothing to compile and no package manager: you copy the files, fill in a few settings and it runs.
+| Item | Details |
+|---|---|
+| **CumulusMX** | Free software (version 4 or 5) that reads your station. It sends the live readings to the site. |
+| **A MySQL or MariaDB database** | CumulusMX writes your history into it. Rented web space usually includes databases. |
 
-## How the pieces fit together
+**Optional:** an Xweather key and a free Windy key. The setup guide says what each one adds.
+
+## Step 1: Upload the files
+
+1. On the project's **Releases** page on GitHub, download the newest `pws-weather-<version>.zip`.
+
+   Use this file, not "Code → Download ZIP": only the release zip lets the admin area [update the site](#updating) for you later.
+2. Upload its contents to your server:
+   - **Rented web space:** open the control panel's **File Manager**, go to the folder for your site (often `public_html`), upload the zip and choose **Extract**.
+   - **Synology NAS:** unzip it into a folder under `web` in File Station. Right-click that folder → **Properties** → **Permission**, and give the `http` user **Read & Write**, with "Apply to this folder, sub-folders and files" ticked.
+
+The site works in a folder (`https://example.com/weather/`), on a subdomain or as the whole domain. See [Where to run it](#where-to-run-it) if you haven't chosen yet.
+
+## Step 2: Follow the setup guide
+
+Open your site in a browser and press **Set up this page**. Do this soon after uploading.
+
+- **On rented web space**, start the address with **https://**.
+- **On a server at home**, use its home-network address, for example `http://192.168.1.20/weather/`.
+
+**1. Account.** The site saves a one-time **setup code** in a file on your server, to check that you are the owner. Open the folder `admin_data` in the File Manager (Synology: File Station), open the file whose name starts with `setup-code`, and copy the code. Choose a password, then scan the QR code with your authenticator app. If you are not on the server's own network, it also asks where the admin area may be opened from; **Anywhere** is right for most people.
+
+<img src="images/admin-setup-account.webp" alt="The first page of the setup guide: six steps at the top, where to find the setup code, and boxes for the code and a new password" width="640">
+
+**2. Home.** Type your town and press **Search**, or press **Use my location**. The site fills in the time zone, the nearest airport and, in Japan, the official weather stations. Check the result, change the name if you like, and continue.
+
+<img src="images/admin-setup-home.webp" alt="The Home step: a search box for your town, and a summary with the position, local time and nearest airport" width="640">
+
+**3. Weather.** Choose **My own weather station** or **No station**. You can change this later.
+
+**4. Connect** (only with a station). The page waits for your station's first reading and turns green when it arrives. Below that, type the login of your history database and press **Test and save**. [Connect your station](#connect-your-station) explains what to set in CumulusMX. Not ready yet? Press **Continue** and come back later.
+
+<img src="images/admin-setup-connect.webp" alt="The Connect step: a green line saying that the station is connected, the folder CumulusMX should send to, and the boxes for the history database" width="640">
+
+**5. Extras.** Add an Xweather or Windy key, or skip them.
+
+**6. Finish.** The page shows one ready-made command for your server's scheduled tasks. Copy it, follow the steps beside it, and the line turns green after its first run. Then press **Finish and open my weather page**.
+
+<img src="images/admin-setup-finish.webp" alt="The Finish step: a ready-made command with a Copy button, and a list of what is set up" width="640">
+
+**Stopped half-way?** Every step saves on its own. Open the admin area (`/admin/` after your site's address) and choose **Continue the setup guide**. Later, you can go through it again from the admin **Station** page.
+
+## Step 3: Check that it works
+
+1. Open the weather page. With a station, the **Live** chip has a green outline and the numbers are yours. Without one, the chip says **Estimated**, or **Live** when a nearby station is used.
+2. Check that the forecast, radar and airport cards fill in. The earthquake chip only appears when there was a quake nearby in the last 7 days.
+3. Open the admin area: its **Status** page lists everything that still needs attention, with a hint on what to do.
+4. **Security check:** open `/station_config.php` after your site's address. It must say "Forbidden".
+
+---
+
+## Connect your station
+
+CumulusMX sends two things: the live readings, and your history.
 
 ```
 Weather station ──► CumulusMX ──┬──► data/realtimegauges.txt   (live readings, every few seconds)
-                                └──► MySQL "cumuluspws"         (daily and 10-minute history)
-
-Visitor's browser ──► index.html + JavaScript ──► small PHP files on your server ──► outside services
-                                                  (they hold your keys, check input,     (Xweather, Open-Meteo,
-                                                   and keep saved copies in MySQL         JMA, USGS, ...)
-                                                   "pws_cache")
+                                └──► MySQL database             (daily and 5-minute history)
 ```
 
-The browser never talks to an outside weather service directly. Every outside request goes through a PHP file on your server. That file keeps your keys secret, only asks fixed, safe questions, and saves the answer for a while, so many visitors share one request.
+### Live readings
 
-## Choosing where it runs
+1. In CumulusMX's Internet settings, find the part about real-time files (the exact names depend on your version) and switch on `realtimegauges.txt`.
+2. Let CumulusMX put it in the `data` folder inside your site's folder:
+   - **CumulusMX on the same machine or network:** copy it there. The setup guide shows the folder's full path. Every 3 to 10 seconds works well.
+   - **Rented web space:** upload it by FTP or SFTP. Every 10 to 30 seconds is plenty.
+3. The **Connect** step turns green when the file arrives. Until then, the weather page shows sample values and says **Demo data**.
 
-The site needs four things wherever it runs: a web server with PHP that reads `.htaccess` files (Apache or LiteSpeed), CumulusMX delivering the live file, a MySQL/MariaDB database, and one scheduled task. There are two usual set-ups.
+### History database
 
-### At home (local install)
+The history charts, records, wind rose, monthly rain and sunshine hours come from this database.
 
-Everything runs on one machine at home: a **Synology NAS** with Web Station (how this project is run), a **Raspberry Pi** with CumulusMX, Apache, PHP and MariaDB, or a **Windows PC** with a ready-made package such as XAMPP. CumulusMX copies the live file straight into the site's `data/` folder and writes the history into the local database.
+1. Make a database and a user for CumulusMX:
+   - **Rented web space:** in the control panel's **MySQL Databases** page, create a database and a user, and give that user **All privileges** on it. CumulusMX connects from your home, so also add your home's internet address under **Remote MySQL**. Not every host allows this.
+   - **At home:** use phpMyAdmin or your database's own tool.
+2. In CumulusMX's **MySQL settings**, enter that login and switch on the **Dayfile** and **Monthly** tables. Set the logging interval to **5 minutes**.
+3. For a station that has been running for a while, use CumulusMX's option to upload the existing log files, so earlier years appear.
+4. In the setup guide's **Connect** step (or on the admin **Keys** page), type the login and press **Test and save**. A wrong login is never saved: the page says which box to check.
 
-To let people on the internet see it, either forward a port on your router to the server, or (easier and safer) use a **Cloudflare Tunnel**: free, no open ports on your router, and HTTPS included. The admin area works as it is, because you are on the home network.
+On rented web space the host puts your account name in front of both names, for example `abcd1234_weather`. Type the full names. The server is almost always `localhost`.
 
-### On rented web space (hosted install)
+**Safer:** give the site its own user that can only **read** this database (the SELECT right), instead of CumulusMX's user. The site never writes to it.
 
-The site's files live at a hosting company; the station and CumulusMX stay at home.
-- **Live data:** in CumulusMX's Internet settings, let it **upload** `realtimegauges.txt` by FTP/SFTP into the site's `data/` folder. Every 10 to 30 seconds is plenty; every few seconds is heavy for FTP.
-- **History:** let CumulusMX write to the host's MySQL database. The host must allow database connections **from outside** (often called "Remote MySQL" in cPanel, where you add your home's address); not every host does.
-- **Scheduled task:** there is one, set up in the host's control panel (usually "Cron jobs"); see [Step 7](#step-7-set-up-the-scheduled-task).
-- **Check the server type first:** the host must use **Apache or LiteSpeed**. Hosts that use only Nginx ignore `.htaccess`, and then your settings files with keys could be read by anyone (see the [Security checklist](#security-checklist)).
-- **The admin area** only opens from the server's own network by default, and on rented space you are never on it. Make these two changes **before you upload the files** (or edit the two files on the host afterwards, e.g. in cPanel's File Manager):
-  1. In `station_config.php`, change the line `'admin_from' => 'home',` to
+### Cache database
 
-     ```php
-     'admin_from' => 'anywhere',
-     ```
+*Optional.* A second, empty database for the site itself. It keeps the **lightning log**, the **snow log** (Japan) and the daily request counts. Without it the site uses small files, and those logs are left out.
 
-     or, if your home's internet address never changes, to that address only, e.g. `'admin_from' => ['203.0.113.7'],` (a range such as `'203.0.113.0/24'` works too). The password, the authenticator code and the lockout still apply, and from outside the admin area only opens over **https://**.
-  2. In `admin/.htaccess`, replace the line that starts with `Require ip` with
+1. Create a database and a user in the same way, with **All privileges** for that user on the new database.
+2. Type the login in the **Connect** step or on the **Keys** page, and press **Test and save**. The site makes its own tables, also when a later version needs new ones.
 
-     ```apache
-     Require all granted
-     ```
+With phpMyAdmin as the administrator, you can instead paste part 1 of `tools/cache_setup.sql`, which creates the database `pws_cache` and its user. Change the password in the phpMyAdmin box first, not in the file.
 
-     (or add your own address to the end of the `Require ip` line). This file is a second lock that only allows home-network addresses; PHP can't change it for you.
+If the admin Status page names tables the site could not make, its user has no CREATE right: give it that right, or paste part 2 of `tools/cache_setup.sql`.
 
-  Keep a note of both changes: when you copy a newer version of the files over by hand, put them back (the admin area's Updates page keeps them for you). The Status page's **Admin area opens from** row shows the setting in use. Then follow [First-time setup](#the-admin-area) using your public `https://` address.
+## Running without a weather station
 
-### Which web address: a folder, a subdomain or the whole domain
+Choose **No station** in the setup guide or on the Station page. There is nothing to connect, and no key or database is required.
 
-All addresses inside the site are relative, so it works in any of these without changing a file:
-
-| Where | Example | Good to know |
-|---|---|---|
-| **A folder** | `https://example.com/pws/` | Easy to add beside an existing website. Browsers keep the visitor's settings (theme, language, place) per domain, so another app on the same domain using the same names could mix with them (unlikely). |
-| **A subdomain** (recommended) | `https://weather.example.com/` | The site gets a space of its own and a short address. Needs a DNS record for the subdomain and a "virtual host" pointing at the folder (Synology: Web Station → Web Portal; at a host: "Subdomains"). |
-| **The whole domain** | `https://example.com/` | Fine when the domain is only for the weather. Not if another site already lives there: the site's `.htaccess` rules and its folder names (`admin/`, `data/`, `tools/`, …) would then apply to the whole domain. |
-
-**Search engines:** `robots.txt` is only read at the root of an address. With a subdomain or the whole domain the site's own one works (`robots.php`, answered for `/robots.txt` by `.htaccess`); in a folder the admin Search page shows the lines to add to the domain's own robots.txt, if you manage it. The sitemap (`sitemap.xml`) works in all three.
-
-What changes with the address is outside the site: the folder path in the scheduled task (e.g. `/volume1/web/pws/tools/…` or `/volume1/web/weather/tools/…`), where CumulusMX copies or uploads the live file, and the DNS/HTTPS set-up for a subdomain. The home-network address the admin area suggests adjusts itself.
-
-## Step 1: Download the files
-
-Download the newest release from the project's **Releases** page on GitHub: the file called `pws-weather-<version>.zip` (for example `pws-weather-1.0.0.zip`). Unzip it.
-
-**Use that release zip, not "Code → Download ZIP" or `git clone`:** only the release zip contains `release.json`, the file that lets the admin area update the site for you later ([Updating](#updating)). A copy from Git works the same, but you then update it by hand.
-
-You don't need these files on the server:
-- the `documentation/` folder
-- any `*.original` files
-- `CLAUDE.md`, if present: developer notes, not part of the site
-
-## Step 2: Copy the files to your web server
-
-1. Copy everything else into a folder on your web server. The page works at the top level or in a sub-folder (e.g. `https://example.com/pws/`). The rules in `.htaccess` work either way.
-2. Make sure these folders exist and that the web server can **write** to them:
-
-   | Folder | What it's for |
-   |---|---|
-   | `xw_cache/` | Backup cache when the database can't be reached |
-   | `airport_cache/` | Saved airport reports |
-   | `stats_cache/` | Saved history answers (created automatically if possible) |
-   | `airport_data/` | The newest airport list (renewed by the scheduled task, Step 7; created automatically. Until then the site uses the copy it came with, in `lib/airports/`) |
-   | `data/` | Where CumulusMX puts the live data files (Step 3) |
-   | `admin_data/` | The admin area's account, settings, change log and problem log ([The admin area](#the-admin-area)) |
-   | `lightning_data/` | The strike map's background (coast, borders, towns), made by the scheduled task ([Optional extras](#optional-extras), Lightning log step 7; created automatically) |
-   | `windy_data/` | The list of nearby Windy stations, if you add a Windy key (made by the scheduled task; created automatically) |
-
-   On a Synology NAS: right-click each folder in File Station → **Properties** → **Permission**, and give the `http` user **Read & Write**.
-
-   **For updates from the admin area**, the web server must be allowed to change the site's own files too: give the `http` user **Read & Write** on the **whole site folder**, with "Apply to this folder, sub-folders and files" ticked. Without it, the site still works, but the Updates page says it can't update and you copy updates by hand.
-3. **Apache must read `.htaccess` files**, which on a Synology Web Station happens automatically. These rules block anyone from opening your settings files and cache files in a browser. If your server ignores `.htaccess`, your passwords could be exposed: see the [Security checklist](#security-checklist).
-
-## Step 3: Send live data from CumulusMX
-
-*No weather station? Skip this step and Step 4.*
-
-The page reads `data/realtimegauges.txt`. This is the standard live-data file that CumulusMX makes for its "gauges" pages.
-
-1. In CumulusMX's settings, find the section for real-time and interval files (it is under the Internet settings; the exact menu names depend on your CumulusMX version).
-2. Make sure `realtimegauges.txt` is generated and either:
-   - **copied locally** into the website's `data/` folder (when CumulusMX runs on the same machine or NAS), or
-   - **uploaded** by FTP/SFTP into the website's `data/` folder.
-3. Set the real-time interval to a few seconds (e.g. 3–10 s).
-4. Open `https://your-site/data/realtimegauges.txt` in a browser. You should see a block of text starting with `{"temp":...`.
-
-Until this file can be reached, the page shows sample values and says **Demo data**.
-
-**Month and year rain, and sunshine hours,** come from the history database (Step 4), not from this file. Without the database they show `--`.
-
-## Step 4: Connect the weather history (MySQL)
-
-The history charts, records, wind rose and "average year" read CumulusMX's own MySQL tables (`Dayfile` and `Monthly`).
-
-1. In CumulusMX, set the **logging interval** to **5 minutes** (recommended: the "Last 24 hours" zoom then shows every 5-minute reading; 10 or 15 minutes also work, with less detail).
-2. In CumulusMX's **MySQL settings**, enter your database details and turn on the **Dayfile** and **Monthly** tables (the default table names are fine), into a database such as `cumuluspws`.
-3. For an existing station, use CumulusMX's option to upload the existing log files, so earlier years appear. See the CumulusMX documentation for your version.
-4. In phpMyAdmin (or any MySQL tool), create a **read-only** user for the website. Replace `CHOOSE-A-PASSWORD` with your own password, typed only here:
-
-   ```sql
-   CREATE USER 'pws_read'@'localhost' IDENTIFIED BY 'CHOOSE-A-PASSWORD';
-   GRANT SELECT ON cumuluspws.* TO 'pws_read'@'localhost';
-   ```
-
-5. Copy `stats_config.example.php` to **`stats_config.php`** and fill in the database name, user and password.
-
-   **On rented web space (cPanel or similar):** you usually can't run `CREATE USER` in phpMyAdmin. Instead, in the control panel's **MySQL Databases** page: create the database, create a user, and under **Add user to database** give that user the **SELECT** right on it. The host puts your account name in front of both names (e.g. `abcd1234_cumuluspws` and `abcd1234_pws_read`); copy the **full** names into `stats_config.php`. The host is almost always `localhost`. CumulusMX at home writes into this same database from outside, so also add your home's internet address under **Remote MySQL**, and give CumulusMX its own user with full rights on the database (it creates the tables). Until CumulusMX has created the `Monthly` table, the admin Status page shows the history database as "cannot connect".
-6. **Time zone:** the history is read in your station's time zone, which the Station page sets when you pick your place; see [Step 9](#step-9-make-it-your-own-station).
-
-The website can only read this database, never change it.
-
-## Step 5: Create the cache database
-
-*Optional without a weather station: the site then keeps its saved copies, and counts its requests, in small files in `xw_cache/`. Only the lightning and snow logs and the day-by-day request counts on the Visitors page need this database.*
-
-A small second database keeps saved copies of outside data and counts requests, so your Xweather allowance is never exceeded.
-
-1. Open phpMyAdmin as the administrator (root) and go to the **SQL** tab.
-2. Paste **part 1** of `tools/cache_setup.sql` (from the top down to the line that says PART 2).
-3. **In the phpMyAdmin box only,** replace `CHANGE-ME` with a new strong password. Don't save it in the file.
-4. Press **Go**. This creates the database `pws_cache` and a user `pws_cache_rw` that can only use that database. It is safe to run twice.
-5. Copy `cache_config.example.php` to **`cache_config.php`** and fill in **the password** you just chose.
-
-**The website makes its tables by itself** the first time it connects, and adds any that a later version needs. The admin Status page shows "Cache database: connected", or names the tables it could not make. (That happens when the database user has no CREATE right, for example on a site set up before December 2026. Nothing is wrong as long as all tables are there; if one is missing, paste part 2 of `tools/cache_setup.sql`.)
-
-**On rented web space (cPanel or similar):** you don't need phpMyAdmin or the SQL file. Use the control panel instead:
-
-1. In the control panel's **MySQL Databases** page, create a database (e.g. `pws_cache`; it becomes something like `abcd1234_pws_cache`) and a user with a strong password (e.g. `abcd1234_pws_cache_rw`).
-2. Under **Add user to database**, tick **All privileges** for that user on the new database (at least SELECT, INSERT, UPDATE, DELETE and CREATE).
-3. In `cache_config.php`, use the **full** names: `dbname=abcd1234_pws_cache` in the `dsn` line, and `abcd1234_pws_cache_rw` as the user. Keep `host=localhost`.
-
-If this database can't be reached, the site keeps working using files in `xw_cache/`. The daily request limits still apply; they are then counted in a file there.
-
-## Step 6: Add your Xweather key
-
-*Optional. Without a key the forecast and air quality come from Open-Meteo, and these parts are left out: rain in the next hour, lightning, official warnings (outside Japan) and the air-quality map.*
-
-1. Sign in to your Xweather account and create an application. You get a **client ID** and a **client secret**.
-2. Copy `xweather_config.example.php` to **`xweather_config.php`** and fill in:
-   - **`client_id`** and **`client_secret`**;
-   - Xweather is asked about the station's position from `station_config.php` (Step 9). Only add a `place` line (`'latitude,longitude'`) if you want it to use a different point nearby; once you have saved the Station page, a line more than 25 km away is ignored.
-
-   **Or, once the admin area is set up:** paste the two values on its **Keys** page instead (see "The admin area" below). A key saved there wins over the file.
-
-**How many requests does it use?** Every answer is saved and shared between visitors. The home page uses a few hundred requests a day. The air-quality map (opened from the Now card's air quality chip, through `aqmap.php`, which needs no setup) costs 4 requests per picture; the colours are saved for 3 hours and the background map for 30 days, so it adds at most about 30 a day, and only when someone opens it. Visitor places may use up to 3,500 a day before the page switches them to free Open-Meteo forecasts. The limits are in `lib/cache.php` (`CACHE_LIMITS`). If your plan has a different allowance, change them there.
-
-## Step 7: Set up the scheduled task
-
-One small program does everything that has to happen while nobody has the page open. Let your server run it **every minute**:
-
-| What it does | How often |
-|---|---|
-| Renews the **airport list** (the site comes with one, so the airport card works from the start) | once a month |
-| Renews the list of **nearby Windy stations**, if you add a Windy key | once a day |
-| Keeps the **lightning log** and, in Japan, the **snow log** (both need the cache database, Step 5) | while there is thunder about / every hour |
-| Draws the **coast and towns** for the strike map | once, and again if you move |
-| Looks for **problems** (no live data, a service not answering) for the admin area | every minute |
-| Saves the forecasts for the admin area's **Forecast check** (with a station) | once a day |
-
-**The site works without it.** You then miss the parts in this table, and the airport list stays as old as your download.
-
-**On a Synology NAS:**
-
-1. **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**, user `root`.
-2. **Schedule:** daily, **repeating every minute** (every 5 minutes also works), with **Last run time 23:59**. DSM may fill in an earlier time, such as 00:59, and then stops for the rest of the day.
-3. **Command**, with your own folder:
-
-   ```
-   /usr/local/bin/php82 /volume1/web/<folder>/tools/every_minute.php
-   ```
-
-   Use Web Station's PHP by its full path as shown: the plain `php` on a NAS usually can't reach the database. `ls /usr/local/bin/ | grep php` lists the ones you have.
-
-**On rented web space (cPanel or similar):** open **Cron Jobs**, choose **Once per minute** (or the shortest time your host allows; every 5 minutes is fine, every 15 loses some lightning), and enter the command with your own account name and folder:
-
-```
-php /home/you/public_html/tools/every_minute.php >/dev/null 2>&1
-```
-
-The end part (`>/dev/null 2>&1`) stops the host from sending you an e-mail every time. If nothing happens, your host may need PHP's full path, often `/usr/local/bin/php`.
-
-**Check it:** after a minute or two, the admin Status page ([The admin area](#the-admin-area)) shows "Troubleshooting checks … last run just now" under **Scheduled tasks**. To see what it does, run the same command by hand with ` -v` at the end.
-
-**Set up before December 2026?**
-- The separate monthly task (`tools/build_airports.php`) and daily task (`tools/build_windy.php`) are no longer needed: once this one runs, you can delete them. Leaving them does no harm.
-- A command that still says `tools/lightning_watch.php` works too, but the Status page asks you to change it to `tools/every_minute.php`.
-
-### Extending the eclipse table (only every 10 years or so)
-
-The eclipses in the Astronomy card come from a table of NASA's predictions that ships with the site, `modern-assets/js/eclipse-data.js`, covering **2026 to 2045**. Nothing needs to be set up or scheduled. Some time before 2045, make a new table from a computer that has PHP (with HTTPS support) and internet access:
-
-```
-php tools/build_eclipses.php 2026 2065
-```
-
-The two numbers are the first and last year (2001–2100). The tool downloads NASA's eclipse catalogues and each solar eclipse's Besselian elements from eclipse.gsfc.nasa.gov (about 40 pages per 20 years, slowly, to be kind to NASA's server) and only replaces the file when everything was read. Then upload the new `eclipse-data.js` and change the `?v=` tags in `index.html`. The footer credit "Eclipse predictions by Fred Espenak, NASA's GSFC" must stay.
-
-## Step 8: Check that it works
-
-1. Open the site in a browser. Within a few seconds the **Live** chip should turn green and show live readings.
-2. Check each card:
-   - **forecast tiles and radar** appear;
-   - **history** draws (not "demo");
-   - the **airport card** loads;
-   - the **earthquake chip** shows a quake from the last 7 days (it stays hidden when there has been none, so a missing chip is normal).
-3. Try the place picker: search for another city, then **Back to** your station.
-4. **Security check:** open `https://your-site/stats_config.php` and `https://your-site/xweather_config.php`. Both must give an error ("Forbidden") or a blank page, never your settings.
-
-## Step 9: Make it your own station
-
-Set your station's place and name in the admin area. There are no files to edit.
-
-1. Open the admin area and create your account ([First-time setup](#the-admin-area)). The first time, it takes you straight to the **Station** page; later you find it in the menu under **Site**.
-2. Under **Where does the weather come from?**, choose **My own weather station** or **No station** ([what that means](#running-without-a-weather-station)).
-3. Under **Find your place**, type your town and press **Search**, then pick it from the list. You can also type coordinates (`40.71, -74.01`), paste a link copied from Google Maps or OpenStreetMap, or press **Use my location** (this button only appears when the page is open over https://).
-4. The page fills in the position, time zone, country, nearest airport and radar position. In Japan it also suggests your town for JMA warnings and the nearest snow and rain stations. **Check on a map** shows the point, so you can see that it is right.
-5. Change the **name** if you like, add your station's make and model, and press **Save station**. The weather page uses it the next time it loads.
-
-<img src="images/admin-station.webp" alt="The admin Station page: the choice between your own station and no station, a search box for your town, a summary with the position, time and airport, and boxes for the name" width="720">
-
-*The Station page after picking a town.*
-
-Positions are rounded to two decimals (about 1 km), because visitors can see them. The values are kept in `admin_data/station.json`, which updates never touch. They win over the two settings files below; **Use the files instead** at the bottom of the page goes back to those.
-
-### Running without a weather station
-
-Choose **No station** at the top of the Station page, pick your place and press **Save station**. That is all: there is nothing to connect, and no key or database is required.
-
-| | Without any key | With a key (add it on the **Keys** page) |
+| | Without any key | With a key |
 |---|---|---|
 | **Current weather** | Estimated by computer weather models (Open-Meteo). The header says **Estimated**. | **Windy** (free) or **Xweather**: temperature, humidity and dew point measured by a nearby station. The header then says **Live**, and a line under the numbers names the station. |
 | **Forecast** | Open-Meteo | Xweather, with Open-Meteo as the fallback |
@@ -306,10 +155,85 @@ Choose **No station** at the top of the Station page, pick your place and press 
 | **Warnings** | In Japan: JMA. Elsewhere the page says that it doesn't show warnings. | Xweather: official warnings in the countries it covers |
 | **Rain in the next hour, lightning, air-quality map** | Left out | Xweather |
 
-- **Which nearby station is used:** first a personal station on Windy within 5 km, with a reading from the last 30 minutes. If there is none, the nearest station Xweather knows within 15 km, with a reading from the last hour. Either must be at most 150 m higher or lower than your place. Windy also needs its station list (see [Optional extras](#optional-extras)).
+- **Which nearby station is used:** first a personal station on Windy within 5 km, with a reading from the last 30 minutes. If there is none, the nearest station Xweather knows within 15 km, with a reading from the last hour. Either must be at most 150 m higher or lower than your place. Windy also needs the [scheduled task](#the-scheduled-task), which fetches its station list.
 - **Left out without a station:** the sunshine counter, the two-second wind reading, the CumulusMX forecast sentence and the admin area's Forecast check.
-- **The Status page** no longer looks for CumulusMX or the history database.
-- **Getting a station later?** Do Steps 3 and 4, then choose **My own weather station** on the Station page.
+- **Getting a station later?** Choose **My own weather station** on the Station page, then follow [Connect your station](#connect-your-station).
+
+## The scheduled task
+
+One small program does everything that has to happen while nobody has the page open. Your server runs it **every minute**. The last step of the setup guide shows the command for your server; copy it from there.
+
+| What it does | How often |
+|---|---|
+| Renews the **airport list** (the site comes with one, so the airport card works from the start) | once a month |
+| Renews the list of **nearby Windy stations**, if you add a Windy key | once a day |
+| Keeps the **lightning log** and, in Japan, the **snow log** (both need the [cache database](#cache-database)) | while there is thunder about / every hour |
+| Draws the **coast and towns** for the strike map | once, and again if you move |
+| Looks for **problems** (no live data, a service not answering) for the admin area | every minute |
+| Saves the forecasts for the admin area's **Forecast check** (with a station) | once a day |
+
+**The site works without it.** You then miss the parts in this table, and the airport list stays as old as your download.
+
+**On rented web space:** open **Cron Jobs** in the control panel and choose **Once per minute**, or the shortest time your host allows (every 5 minutes is fine). The command looks like this:
+
+```
+/usr/local/bin/php /home/you/public_html/tools/every_minute.php >/dev/null 2>&1
+```
+
+The end part stops the host from sending you an e-mail every time.
+
+**On a Synology NAS:** **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**, user `root`, daily, repeating **every minute**, with **Last run time 23:59** (DSM may fill in an earlier time and then stops for the rest of the day). The command looks like this:
+
+```
+/usr/local/bin/php82 /volume1/web/weather/tools/every_minute.php
+```
+
+Use Web Station's PHP by its full path: the plain `php` on a NAS usually can't reach the database. `ls /usr/local/bin/ | grep php` lists the ones you have.
+
+**Does it run?** The setup guide's last step and the admin Status page ("Troubleshooting checks") show when it last ran. To see what it does, run the command by hand with ` -v` at the end.
+
+**Set up before December 2026?** The separate tasks for `tools/build_airports.php` and `tools/build_windy.php` are no longer needed; you can delete them. A command that still says `tools/lightning_watch.php` works, but the Status page asks you to change it to `tools/every_minute.php`.
+
+## Where to run it
+
+### At home
+
+Everything runs on one machine: a **Synology NAS** with Web Station (how this project is run), a **Raspberry Pi** with Apache, PHP and MariaDB, or a **Windows PC** with a ready-made package such as XAMPP.
+
+To let people on the internet see it, either forward a port on your router to the server, or (easier and safer) use a **Cloudflare Tunnel**: free, no open ports on your router, and HTTPS included. The admin area stays closed to the internet: it only opens from your home network.
+
+**Optional extra lock:** in `admin/.htaccess`, remove the `#` in front of the line that starts with `# Require ip`. The web server itself then also refuses every address outside your home network. Don't do this on rented web space: it would lock you out.
+
+### On rented web space
+
+The site's files live at a hosting company; the station and CumulusMX stay at home. You are never on the server's own network there, so the setup guide asks where the admin area may be opened from:
+
+- **Anywhere** (right for most people): with your password, the code from your phone, and only over https://.
+- **Only this internet address:** safer, but many home addresses change now and then, and you would then be locked out.
+
+The answer is kept in `admin_data/access.json`. To change it, delete that file in the File Manager and set `admin_from` in `station_config.php`, which explains the choices.
+
+### Which web address: a folder, a subdomain or the whole domain
+
+| Where | Example | Good to know |
+|---|---|---|
+| **A folder** | `https://example.com/weather/` | Easy to add beside an existing website. |
+| **A subdomain** (recommended) | `https://weather.example.com/` | The site gets a space of its own and a short address. Needs a DNS record and a "virtual host" pointing at the folder (Synology: Web Station → Web Portal; at a host: "Subdomains"). |
+| **The whole domain** | `https://example.com/` | Fine when the domain is only for the weather. Not if another site already lives there: this site's rules and folder names (`admin/`, `data/`, `tools/`, …) would then apply to the whole domain. |
+
+**Moved the site to another folder?** Change the path in the scheduled task, and where CumulusMX sends its file.
+
+**Search engines:** `robots.txt` is only read at the root of an address. In a folder, the admin Search page shows the lines to add to the domain's own robots.txt, if you manage it.
+
+## Your station's settings
+
+Your place, name and where the weather comes from are on the admin **Station** page. Change them there whenever you like.
+
+<img src="images/admin-station.webp" alt="The admin Station page: the choice between your own station and no station, a search box for your town, a summary with the position, time and airport, and boxes for the name" width="720">
+
+- **Find your place:** type a town, coordinates (`40.71, -74.01`) or paste a link copied from Google Maps or OpenStreetMap. **Check on a map** shows the point.
+- Positions are rounded to two decimals (about 1 km), because visitors can see them.
+- The values are kept in `admin_data/station.json`, which updates never touch. They win over the settings files below; **Use the files instead** at the bottom of the page goes back to those.
 
 ### Setting it in the files instead
 
@@ -339,7 +263,7 @@ In snowy places a rain gauge clogs with snow and reads nothing. In Japan the pag
   - To find numbers: open JMA's AMeDAS map (https://www.jma.go.jp/bosai/amedas/), click a station near you and choose *Snow depth* (積雪深) to see if it measures snow; the number is in the page address (`amdno=32126`). Or search `https://www.jma.go.jp/bosai/amedas/const/amedastable.json` for your town's name.
 - `CFG.snowJma` in `config.js` switches it on the page (`true`).
 - **Outside Japan:** set both to `''` and `CFG.snowJma` to `false`.
-- **Snow log (for the winter totals):** the cache database table `snow_hour` (Step 5) keeps one row per hour, because JMA only keeps the last few days online. The every-minute task (Optional extras, lightning log) writes it, also when nobody has the page open. Without the table or the task everything else still works; only "Snowfall this winter" and "Deepest this winter" are missing.
+- **Snow log (for the winter totals):** the cache database table `snow_hour` ([Cache database](#cache-database)) keeps one row per hour, because JMA only keeps the last few days online. The every-minute task (Optional extras, lightning log) writes it, also when nobody has the page open. Without the table or the task everything else still works; only "Snowfall this winter" and "Deepest this winter" are missing.
 - **Testing it (any time of year):** add `?snowdemo=1` to the page address, for example `https://example.com/pws/?snowdemo=1`. The page then shows made-up winter snow, so you can see everything without waiting for real snow:
   - the "Snow on the ground" line and the snowy ground in the Now card;
   - the Snow section and the "Gauge may be blocked by snow" note in Rain & sunshine;
@@ -365,7 +289,7 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 
 The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). Its pages are listed in a menu on the left, in three groups: **Monitor** (Status, Visitors, Feedback, Forecast check), **Site** (Station, Layout, Look, Notice, Languages, Search) and **System** (Keys, Updates). On a phone or tablet the list is folded behind the **Menu** button at the top. A number beside **Feedback** counts new messages; a red dot beside **Updates** means a newer version is out. The pages:
 
-<img src="images/admin-status.webp" alt="The admin Status page on a new install: the page menu on the left, 7 problems and 3 to check, with rows for the live file, history database and Xweather key" width="720">
+<img src="images/admin-status.webp" alt="The admin Status page on a new install: the page menu on the left, 2 problems and 2 to check, with rows for the live file, history database and Xweather key" width="720">
 
 *The Status page on a new install that is not set up yet: each row says what is missing and what to do. Once everything is set up it says "Everything is working".*
 
@@ -380,7 +304,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
   The counts are kept in `admin_data/visits/` (one small file a day, kept 400 days); the page sends them to `hit.php`. Nothing needs setting up.
 - **Forecast check:** which forecast comes closest at your station. Every morning at 6:00 the every-minute task saves what Xweather (as the forecast tiles show it, and the same Xweather forecast counted midnight to midnight), the JMA models, ECMWF and GFS forecast for the next 7 days; after each day it compares them with your station's real high, low and rain (in Japan, rain from JMA's heated gauge nearby when it has the whole day, because snow plugs a station's gauge). Pick **How far ahead** (the same day, tomorrow, 2, 3 or 5 days), the **Period** and the **Units** (°C, mm or °F, in) in the three labelled rows of buttons. **How the check works** and **How these scores work** open short explanations; the best value in each column of the score table is marked with ✓. It shows the closest source in words, each source's typical miss and whether it runs too warm or too cold, how often it got "rain or not" right, highs and lows as lines, and every day in numbers. Needs the every-minute task; the first comparison appears the day after it first runs, and a fair verdict after about a week. Cost: no extra Xweather requests on most days (it uses the page's saved forecasts) and one Open-Meteo request a day. Files: `admin_data/fclog/` (kept 14 months).
   - **Why Xweather's tile low can look wrong:** Xweather's forecast days run from 7 am to 7 am, so the low on a tile is usually the *next* morning's, while your station's daily low is midnight to midnight. The page measures that separately ("Xweather, midnight to midnight").
-- **Station:** whether the weather comes from your own station or from outside services, where home is and what it is called ([Step 9](#step-9-make-it-your-own-station)). Change it here if you move or want another name; saved answers for the old place are thrown away.
+- **Station:** whether the weather comes from your own station or from outside services, where home is and what it is called ([Your station's settings](#your-stations-settings)). Change it here if you move or want another name; saved answers for the old place are thrown away.
 - **Notice:** a short note for every visitor under the page header, for example "Site maintenance on Sunday from 10:00 to 12:00". Switch it on or off, choose **Information** (your accent colour) or **Warning** (amber), and optionally a start and end time in station time: with an end time it hides itself, also on pages already open. **B**, **I** and **U** wrap the selected words in `**bold**`, `*italic*` or `__underline__`; the site turns those marks into formatting and never accepts HTML. Up to 200 characters, one line, not translated; the count of characters left, top right of the box, turns amber with 40 left and red with 10 left. Visitors can close it; a changed notice shows again.
 
   <img src="images/admin-notice.webp" alt="The admin Notice page: a text box with B, I and U buttons, the characters left, and a preview of the notice" width="720">
@@ -394,8 +318,8 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
 - **Look:** the theme new visitors see first (dark, light, **Auto** by sunrise and sunset at the station (or at the place their browser last showed), or following their device's setting; visitors can still switch, and their choice is remembered), whether the Theme button offers **Auto** (light at sunrise, dark at sunset, together with the Now card's day and night sky; on by default; switched off, the button is hidden and visitors who had picked it get the theme for new visitors), the **accent colour** (Sky blue, Teal, Indigo, Violet, Slate grey, Fuchsia, or your own colour) and the **font** (Manrope, Atkinson Hyperlegible Next, Inter, Nunito, Roboto Slab, or the visitor's own font). The accent is used only for buttons, selected choices, links and the keyboard-focus outline; weather colours never change. Every preset passes WCAG AA contrast in both themes. For your own colour the page works out a lighter shade for the dark theme and a darker one for the light theme where needed, and shows each check live. All fonts are stored on your site (`modern-assets/fonts/`, licences in the `OFL-*.txt` and `LICENSE-RobotoSlab.txt` files there); Japanese, Chinese and Korean text uses the visitor's own font.
 
   <img src="images/admin-look.webp" alt="The admin Look page: theme for new visitors, the Offer Auto tick box, and accent colour cards with previews" width="720">
-- **Search:** how the site appears in search engines and in link previews (chat apps, social media). The page's front door `index.php` writes the station's name, a one-line description, the address of every language version and a share picture into the page before it is sent, in each visitor's language, so search engines see "Fujisato Weather" (your town) rather than "Weather". Here you can switch listing off (every page then says "noindex"), set the **public address** when the server can't see it itself (some proxies change it; leave it empty otherwise), see the address visitors from the internet actually use (noted from their visits in `admin_data/seo-seen.json`, counted once an hour; the previews use it, because the admin area itself is opened by the home address), preview the search result in every language, and see the lines for robots.txt. Pages for a visitor's chosen place and preview links are never listed. The place names come from `config.js` (Step 9) and their translations from the language files; the description can be reworded on the Languages page (search for "Live weather from"). The tips at the bottom explain Google Search Console and Bing Webmaster Tools.
-- **Keys:** the Xweather and Windy keys. Type a new key and your authenticator code, then **Save new key**; the page tests it at once with one real request and says whether the service accepted it. A saved key is **never shown again**, only its last 4 characters, so you can tell which one is in use. It is kept in `admin_data/keys.json` (blocked from the web, readable only by the server) and wins over the one in `xweather_config.php` / `windy_config.php`; **Remove the key saved here** goes back to the file's. **Test the key in use** checks the current key (Xweather counts each test as one access). No key yet? Each service has links to its sign-up and key pages. The database logins stay in `stats_config.php` and `cache_config.php` on purpose: a typo there would cut the site off from its own database.
+- **Search:** how the site appears in search engines and in link previews (chat apps, social media). The page's front door `index.php` writes the station's name, a one-line description, the address of every language version and a share picture into the page before it is sent, in each visitor's language, so search engines see "Fujisato Weather" (your town) rather than "Weather". Here you can switch listing off (every page then says "noindex"), set the **public address** when the server can't see it itself (some proxies change it; leave it empty otherwise), see the address visitors from the internet actually use (noted from their visits in `admin_data/seo-seen.json`, counted once an hour; the previews use it, because the admin area itself is opened by the home address), preview the search result in every language, and see the lines for robots.txt. Pages for a visitor's chosen place and preview links are never listed. The place names come from the Station page and their translations from the language files; the description can be reworded on the Languages page (search for "Live weather from"). The tips at the bottom explain Google Search Console and Bing Webmaster Tools.
+- **Keys:** the Xweather and Windy keys, and the logins of the history and cache databases. Type the new values and your authenticator code; the page tests them at once. A database login is only saved when it works. A saved key or password is **never shown again**: for a key you see the last 4 characters, so you can tell which one is in use. Everything is kept in `admin_data/keys.json` (blocked from the web, readable only by the server) and wins over the settings files (`xweather_config.php`, `windy_config.php`, `stats_config.php`, `cache_config.php`), which you no longer need; **Remove** goes back to the file's value. **Test the key in use** checks the current key (Xweather counts each test as one access). No key yet? Each service has links to its sign-up and key pages.
 
   <img src="images/admin-keys.webp" alt="The admin Keys page: Xweather client ID and secret marked Not set, with boxes for new values and the authenticator code" width="720">
 - **Updates:** the version installed, the newest release with its notes, and the steps to install it or roll back (see [Updating](#updating)). The Status page's "Website version" row shows a red **Update** badge when a newer release exists.
@@ -404,7 +328,8 @@ The admin area's settings are saved as data in `admin_data/site.json` (layout, l
 
 **How it is protected:**
 
-- **Home network only.** It answers only to devices on your own network (addresses such as 192.168.x.x, 10.x.x.x, and Tailscale's 100.64–127.x.x). From the internet, and through Cloudflare or any other proxy, it says "Not available here" (with a button back to the weather page). This holds even if your site is public. On rented web space you can allow your own address or any address instead: `admin_from` in `station_config.php`, see [On rented web space](#on-rented-web-space-hosted-install); from outside, the admin area then only opens over https://.
+- **Home network only**, when the site runs at home. It answers only to devices on your own network (addresses such as 192.168.x.x, 10.x.x.x, and Tailscale's 100.64–127.x.x). From the internet, and through Cloudflare or any other proxy, it says "Not available here" (with a button back to the weather page). This holds even if your site is public. On rented web space you choose during setup where it may be opened from ([On rented web space](#on-rented-web-space)); from outside it only opens over https://.
+- **The only exception:** until an admin account exists, the account page also answers from outside, because on rented web space the owner is always outside. Creating the account needs the setup code from a file on the server, so nobody else can do it.
 - **Password and authenticator code.** Every login needs your password **and** a 6-digit code from an authenticator app on your phone.
 - **Wrong tries are slowed down.** After 5 wrong logins from one device it waits 15 minutes, and after 20 in an hour from anywhere it waits too.
 - It logs you out after 30 minutes without use (12 hours at most), and keeps a list of logins and changes.
@@ -413,37 +338,41 @@ The admin area's settings are saved as data in `admin_data/site.json` (layout, l
 
 <img src="images/admin-login.webp" alt="The admin login page with a password box and an authenticator code box" width="600">
 
-**First-time setup:**
+**First-time setup** is part of the [setup guide](#step-2-follow-the-setup-guide). Good to know:
 
-1. Make sure the folder `admin_data/` exists and the web server can write to it (Step 2). It holds the account, so it is blocked from the web and kept out of Git.
-2. On a computer or phone **at home**, open the admin area by the server's **home-network address**, e.g. `http://192.168.1.20/pws/admin/`, not your public web address. (The public address goes out to the internet and back, so the site can't tell you're at home.) **On rented web space**, first make the two changes in [On rented web space](#on-rented-web-space-hosted-install), then open `https://your-site/admin/`; do the setup soon after uploading.
-3. The page asks for a **setup code**. The site has just saved it in `admin_data/setup-code.txt`; open that file in File Station (or over SSH) and copy the code. If you copied the file somewhere else to open it, delete that copy after setup. This proves you can reach the server's files, so a stranger on your network can't claim the admin area first.
-4. Choose a password of at least 8 characters (a few words in a row work well). Following the NIST guideline (SP 800-63B), there are no "must contain a symbol" rules, but the site refuses passwords that attackers try first: the ~2,000 most common ones (also with numbers added, like `sunshine2026!`), repeated or in-a-row characters (`aaaaaaaa`, `abcdefgh`), and passwords made only from your station's name or words like "weather" and "admin". To require longer passwords, raise `admin_pw_min` in `station_config.php`; it can't go below 8.
-5. In an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy…), add an account and **scan the QR code** the page shows (or open "Can't scan it?" and type the key), then type the 6-digit code it gives you. Keep the key in a password manager too. The QR code is made on your own server, so the key is never sent anywhere.
+- **Passwords** need at least 8 characters (a few words in a row work well). Following the NIST guideline (SP 800-63B), there are no "must contain a symbol" rules, but the site refuses passwords that attackers try first: the ~2,000 most common ones (also with numbers added, like `sunshine2026!`), repeated or in-a-row characters (`aaaaaaaa`, `abcdefgh`), and passwords made only from your station's name or words like "weather" and "admin". To require longer passwords, raise `admin_pw_min` in `station_config.php`.
+- **The QR code** is made on your own server, so the key in it is never sent anywhere. Keep the key in a password manager too (open "Can't scan it?").
+- **The setup code** file deletes itself when the account is ready. If you copied it somewhere else, delete that copy.
 
-Setup is then done and the code file deletes itself.
+**Check it is really closed to the outside** (sites at home only): on your phone, switch Wi-Fi off and open `https://your-site/admin/` over mobile data. You should see "Not available here". If you see the login page instead, your server sits behind a proxy that hides visitors' addresses: don't use the admin area until that is fixed. (Do this check after making your account; before that, the account page answers from anywhere.)
 
-**Check it is really closed to the outside** (home installs; skip this on rented web space, where you opened it on purpose): on your phone, switch Wi-Fi off and open `https://your-site/admin/` over mobile data. You should see "Not available here". If you see the login page instead, your server isn't reading `admin/.htaccess` or sits behind a proxy that hides visitors' addresses: don't use the admin area until that is fixed.
+**Lost your phone or password?** Delete `admin_data/account.json` in File Station (or the host's File Manager) and open the admin area again: a new setup code is made, and every open login ends. Your settings stay.
 
-**Lost your phone or password?** Delete `admin_data/account.json` in File Station (or the host's File Manager) and set up again from step 2 (a new setup code is made).
-
-**Away from home?** Use a VPN into your home network (Synology VPN Server, or Tailscale) and then the home-network address. When the site runs at home, keep `admin_from` at `'home'`: there is no need to open the admin area to the internet.
+**Away from home?** Use a VPN into your home network (Synology VPN Server, or Tailscale) and then the home-network address. When the site runs at home, there is no need to open the admin area to the internet.
 
 ## Optional extras
 
 - **Web cam:** a web cam card is built in but switched off. To use it:
   1. Set `CFG.webcam` in `config.js` to your camera image's address, e.g. `'webcam.jpg'`.
   2. Remove the comment markers around the "WEB CAM" sections in `index.html` (they are labelled).
+- **Extending the eclipse table (only every 10 years or so):** The eclipses in the Astronomy card come from a table of NASA's predictions that ships with the site, `modern-assets/js/eclipse-data.js`, covering **2026 to 2045**. Nothing needs to be set up or scheduled. Some time before 2045, make a new table from a computer that has PHP (with HTTPS support) and internet access:
+
+  ```
+  php tools/build_eclipses.php 2026 2065
+  ```
+
+  The two numbers are the first and last year (2001–2100). The tool downloads NASA's eclipse catalogues and each solar eclipse's Besselian elements from eclipse.gsfc.nasa.gov (about 40 pages per 20 years, slowly, to be kind to NASA's server) and only replaces the file when everything was read. Then upload the new `eclipse-data.js` and change the `?v=` tags in `index.html`. The footer credit "Eclipse predictions by Fred Espenak, NASA's GSFC" must stay.
+- **How many Xweather requests does it use?** Every answer is saved and shared between visitors. The home page uses a few hundred requests a day. The air-quality map costs 4 requests per picture and adds at most about 30 a day, only when someone opens it. Visitor places may use up to 3,500 a day before the page switches them to free Open-Meteo forecasts. The limits are in `lib/cache.php` (`CACHE_LIMITS`). If your plan has a different allowance, change them there.
 - **Real flight delays:** prepared but not built. It would need a paid FlightAware AeroAPI key in `airport_config.php`.
-- **What the every-minute task does (`tools/every_minute.php`, [Step 7](#step-7-set-up-the-scheduled-task)).** One scheduled task does several jobs; the lightning part is described first. **Lightning log (complete lightning counts):** at your station the Now card counts lightning strikes within 50 km ("Lightning: 140 in the last hour · 312 today") and keeps every strike in the cache database (tables `lightning_strike` and `lightning_check`) for later analysis. Xweather only shows the last 5 minutes, so strikes are only counted while something checks. The page checks while thunder is possible, but only while someone has it open. To count while nobody is looking:
-  1. Set up the task as described in [Step 7](#step-7-set-up-the-scheduled-task). The lightning and snow logs also need the cache database (Step 5) and a PHP with the MySQL driver.
+- **What the every-minute task does (`tools/every_minute.php`, [The scheduled task](#the-scheduled-task)).** One scheduled task does several jobs; the lightning part is described first. **Lightning log (complete lightning counts):** at your station the Now card counts lightning strikes within 50 km ("Lightning: 140 in the last hour · 312 today") and keeps every strike in the cache database (tables `lightning_strike` and `lightning_check`) for later analysis. Xweather only shows the last 5 minutes, so strikes are only counted while something checks. The page checks while thunder is possible, but only while someone has it open. To count while nobody is looking:
+  1. Set up [the scheduled task](#the-scheduled-task). The lightning and snow logs also need the [cache database](#cache-database) and a PHP with the MySQL driver.
   2. Most minutes it does nothing. It only checks while thunder is possible: thunder in the Xweather hourly forecast for the next 3 hours, a JMA thunderstorm advisory (Japan), or strikes in the last 30 minutes.
   3. **Cost:** about 130–150 Xweather requests an hour while thunder is possible, plus at most 24 a day to keep the forecast fresh. The page and the task share one saved answer, so they never pay twice.
-  4. **The same task also keeps the snow log** (Japan only, Step 9 "Snow from JMA"): every minute it asks for the saved JMA answer (JMA itself at most every 5 minutes; free, no key) and writes each new hour to the `snow_hour` table. The admin Status page shows "Snow log (JMA, hourly)" with the newest hour logged.
+  4. **The same task also keeps the snow log** (Japan only, see [Snow from JMA](#snow-from-jma-japan-only)): every minute it asks for the saved JMA answer (JMA itself at most every 5 minutes; free, no key) and writes each new hour to the `snow_hour` table. The admin Status page shows "Snow log (JMA, hourly)" with the newest hour logged.
   5. **The same task also runs the admin area's problem checks** every minute (also without an Xweather key): is CumulusMX's live file still arriving, does the history database get new rows, do the outside services answer (judged from the site's own requests, so no extra cost), and the console details. It writes only when something changes, to `admin_data/health.jsonl`, shown under **Recent activity** on the admin Status page. Run as `root`, it keeps those files readable for the web server.
-  5b. **The same task also keeps the forecast check** for the admin area's Forecast check page: once a day after 6:00 it saves the forecasts, and after each day your station's real values (it reads the Dayfile with the `stats_config.php` login). Nothing to set up.
+  5b. **The same task also keeps the forecast check** for the admin area's Forecast check page: once a day after 6:00 it saves the forecasts, and after each day your station's real values (it reads the Dayfile with the history database's login). Nothing to set up.
   6. To test by hand: `php /path/to/your/site/tools/every_minute.php -v` says whether it checked and why. If it says the database isn't reachable, it also prints the reason: for example "pdo_mysql driver: MISSING" means the command-line `php` is a different PHP from your website's, so use that one's full path in the command instead.
-  7. **Map background for the strike map (automatic):** the strike map popup (today, past days, calendar, replay) draws the coastline, state or prefecture borders and towns around your station. **This task makes that map by itself** the first time it runs: it asks OpenStreetMap's free Overpass service once and writes `lightning_data/map.json` (about 10 KB). If the service is busy it tries again a day later, and it makes a new map by itself if you move the station (`lat`/`lon` in `station_config.php`). The admin Status page shows "Strike map background: built …" or why not. To build it straight away, or without the every-minute task, run `php /path/to/your/site/tools/build_lightning_map.php` once (any PHP works, no database needed). Without the map the strike map shows only the distance rings. The page credits "Map data © OpenStreetMap contributors" under the map.
+  7. **Map background for the strike map (automatic):** the strike map popup (today, past days, calendar, replay) draws the coastline, state or prefecture borders and towns around your station. **This task makes that map by itself** the first time it runs: it asks OpenStreetMap's free Overpass service once and writes `lightning_data/map.json` (about 10 KB). If the service is busy it tries again a day later, and it makes a new map by itself if you move the station . The admin Status page shows "Strike map background: built …" or why not. To build it straight away, or without the every-minute task, run `php /path/to/your/site/tools/build_lightning_map.php` once (any PHP works, no database needed). Without the map the strike map shows only the distance rings. The page credits "Map data © OpenStreetMap contributors" under the map.
   8. **How complete the history is:** the strike map says when a past period may be missing strikes. Days before the every-minute task first ran were only counted while someone had the page open; after that the task notes every 5 minutes that it ran, so a day it was off is flagged too.
 - <a id="console-details-for-the-admin-area"></a>**Console details for the admin area:** the admin Status page's console chip (battery, reception) and the low-battery / lost-contact checks read a small file CumulusMX makes from its web tags. Set it up once in CumulusMX:
   1. **Copy the template to the computer that runs CumulusMX** (often a Raspberry Pi): `tools/cumulusmx/console.txt` from the download goes into the `web` folder inside the CumulusMX folder, for example `/opt/CumulusMX/web/console.txt` (the usual place on a Pi) or `/home/pi/CumulusMX/web/console.txt`. CumulusMX reads it from there; it is not enough to have it on the web server. On a Pi the name is case-sensitive: `console.txt`, all lower case.
@@ -458,10 +387,10 @@ Setup is then done and the code file deletes itself.
   4. **No file arriving?** Look in CumulusMX's newest log in its `MXdiags` folder for lines that mention `console.txt`. "not found" means step 1: the template isn't at the Local Filename. An upload error means the Destination folder is wrong.
   5. To see what your CumulusMX version offers, CumulusMX's dashboard has a list of all web tags (the battery, `Davis…` reception and `LatestError` tags are used).
 - **Nearby personal weather stations (Windy):** for visitors' places, the Now card can use real readings from a nearby Windy "Open" station instead of model estimates (within 5 km, at most 150 m height difference, reading no older than 30 minutes). Without this setup the page simply keeps the estimates. To switch it on:
-  1. Get a Windy Stations API key at stations.windy.com, copy `windy_config.example.php` to `windy_config.php` and paste the key (or paste it on the admin area's **Keys** page). It is blocked from the web and not part of the download, like the other settings files. Keep `windy_config.php` for the `'exclude'` list even if the key is on the Keys page.
-  2. That's all, if the [scheduled task](#step-7-set-up-the-scheduled-task) is set up: within a few minutes it downloads Windy's station list (`windy_data/stations.json`) and then renews it once a day. Windy asks sites to keep this list and reuse it rather than download it all the time. Without the task, build it by hand: `php /path/to/your/site/tools/build_windy.php` (1–2 minutes).
+  1. Get a free Windy Stations API key at stations.windy.com and paste it in the setup guide or on the admin **Keys** page.
+  2. That's all, if the [scheduled task](#the-scheduled-task) is set up: within a few minutes it downloads Windy's station list (`windy_data/stations.json`) and then renews it once a day. Windy asks sites to keep this list and reuse it rather than download it all the time. Without the task, build it by hand: `php /path/to/your/site/tools/build_windy.php` (1–2 minutes).
 
-  **Windy's conditions** (from their permission email, 2026-12-02): show the readings only on your own site; the page credits each station (its name linked to its Windy page, the operator, and an "Add your own station" link), so leave that line in place. **If a station operator asks to be removed:** add the station's id (the part after `pws-` in its Windy address) to `'exclude'` in `windy_config.php`, then run `php /path/to/your/site/tools/windy_purge.php <id>` to delete everything the site has saved from it.
+  **Windy's conditions** (from their permission email, 2026-12-02): show the readings only on your own site; the page credits each station (its name linked to its Windy page, the operator, and an "Add your own station" link), so leave that line in place. **If a station operator asks to be removed:** add the station's id (the part after `pws-` in its Windy address) to `'exclude'` in `windy_config.php` (copy `windy_config.example.php` to that name if you don't have it), then run `php /path/to/your/site/tools/windy_purge.php <id>` to delete everything the site has saved from it.
 
 ## Updating
 
@@ -473,7 +402,7 @@ Updates are published as **signed releases** on the project's GitHub Releases pa
 
 *The Updates page when a new version is out (example with test versions 1.0.0 and 1.0.1).*
 
-1. **Ready to update?** lists what the server needs: PHP's `zip` and `sodium` extensions (Synology: Web Station → Script Language Settings → your PHP profile → Extensions) and permission to change the site's files (Step 2).
+1. **Ready to update?** lists what the server needs: PHP's `zip` and `sodium` extensions (Synology: Web Station → Script Language Settings → your PHP profile → Extensions) and permission to change the site's files ([Step 1](#step-1-upload-the-files)).
 2. **Download and check** fetches the new version and checks its **signature**: every release is signed by the project with a private key, and the site only accepts files signed with it. A damaged or altered download, an old release passed off as a new one, or a file outside the site is refused, and nothing changes. It then lists exactly what would change.
 3. **Install** asks for your authenticator code again. Every file it changes is first copied to `admin_data/backups/update-<old version>-<time>/`. If anything goes wrong half-way (or the server restarts), every file is put back automatically.
 4. **Roll back** (same page) puts the previous version back exactly, if the new one gives you trouble.
@@ -491,20 +420,13 @@ What an update never touches: your settings files with keys and passwords (`*_co
 
 New tables in the cache database are made by the site itself. Should a release need another change to it, the Updates page shows the SQL to run once in phpMyAdmin (as root).
 
-**By hand** (a copy from Git, or a server that can't update itself): download the new release zip and copy its files over the old ones, without your settings files (below). Copying `release.json` as well lets the Updates page take over from then on.
+**By hand** (a copy from Git, or a server that can't update itself): download the new release zip and copy its files over the old ones. Copying `release.json` as well lets the Updates page take over from then on.
 
 ## Keeping it running
 
-- **Updating by hand:** copy new versions of the files over the old ones. Never overwrite your four settings files:
-  - `xweather_config.php`
-  - `stats_config.php`
-  - `cache_config.php`
-  - `airport_config.php`
-  - `windy_config.php` (if you use nearby stations)
+- **Updating by hand:** copy the new version's files over the old ones. Your account, place, layout, keys and logins are in `admin_data/`, which is not part of the download, so a normal update leaves them alone. The same goes for settings files you made yourself (`*_config.php`, except `station_config.php`).
 
-  They are not part of the download, so a normal update leaves them alone. The same goes for the folder `admin_data/` (your admin account, your station's place and name, the layout, languages and look you chose, your own wording, and any keys saved on the Keys page).
-
-  **If you set your station in the files instead of on the Station page:** two files hold your station's details but *are* part of the download: `station_config.php` and `modern-assets/js/config.js` (and `index.html`, if you changed its title). Keep a copy of them before updating, and put your values back afterwards, or skip those files when you copy the update over.
+  **If you set your station in the files instead of on the Station page:** `station_config.php` and `modern-assets/js/config.js` *are* part of the download. Keep a copy of them before updating, and put your values back afterwards.
 
   If you change a CSS or JavaScript file yourself, also change the `?v=…` tag at the end of every CSS/JS address in `index.html` (for example to today's date), so browsers fetch the new copy straight away.
 - **Checking your Xweather use:** in phpMyAdmin, open `pws_cache` → `api_budget`. Rows starting with `d` are daily counts and rows starting with `l` show what Xweather says is left. Or run:
@@ -514,34 +436,37 @@ New tables in the cache database are made by the site itself. Should a release n
   ```
 
 - **Cleaning up:** old cache rows delete themselves; nothing needs doing.
-- **Airport list** (monthly) and **Windy station list** (daily, if you use nearby stations): renewed by the scheduled task (Step 7).
 
 ## Security checklist
 
-- [ ] **Settings files are blocked:** `xweather_config.php`, `stats_config.php` and `cache_config.php` give "Forbidden" when opened in a browser (Step 8).
-- [ ] **Keys and passwords stay in the settings files:** never put them in any other file, including the `.example.php` templates, JavaScript, HTML or anything you share.
-- [ ] **Separate database accounts:** the history account can only **read** `cumuluspws`, and the cache account can only use `pws_cache`.
+- [ ] **Settings files are blocked:** `/station_config.php` and `/admin_data/keys.json` give "Forbidden" when opened in a browser.
+- [ ] **Keys and passwords are typed only in the setup guide or on the Keys page** (or in your own `*_config.php` files): never put them in any other file, including the `.example.php` templates, JavaScript, HTML or anything you share.
+- [ ] **Separate database accounts:** the site's history account can only **read** that database, and the cache account can only use its own.
 - [ ] **No settings files in Git:** if you keep your copy in Git, the included `.gitignore` already keeps the settings files out. Check before every upload anyway.
 - [ ] **`.htaccess` is read:** if your server ignores `.htaccess` (some Nginx setups, or Apache with `AllowOverride None`), copy its rules into the server's own configuration.
 - [ ] **HTTPS is on.**
-- [ ] **On rented web space:** the host runs Apache or LiteSpeed (not only Nginx), and if `admin_from` allows outside addresses, the admin area opens only over https:// ([Choosing where it runs](#choosing-where-it-runs)).
-- [ ] **The admin area is closed from outside:** over mobile data, `/admin/` says "Not available here", and `/admin_data/account.json` gives "Forbidden" ([The admin area](#the-admin-area)).
+- [ ] **On rented web space:** the host runs Apache or LiteSpeed (not only Nginx), and the admin area opens only over https:// ([On rented web space](#on-rented-web-space)).
+- [ ] **At home, the admin area is closed from outside:** over mobile data, `/admin/` says "Not available here", and `/admin_data/account.json` gives "Forbidden" ([The admin area](#the-admin-area)).
 
 ## Troubleshooting
 
 | What you see | Likely cause and fix |
 |---|---|
-| **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. Open it in a browser (Step 3) and check CumulusMX's file copy or upload settings. |
-| **History shows demo values** | `stats.php` can't reach MySQL. Check `stats_config.php`. Temporarily set `'debug' => true` there to see the error, then set it back to `false`. |
-| **The forecast comes from Open-Meteo although you have an Xweather key** | Check the Xweather keys (admin area: **Keys → Test the key in use**, or `xweather_config.php`). Open `aeris.php` in a browser: `"success":true` means it works. |
+| **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. The setup guide's **Connect** step (Station page → **Go through the setup guide again**) says whether it arrives. Check CumulusMX's file copy or upload settings. |
+| **History shows demo values** | The history database isn't connected. On the admin **Keys** page, type its login and press **Test and save** (or **Test the login in use**): the message says what is wrong. |
+| **The forecast comes from Open-Meteo although you have an Xweather key** | Check the Xweather keys (admin area: **Keys → Test the key in use**). Open `aeris.php` in a browser: `"success":true` means it works. |
 | **Outside data never loads; every proxy answers `{"ok":false}`** | PHP can't make HTTPS calls. Turn on the **OpenSSL** extension and `allow_url_fopen` in your PHP settings. |
 | **Airport search finds nothing** | The list that came with the site is missing: copy the folder `lib/airports/` from the download again. |
-| **Errors about writing files** | One of the folders in Step 2 isn't writable by the web server. |
+| **Errors about writing files** | A folder isn't writable by the web server. The admin Status page names it. On a Synology NAS, see [Step 1](#step-1-upload-the-files). |
 | **"Use my location" does nothing** | The site isn't on https://, or the visitor refused permission. |
 | **Admin area says "Not available here" at home** | You opened it by the public address. Use the server's home-network address (e.g. `http://192.168.1.20/…/admin/`). If it still says so, open `admin_data/denied.log` in File Station: each refused visit lists the addresses the site saw. Any address that isn't a home-network one (192.168.x.x, 10.x.x.x, 172.16–31.x.x) is the reason, e.g. a reverse proxy or VPN on the way. |
-| **Admin Status page: "History database" or "Cache database" says "cannot connect"** | Check the names in `stats_config.php` / `cache_config.php`. On rented web space the host adds your account name in front of database and user names (`abcd1234_pws_cache`): use the full names, keep `host=localhost`, and check the user was added to the database (cPanel **MySQL Databases** → Add user to database). The history database also shows this until CumulusMX has created its `Monthly` table. To see the real error, set `'debug' => true` for a moment: for the history database, `stats.php?a=live` then shows it in the browser; for the cache database it goes to the host's PHP error log (cPanel **Errors** or `error_log` in the site folder). Set it back to `false` afterwards. |
-| **Admin area says "Use a secure address"** | `admin_from` lets you in from outside, but the address starts with http://. Use https://. Behind a proxy that hides HTTPS from the server, it must send `X-Forwarded-Proto: https` (Cloudflare does this itself). |
-| **Hosted site: the admin area gives a plain "Forbidden"** | `admin/.htaccess` still only allows home-network addresses. See [On rented web space](#on-rented-web-space-hosted-install). |
+| **Admin Status page: "History database" or "Cache database" says "cannot connect"** | Type the login again on the **Keys** page and press **Test and save**: it names the box to check. On rented web space, use the full names with your account name in front (`abcd1234_weather`), keep `localhost`, and check that the user was added to the database (cPanel **MySQL Databases** → Add user to database). The history database also needs CumulusMX's `Monthly` table, which appears after its first log entry. |
+| **Admin area says "Use a secure address"** | You are outside the server's own network, and the address starts with http://. Use https://. Behind a proxy that hides HTTPS from the server, it must send `X-Forwarded-Proto: https` (Cloudflare does this itself). |
+| **The admin area gives a plain "Forbidden"** | `admin/.htaccess` only allows home-network addresses. Put a `#` in front of the line that starts with `Require ip`. (Downloads before December 2026 had this lock switched on.) |
+| **The setup guide says "This server does not protect your settings files"** | The server ignores `.htaccess` files (some Nginx servers, or Apache with `AllowOverride None`). Choose a host with Apache or LiteSpeed, or copy the rules into the server's own configuration. Don't type keys or passwords before that is fixed. |
+| **The setup code file isn't there** | Reload the admin page once: it makes a new one. Look in `admin_data` inside the site's own folder, and switch on "show hidden files" if your File Manager has that. |
+| **The scheduled task stays at "Waiting for its first run"** | Wait two minutes. Then run the command by hand, or look at the host's cron e-mails: "not found" means PHP has another path there. Ask your host for "the path to PHP for cron jobs". |
+| **"Only this internet address" locked you out** | Your home address changed. Delete `admin_data/access.json` in the File Manager and set `'admin_from' => 'anywhere'` in `station_config.php`. |
 | **Visitors page stays empty** | Open **Last messages received** on the Visitors page: it lists the last 30 messages from browsers and what happened to each (counted, from your home network, robot, refused…). Nothing listed at all: the browser may ask sites not to track it (Do Not Track / Global Privacy Control), so it sends nothing on purpose; the message also goes only a few seconds after the page opens. Your own visits from home count only as "your own visits". `admin_data/` must be writable. |
 | **Admin area says "That form had expired"** | You waited too long or logged in in another tab. Reload the page and try again. |
 | **No snow shown in winter** (Japan) | It only appears while JMA reports snow at your `jma_snow` station. Open `snow.php` in a browser: `"ok":true` with a `depth` means it works; `"off":true` means no snow or rain station is set (admin Station page); `"ok":false` means JMA couldn't be reached (check OpenSSL, above). A station that doesn't measure snow gives no `snow` part: pick another number. |

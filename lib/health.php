@@ -80,16 +80,15 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
     fn($d) => "Live data is back: updates were missing for about $d.", $v);
 
   // 2. History database (every 5 minutes is enough)
-  if (STATION_LIVE && $now - (int)($S['histAt'] ?? 0) >= 290 && is_file("$root/stats_config.php")) {
+  require_once __DIR__ . '/secrets.php';
+  if (STATION_LIVE && $now - (int)($S['histAt'] ?? 0) >= 290 && ($c = db_cfg('stats'))) {
     $S['histAt'] = $now; $ts = null; $err = false;
     try {
-      if (!defined('STATS_API')) define('STATS_API', true);
-      $c = require "$root/stats_config.php";
       $db = new PDO((string)$c['dsn'], (string)$c['user'], (string)$c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 3]);
       $last = $db->query('SELECT MAX(LogDateTime) FROM Monthly')->fetchColumn();
       $ts = $last ? (new DateTime((string)$last, new DateTimeZone(STATION_TZ)))->getTimestamp() : null;
     } catch (Throwable $e) { $err = true; }
-    if ($err) health_flip($S, 'histdb', true, $now, 'The history database cannot be reached (check that MariaDB is running and stats_config.php).', fn($d) => "The history database can be reached again (after about $d).", $v);
+    if ($err) health_flip($S, 'histdb', true, $now, 'The history database cannot be reached (check that the database server is running, and the login on the Keys page).', fn($d) => "The history database can be reached again (after about $d).", $v);
     else {
       health_flip($S, 'histdb', false, $now, '', fn($d) => "The history database can be reached again (after about $d).", $v);
       health_flip($S, 'hist', !$ts || $now - $ts > HEALTH_HIST_STALE, $ts ?: $now,

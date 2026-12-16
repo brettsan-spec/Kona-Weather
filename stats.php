@@ -1,11 +1,10 @@
 <?php
 require_once __DIR__ . '/lib/station.php';   // station position, time zone, User-Agent (station_config.php)
 // Read-only history API for the dashboard (fixed queries only, validated inputs, cached).
-// Settings (database login, debug) live in stats_config.php, so updating this file never overwrites them.
-define('STATS_API', true);
-$cfgFile = __DIR__ . '/stats_config.php';
-if (!is_file($cfgFile)) { http_response_code(500); header('Content-Type: application/json'); exit('{"error":"stats_config.php missing"}'); }
-$cfg = require $cfgFile;
+// Settings (database login, debug): typed in the admin area, or in stats_config.php (lib/secrets.php db_cfg), so updating this file never overwrites them.
+require_once __DIR__ . '/lib/secrets.php';
+$cfg = db_cfg('stats');
+if (!$cfg) { http_response_code(500); header('Content-Type: application/json'); exit('{"error":"history database not set up"}'); }
 define('DB_DSN', $cfg['dsn']); define('DB_USER', $cfg['user']); define('DB_PASS', $cfg['pass']); define('DEBUG', !empty($cfg['debug']));
 // Values are returned in station units (°F, mph, in, inHg). The page converts for display.
 //   ?a=live                      today, last 24 h, totals, records, average year   (default)

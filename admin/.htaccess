@@ -1,10 +1,10 @@
-# Admin area (admin/index.php). Second lock: Apache itself only answers addresses from a home network (private IPv4 ranges, loopback,
-# Tailscale's 100.64.0.0/10, IPv6 local ranges). The main check is in admin/lib/admin.php, which also refuses requests that came
-# through Cloudflare or another proxy (a proxy on the NAS itself would make every visitor look like 127.0.0.1 here).
-# Rented web space (station_config.php 'admin_from' not 'home', 2026-12-05): replace the Require ip line with "Require all granted"
-# (or add your address); PHP then does the address check (admin_allowed) and asks for HTTPS from outside.
+# Admin area (admin/index.php). Who may open it is checked in PHP (admin/lib/admin.php): the home network only, unless the owner chose
+# otherwise during setup; requests through Cloudflare or another proxy count as outside.
+# Optional second lock for a server at home: remove the # before "Require ip", and Apache itself then refuses every address that is not
+# from a home network (private IPv4 ranges, loopback, Tailscale's 100.64.0.0/10, IPv6 local ranges). Leave it off on rented web space:
+# it would lock the owner out. (It was on in the download until 2026-12-16; updates never change this file once you have edited it.)
 DirectoryIndex index.php
-Require ip 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8 169.254.0.0/16 100.64.0.0/10 ::1 fc00::/7 fe80::/10
+# Require ip 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8 169.254.0.0/16 100.64.0.0/10 ::1 fc00::/7 fe80::/10
 <IfModule mod_headers.c>
 Header always set X-Robots-Tag "noindex, nofollow"
 </IfModule>

@@ -476,3 +476,50 @@ html:not(.js) .jsonly{display:none}
 .stsug{display:flex;flex-wrap:wrap;gap:.4rem;margin:.45rem 0 0}
 .stsug .abtn{text-align:left;justify-content:flex-start;border-radius:var(--r2);overflow-wrap:anywhere}
 .stsug [aria-pressed="true"]{background:var(--accsoft);color:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+/* ---- setup guide (2026-12-16): one narrow column, the row of steps on top instead of the sidebar. Done = tick in a tinted ring, open step =
+   solid accent, both also in words for screen readers; phones show "Step 2 of 6" and only the open step's name ---- */
+.awiz{max-width:46rem}
+.wzbar{margin:1.2rem 0 1.6rem}
+#stform:not(:has([value="cumulus"]:checked)) .wzmodel,.awiz #stform:not(:has([name="source"]:checked)) .stcum{display:none}
+.wzph{margin:0 0 .5rem;font-size:.85rem;font-weight:600;color:var(--muted)}
+.wzbar ol{list-style:none;margin:0;padding:0;display:flex;gap:.35rem}
+.wzbar li{flex:1;min-width:0;position:relative}
+.wzbar li::before{content:'';position:absolute;top:calc(.9rem - 1px);left:calc(50% + 1.15rem);right:calc(-50% + .8rem);height:2px;background:var(--line2)}
+.wzbar li:last-child::before{display:none}
+.wzbar li.done::before{background:var(--acc)}
+.wzbar a,.wzi{display:flex;flex-direction:column;align-items:center;gap:.3rem;min-height:var(--hit);font-size:.85rem;font-weight:600;color:var(--muted);text-decoration:none}
+.wzn{display:grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:50%;border:2px solid var(--line2);background:var(--card);font-size:.85rem;font-weight:700;font-variant-numeric:tabular-nums}
+.wzbar .done .wzn{border-color:var(--acc);color:var(--acc);background:var(--accsoft)}
+.wzbar .now .wzn{border-color:var(--acc);background:var(--acc);color:var(--accfg)}
+.wzbar .now .wzl{color:var(--fg)}
+.wzbar a:hover .wzl{color:var(--acc);text-decoration:underline}
+.wzbar a:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:var(--r1)}
+.wzintro{margin:-.5rem 0 1.2rem;color:var(--muted);font-size:1rem;max-width:62ch}
+.wzh3{font-size:.95rem;margin:1.2rem 0 .3rem}
+.wzopt{font-size:.85rem;font-weight:500;margin-left:.25rem}
+.wzsrv{margin:.3rem 0 0;padding-left:1.1rem}
+.wzmodel{max-width:24rem;margin-top:.9rem}
+.wzfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem;margin:1.2rem 0 0}
+.wzfoot .abtn{min-height:2.75rem;padding:.5rem 1.4rem;font-size:.95rem}
+.wzend{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-end}
+.wzdb .akfoot{margin-top:.9rem}
+.wzres{display:flex;gap:.6rem;align-items:baseline;margin:.6rem 0 .9rem}.wzres .ast{flex:none}
+/* a line that waits for something: grey pulsing dot, then green or red with words */
+.wzwait{display:flex;gap:.7rem;align-items:center;margin:.4rem 0 .9rem;padding:.7rem .95rem;border-radius:var(--r2);background:var(--card2);border:1px solid var(--line);font-weight:600}
+.wzdot{flex:none;width:.7rem;height:.7rem;border-radius:50%;background:var(--muted)}
+.wzwait[data-state="wait"] .wzdot{animation:wzp 1.6s ease-in-out infinite}
+.wzwait[data-state="ok"]{background:var(--okbg);color:var(--ok)}.wzwait[data-state="ok"] .wzdot{background:var(--ok)}
+.wzwait[data-state="bad"]{background:var(--badbg);color:var(--bad)}.wzwait[data-state="bad"] .wzdot{background:var(--bad)}
+@keyframes wzp{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.wzwait .wzdot{animation:none!important}}
+.wzcmd{display:flex;gap:.6rem;align-items:center;margin:.5rem 0}
+.wzcmd code{flex:1;min-width:0;padding:.55rem .7rem;border:1px solid var(--line);border-radius:var(--r1);background:var(--card2);word-break:normal;overflow-wrap:anywhere}
+.wzfrom{border:0;margin:0;padding:0;display:grid;gap:.5rem}.wzfrom legend{font-weight:600;padding:0 0 .4rem}
+.aform .wzfrom .aopt{flex-direction:row;align-items:flex-start;font-weight:400}.aform .wzfrom input{min-height:0;margin-top:.25rem}
+.awiz .asteps code{word-break:normal;overflow-wrap:anywhere}
+.wzhello{max-width:40rem;padding-top:12vh}
+@media (min-width:641px){.wzph{display:none}}
+@media (max-width:640px){.wzbar li:not(.now) .wzl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.wzbar .now .wzl{white-space:nowrap}
+  .wzfoot .abtn{flex:1 1 auto}.wzfoot>span:empty{display:none}.wzend{flex:1 1 100%;order:-1}.wzend .aprimary{order:-1}.wzcmd{flex-wrap:wrap}.wzcmd code{flex-basis:100%}}
+.wzleave{margin:1.2rem 0 0;font-size:.9rem;text-align:center}
+.acall[hidden]{display:none}   /* .acall sets display, which would beat the hidden attribute (the .htaccess warning showed on every server) */

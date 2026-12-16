@@ -10,6 +10,8 @@
    Notice page (2026-12-05): B / I / U buttons wrap the selected words in **, * or __ and the preview shows the result.
    Visitors page (2026-12-05): country codes in the lists (data-cc) get their English names; weeks / months in the numbers table open to their days.
    Station page (2026-12-16): place search, "Use my location", and suggestions for the airport and (Japan) JMA stations.
+   Setup guide (2026-12-16): its waiting lines (data-wait) ask the server again every 5 s, and a hidden warning (data-probe) shows when a
+   file that .htaccess must block can be opened.
    Sidebar (2026-12-14): under 1024 px the page list folds behind the "Menu" button (html.js: without script the list just shows). */
 (() => {
   const root = document.documentElement, get = () => { try { return localStorage.getItem('admintheme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } };
@@ -26,7 +28,7 @@
       setTimeout(() => { btn.textContent = 'Copy'; }, 2500);
     }));
     document.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
-    layout(); langs(); look(); conChip(); notice(); station(); menu();
+    layout(); langs(); look(); conChip(); notice(); station(); setup(); menu();
     // Visitors page: country codes → names, when the server has no PHP intl (the browser knows every country's name)
     document.querySelectorAll('.vexp').forEach(b => b.addEventListener('click', () => {   // Visitors table: a week / month opens to its days
       const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(open));
@@ -50,10 +52,25 @@
     document.addEventListener('click', e => { if (d.open && !d.contains(e.target)) { d.open = false; hov = false; } });
   }
 
+  // ---------------- Setup guide: waiting lines and the .htaccess check ----------------
+  function setup() {
+    document.querySelectorAll('[data-probe]').forEach(el => fetch(el.dataset.probe, { method:'HEAD', cache:'no-store', credentials:'omit' }).then(r => { if (r.ok) el.hidden = false; }).catch(() => {}));
+    document.querySelectorAll('[data-wait]').forEach(el => {
+      const t = el.querySelector('[role=status]');
+      const ask = async () => {
+        if (!document.hidden) try { const j = await (await fetch('./?p=setup&wait=' + el.dataset.wait, { credentials:'same-origin' })).json();
+          const was = el.dataset.state; el.dataset.state = j.state;
+          if (j.state !== was || j.state !== 'ok') { if (t.textContent !== j.text) t.textContent = j.text; } } catch (e) {}   // once it works the line stays put (no announcement every 5 s)
+        setTimeout(ask, 5000);
+      };
+      setTimeout(ask, 5000);
+    });
+  }
+
   // ---------------- Station page (2026-12-16): find a place (town, coordinates, map link or the browser's own position), then fill the form's boxes.
   // Names and time zones come from the site's place.php; airports and JMA stations from ?p=station&at=. Nothing is saved until "Save station". ----------------
   function station() {
-    const F = document.getElementById('stform'); if (!F) return;
+    const F = document.getElementById('stform'); if (!F || !document.getElementById('stq')) return;   // (the guide's Weather step has the form without the place)
     const $ = id => document.getElementById(id), v = k => $('st-' + k), q = $('stq'), list = $('stres'), msg = $('stmsg'); let run = 0;
     const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('stbad', !!bad); };
     const json = u => fetch(u, { credentials:'same-origin' }).then(r => r.json());
@@ -67,6 +84,7 @@
       return m && okPt(+m[1], +m[2]) ? [+m[1], +m[2]] : null;
     };
     const sum = () => {
+      $('stsum').hidden = !v('name').value.trim() && !v('lat').value.trim();
       $('stfull').textContent = [v('name'), v('region'), v('country')].map(e => e.value.trim()).filter(Boolean).join(', ') || 'No name yet';
       const a = parseFloat(v('lat').value), b = parseFloat(v('lon').value), ok = okPt(a, b);
       $('stpos').textContent = ok ? a.toFixed(2) + ', ' + b.toFixed(2) : 'not set'; $('stmap').hidden = !ok;
@@ -110,7 +128,7 @@
         v('name').value = p.name || ''; v('region').value = p.region || ''; v('country').value = p.country || ''; v('horizon').value = '';   // the skyline text belonged to the old place
         F.querySelectorAll('[aria-invalid]').forEach(e => e.removeAttribute('aria-invalid'));
         sum(); if (!await around(true, my)) return;
-        say(`${$('stfull').textContent} is filled in below. Check it, then press Save station.`);
+        say(`${$('stfull').textContent} is filled in below. Check it, then press ${F.dataset.next || 'Save station'}.`);
       } catch (e) { if (my === run) say('The place lookup is not answering right now. Try again in a minute, or set the position by hand.', true); }
       finally { if (my === run) F.removeAttribute('aria-busy'); }
     };

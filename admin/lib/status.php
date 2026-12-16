@@ -48,7 +48,7 @@ function st_cmx_latest(): ?array {
 function st_filled($v): bool { return is_string($v) && $v !== '' && !preg_match('/PASTE|your[-_]|CHANGE-ME|any-long-random/i', $v); }
 
 function status_sections(): array {
-  $root = dirname(__DIR__, 2); $out = [];
+  $root = dirname(__DIR__, 2); $out = []; require_once "$root/lib/secrets.php";
 
   // ---------------- Live data ----------------
   $L = [];
@@ -69,9 +69,9 @@ function status_sections(): array {
       else $L[] = st_item('CumulusMX version', 'ok', $mine . ' · the newest version');
     }
   }
-  $sc = STATION_LIVE ? st_cfg('stats_config.php', 'STATS_API', []) : null;
+  $sc = STATION_LIVE ? db_cfg('stats') : null;
   if (!STATION_LIVE) {}
-  elseif ($sc === null) $L[] = st_item('History database', 'bad', 'stats_config.php is missing', 'Copy stats_config.example.php to stats_config.php and fill it in (installation guide, step 4).');
+  elseif ($sc === null) $L[] = st_item('History database', 'bad', 'not set up', 'Type its login on the Keys page (installation guide, "Connect your station").');
   else {
     try {
       $db = new PDO((string)($sc['dsn'] ?? ''), (string)($sc['user'] ?? ''), (string)($sc['pass'] ?? ''), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 3]);
@@ -79,7 +79,7 @@ function status_sections(): array {
       $ts = $last ? (new DateTime((string)$last, new DateTimeZone(STATION_TZ)))->getTimestamp() : null;
       $L[] = st_item('History database', st_age_state($ts, 1200, 7200), $ts ? 'newest log entry ' . ago_txt($ts) . ' (' . st_time($ts, 'H:i') . ')' : 'no log entries yet',
         st_age_state($ts, 1200, 7200) === 'ok' ? '' : 'CumulusMX writes a row every few minutes (MySQL settings → Monthly log). Check that it is enabled and connected.');
-    } catch (Throwable $e) { $L[] = st_item('History database', 'bad', 'cannot connect', 'Check the database name, user and password in stats_config.php, and that MariaDB is running.'); }
+    } catch (Throwable $e) { $L[] = st_item('History database', 'bad', 'cannot connect', 'Check its login on the Keys page' . ($sc['src'] === 'file' ? ' or in stats_config.php' : '') . ', and that the database server is running.'); }
   }
   $out[] = ['Live data', $L];
 
@@ -171,12 +171,12 @@ function status_sections(): array {
   $V[] = st_item('PHP', version_compare(PHP_VERSION, '8.0', '>=') ? 'ok' : 'warn', PHP_VERSION, version_compare(PHP_VERSION, '8.0', '>=') ? '' : 'PHP 8 or newer is recommended (Web Station → Script Language Settings).');
   foreach (['pdo_mysql' => 'databases', 'openssl' => 'outside services over HTTPS', 'mbstring' => 'text in other languages'] as $ext => $why)
     $V[] = st_item("PHP extension $ext", extension_loaded($ext) ? 'ok' : 'bad', extension_loaded($ext) ? 'on' : 'off', extension_loaded($ext) ? '' : "Needed for $why: switch it on in Web Station's PHP profile.");
-  $V[] = $di === null ? st_item('Cache database', STATION_LIVE ? 'warn' : 'info', 'not set up: using files in xw_cache/ instead', 'Works without it. The lightning and snow logs and the day-by-day request counts need it (installation guide, step 5).')
+  $V[] = $di === null ? st_item('Cache database', STATION_LIVE ? 'warn' : 'info', 'not set up: using files in xw_cache/ instead', 'Works without it. The lightning and snow logs and the day-by-day request counts need it: type its login on the Keys page.')
        : ($di['state'] === 'ok' ? st_item('Cache database', 'ok', 'connected' . ($di['made'] ? '; made its tables just now' : ''))
        : ($di['state'] === 'miss' ? st_item('Cache database', array_intersect(CACHE_CORE, $di['miss']) ? 'bad' : 'warn', 'connected, but missing: ' . implode(', ', $di['miss']),
            'The site could not make ' . (count($di['miss']) === 1 ? 'this table' : 'these tables') . ' itself. Give its database user the CREATE right, or paste part 2 of tools/cache_setup.sql into phpMyAdmin (as the administrator).'
            . (array_intersect(CACHE_CORE, $di['miss']) ? ' Until then the site uses files in xw_cache/.' : ''))
-         : st_item('Cache database', 'bad', 'cannot connect', 'Check the database name, user and password in cache_config.php, and that the database exists (installation guide, step 5).')));
+         : st_item('Cache database', 'bad', 'cannot connect', 'Check its login on the Keys page, or in cache_config.php if you use that file, and that the database exists.')));
   $V[] = st_item('Station location', STATION_SAVED ? 'ok' : 'info', STATION_NAME . ' · ' . STATION_PLACE . ' · ' . STATION_TZ, STATION_SAVED ? '' : 'From station_config.php and config.js. Save it once on the Station page and you no longer need to edit those files.');
   foreach (['xw_cache', 'airport_cache', 'stats_cache', 'admin_data'] as $d) {
     if ($d === 'stats_cache' && !STATION_LIVE) continue;                  // saved history answers: only with a station
@@ -185,7 +185,7 @@ function status_sections(): array {
       $ok ? '' : 'Create it (File Station) and give the web server (user "http") read/write permission.');
   }
   $V[] = st_item('This connection', admin_https() ? 'ok' : 'info', admin_https() ? 'HTTPS' : 'plain HTTP inside your home network', admin_https() ? '' : 'Fine at home: from outside, the admin area only opens over HTTPS.');
-  $V[] = st_item('Admin area opens from', ADMIN_FROM === 'home' ? 'ok' : 'info', admin_from_txt(), 'Set by admin_from in station_config.php' . (ADMIN_FROM === 'home' ? '.' : '; admin/.htaccess must allow it too (installation guide, "Hosted install").'));
+  $V[] = st_item('Admin area opens from', ADMIN_FROM === 'home' ? 'ok' : 'info', admin_from_txt(), is_file(ad_path('access.json')) ? 'Chosen during setup (admin_data/access.json).' : 'Set by admin_from in station_config.php.');
   // the site's own version (owner's request 2026-12-12): a newer signed release = 'upd' (red badge, not counted as a problem), like CumulusMX
   $ri = rel_installed();
   if (!$ri) $V[] = st_item('Website version', 'info', 'not installed from a release (no release.json), so it can\'t update itself', 'Fine for a copy kept up to date from Git. To use updates, install the newest release zip.');

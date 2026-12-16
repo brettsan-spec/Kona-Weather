@@ -48,7 +48,7 @@ register_shutdown_function(function () use ($root, $v) { try { require_once "$ro
 $cfg = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(require "$root/xweather_config.php") : []);
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) exit(0);
-if (!is_file("$root/cache_config.php")) { if ($v) echo "lightning: no cache database set up, so strikes aren't logged\n"; exit(0); }   // a site without a database (2026-12-16): nothing wrong
+if (!db_cfg('cache')) { if ($v) echo "lightning: no cache database set up, so strikes aren't logged\n"; exit(0); }   // a site without a database (2026-12-16): nothing wrong
 if (!cache_db()) {
   fwrite(STDERR, "every_minute: pws_cache database not reachable\n");
   // -v: say why. The NAS often has several PHPs; the one called "php" on the command line may lack the MySQL driver (pdo_mysql)
@@ -56,11 +56,8 @@ if (!cache_db()) {
   if ($v) {
     echo 'PHP ' . PHP_VERSION . ' (' . PHP_BINARY . "), ini: " . (php_ini_loaded_file() ?: 'none') . "\n";
     echo 'pdo_mysql driver: ' . (extension_loaded('pdo_mysql') ? 'loaded' : 'MISSING') . "\n";
-    $f = "$root/cache_config.php";
-    if (!is_file($f)) echo "cache_config.php not found\n";
-    elseif (!is_readable($f)) echo "cache_config.php exists but this user can't read it (run the task as root)\n";
-    elseif (extension_loaded('pdo_mysql')) {
-      $c = require $f; echo 'dsn: ' . preg_replace('/password=[^;]*/i', 'password=***', (string)($c['dsn'] ?? '')) . "\n"; $di = cache_db_info();
+    if (extension_loaded('pdo_mysql')) {
+      $c = db_cfg('cache'); echo 'login from ' . ($c['src'] === 'here' ? 'the admin area' : 'cache_config.php') . ', dsn: ' . preg_replace('/password=[^;]*/i', 'password=***', (string)($c['dsn'] ?? '')) . "\n"; $di = cache_db_info();
       if ($di['state'] === 'no') echo 'connection error: ' . $di['err'] . "\n";
       elseif ($di['state'] === 'miss') echo 'connected, but these tables are missing: ' . implode(', ', $di['miss']) . ($di['err'] ? ' (could not make them: ' . $di['err'] . ')' : '') . "\n";
       else echo "direct connection: OK (an earlier failure within the last minute paused it; try again in a minute)\n";

@@ -1,5 +1,5 @@
 <?php
-// Shared cache for the PHP proxies: saved copies of outside data live in the MySQL database `pws_cache` (login in the gitignored
+// Shared cache for the PHP proxies: saved copies of outside data live in the MySQL database `pws_cache` (login typed in the admin area, or in the gitignored
 // cache_config.php; the site makes its tables itself when it may, cache_tables() below). One upstream call per key per TTL no matter how many visitors, a
 // stale copy when the outside service is down, and per-service request counters so Xweather stays inside 5,000/day, 100/min.
 // If the database can't be reached (e.g. on the owner's PC, where MySQL isn't available) it quietly falls back to small files
@@ -14,6 +14,7 @@
 //     $opt['ipLimit'] = true to apply the per-visitor limit; $opt['failBody'] = answer to keep for 2 min when the first try fails.
 //   cache_note_xweather($headers)  reads Xweather's own "cost" and "remaining today" headers (call inside $fetch).
 if (!defined('CACHE_API')) define('CACHE_API', true);
+require_once __DIR__ . '/secrets.php';   // db_cfg('cache'): the login typed in the admin area, else cache_config.php
 
 // Request limits per outside service. 'day' resets at 00:00 UTC (09:00 JST), like Xweather's own period.
 // 'visitors' = how much of the day visitor places (step 5 of the go-global plan) may use; the rest is kept for the home page.
@@ -28,12 +29,10 @@ function cache_db(): ?PDO {
   static $db = false;
   if ($db !== false) return $db;
   $db = null;
-  $f = dirname(__DIR__) . '/cache_config.php';
-  if (!is_file($f)) return null;
+  if (!($c = db_cfg('cache'))) return null;
   // After a failed connection, skip the database for 60 s (marker file) so each visit doesn't wait for the connect timeout again
   $down = dirname(__DIR__) . '/xw_cache/_db_down';
   if (is_file($down) && time() - filemtime($down) < 60) return null;
-  $c = require $f;
   try {
     $db = new PDO($c['dsn'], $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 2]);
   } catch (Throwable $e) {
@@ -76,8 +75,7 @@ function cache_tables(PDO $db, array $c, bool $force = false): array {
 }
 // For the admin Status page and the task's -v: null = no database set up, else 'state' no (can't connect) | miss | ok, with cache_tables()' answer
 function cache_db_info(): ?array {
-  $f = dirname(__DIR__) . '/cache_config.php'; if (!is_file($f)) return null;
-  $c = (array)require $f;
+  if (!($c = db_cfg('cache'))) return null;
   try { $db = new PDO($c['dsn'], $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 2]); }
   catch (Throwable $e) { return ['state' => 'no', 'miss' => [], 'made' => [], 'err' => $e->getMessage()]; }
   $t = cache_tables($db, $c, true); return ['state' => $t['miss'] ? 'miss' : 'ok'] + $t;
@@ -86,7 +84,7 @@ function cache_db_info(): ?array {
 // example text) it is worked out from the database login, which is just as secret.
 function cache_salt(): string {
   static $s = null; if ($s !== null) return $s;
-  $f = dirname(__DIR__) . '/cache_config.php'; $c = is_file($f) ? (array)require $f : []; $s = trim((string)($c['salt'] ?? ''));
+  $c = db_cfg('cache') ?? []; $s = trim((string)($c['salt'] ?? ''));
   return $s = $s !== '' && $s !== 'any-long-random-text' ? $s : hash('sha256', 'pws|' . ($c['dsn'] ?? '') . '|' . ($c['user'] ?? '') . '|' . ($c['pass'] ?? ''));
 }
 

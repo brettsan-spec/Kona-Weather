@@ -7,6 +7,17 @@
    on its own (opened directly it simply lacks these tags). .htaccess: DirectoryIndex index.php index.html.
    Only exact, known pieces of index.html are replaced; one that has been edited away is left alone. No outside calls.
    ============================================================================= */
+// A fresh download (release zip, no admin account, the example place still in the files): point the owner to the setup guide (2026-12-16)
+if (is_file(__DIR__ . '/release.json') && !is_file(__DIR__ . '/admin_data/account.json')) {
+  require_once __DIR__ . '/lib/station.php';
+  if (STATION_UNSET) {
+    header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
+    exit('<!DOCTYPE html><html lang="en" class="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Weather page: not set up yet</title>'
+      . '<link rel="icon" href="favicon.ico"><link rel="stylesheet" href="modern-assets/css/fonts.css"><link rel="stylesheet" href="admin/assets/admin.css"></head><body><main class="awrap wzhello"><section class="acard">'
+      . '<h1>This weather page isn\'t set up yet</h1><p>If it is yours, the setup guide takes about five minutes: your admin account, your town, and where your weather comes from.</p>'
+      . '<p><a class="abtn aprimary" href="admin/">Set up this page</a></p></section></main></body></html>');
+  }
+}
 $html = (string)@file_get_contents(__DIR__ . '/index.html');
 if ($html === '') { http_response_code(500); exit('index.html is missing'); }
 header('Content-Type: text/html; charset=utf-8');

@@ -1,10 +1,12 @@
 <?php
 // Loads station_config.php once and turns it into constants, so every proxy (and code inside its functions) can use them:
 // STATION_NAME, STATION_LAT, STATION_LON, STATION_PLACE ("40.30,140.27" for Xweather), STATION_TZ, PWS_UA_NAME, PWS_UA (a ready User-Agent
-// header line), JMA_FEED, JMA_AREA, JMA_SNOW / JMA_PRECIP (AMeDAS station numbers for snow and precipitation), ADMIN_PW_MIN (shortest admin password, at least 8) and ADMIN_FROM ('home', 'anywhere' or a list of
+// header line), JMA_FEED, JMA_AREA, JMA_SNOW / JMA_PRECIP (AMeDAS station numbers for snow and precipitation), ADMIN_PW_MIN (shortest admin password, at least 8) and ADMIN_FROM (admin_data/access.json, the answer given during setup from outside, wins over the file) ('home', 'anywhere' or a list of
 // addresses/ranges; anything unrecognised counts as 'home'). Web-blocked by lib/.htaccess.
 // The admin area's Station page (2026-12-16) saves the same values as data in admin_data/station.json; a valid one wins over
 // station_config.php for everything about the place (STATION_SAVED = true), so nobody has to edit a PHP file. admin_pw_min and admin_from stay in the file.
+// STATION_UNSET = nothing saved yet and station_config.php still holds the download's own example place: the setup guide then starts empty and
+// index.php shows "not set up yet" instead of somebody else's weather.
 // source (2026-12-16): 'cumulus' = a station read by CumulusMX, 'none' = no station: the site runs on outside weather services only (STATION_LIVE = false;
 // the page then fills its cards from wx.php / pws.php like for a visitor's place, but keeps the home page's share of the request limits).
 const STATION_FIELDS = ['source', 'name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport', 'jma_feed', 'jma_area', 'jma_snow', 'jma_precip'];
@@ -45,6 +47,7 @@ function place_is_home(float $lat, float $lon): bool { return !STATION_LIVE && a
 if (!defined('STATION_LAT')) {
   $__st = require dirname(__DIR__) . '/station_config.php'; $__sv = station_saved();
   define('STATION_SAVED', $__sv !== null);
+  define('STATION_UNSET', $__sv === null && ($__st['name'] ?? '') === 'Fujisato' && (float)$__st['lat'] === 40.30 && (float)$__st['lon'] === 140.27);
   define('STATION_LIVE', ($__sv['source'] ?? '') !== 'none');
   if ($__sv) {
     $__st = ['name' => $__sv['name'], 'lat' => $__sv['lat'], 'lon' => $__sv['lon'], 'timezone' => $__sv['tz'], 'jma_feed' => $__sv['jma_feed'], 'jma_area' => $__sv['jma_area'],
@@ -64,6 +67,8 @@ if (!defined('STATION_LAT')) {
   define('JMA_PRECIP', preg_match('/^\d{5}$/', (string)($__st['jma_precip'] ?? '')) ? (string)$__st['jma_precip'] : '');
   define('ADMIN_PW_MIN', max(8, (int)($__st['admin_pw_min'] ?? 8)));   // never below 8, whatever the file says
   $__af = $__st['admin_from'] ?? 'home';
+  $__ac = json_decode((string)@file_get_contents(dirname(__DIR__) . '/admin_data/access.json'), true);   // asked when the admin account was made from outside the home network (2026-12-16)
+  if (is_array($__ac) && isset($__ac['from'])) $__af = $__ac['from'];
   define('ADMIN_FROM', $__af === 'anywhere' ? 'anywhere' : (is_array($__af) ? array_values(array_filter(array_map('strval', $__af), fn($r) => (bool)preg_match('~^[0-9a-fA-F.:]+(/\d{1,3})?$~', $r))) : 'home'));
-  unset($__st, $__sv, $__af);
+  unset($__st, $__sv, $__af, $__ac);
 }

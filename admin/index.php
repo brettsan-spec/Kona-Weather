@@ -1,7 +1,8 @@
 <?php
 /* =============================================================================
    admin/index.php — the admin area's only page address (admin step 1, 2026-12-04). See admin/lib/admin.php for the security layers.
-     (no account yet)  first-time setup: one-time code from admin_data/setup-code.txt + new password → authenticator app → done
+     (no account yet)  first-time setup: one-time code from a file in admin_data/ + new password → authenticator app → the setup guide
+                       (?p=setup&s=home|weather|connect|keys|finish, admin/lib/setup.php; &wait=live|task = JSON for its waiting lines)
      (logged out)      login: password + 6-digit authenticator code
      (logged in)       status page (read-only); ?p=layout cards on/off and order (step 2); ?p=lang languages on/off, default and
                        own wording (step 3: &l=xx language, &q= find, &f=mine|todo, &pg= page, &export=1 download); ?p=look default theme,
@@ -14,7 +15,8 @@ require __DIR__ . '/lib/admin.php';
 admin_headers();
 
 // Layer 1: home network only (or what station_config.php 'admin_from' allows, admin_allowed). Kept short on purpose: no details for a stranger.
-if (!admin_allowed()) {
+$noacc = ad_ready() && !is_file(ad_path('account.json'));   // a site without an account yet can be set up from outside (rented web space): the code is in a file only its owner can open
+if (!admin_allowed() && !$noacc) {
   // what the check saw, so the owner can tell why (File Station: admin_data/denied.log, last 30; web-blocked). Addresses only.
   if (ad_ready()) { $s = ['t' => date('c'), 'remote' => (string)($_SERVER['REMOTE_ADDR'] ?? '')];
     foreach (['HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_FORWARDED', 'HTTP_CF_CONNECTING_IP', 'HTTP_CF_RAY', 'HTTP_TRUE_CLIENT_IP', 'HTTP_X_CLIENT_IP', 'HTTP_X_CLUSTER_CLIENT_IP'] as $k)
@@ -41,54 +43,63 @@ $acc = admin_account();
 
 // ---------------- first-time setup ----------------
 if (!$acc) {
+  require __DIR__ . '/lib/setup.php'; $GLOBALS['ADMIN_WIZ'] = wiz_bar('account'); $out = !request_is_home();
+  $pub = filter_var(client_ip(), FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) ? client_ip() : '';   // '' = only the host's own proxy is visible: "only this address" would then mean everyone
   setup_code();                                          // make sure the code file exists before anyone is asked for it
   $wait = lock_wait();
   if ($post && $p === 'restart') { unset($_SESSION['pending']); go('./'); }
   if ($post && $p === 'setup1') {
     $pw = (string)($_POST['pw'] ?? ''); $pw2 = (string)($_POST['pw2'] ?? '');
     if ($wait) { flash('Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.'); go('./'); }
-    if (!setup_code_ok((string)($_POST['code'] ?? ''))) { lock_fail(); admin_log('Setup: wrong setup code'); flash('That setup code is not right. Check admin_data/setup-code.txt.'); go('./'); }
+    if (!setup_code_ok((string)($_POST['code'] ?? ''))) { lock_fail(); admin_log('Setup: wrong setup code'); flash('That setup code is not right. Check the file again.'); go('./'); }
     if (($why = pw_problem($pw)) !== '') { flash($why); go('./'); }   // length, common-password list, predictable patterns
     if ($pw !== $pw2) { flash('The two passwords are not the same.'); go('./'); }
-    $_SESSION['pending'] = ['hash' => password_hash($pw, PASSWORD_DEFAULT), 'totp' => b32_encode(random_bytes(20))];
+    $_SESSION['pending'] = ['hash' => password_hash($pw, PASSWORD_DEFAULT), 'totp' => b32_encode(random_bytes(20)),
+      'from' => $out ? (($_POST['from'] ?? '') === 'here' && $pub !== '' ? [$pub] : 'anywhere') : null];
     go('./');
   }
   if ($post && $p === 'setup2' && !empty($_SESSION['pending'])) {
     $pend = $_SESSION['pending']; $last = 0;
     if (!totp_check($pend['totp'], (string)($_POST['otp'] ?? ''), $last)) { flash('That code did not match. Check that the phone\'s clock is right, and type the newest code.'); go('./'); }
     if (!ad_write('account.json', ['hash' => $pend['hash'], 'totp' => $pend['totp'], 'last' => $last, 'created' => time()])) { flash('Could not save the account: is admin_data/ writable?'); go('./'); }
-    @unlink(ad_path('setup-code.txt')); unset($_SESSION['pending']); lock_clear();
-    admin_login_now(); admin_log('Admin account created');
-    if (!STATION_SAVED) { flash('Your admin account is ready. Next: tell the site where your weather station is.'); go('./?p=station'); }
+    if (!empty($pend['from'])) ad_write('access.json', ['from' => $pend['from']]);   // made from outside: that is where the admin area has to open from
+    setup_code_clear(); unset($_SESSION['pending']); lock_clear();
+    admin_login_now(); $_SESSION['fresh'] = time(); admin_log('Admin account created' . (!empty($pend['from']) ? ' (opens from ' . (is_array($pend['from']) ? $pend['from'][0] : 'anywhere') . ')' : ''));
+    if (!STATION_SAVED) { wiz_put(['open' => true, 'src' => false, 'seen' => []]); go('./?p=setup'); }
     flash('All set. Your admin account is ready.'); go('./');
   }
   if (!empty($_SESSION['pending'])) {
     $sec = $_SESSION['pending']['totp'];
     require __DIR__ . '/lib/qr.php';
     $qr = qr_svg(totp_uri($sec), 'QR code for your authenticator app');   // made here on the server: the key never goes to an online QR service
-    $manual = '<dl class="akv"><dt>Account</dt><dd>Weather admin: ' . h(STATION_NAME) . '</dd>'
+    $manual = '<dl class="akv"><dt>Account</dt><dd>Weather admin: ' . h(admin_site()) . '</dd>'
       . '<dt>Key</dt><dd><code class="akey" id="otpkey">' . h(trim(chunk_split($sec, 4, ' '))) . '</code> <button type="button" class="abtn" data-copy="otpkey">Copy</button></dd><dt>Type</dt><dd>Time-based</dd></dl>';
-    page('Set up your authenticator', '<ol class="asteps"><li>Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).</li>'
+    page('Set up your authenticator', '<p class="wzintro">Your phone then shows a new 6-digit code every 30 seconds. Nobody can log in with the password alone.</p><section class="acard"><ol class="asteps"><li>Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).</li>'
       . ($qr !== '' ? '<li>Add an account and choose <b>Scan a QR code</b>, then point the phone at this:<div class="aqrbox">' . $qr . '</div>'
           . '<details class="adet"><summary>Can&#39;t scan it? Type the key instead</summary><p class="amuted">Choose "Enter a setup key" (or "enter code manually") and use:</p>' . $manual . '</details></li>'
         : '<li>Add an account by <b>entering a setup key</b> (sometimes called "enter code manually"), using:' . $manual . '</li>')
       . '<li>Type the 6-digit code the app now shows:</li></ol>'
       . '<form method="post" action="./?p=setup2" class="aform">' . csrf_field()
       . '<label>Code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus></label>'
-      . '<button class="abtn aprimary" type="submit">Finish setup</button></form>'
+      . '<button class="abtn aprimary" type="submit">Continue</button></form>'
       . '<form method="post" action="./?p=restart" class="aform">' . csrf_field() . '<button class="abtn" type="submit">Start again</button></form>'
-      . '<p class="amuted">Keep the key somewhere safe (a password manager; it is under "Can&#39;t scan it?" above). If you lose the phone, delete <code>admin_data/account.json</code> on the server and set up again.</p>');
+      . '<p class="amuted">Keep the key somewhere safe (a password manager; it is under "Can&#39;t scan it?" above). If you lose the phone, delete <code>admin_data/account.json</code> on the server and set up again.</p></section>');
   }
-  page('Set up the admin area', '<p>No admin account exists yet. To prove you are the owner, you need the <b>one-time setup code</b> the site just saved on the server:</p>'
-    . '<p class="amuted">Open <code>admin_data/setup-code.txt</code> in the site\'s folder (Synology: File Station, or over SSH). The file is deleted once setup is done.</p>'
+  page('Set up your weather page', '<p class="wzintro">This takes about five minutes. First your admin account, so nobody else can change your page.</p>' . wiz_probe()
+    . '<section class="acard"><h2>1. Find your setup code</h2><p>The site just saved a one-time code in a file on your server, to check that you are the owner.</p>'
+    . '<p>Open your host\'s <b>File Manager</b> (Synology: File Station), go to the site\'s folder, then <code>admin_data</code>, and open the file whose name starts with <code>setup-code</code>. It is deleted once your account is ready.</p></section>'
+    . '<section class="acard"><h2>2. Make your account</h2>'
     . '<form method="post" action="./?p=setup1" class="aform">' . csrf_field()
-    . '<label>Setup code <input name="code" autocomplete="off" required autofocus placeholder="XXXX-XXXX-XXXX"></label>'
+    . '<label>Setup code <input name="code" autocomplete="off" required placeholder="XXXX-XXXX-XXXX"></label>'
     . '<label>New password <span class="amuted">(at least ' . ADMIN_PW_MIN . ' characters; a few words in a row work well)</span><input name="pw" type="password" autocomplete="new-password" minlength="' . ADMIN_PW_MIN . '" required></label>'
     . '<label>Password again <input name="pw2" type="password" autocomplete="new-password" minlength="' . ADMIN_PW_MIN . '" required></label>'
-    . '<button class="abtn aprimary" type="submit">Next: authenticator app</button></form>'
+    . ($out && $pub === '' ? '<p class="ahint">The admin area will open from anywhere, with your password and a code from your phone, over https.</p>' : '') . ($out && $pub !== '' ? '<fieldset class="wzfrom"><legend>Where may the admin area be opened from?</legend>'
+        . '<label class="aopt"><input type="radio" name="from" value="anywhere" checked><span><b>Anywhere</b><span class="ahint">With your password and a code from your phone, over https.</span></span></label>'
+        . '<label class="aopt"><input type="radio" name="from" value="here"><span><b>Only this internet address</b><span class="ahint">' . h($pub) . '. Safer, but many home addresses change now and then, and you would then be locked out.</span></span></label></fieldset>' : '')
+    . '<button class="abtn aprimary" type="submit">Next: authenticator app</button></form></section>'
     . ($wait ? '<p class="amsg">Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.</p>' : ''));
 }
-@unlink(ad_path('setup-code.txt'));                      // an account exists: no setup code may linger
+setup_code_clear();                                      // an account exists: no setup code may linger
 
 // ---------------- login / logout ----------------
 if ($post && $p === 'logout') { if (admin_authed()) admin_log('Logged out'); $_SESSION = []; session_regenerate_id(true); flash('You are logged out.'); go('./'); }
@@ -367,50 +378,18 @@ if ($p === 'lang') {
   page('Languages', $html);
 }
 
+// ---------------- the setup guide (admin/lib/setup.php, 2026-12-16) ----------------
+if ($p === 'setup') { require __DIR__ . '/lib/setup.php'; wiz_run($post); }
+
 // ---------------- keys: API keys, write-only (admin step 5) ----------------
 if ($p === 'keys') {
-  require_once dirname(__DIR__) . '/lib/secrets.php';
-  $GLOBALS['ADMIN_CUR'] = 'keys';
-  $SV = [
-    'xweather' => ['name' => 'Xweather', 'file' => 'xweather_config.php', 'guard' => 'XWEATHER_API', 'need' => true,
-      'what' => 'Forecasts, air quality, lightning, rain in the next hour, and warnings outside Japan.',
-      'get' => 'Your Xweather account → Apps: the Client ID and Client secret of your app. No account yet? See the plans; station owners who share their data on PWSweather may qualify for a free contributor plan.',
-      'links' => [['Xweather plans and sign-up', 'https://www.xweather.com/pricing'], ['Your Xweather account (apps and keys)', 'https://account.xweather.com/'], ['PWSweather', 'https://www.pwsweather.com/']],
-      'fields' => ['client_id' => 'Client ID', 'client_secret' => 'Client secret']],
-    'windy' => ['name' => 'Windy stations (optional)', 'file' => 'windy_config.php', 'guard' => 'WINDY_API', 'need' => false,
-      'what' => 'For visitors\' places: a real personal weather station nearby, when there is one, for the Now card.',
-      'get' => 'Log in at stations.windy.com (free Windy account) → Keys: an API key for the Stations API.',
-      'links' => [['Windy Stations (log in, then Keys)', 'https://stations.windy.com/'], ['Stations API documentation', 'https://stations.windy.com/api-reference']],
-      'fields' => ['api_key' => 'API key']],
-  ];
-  $fileCfg = fn($s) => (function () use ($s) { $f = dirname(__DIR__) . '/' . $s['file']; if (!is_file($f)) return []; if (!defined($s['guard'])) define($s['guard'], true); try { $c = require $f; return is_array($c) ? $c : []; } catch (Throwable $e) { return []; } })();
-  $real = fn($v) => is_string($v) && $v !== '' && !preg_match('/PASTE|your[-_]/i', $v);
-  // test the key in use with one small request; never prints the key or the address (it holds the key)
-  $test = function (string $id) use ($fileCfg, $SV): array {
-    $c = secrets_apply($id, $fileCfg($SV[$id]));
-    if (($_SESSION['ktests'] = array_values(array_filter((array)($_SESSION['ktests'] ?? []), fn($t) => $t > time() - 600))) && count($_SESSION['ktests']) >= 10) return [false, 'Too many tests in a short time; try again in a few minutes.'];
-    $_SESSION['ktests'][] = time();
-    if ($id === 'xweather') {
-      if (empty($c['client_id']) || empty($c['client_secret'])) return [false, 'No key is set.'];
-      $r = @file_get_contents('https://data.api.xweather.com/observations/' . STATION_PLACE . '?limit=1&fields=id&client_id=' . rawurlencode($c['client_id']) . '&client_secret=' . rawurlencode($c['client_secret']),
-        false, stream_context_create(['http' => ['timeout' => 10, 'ignore_errors' => true, 'header' => PWS_UA]]));
-      $j = is_string($r) ? json_decode($r, true) : null;
-      if (!is_array($j)) return [false, 'Could not reach Xweather (no answer). Check the server\'s internet connection and try again.'];
-      $code = preg_replace('/[^\w.-]/', '', (string)($j['error']['code'] ?? ''));
-      if (!empty($j['success']) || str_starts_with($code, 'warn_')) return [true, 'Xweather accepted the key.'];
-      return [false, 'Xweather refused the key' . ($code !== '' ? ' (' . $code . ')' : '') . '. Check that both values were copied completely.'];
-    }
-    if (empty($c['api_key'])) return [false, 'No key is set.'];
-    $r = @file_get_contents('https://stations.windy.com/api/v2/opendata/station?status=online&page=1', false,
-      stream_context_create(['http' => ['timeout' => 15, 'ignore_errors' => true, 'header' => 'windy-api-key: ' . $c['api_key'] . "\r\n" . PWS_UA]]));
-    $st = (int)preg_replace('/^\S+\s+(\d+).*$/', '$1', (string)($http_response_header[0] ?? ''));
-    if ($r === false || !$st) return [false, 'Could not reach Windy (no answer). Check the server\'s internet connection and try again.'];
-    $j = json_decode((string)$r, true);
-    return $st === 200 && isset($j['data']) ? [true, 'Windy accepted the key.'] : [false, 'Windy refused the key (answer ' . $st . '). Check that it was copied completely.'];
-  };
+  require_once __DIR__ . '/lib/keys.php';                                // services, tests and saving; shared with the setup guide
+  $GLOBALS['ADMIN_CUR'] = 'keys'; $SV = key_services(); $DB = db_services();
   $do = $post ? (string)($_POST['do'] ?? '') : ''; $id = (string)($_POST['svc'] ?? '');
-  if ($do !== '' && !isset($SV[$id])) go('./?p=keys');
-  if ($do === 'test') { [$ok, $m] = $test($id); flash($m); $_SESSION['kres'] = [$id, $ok]; admin_log('Keys: tested the ' . $SV[$id]['name'] . ' key (' . ($ok ? 'accepted' : 'not accepted') . ')'); go('./?p=keys#k-' . $id); }
+  $dw = preg_match('/^db_(stats|cache)$/', $id, $m) ? $m[1] : '';           // one of the two databases
+  if ($do !== '' && !isset($SV[$id]) && $dw === '') go('./?p=keys');
+  if ($do === 'test' && $dw !== '') { [$st, $m] = db_test($dw); flash($DB[$dw]['name'] . ': ' . $m); $_SESSION['kres'] = [$id, $st !== 'bad']; go('./?p=keys#k-' . $id); }
+  if ($do === 'test') { [$ok, $m] = key_test($id); flash($m); $_SESSION['kres'] = [$id, $ok]; admin_log('Keys: tested the ' . $SV[$id]['name'] . ' key (' . ($ok ? 'accepted' : 'not accepted') . ')'); go('./?p=keys#k-' . $id); }
   if ($do === 'save' || $do === 'remove') {
     // second lock for the most sensitive page: the authenticator code again (a used code is never accepted twice; wrong codes count towards the lockout)
     $acc = admin_account(); $last = (int)($acc['last'] ?? 0);
@@ -418,39 +397,33 @@ if ($p === 'keys') {
     if (!totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last)) { lock_fail(); admin_log('Keys: wrong authenticator code'); flash('That authenticator code is not right, so nothing was changed. Type the newest code.'); go('./?p=keys#k-' . $id); }
     $acc['last'] = $last; ad_write('account.json', $acc);
     $all = secrets_admin(true); $cur = (array)($all[$id] ?? []);
+    if ($dw !== '' && $do === 'save') {                                     // connects first; only a login that works is saved
+      $v = (array)($_POST['v'] ?? []); [$st, $m, $box] = db_save($dw, $v); flash(($st === 'bad' ? '' : 'Saved. ') . $m);
+      if ($st === 'bad') $_SESSION['dbform'] = [$dw, array_map(fn($x) => is_string($x) ? substr($x, 0, 200) : '', array_intersect_key($v, array_flip(['host', 'name', 'user']))), [$box, $m]];
+      $_SESSION['kres'] = [$id, $st !== 'bad']; go('./?p=keys#k-' . $id);
+    }
     if ($do === 'remove') {
       if (!$cur) { flash('No key was saved here.'); go('./?p=keys#k-' . $id); }
       unset($all[$id]);
       if (!ad_write('keys.json', $all)) { flash('Could not save: is admin_data/ writable?'); go('./?p=keys'); }
-      admin_log('Keys: removed the ' . $SV[$id]['name'] . ' key saved here'); flash('Removed. The site now uses the key from ' . $SV[$id]['file'] . ', if it has one.'); go('./?p=keys#k-' . $id);
+      if ($dw !== '') { secrets_admin(true); db_fresh($dw); admin_log('Keys: removed the ' . $DB[$dw]['name'] . ' login saved here'); flash('Removed. The site now uses the login from ' . DB_FILES[$dw][0] . ', if that file exists.'); }
+      else { admin_log('Keys: removed the ' . $SV[$id]['name'] . ' key saved here'); flash('Removed. The site now uses the key from ' . $SV[$id]['file'] . ', if it has one.'); }
+       go('./?p=keys#k-' . $id);
     }
-    $new = $cur; $chg = [];
-    foreach ($SV[$id]['fields'] as $f => $label) {
-      $v = trim((string)($_POST['v'][$f] ?? ''));
-      if ($v === '') continue;                                                // empty = keep what is there
-      if (!preg_match('/^[\x21-\x7E]{8,4096}$/', $v)) { flash($label . ' does not look like a key (it should be at least 8 letters, digits or symbols, without spaces). Nothing was changed.'); go('./?p=keys#k-' . $id); }
-      $new[$f] = $v; $chg[] = $label;
-    }
-    if (!$chg) { flash('Type the new key first; empty boxes keep the current one.'); go('./?p=keys#k-' . $id); }
-    $eff = secrets_apply($id, $fileCfg($SV[$id]));
-    foreach ($SV[$id]['fields'] as $f => $label) if (empty($new[$f]) && !$real($eff[$f] ?? '')) { flash($label . ' is missing: ' . $SV[$id]['name'] . ' needs all of ' . implode(' and ', $SV[$id]['fields']) . '. Nothing was changed.'); go('./?p=keys#k-' . $id); }
-    $all[$id] = $new;
-    if (!ad_write('keys.json', $all)) { flash('Could not save: is admin_data/ writable?'); go('./?p=keys'); }
-    secrets_admin(true);
-    admin_log('Keys: changed the ' . $SV[$id]['name'] . ' ' . implode(' and ', $chg));
-    [$ok, $m] = $test($id); $_SESSION['kres'] = [$id, $ok];                   // check at once, so a wrong paste shows now, not when the forecast stops
+    [$ok, $m] = key_save($id, (array)($_POST['v'] ?? [])); if (!$ok) { flash($m); go('./?p=keys#k-' . $id); }
+    [$ok, $m] = key_test($id); $_SESSION['kres'] = [$id, $ok];                   // check at once, so a wrong paste shows now, not when the forecast stops
     flash('Saved. ' . $m . ($ok ? '' : ' The new key is in use anyway; fix it here, or remove it to go back to the one in ' . $SV[$id]['file'] . '.')); go('./?p=keys#k-' . $id);
   }
   $res = $_SESSION['kres'] ?? null; unset($_SESSION['kres']);
   $mask = fn($v) => '•••• ' . h(substr($v, -4));
-  $html = '<p class="amuted">The keys the site uses to fetch outside data. A key you type here is <b>never shown again</b> (only its last 4 characters, so you can tell which one is in use). '
+  $html = '<p class="amuted">The keys the site uses to fetch outside data, and the logins of its databases. A key you type here is <b>never shown again</b> (only its last 4 characters, so you can tell which one is in use). '
     . 'It is kept on the server in <code>admin_data/keys.json</code>, which the web cannot open, and replaces the one in the settings file. Saving or removing a key asks for your authenticator code again.</p>';
   foreach ($SV as $sid => $s) {
-    $file = $fileCfg($s); $mine = (array)(secrets_admin()[$sid] ?? []); $rows = ''; $any = false;
+    $file = key_file_cfg($sid); $mine = (array)(secrets_admin()[$sid] ?? []); $rows = ''; $any = false;
     foreach ($s['fields'] as $f => $label) {
-      $src = !empty($mine[$f]) ? ['here', $mine[$f]] : ($real($file[$f] ?? '') ? ['file', $file[$f]] : ['none', '']);
+      $src = !empty($mine[$f]) ? ['here', $mine[$f]] : (key_real($file[$f] ?? '') ? ['file', $file[$f]] : ['none', '']);
       if ($src[0] !== 'none') $any = true;
-      $rows .= '<div class="akrow"><span class="aname2">' . h($label) . '</span><span>' . ($src[0] === 'none' ? '<span class="ast ast-' . ($s['need'] ? 'bad' : 'info') . '">Not set</span>'
+      $rows .= '<div class="akrow"><span class="aname2">' . h($label) . '</span><span>' . ($src[0] === 'none' ? '<span class="ast ast-' . 'info' . '">Not set</span>'
           : '<code class="akmask" aria-label="ends in ' . h(substr($src[1], -4)) . '">' . $mask($src[1]) . '</code> <span class="amuted">' . ($src[0] === 'here' ? 'saved here' : 'from ' . h($s['file'])) . '</span>') . '</span>'
         . '<label class="akin"><span class="asr">New ' . h($label) . '</span><input type="password" name="v[' . $f . ']" autocomplete="new-password" spellcheck="false" autocapitalize="off" maxlength="4096" placeholder="New ' . h(strtolower($label)) . ' (empty = keep)"></label></div>';
     }
@@ -464,7 +437,22 @@ if ($p === 'keys') {
       . (!empty($mine) ? '<button class="abtn" type="submit" name="do" value="remove" data-confirm="Remove the ' . h($s['name']) . ' key saved here? The site then uses the one in ' . h($s['file']) . ', if it has one.">Remove the key saved here</button>' : '')
       . '</div></form></section>';
   }
-  $html .= '<p class="amuted">A test makes one real request (Xweather counts it as one access). The database logins stay in their settings files (<code>stats_config.php</code>, <code>cache_config.php</code>): a typo there would cut the site off from its own database.</p>';
+  // the two databases (2026-12-16): four boxes, checked by really connecting; the password is never shown
+  [$fw, $ft, $fe] = $_SESSION['dbform'] ?? ['', [], []]; unset($_SESSION['dbform']);
+  foreach ($DB as $w => $s) {
+    if ($w === 'stats' && !STATION_LIVE) continue;                          // no station: the history comes from outside services
+    $b = db_boxes($w); $sid = "db_$w";
+    $html .= '<section class="acard" id="k-' . $sid . '"><h2>' . h($s['name']) . '</h2><p class="amuted">' . h($s['what']) . '</p>'
+      . '<p>' . ($b['src'] === '' ? '<span class="ast ast-info">Not set</span>' : '<span class="ast ast-ok">Set</span> <span class="amuted">' . ($b['src'] === 'here' ? 'saved here' : 'from ' . h(DB_FILES[$w][0])) . '</span>') . '</p>'
+      . ($res && $res[0] === $sid ? '<p class="asum ast-' . ($res[1] ? 'ok' : 'bad') . '">' . ($res[1] ? 'Test passed' : 'Test failed: see the message above') . '</p>' : '')
+      . '<form method="post" action="./?p=keys#k-' . $sid . '" class="akform">' . csrf_field() . '<input type="hidden" name="svc" value="' . $sid . '">' . db_fields($w, $fw === $w ? $ft : [], $fw === $w ? $fe : [])
+      . '<div class="akfoot"><label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="6 digits"></label>'
+      . '<button class="abtn aprimary" type="submit" name="do" value="save">Test and save</button>'
+      . ($b['src'] !== '' ? '<button class="abtn" type="submit" name="do" value="test" formnovalidate>Test the login in use</button>' : '')
+      . ($b['src'] === 'here' ? '<button class="abtn" type="submit" name="do" value="remove" data-confirm="Remove the login saved here? The site then uses ' . h(DB_FILES[$w][0]) . ', if that file exists.">Remove the login saved here</button>' : '')
+      . '</div></form></section>';
+  }
+  $html .= '<p class="amuted">A key test makes one real request (Xweather counts it as one access). A database login is only saved when the site can connect with it, so a typing mistake never cuts the site off.</p>';
   page('Keys', $html);
 }
 
@@ -872,7 +860,7 @@ if ($p === 'seo') {
 // GET &at=lat,lon&cc=XX = JSON for admin.js: nearest airports and, in Japan, JMA's town and stations (lib/home.php). Town search and names come from
 // the site's own place.php. Every box is a normal form field, so the page also works without script.
 if ($p === 'station') {
-  require dirname(__DIR__) . '/lib/home.php'; require __DIR__ . '/lib/site.php';
+  require __DIR__ . '/lib/stationform.php';                                // with lib/home.php and site.php
   $GLOBALS['ADMIN_CUR'] = 'station';
   if (isset($_GET['at'])) {
     session_write_close(); header('Content-Type: application/json; charset=utf-8');
@@ -889,83 +877,23 @@ if ($p === 'station') {
     [$new, $bad] = station_check($_POST);
     if ($new['airport'] === '' && !isset($bad['airport'])) $bad['airport'] = 'Please enter an airport code. You can hide the airport card on the Layout page.';
     if ($bad) { $_SESSION['stform'] = [array_intersect_key(array_map(fn($v) => is_string($v) ? substr($v, 0, 300) : '', $_POST), array_flip(STATION_FIELDS)), $bad]; go('./?p=station'); }
-    $what = [];
-    if ($new['source'] !== $was['source']) $what[] = 'weather from: ' . ($new['source'] === 'none' ? 'outside services (no station)' : 'a CumulusMX station');
-    foreach (['name' => 'name', 'region' => 'region', 'country' => 'country', 'cc' => 'country code', 'lat' => 'latitude', 'lon' => 'longitude', 'tz' => 'time zone', 'model' => 'station model', 'horizon' => 'skyline text', 'airport' => 'airport',
-              'jma_area' => 'JMA town', 'jma_feed' => 'JMA feed', 'jma_snow' => 'JMA snow station', 'jma_precip' => 'JMA rain gauge'] as $k => $l)
-      if ((string)$new[$k] !== (string)($k === 'lat' || $k === 'lon' ? round((float)$was[$k], 2) : $was[$k])) $what[] = $l . ': ' . ($new[$k] === '' ? 'none' : $new[$k]);
-    if (!$what && STATION_SAVED) { flash('Nothing was changed.'); go('./?p=station'); }
-    site_backup('station');
-    if (!ad_write('station.json', ['v' => 1] + $new)) { flash('Could not save: is admin_data/ writable?'); go('./?p=station'); }
-    home_drop_caches();                                                    // earthquakes, warnings, snow and history of the old place
-    admin_log('Station: ' . ($what ? implode('; ', $what) : 'saved here instead of in the settings files'));
+    if (!station_changes($new, $was) && STATION_SAVED) { flash('Nothing was changed.'); go('./?p=station'); }
+    if ($e = station_save($new, $was)) { flash($e); go('./?p=station'); }
     flash('Saved. The weather page uses it the next time it loads.'); go('./?p=station');
   }
   [$cur, $bad] = $_SESSION['stform'] ?? [$was, []]; unset($_SESSION['stform']); $cur += array_fill_keys(STATION_FIELDS, '');
   $xc = home_xw_place();
-  $ap = is_numeric($cur['lat']) && is_numeric($cur['lon']) ? home_airports((float)$cur['lat'], (float)$cur['lon']) : [];
-  $full = implode(', ', array_filter([$cur['name'], $cur['region'], $cur['country']], fn($x) => $x !== ''));
-  // one labelled box with its hint and, after a refused save, the reason
-  $fld = function (string $k, string $label, string $hint = '', string $attr = '') use ($cur, $bad) {
-    $e = $bad[$k] ?? '';
-    return '<div class="stf"><label for="st-' . $k . '">' . $label . '</label><input id="st-' . $k . '" name="' . $k . '" value="' . h($cur[$k]) . '" autocomplete="off"' . ($attr ? ' ' . $attr : '')
-      . ($hint || $e ? ' aria-describedby="sth-' . $k . '"' : '') . ($e ? ' aria-invalid="true"' : '') . '>'
-      . ($hint || $e ? '<p class="ahint" id="sth-' . $k . '">' . ($e ? '<span class="aterr">' . h($e) . '</span> ' : '') . $hint . '</p>' : '') . '</div>';
-  };
-  // suggestions: buttons that fill the box above them (admin.js redraws them after another place is picked)
-  $sug = function (string $k, array $items) use ($cur) {
-    $o = ''; foreach ($items as [$v, $t]) $o .= '<button type="button" class="abtn" data-v="' . h($v) . '" aria-pressed="' . ($cur[$k] === $v ? 'true' : 'false') . '">' . h($t) . '</button>';
-    return '<div class="stsug jsonly" data-for="st-' . $k . '" role="group" aria-label="Suggestions">' . $o . '</div>';
-  };
-  $tzs = ''; foreach (timezone_identifiers_list() as $z) $tzs .= '<option value="' . h($z) . '">';
-  $osm = fn($a, $b) => 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$a) . '&mlon=' . rawurlencode((string)$b) . '#map=12/' . rawurlencode((string)$a) . '/' . rawurlencode((string)$b);
-  $now = ''; try { $now = (new DateTime('now', new DateTimeZone((string)$cur['tz'])))->format('H:i'); } catch (Throwable $e) {}
-  $apn = ''; foreach ((array)$ap as $a) if ($a['icao'] === $cur['airport']) $apn = $a['name'] . ' · ' . round($a['km']) . ' km';
-  $pos = isset($bad['lat']) || isset($bad['lon']) || isset($bad['tz']) || isset($bad['cc']);
-  // where the home page's weather comes from (2026-12-16): a CumulusMX station, or outside services only; the keys that make the second better
-  require_once dirname(__DIR__) . '/lib/secrets.php';
-  $wf = dirname(__DIR__) . '/windy_config.php'; defined('WINDY_API') || define('WINDY_API', 1);
-  $wk = (string)(secrets_apply('windy', is_file($wf) ? (array)(require $wf) : [])['api_key'] ?? ''); $wset = $wk !== '' && strpos($wk, 'PASTE') === false;
-  $wst = fn(bool $on) => '<span class="ast ast-' . ($on ? 'ok">Set' : 'info">Not set') . '</span>';
-  $srcs = ''; foreach (['cumulus' => ['My own weather station', 'CumulusMX reads the station and sends its readings to this site.'], 'none' => ['No station', 'The site shows the weather for your place from free weather services. Nothing to install.']] as $k => [$t, $d])
-    $srcs .= '<label class="aopt"><input type="radio" name="source" value="' . $k . '"' . (($cur['source'] === 'none') === ($k === 'none') ? ' checked' : '') . '><span><b>' . $t . '</b><span class="ahint">' . $d . '</span></span></label>';
-  $html = '<p class="amuted">Tell the site where home is and what to call it. The forecast, warnings, radar, sunrise times and page title all follow from this page.</p>'
+  $P = station_parts($cur, $bad);                                          // the boxes (admin/lib/stationform.php, shared with the setup guide)
+  $html = '<p class="amuted">Tell the site where home is and what to call it. The forecast, warnings, radar, sunrise times and page title all follow from this page. <a href="./?p=setup">Go through the setup guide again</a> to check every step.</p>'
     . '<p class="asum ast-' . (STATION_SAVED ? 'ok' : 'info') . '">' . (STATION_SAVED ? 'Saved on this page' : 'Not saved here yet: using the settings files') . '</p>'
     . ($bad ? '<p class="amsg astbad" role="alert"><b>Not saved.</b> ' . h(implode(' ', array_unique($bad))) . '</p>' : '')
     . ($xc !== '' ? '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><b>Xweather is asked about another place</b><p>The <code>place</code> line in xweather_config.php (' . h($xc) . ') wins over this page for Xweather\'s forecast and alerts. Remove that line to use the location below.</p></div></div>' : '')
     . '<form method="post" action="./?p=station" id="stform">' . csrf_field()
-    . '<section class="acard"><h2 id="stsrch">Where does the weather come from?</h2><div class="aopts stsrc" role="radiogroup" aria-labelledby="stsrch">' . $srcs . '</div>'
-    . '<div class="stcum"><p class="ahint">CumulusMX must send its live file and history to this site: see the installation guide, steps 3 and 4. The Status page shows whether they arrive.</p></div>'
-    . '<div class="stnone"><p>This works at once, without any key: current weather, forecast and history are estimates from computer models (Open-Meteo), and the page says "Estimated". Two optional keys add more:</p>'
-    . '<ul class="stkeys"><li>' . $wst($wset) . ' <span><b>Windy</b> (free): temperature and humidity measured by a personal weather station near you, when there is one within 5 km.</span></li>'
-    . '<li>' . $wst(secrets_xw_set()) . ' <span><b>Xweather</b>: its own forecast, rain in the next hour, lightning, official warnings outside Japan and the air-quality map.</span></li></ul>'
-    . '<p><a href="./?p=keys">Add keys on the Keys page</a>. Save this page first.</p>'
-    . '<p class="ahint">Left out without a station: the sunshine counter, the wind reading every two seconds and the forecast check.</p></div></section>'
-    . '<section class="acard"><h2>Location</h2>'
-    . '<div class="stfind jsonly"><div class="stf"><label for="stq">Find your place</label><input id="stq" type="search" maxlength="600" autocomplete="off" placeholder="Town, coordinates or a map link" aria-describedby="stqh"></div>'
-    . '<button type="button" class="abtn aprimary" id="stgo">Search</button><button type="button" class="abtn" id="stgeo">Use my location</button></div>'
-    . '<p class="ahint jsonly" id="stqh">For example <b>Smithville</b>, <b>40.71, -74.01</b> or a link copied from Google Maps or OpenStreetMap.<span id="stgeoh" hidden> The "Use my location" button only appears when this page is open over https.</span></p>'
-    . '<p id="stmsg" class="stmsg" role="status"></p><ul id="stres" class="stres" aria-label="Places found" hidden></ul>'
-    . '<div class="stsum"><svg class="stpin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s7-6.4 7-11.7a7 7 0 1 0-14 0c0 5.3 7 11.7 7 11.7Z"/><circle cx="12" cy="9.8" r="2.6"/></svg><div><b id="stfull">' . h($full) . '</b>'
-    . '<dl><div><dt>Position</dt><dd><span id="stpos">' . h(sprintf('%.2f, %.2f', (float)$cur['lat'], (float)$cur['lon'])) . '</span> <a id="stmap" href="' . h($osm($cur['lat'], $cur['lon'])) . '" target="_blank" rel="noopener noreferrer">Check on a map<span class="asr"> (opens in a new tab)</span> ↗</a></dd></div>'
-    . '<div><dt>Time there</dt><dd><span id="stnow">' . h($now) . '</span> <span class="amuted" id="sttz">' . h($cur['tz']) . '</span></dd></div>'
-    . '<div><dt>Airport</dt><dd id="stap">' . h($cur['airport'] . ($apn !== '' ? ' · ' . $apn : '')) . '</dd></div></dl></div></div>'
-    . '<p class="ahint">Positions are rounded to two decimals (about 1 km), because visitors can see them.</p>'
-    . '<details class="adet amethod"' . ($pos ? ' open' : '') . ' id="stfine"><summary>Set the position by hand</summary><div class="stgrid">'
-    . $fld('lat', 'Latitude', 'North is positive, south negative.', 'required') . $fld('lon', 'Longitude', 'East is positive, west negative.', 'required')
-    . $fld('tz', 'Time zone', 'Type a city to find it, e.g. Europe/London.', 'list="sttzs" required') . $fld('cc', 'Country code', 'Two letters. It decides where weather warnings come from.', 'maxlength="2" required')
-    . '</div><datalist id="sttzs">' . $tzs . '</datalist></details></section>'
-    . '<section class="acard"><h2>Name</h2><p class="amuted">Shown at the top of the weather page, in the browser tab and in search results.</p><div class="stgrid">'
-    . $fld('name', 'Name', 'Your town, or any name you like.', 'maxlength="60" required') . $fld('region', 'State or region', '', 'maxlength="60"') . $fld('country', 'Country', '', 'maxlength="60"')
-    . '<div class="stcum">' . $fld('model', 'Station make and model (optional)', 'Shown in the page header and footer.', 'maxlength="60" placeholder="Davis Vantage Pro2"') . '</div>'
-    . $fld('horizon', 'What hides your sunrise? (optional)', 'For the sunrise tip, e.g. "The hills to the east". Empty: "Hills or buildings".', 'maxlength="80"') . '</div></section>'
-    . '<section class="acard"><h2>Airport</h2><p class="amuted">The Local airport information card starts with this airport.</p>'
-    . $fld('airport', 'Airport code', 'The four-letter (ICAO) code. Nearest airports with weather reports:', 'maxlength="4" required class="stshort"')
-    . $sug('airport', array_map(fn($a) => [$a['icao'], $a['icao'] . ' · ' . $a['name'] . ' · ' . round($a['km']) . ' km'], (array)$ap)) . '<p class="ahint" id="stapno"' . ($ap === null ? '' : ' hidden') . '>No suggestions: the airport list is missing (see the Status page).</p></section>'
-    . '<section class="acard" id="stjma"' . ($cur['cc'] === 'JP' ? '' : ' hidden') . '><h2>Japan: warnings and snow</h2><p class="amuted">In Japan, warnings and snow depth come straight from the Japan Meteorological Agency (JMA). Picking a place above fills these in.</p><input type="hidden" id="st-jma_feed" name="jma_feed" value="' . h($cur['jma_feed']) . '"><div class="stgrid">'
-    . '<div>' . $fld('jma_area', 'Town code for warnings', 'Seven digits. Pick your town:', 'inputmode="numeric" maxlength="7" class="stshort"') . $sug('jma_area', []) . '</div>'
-    . '<div>' . $fld('jma_snow', 'Snow depth station', 'Five digits. Empty: no snow depth.', 'inputmode="numeric" maxlength="5" class="stshort"') . $sug('jma_snow', []) . '</div>'
-    . '<div>' . $fld('jma_precip', 'Rain gauge', 'Five digits. A heated gauge, so it also measures in snow.', 'inputmode="numeric" maxlength="5" class="stshort"') . $sug('jma_precip', []) . '</div></div></section>'
+    . '<section class="acard"><h2>Where does the weather come from?</h2>' . $P['source'] . '</section>'
+    . '<section class="acard"><h2>Location</h2>' . $P['location'] . '</section>'
+    . '<section class="acard"><h2>Name</h2>' . $P['name'] . '</section>'
+    . '<section class="acard"><h2>Airport</h2>' . $P['airport'] . '</section>'
+    . '<section class="acard" id="stjma"' . ($cur['cc'] === 'JP' ? '' : ' hidden') . '><h2>Japan: warnings and snow</h2>' . $P['jma'] . '</section>'
     . '<div class="aactions"><button class="abtn aprimary" type="submit">Save station</button><a class="abtn" href="./?p=station">Undo changes</a></div></form>'
     . (STATION_SAVED ? '<form method="post" action="./?p=station">' . csrf_field() . '<input type="hidden" name="do" value="files"><p class="amuted">This page wins over station_config.php and config.js. <button class="abtn asmall" type="submit" data-confirm="Use the values in station_config.php and config.js again? A copy of this page\'s values is kept in admin_data/backups.">Use the files instead</button></p></form>' : '');
   page('Station', $html);
@@ -1165,6 +1093,8 @@ if ($con) {
 } elseif (!STATION_LIVE) $chip = '';
 else $chip = '<details class="acon" id="acon"><summary class="ast ast-info">Console: no details yet</summary><div class="aconpop"><p>Battery and reception details appear here once CumulusMX sends the small extra file <code>data/console.txt</code>. '
     . 'The template is <code>tools/cumulusmx/console.txt</code>; the installation guide ("Console details for the admin area") shows the few settings in CumulusMX.</p></div></details>';
+$wz = ad_read('setup.json');                                                // started, not finished: offer to go on
+if (!empty($wz['open'])) $html = '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><b>Setup isn\'t finished</b><p>Pick up where you left off. <a href="./?p=setup">Continue the setup guide</a></p></div></div>' . $html;
 $html = '<div class="asumrow"><p class="asum ast-' . ($counts['bad'] ? 'bad' : ($counts['warn'] ? 'warn' : 'ok')) . '">' . h($sum) . '</p>' . $chip . '</div>' . $html;
 
 // ---- Recent activity: admin changes and sign-ins + the troubleshooting log (lib/health.php). Without filters the 5 newest;

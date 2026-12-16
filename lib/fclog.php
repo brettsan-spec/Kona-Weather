@@ -104,8 +104,8 @@ function fc_snapshot(array $days): array {
 
 // ---- the station's real days ----
 function fc_actuals(array $dates): array {   // [date => [hi °C, lo °C, rain mm, JMA gauge mm|null]] for the dates that have a Dayfile row
-  $root = dirname(__DIR__); if (!$dates || !is_file("$root/stats_config.php")) return [];
-  $c = require "$root/stats_config.php"; [$tu, $ru] = fc_units(); $r1 = $GLOBALS['FC_R1'];
+  $root = dirname(__DIR__); require_once __DIR__ . '/secrets.php'; if (!$dates || !($c = db_cfg('stats'))) return [];
+  [$tu, $ru] = fc_units(); $r1 = $GLOBALS['FC_R1'];
   $db = new PDO((string)$c['dsn'], (string)$c['user'], (string)$c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
   $q = $db->prepare('SELECT LogDate, MaxTemp, MinTemp, TotRainFall FROM Dayfile WHERE LogDate BETWEEN ? AND ?'); $q->execute([min($dates), max($dates)]);
   $t = fn($v) => $v === null ? null : ($tu === 'F' ? ((float)$v - 32) * 5 / 9 : (float)$v); $mm = fn($v) => $v === null ? null : ($ru === 'in' ? (float)$v * 25.4 : (float)$v);

@@ -2,22 +2,24 @@
 /* =============================================================================
    admin/lib/admin.php — shared code for the admin area (step 1, 2026-12-04). Web-blocked by admin/lib/.htaccess.
    Security layers (agreed with the owner, 2026-12-04; built for people who download the project, safe by default):
+     0. Exception (2026-12-16): while NO admin account exists, the account page also answers from outside over HTTPS, because on rented web
+        space the owner is always outside. Creating the account still needs the one-time code from a file on the server.
      1. Home network only: request_is_home() (lib/clientip.php) refuses anything not from a private address, or that passed through
-        Cloudflare or another proxy (admin/.htaccess also allows only private addresses, as a second lock). For rented web space
-        (2026-12-05) station_config.php 'admin_from' can add addresses or allow anywhere (admin_allowed); then HTTPS is required
-        from outside and admin/.htaccess must be changed by hand (installation guide, "Hosted install").
+        Cloudflare or another proxy (admin/.htaccess has an optional second lock). For rented web space
+        (2026-12-05) the answer given while making the account from outside (admin_data/access.json), or station_config.php 'admin_from',
+        can add addresses or allow anywhere (admin_allowed); then HTTPS is required from outside.
      2. Its own login, always on: password (password_hash) + 6-digit authenticator code (TOTP, RFC 6238), lockout after failed tries,
         session cookie HttpOnly + SameSite=Strict (+ Secure on HTTPS), idle 30 min / at most 12 h, a CSRF token on every form.
      3. Limited damage: settings are stored as data in admin_data/ (JSON, never PHP or JS), the folder is web-blocked, files are 0600,
         and every admin action is written to a change log.
-   First run: the site writes a one-time setup code to admin_data/setup-code.txt; only someone who can open that file on the server
+   First run: the site writes a one-time setup code to admin_data/setup-code-<random>.txt; only someone who can open that file on the server
    (File Station / SSH) can create the admin account. Lost the authenticator? Delete admin_data/account.json on the server and set up again.
    ============================================================================= */
 require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 require_once dirname(__DIR__, 2) . '/lib/release.php';      // the Updates page, and the version in the admin bar
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261216b');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261216c');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -88,8 +90,9 @@ function admin_session(): void {
   }
   if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32));
 }
-function admin_authed(): bool { return !empty($_SESSION['auth']); }
-function admin_login_now(): void { session_regenerate_id(true); $_SESSION['auth'] = true; $_SESSION['since'] = $_SESSION['seen'] = time(); $_SESSION['csrf'] = bin2hex(random_bytes(32)); }
+// A login belongs to the account it was made with: deleting account.json (the way to reset it) also ends every open session (2026-12-16)
+function admin_authed(): bool { return !empty($_SESSION['auth']) && ($a = admin_account()) && ($_SESSION['acc'] ?? null) === ($a['created'] ?? 0); }
+function admin_login_now(): void { session_regenerate_id(true); unset($_SESSION['fresh']); $_SESSION['auth'] = true; $_SESSION['acc'] = admin_account()['created'] ?? 0; $_SESSION['since'] = $_SESSION['seen'] = time(); $_SESSION['csrf'] = bin2hex(random_bytes(32)); }
 function csrf_field(): string { return '<input type="hidden" name="csrf" value="' . h($_SESSION['csrf'] ?? '') . '">'; }
 // A form counts only with our own token, and (when the browser says where it came from) only from this same site
 function post_ok(): bool {
@@ -106,10 +109,16 @@ function flash(string $m): void { $_SESSION['msg'] = $m; }
 // ---- account (admin_data/account.json: password hash, authenticator secret, last code step used) ----
 function admin_account(): ?array { $a = ad_read('account.json'); return $a && !empty($a['hash']) && !empty($a['totp']) ? $a : null; }
 
-// One-time setup code, written to admin_data/setup-code.txt the first time it is needed; deleted once the account exists.
+function setup_code_files(): array { return array_values(array_filter(glob(ADMIN_DATA . '/setup-code-*.txt') ?: [], 'is_file')); }
+function setup_code_clear(): void { foreach (setup_code_files() as $f) @unlink($f); @unlink(ad_path('setup-code.txt')); }
+// What the site is called in the admin bar and the authenticator app: the station, or the address while no place is set (not the download's example town)
+function admin_site(): string { if (!STATION_UNSET) return STATION_NAME; $h = preg_replace('/[^A-Za-z0-9.-]/', '', explode(':', (string)($_SERVER['HTTP_HOST'] ?? ''))[0]); return $h !== '' ? substr($h, 0, 40) : 'New site'; }
+
+// One-time setup code, written to admin_data/setup-code-<random>.txt the first time it is needed; deleted once the account exists.
 function setup_code(): string {
-  $f = ad_path('setup-code.txt');
-  if (is_file($f) && preg_match('/CODE:\s*([0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4})/', (string)@file_get_contents($f), $m)) return $m[1];
+  $f = setup_code_files()[0] ?? '';
+  if ($f !== '' && preg_match('/CODE:\s*([0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4})/', (string)@file_get_contents($f), $m)) return $m[1];
+  setup_code_clear(); $f = ad_path('setup-code-' . bin2hex(random_bytes(8)) . '.txt');   // unguessable name: a server that ignores .htaccess would otherwise hand the code to anyone who asks
   $c = implode('-', str_split(strtoupper(bin2hex(random_bytes(6))), 4));
   @file_put_contents($f, "One-time setup code for the weather site's admin area.\nType it on the admin setup page. It is deleted automatically once the admin account exists.\n\nCODE: $c\n", LOCK_EX);
   @chmod($f, 0644);                                     // readable in File Station (owner, 2026-12-04: 0600 could not be opened); still web-blocked by admin_data/.htaccess
@@ -184,7 +193,7 @@ function totp_check(string $secretB32, string $code, int &$last): bool {
   return false;
 }
 function totp_uri(string $secretB32): string {    // kept short so the QR code stays small and easy to scan: issuer "Weather admin", account = station name
-  $iss = 'Weather admin'; $acc = rawurlencode(STATION_NAME !== '' ? STATION_NAME : 'admin');
+  $iss = 'Weather admin'; $acc = rawurlencode(admin_site());
   return 'otpauth://totp/' . rawurlencode($iss) . ':' . $acc . '?secret=' . $secretB32 . '&issuer=' . rawurlencode($iss);   // 6 digits / 30 s are the defaults
 }
 
@@ -228,18 +237,19 @@ function admin_icon(): string {
 }
 function page(string $title, string $body, int $code = 200): never {
   http_response_code($code);
-  $authed = admin_authed(); $msg = $_SESSION['msg'] ?? ''; unset($_SESSION['msg']);
+  $wiz = $GLOBALS['ADMIN_WIZ'] ?? '';                                      // the setup guide: its row of steps instead of the sidebar
+  $authed = admin_authed(); $side = $authed && $wiz === ''; $msg = $_SESSION['msg'] ?? ''; unset($_SESSION['msg']);
   echo '<!DOCTYPE html><html lang="en" class="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-    . '<meta name="robots" content="noindex, nofollow"><title>Admin – ' . h($title) . ' · ' . h(STATION_NAME) . '</title>'
+    . '<meta name="robots" content="noindex, nofollow"><title>Admin – ' . h($title) . ' · ' . h(admin_site()) . '</title>'
     . '<link rel="icon" href="' . admin_icon() . '?v=' . ADMIN_V . '" type="image/svg+xml">'
     . '<link rel="stylesheet" href="../modern-assets/css/fonts.css?v=' . ADMIN_V . '"><link rel="stylesheet" href="assets/admin.css?v=' . ADMIN_V . '">'
     . '<script src="assets/admin.js?v=' . ADMIN_V . '"></script></head><body>'
-    . '<header class="abar"><div class="awrap abarin' . ($authed ? ' awide' : '') . '"><span class="abadge">Admin</span><b class="aname">' . h(STATION_NAME) . '</b>' . (($rv = rel_installed()) ? '<span class="aver">v' . h($rv['v']) . '</span>' : '') . '<nav class="anav">'
+    . '<header class="abar"><div class="awrap abarin' . ($side ? ' awide' : '') . '"><span class="abadge">Admin</span><b class="aname">' . h(admin_site()) . '</b>' . (($rv = rel_installed()) ? '<span class="aver">v' . h($rv['v']) . '</span>' : '') . '<nav class="anav">'
     . '<a class="abtn" href="../">View site</a><button type="button" class="abtn" id="themebtn" aria-pressed="false">Dark theme</button>'
     . ($authed ? '<form method="post" action="./?p=logout" class="ainline">' . csrf_field() . '<button class="abtn" type="submit">Log out</button></form>' : '')
     . '</nav></div>'
-    . '</header>' . ($authed ? '<div class="ashell">' . admin_nav() . '<main class="amain" id="main">' : '<main class="awrap" id="main">')
+    . '</header>' . ($side ? '<div class="ashell">' . admin_nav() . '<main class="amain" id="main">' : '<main class="awrap' . ($wiz !== '' ? ' awiz' : '') . '" id="main">' . $wiz)
     . ($msg !== '' ? '<p class="amsg" role="status">' . h($msg) . '</p>' : '')
-    . '<h1>' . h($title) . '</h1>' . $body . '</main>' . ($authed ? '</div>' : '') . '</body></html>';
+    . '<h1>' . h($title) . '</h1>' . $body . '</main>' . ($side ? '</div>' : '') . '</body></html>';
   exit;
 }

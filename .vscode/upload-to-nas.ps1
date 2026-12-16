@@ -17,7 +17,7 @@ Set-Location $root
 function Say($t, $c = 'Gray') { Write-Host $t -ForegroundColor $c }
 
 # Files that stay on this PC even though Git tracks them (wildcards allowed; / separators as Git prints them)
-$keepHere = @('.claude/*', '.github/*', '.vscode/*', 'documentation/*', '.gitignore', '.gitattributes', 'README.md', 'LICENSE', '*.example.php', 'tools/make_release.php')
+$keepHere = @('.claude/*', '.github/*', '.vscode/*', 'documentation/*', '.gitignore', '.gitattributes', 'README.md', 'LICENSE', '*.example.php', 'tools/make_release.php', 'admin/.htaccess')   # admin/.htaccess: the NAS copy keeps its home-network lock, which the download leaves off (2026-12-16)
 
 # 1. Where is the NAS folder?
 $cfg = Join-Path $PSScriptRoot 'nas-path.txt'

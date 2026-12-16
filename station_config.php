@@ -26,6 +26,6 @@ return [
   //   ['203.0.113.7', '198.51.100.0/24']   the home network plus these internet addresses (e.g. your home's fixed address)
   //   'anywhere'  from any address (for rented web space, where you are never on the server's network); the password, the
   //               authenticator code and the lockout still apply, and outside the home network HTTPS is required.
-  // Anything but 'home' also needs admin/.htaccess changed: see the installation guide, "Hosted install".
+  // The setup guide asks this by itself when the admin account is made from outside, and its answer (admin_data/access.json) wins over this line.
   'admin_from' => 'home',
 ];
