@@ -10,7 +10,7 @@
    USES AT RUN TIME (from other files):
       site-early.js: cardOn
       config.js: CFG, LOC
-      core.js: $, set, tzOff, wall, tzAb, atHome, tl, lc
+      core.js: $, set, tzOff, wall, tzAb, isHome, tl, lc
       widgets/eclipses.js: eclPic (draws an eclipse in place of the moon picture)
    DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moondot, moonill, moonname, moontip, mrise, mset, rise, set, skycurves, skyticks, sundot, sunpulse, tipmrise, tipmset, tiprise, tipset
    ============================================================================= */
@@ -88,7 +88,7 @@ function drawAstro() {
   { const c = $('dlchg');
     c.textContent = Math.round(Math.abs(chg) * 60) < 1 ? tl('Same as yesterday') : tl(chg > 0 ? '▲ {d} longer than yesterday' : '▼ {d} shorter than yesterday', { d:minSec(Math.abs(chg)) });
     c.className = 'text-xs ' + (Math.round(Math.abs(chg) * 60) < 1 ? 'm' : chg > 0 ? 'text-emerald-400' : 'text-amber-400'); }
-  $('tiprise').dataset.tip = tl('Sunrise, {t}', { t:`${hm(a.rise)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge appears on a flat horizon. {x} can delay when you actually see it.", { x:tl(LOC.mode === 'home' && LOC_HOME.horizon || 'Hills or buildings') });   // LOC_HOME.horizon (config.js) names the station's own skyline
+  $('tiprise').dataset.tip = tl('Sunrise, {t}', { t:`${hm(a.rise)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge appears on a flat horizon. {x} can delay when you actually see it.", { x:tl(isHome() && LOC_HOME.horizon || 'Hills or buildings') });   // LOC_HOME.horizon (config.js) names the station's own skyline
   $('tipset').dataset.tip = tl('Sunset, {t}', { t:`${hm(a.set)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge disappears below a flat horizon. Afterglow and twilight last roughly another 30 minutes.");
   $('daylen').dataset.tip = tl('Daylight: {h} h {m} min between sunrise and sunset.', { h:Math.floor(dl/60), m:Math.round(dl%60) }) + '\n' + tl('Solar noon, when the sun is highest, is at {t}.', { t:`${hm((a.rise + a.set) / 2)} ${tzAb()}` }) + '\n' + tl(trend < 0 ? 'Days are getting shorter by about {d} per day.' : 'Days are getting longer by about {d} per day.', { d:minSec(Math.abs(trend)) });
 
@@ -224,7 +224,7 @@ async function loadAurora() {
       [3, 'Unsettled', 'A minor disturbance. Aurora stays near the poles.'],
       [0, 'Quiet', 'Calm geomagnetic conditions. No aurora expected.']];
     const lv = LV.find(x => kp >= x[0]);
-    if (!atHome() || LOC_HOME.cc !== 'JP') {   // the fixed texts below are written for a station in Japan; anywhere else uses the latitude rule
+    if (!isHome() || LOC_HOME.cc !== 'JP') {   // the fixed texts below are written for a station in Japan; anywhere else uses the latitude rule
       // Visitor place (or a station outside Japan): how far from the poles aurora reaches depends on GEOMAGNETIC latitude (dipole pole ~80.8°N 72.7°W, IGRF 2025).
       // Rough rule: the visible edge sits near 66° − 2.5 × Kp. Beyond it the glow can still show low on the horizon (mostly in photos):
       // about 4° normally, widening in extreme storms (Kp 9 ≈ 11.5°: May 2024's red aurora was photographed from Akita, ~32° magnetic).

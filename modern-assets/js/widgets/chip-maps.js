@@ -12,7 +12,7 @@
             One popup element #chippop (in <body>, Popover API like #ltpop), placed by placePop, moved up when it would run off-screen.
    DECLARES: CP, AQ_CATS, RD_C, AQM_Z, AQM_OP, cpLight, rdWord, rdRows, cpKey, cpOpen, cpClose, cpPlace, cpSync, cpRender, aqmHtml, aqmLoad, aqmXY, rdHtml, rdSel
    NEEDS AT LOAD TIME: core.js ($), quake-chip.js (hasPopover)
-   USES AT RUN TIME: i18n-early.js (LANG), core.js (esc, tl, tlc, lc, T, U, locHM, wall, placePop, atHome, placeKey, placeQs), config.js (CFG, LOC, LOC_HOME), outlook.js (XW, XW_AQ, hl, roadChip), lucide
+   USES AT RUN TIME: i18n-early.js (LANG), core.js (esc, tl, tlc, lc, T, U, locHM, wall, placePop, isHome, xwOn, placeKey, placeQs), config.js (CFG, LOC, LOC_HOME), outlook.js (XW, XW_AQ, hl, roadChip), lucide
    DOM IDs TOUCHED: chippop, aqchip, rdchip, cph, cpmap, rdsvg, rdsel, rdread
    ============================================================================= */
 const CP = { open:false, kind:'', from:'', maps:{}, busy:'', sel:null, pin:false, key:'' };
@@ -37,6 +37,7 @@ function aqmXY(c, lat, lon) {
   return [256 + x(lon) - x(c[1]), 256 + y(lat) - y(c[0])];
 }
 async function aqmLoad() {
+  if (!xwOn()) return;                                                // no Xweather key: no map, only the key to the numbers
   const th = cpLight() ? 'l' : 'd', k = placeKey() + '|' + th, M = CP.maps[k] || (CP.maps[k] = {});
   const stale = !M.aq || Date.now() - M.at > 1800e3; if (CP.busy === k || (M.base && M.lab && !stale) || (M.fail && Date.now() - M.fail < 300e3)) return;
   CP.busy = k; cpRender();
@@ -66,11 +67,11 @@ function aqmHtml() {
       + (tag ? `<g class="aqtag"><rect x="${(x - tw / 2).toFixed(1)}" y="${(y - 50).toFixed(1)}" width="${tw.toFixed(1)}" height="30" rx="15"/><text x="${x.toFixed(1)}" y="${(y - 28.5).toFixed(1)}">${esc(tag)}</text></g>` : '')
       + `<g class="aqsb"><rect x="12" y="458" width="${(sb + 28).toFixed(1)}" height="42" rx="8"/><path d="M26 490v-9h${sb.toFixed(1)}v9"/><text x="${(26 + sb / 2).toFixed(1)}" y="477">${lab}</text></g></svg></div>`;
     h += `<p class="m aqvalid">${other ? esc(tl('The number above is from {s} and the map from Xweather; the two models can differ.', { s:a.src })) + ' ' : ''}${esc(M.aq.v ? tl('Model estimate for {t} (US Air Quality Index, Xweather). Each colour is an average over a wide area, so the air right next to a busy road or a fire can be worse than shown.', { t:locHM(M.aq.v * 1000) }) : tl('Model estimate (US Air Quality Index, Xweather). Each colour is an average over a wide area, so the air right next to a busy road or a fire can be worse than shown.'))}</p>`;
-  } else h += `<div class="aqmap aqwait"><p class="m">${esc(CP.busy || !M.fail ? tl('Loading the map…') : tl("The map isn't available right now. Please try again later."))}</p></div>`;
+  } else if (xwOn()) h += `<div class="aqmap aqwait"><p class="m">${esc(CP.busy || !M.fail ? tl('Loading the map…') : tl("The map isn't available right now. Please try again later."))}</p></div>`;
   h += '</div><div>';
   h += `<ul class="aqleg" aria-label="${esc(tl('What the colours mean'))}">` + AQ_CATS.map(([n, col, rng, mean]) =>
     `<li${n === cat ? ' class="aqcur" aria-current="true"' : ''}><span class="aqsw"><i style="background:${col};opacity:${AQM_OP[th]}"></i></span><span><b>${esc(tlc('aq', n))}</b> <span class="m">${rng}</span>${n === cat ? ` <span class="aqhere">${esc(tl('now here'))}</span>` : ''}<span class="m aqadv">${esc(tl(mean))}</span></span></li>`).join('') + '</ul>';
-  return h + `<p class="lmcredit m">${esc(tl('Map and air quality: Xweather.'))}</p></div></div>`;
+  return h + (xwOn() ? `<p class="lmcredit m">${esc(tl('Map and air quality: Xweather.'))}</p>` : '') + '</div></div>';
 }
 
 /* ---- Road timeline ---- */
@@ -97,7 +98,7 @@ function rdHtml() {
     + `<span><svg width="18" height="10" aria-hidden="true"><line x1="0" x2="18" y1="5" y2="5" class="rdline"/></svg>${esc(tl('Surface temperature'))}</span><span><svg width="18" height="10" aria-hidden="true"><line x1="0" x2="18" y1="5" y2="5" class="rdfz"/></svg>${esc(tl('Freezing'))}</span></div>`;
   if (lw) h += `<p>${esc(tl('Lowest surface temperature {v} around {h}.', { v:`${deg(lw[2])}°${U.t}`, h:jh(lw[0]) }))}</p>`;
   h += `<p class="m">${esc(tl('Dry, moist, wet, slush, snow or ice are modelled states, not observations.'))}</p>`;
-  if (atHome() && LOC_HOME.cc === 'JP') h += `<p><a href="https://www.jma.go.jp/bosai/snow/" target="_blank" rel="noopener" class="cplink">${esc(tl('Snow depth and snowfall map (JMA)'))}<i data-lucide="external-link" class="w-3 h-3"></i></a></p>`;
+  if (isHome() && LOC_HOME.cc === 'JP') h += `<p><a href="https://www.jma.go.jp/bosai/snow/" target="_blank" rel="noopener" class="cplink">${esc(tl('Snow depth and snowfall map (JMA)'))}<i data-lucide="external-link" class="w-3 h-3"></i></a></p>`;
   return h + `<p class="lmcredit m">${esc(tl('Road forecast: Xweather.'))}</p>`;
 }
 function rdSel() {
@@ -134,7 +135,7 @@ function cpClose(refocus) {
 }
 // Same placement as the strike map: under / over the chip; when too tall it moves up over what is above it
 function cpPlace() {
-  if (!CP.open) return; const c = $(CP.from), p = $('chippop'), wide = CP.kind === 'aq' && document.documentElement.clientWidth >= 720;
+  if (!CP.open) return; const c = $(CP.from), p = $('chippop'), wide = CP.kind === 'aq' && xwOn() && document.documentElement.clientWidth >= 720;
   p.classList.toggle('aqwide', wide);   // air-quality map on wide screens: map left, key right (no scrolling); phones: compact key under the map
   if (!c || !placePop(p, c, wide ? 700 : 400)) { cpClose(); return; }
   const vh = document.documentElement.clientHeight, edge = 8, st = p.scrollTop, h = Math.min(p.scrollHeight + 2, vh - 2 * edge);

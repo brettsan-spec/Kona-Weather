@@ -1151,4 +1151,11 @@ Object.assign(I18N, {
   // Search engines and link previews (index.php / lib/seo.php, footer #ftabout, <noscript>; 2026-12-13)
   "Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "來自{p}個人氣象站的即時天氣：氣溫、風、雨、預報、雷達、預警、歷史資料和紀錄。",
   "Turn on JavaScript to see the live readings and forecast.": "請開啟 JavaScript 以查看即時讀數和預報。",
+  // A site without its own weather station / without an Xweather key (2026-12-16)
+  "Weather for {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "{p}的天氣：氣溫、風、雨、預報、雷達、預警、歷史資料和紀錄。",
+  "You're viewing the weather in {p}.": "您正在查看{p}的天氣。",
+  "Back to {p}": "返回{p}",
+  "Temperature and humidity are measured by a nearby weather station (Xweather); the other cards are estimated from computer weather models.": "氣溫和濕度由附近的氣象站（Xweather）測得；其他卡片為數值天氣模式的估算值。",
+  "Warnings not shown here": "此處不顯示預警",
+  "This site doesn't show official weather warnings. Please check your national weather service.": "本網站不顯示官方天氣預警，請查詢您所在國家的氣象機關。",
 });

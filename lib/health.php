@@ -70,15 +70,17 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
   $slot = intdiv($now, 300);
   if (($S['wslot'] ?? 0) !== $slot) { $S['wslot'] = $slot; $d = health_time($now, 'Y-m-d'); $S['watch'][$d] = ($S['watch'][$d] ?? 0) + 1; if (count($S['watch']) > 400) $S['watch'] = array_slice($S['watch'], -400, null, true); }
 
+  // Without a station (admin Station page: no CumulusMX) there is nothing of 1, 2 and 4 to check; forget what they said before
+  if (!STATION_LIVE) foreach (['live', 'histdb', 'hist', 'console', 'battery'] as $id) unset($S['c'][$id]);
   // 1. Live data from CumulusMX (missed uploads)
   $rt = "$root/data/realtimegauges.txt"; $m = is_file($rt) ? (int)filemtime($rt) : 0;
   $down = !$m || $now - $m > HEALTH_LIVE_STALE;
-  health_flip($S, 'live', $down, $m ?: $now,
+  if (STATION_LIVE) health_flip($S, 'live', $down, $m ?: $now,
     $m ? 'Live data stopped: the last update from CumulusMX was at ' . health_when($m) . '.' : 'Live data stopped: data/realtimegauges.txt is missing.',
     fn($d) => "Live data is back: updates were missing for about $d.", $v);
 
   // 2. History database (every 5 minutes is enough)
-  if ($now - (int)($S['histAt'] ?? 0) >= 290 && is_file("$root/stats_config.php")) {
+  if (STATION_LIVE && $now - (int)($S['histAt'] ?? 0) >= 290 && is_file("$root/stats_config.php")) {
     $S['histAt'] = $now; $ts = null; $err = false;
     try {
       if (!defined('STATS_API')) define('STATS_API', true);
@@ -113,7 +115,7 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
 
   // 4. Console details (only when CumulusMX sends data/console.txt, and only while it is fresh)
   $c = console_read($root);
-  if ($c && $now - $c['at'] < 7200) {
+  if (STATION_LIVE && $c && $now - $c['at'] < 7200) {
     health_flip($S, 'console', (bool)preg_match('/^(1|true|on|yes)$/i', $c['datastopped'] ?? ''), $c['at'],
       'CumulusMX has lost contact with the station console ("data stopped"). Check the console\'s cable or logger and its power.',
       fn($d) => "CumulusMX gets data from the console again (after about $d).", $v);
@@ -121,7 +123,7 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
     health_flip($S, 'battery', $sum['battBad'], $now, 'Battery low: ' . $sum['battTxt'] . '.', fn($d) => 'Batteries are fine again.', $v);
   }
   health_state_save($S);
-  if ($v) echo "health: checked (live file " . ($m ? ($now - $m) . ' s old' : 'missing') . ")\n";
+  if ($v) echo "health: checked (" . (!STATION_LIVE ? 'no station' : 'live file ' . ($m ? ($now - $m) . ' s old' : 'missing')) . ")\n";
 }
 
 // ---------------- console details (data/console.txt, written by CumulusMX from tools/cumulusmx/console.txt) ----------------

@@ -14,7 +14,7 @@
       widgets/history-24h.js: fit24
       site-early.js: cardOn
       config.js: CFG, LOC
-      core.js: $, set, esc, tl, lc, U, D, distU, tzOff, locToday, UTCd, atHome, placeKey, placeQs
+      core.js: $, set, esc, tl, lc, U, D, distU, tzOff, locToday, UTCd, atHome, placeKey, posQs
    CALLED FROM: render.js (renderTides: every reading and on unit / language switches; draws only when something changed),
                 app.js (loadTides: start-up, every hour, reloadForPlace)
    DOM IDs TOUCHED: tidebox, tdnow, tdtip, tdsvg, tdsrc
@@ -34,9 +34,9 @@ function tideSpring() {
 }
 
 async function loadTides() {
-  if (atHome() || !cardOn('tides') || !cardOn('astro')) { TD.j = null; TD.key = ''; renderTides(); return; }   // visitors' places only
+  if (atHome() || !cardOn('tides') || !cardOn('astro')) { TD.j = null; TD.key = ''; renderTides(); return; }   // visitors' places, and the home of a site without a station
   const key = placeKey(); let j = null;
-  try { j = await (await fetch(`${CFG.tides}?${placeQs().slice(1)}&tz=${encodeURIComponent(LOC.tz)}`)).json(); } catch (e) {}
+  try { j = await (await fetch(`${CFG.tides}?${posQs().slice(1)}&tz=${encodeURIComponent(LOC.tz)}`)).json(); } catch (e) {}
   if (key !== placeKey()) return;                                   // the place changed meanwhile
   TD.j = j && j.ok && !j.none && Array.isArray(j.hl) && j.hl.length > 3 ? j : null; TD.key = ''; renderTides();
 }

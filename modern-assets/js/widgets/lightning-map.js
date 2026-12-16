@@ -21,7 +21,7 @@
    DECLARES: LM, LM8, LM_C, LM_R, LM_DOTS, LMB, lmDist, lmF, lmN, lmXY, lmRange, lmStats, lmMapSvg, lmBarsSvg, lmRoseSvg, lmCalHtml, lmHtml, lmRender,
              lmSel, lmLoad, lmOpen, lmClose, lmPlace, lmGo, lmPlay, lmBest
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
-   USES AT RUN TIME: core.js (D, distU, esc, tl, tlc, locHM, wall, placePop, U, lc, UTCd, addD, locToday, atHome, set, LANG),
+   USES AT RUN TIME: core.js (D, distU, esc, tl, tlc, locHM, wall, placePop, U, lc, UTCd, addD, locToday, isHome, xwOn, set, LANG),
                      quake-chip.js (hasPopover), outlook.js (hl), wind-rose.js (DIRN), history-24h.js (recs, S), site-early.js (cardOn)
    DOM IDs TOUCHED: ltpop, ltchip, ltrec, lmsvg, lmsel, lmread, lmdots, lmplay, lmslider, lmcal
    ============================================================================= */
@@ -324,9 +324,9 @@ function lmPlace() {
 
 // The Records panel's "Most lightning" row (history-24h.js recs()): the busiest day ever, from our own log; every 30 min
 async function lmBest() {
-  if (!atHome() || !CFG.xw || !cardOn('records')) return;
+  if (!isHome() || !xwOn() || !CFG.xw || !cardOn('records')) return;
   try { const j = await (await fetch(CFG.xw + '?a=ltbest')).json(); LMB = j && j.ok && j.best ? j : null; } catch (e) { return; }
-  if (typeof S !== 'undefined' && S && atHome()) recs();
+  if (typeof S !== 'undefined' && S && isHome()) recs();
 }
 
 (() => {

@@ -13,7 +13,7 @@
             ?snowdemo=1 in the address shows made-up snow (to see the look in summer; nothing is fetched).
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      core.js: $, D, distU, R, U, f, set, tl, lc, atHome, placeKey, FL
+      core.js: $, D, distU, R, U, f, set, tl, lc, atHome, isHome, placeKey, FL
       config.js: CFG
       render.js: last, render
       widgets/hero-sky.js: SKY
@@ -22,13 +22,13 @@
    ============================================================================= */
 let SNOW = null;   // snow.php's answer: depths in cm, precipitation in mm, times in ms
 // Is there anything to show? (snow lying, snow in the last day, or snow logged this week)
-const snowOn = () => !!(SNOW && SNOW.ok && atHome() && SNOW.snow && (SNOW.snow.depth > 0 || SNOW.snow.n24 > 0 || (SNOW.season && SNOW.season.week > 0)));
+const snowOn = () => !!(SNOW && SNOW.ok && isHome() && SNOW.snow && (SNOW.snow.depth > 0 || SNOW.snow.n24 > 0 || (SNOW.season && SNOW.season.week > 0)));
 // Snow in cm, or inches with the °F setting (rain follows the temperature switch the same way)
 const snowU = () => U.t === 'F' ? 'in' : 'cm';
 const snowV = cm => cm == null || !isFinite(cm) ? '--' : U.t === 'F' ? (cm / 2.54).toFixed(cm / 2.54 < 10 ? 1 : 0) : String(Math.round(cm));
 
 async function loadSnow() {
-  if (!CFG.snowJma || !atHome()) { SNOW = null; return; }
+  if (!CFG.snowJma || !isHome()) { SNOW = null; return; }
   if (/[?&]snowdemo=1/.test(location.search)) { SNOW = snowDemo(); render(last); return; }
   const key = placeKey();
   try {
@@ -50,7 +50,7 @@ function snowDemo() {   // ?snowdemo=1: a snowy day, so the look can be checked 
 // Called by render() after the Rain card. c = render's unit helpers (c.r = inches, c.t = °F).
 function renderSnow(d, c) {
   const hide = id => { const e = $(id); if (e) e.hidden = true; };
-  const home = !!(SNOW && SNOW.ok && atHome()), sn = home ? SNOW.snow : null, pr = home ? SNOW.prec : null;
+  const home = !!(SNOW && SNOW.ok && isHome()), sn = home ? SNOW.snow : null, pr = home ? SNOW.prec : null;
   if (typeof SKY !== 'undefined') SKY.snowcm = sn && sn.depth > 0 ? sn.depth : 0;
   $('hero').classList.toggle('snowy', !!(sn && sn.depth > 0));   // solid chips with snow caps (overlays.css), to match the snowy scene
   const stN = s => s ? (LANG === 'ja' && s.ja ? s.ja : s.en) : '', dist = s => s ? `${Math.round(D(s.km))} ${distU()}` : '';
@@ -72,7 +72,7 @@ function renderSnow(d, c) {
     set('snnorm', sn.normal == null ? '--' : snowV(sn.normal)); set('snpct', sn.pct != null && sn.normal > 0 ? tl('{n}% of normal', { n:Math.round(sn.pct) }) : '');
     document.querySelectorAll('.snunit').forEach(e => e.textContent = su);
     $('jprrow').hidden = $('jprlbl').hidden = !pr;
-    if (pr) { set('jpr', f(R(pr.today == null ? null : pr.today / 25.4), rd)); $('jprtip').dataset.tip = tl('JMA’s heated rain gauge at {st} ({d} away) melts snow, so it keeps counting when snow blocks ours.', { st:stN(pr.st), d:dist(pr.st) }); }
+    if (pr) { set('jpr', f(R(pr.today == null ? null : pr.today / 25.4), rd)); $('jprtip').dataset.tip = !atHome() ? tl('Measured by JMA at {st}, {d} from here.', { st:stN(pr.st), d:dist(pr.st) }) : tl('JMA’s heated rain gauge at {st} ({d} away) melts snow, so it keeps counting when snow blocks ours.', { st:stN(pr.st), d:dist(pr.st) }); }
     $('snowsrc').textContent = tl('JMA AMeDAS: snow at {a} ({d}), updated {t}', { a:stN(sn.st), d:dist(sn.st), t:new Date(sn.at).toLocaleTimeString(lc('en-GB'), { hour:'2-digit', minute:'2-digit', timeZone:LOC.tz }) })
       + (sn.rec && sn.rec.v != null ? ' · ' + tl('record {v} ({y})', { v:`${snowV(sn.rec.v)} ${su}`, y:sn.rec.d.slice(0, 4) }) : '');
   } else hide('snowsec');
@@ -80,7 +80,7 @@ function renderSnow(d, c) {
   //      At least 1 mm at JMA, ours under half of it and at least 1 mm short. Never claims it IS blocked (it may just be a local shower).
   const ours = c && c.r ? c.r('rain') : null, tF = c && c.t ? c.t('temp') : null, jm = pr && pr.today != null ? pr.today : null;
   const cold = (sn && (sn.depth > 0 || sn.n24 > 0)) || (tF != null && tF <= 35.6);
-  if (home && jm != null && ours != null && jm >= 1 && ours * 25.4 < jm / 2 && jm - ours * 25.4 >= 1 && cold) {
+  if (atHome() && home && jm != null && ours != null && jm >= 1 && ours * 25.4 < jm / 2 && jm - ours * 25.4 >= 1 && cold) {
     $('gaugehint').hidden = false; set('gaugetxt', tl('JMA {v}', { v:`${f(R(jm / 25.4), rd)} ${U.t === 'C' ? 'mm' : 'in'}` }));
     $('gaugechip').dataset.tip = tl('Our rain gauge may be blocked by snow: JMA’s heated gauge at {st} ({d} away) measured {v} today, ours {o}.',
       { st:stN(pr.st), d:dist(pr.st), v:`${f(R(jm / 25.4), rd)} ${U.t === 'C' ? 'mm' : 'in'}`, o:`${f(R(ours), rd)} ${U.t === 'C' ? 'mm' : 'in'}` });

@@ -3,7 +3,8 @@
 // cache_config.php; tables made by tools/cache_setup.sql). One upstream call per key per TTL no matter how many visitors, a
 // stale copy when the outside service is down, and per-service request counters so Xweather stays inside 5,000/day, 100/min.
 // If the database can't be reached (e.g. on the owner's PC, where MySQL isn't available) it quietly falls back to small files
-// in xw_cache/, so the page keeps working. Included by the proxies only; blocked from the web by lib/.htaccess.
+// in xw_cache/, so the page keeps working (since 2026-12-16 the request limits are then counted too, in xw_cache/_budget.json:
+// a site without a weather station needs no database). Included by the proxies only; blocked from the web by lib/.htaccess.
 //
 //   cache_remember($key, $src, $fetch, $opt)  -> ['body'=>string, 'stale'=>bool, 'at'=>unix] or null when nothing to show
 //     $fetch() returns [string body, int ttl seconds, int cost] on an answer worth keeping (ttl may be short for errors),
@@ -65,6 +66,30 @@ function cache_put(string $k, string $src, string $body, int $ttl): void {
     return;
   }
   if ($f = cache_file($k)) @file_put_contents($f, json_encode(['body' => $body, 'fetched_at' => $now, 'expires_at' => $now + $ttl]), LOCK_EX);
+  if (mt_rand(1, 200) === 1) cache_cleanup_files();
+}
+// Old saved copies in xw_cache/ (no database): expired more than 2 days ago; at most 300 files looked at per tidy-up
+function cache_cleanup_files(): void {
+  $n = 0; $old = time() - 2 * 86400; $all = glob(dirname(__DIR__) . '/xw_cache/c_*.json') ?: []; shuffle($all);
+  foreach ($all as $f) {
+    if ((int)@filemtime($f) > $old) continue; if (++$n > 300) break;
+    $j = json_decode((string)@file_get_contents($f), true); if (!is_array($j) || (int)($j['expires_at'] ?? 0) < $old) @unlink($f);
+  }
+}
+// The counters without a database: one small file for today, {day, d:{src: accesses}, l: what Xweather says is left, min: minute, m:{src: requests},
+// ip:{hash: requests this minute}, salt (random, new each day)}. $fn gets it by reference; null when xw_cache/ can't be written.
+function cache_tally(callable $fn) {
+  $d = dirname(__DIR__) . '/xw_cache'; if (!is_dir($d) || !is_writable($d)) return null;
+  $h = @fopen("$d/_budget.json", 'c+'); if (!$h) return null;
+  try {
+    if (!flock($h, LOCK_EX)) return null;
+    $T = json_decode((string)stream_get_contents($h), true); $was = $T; $day = gmdate('Ymd'); $min = intdiv(time(), 60);
+    if (!is_array($T) || ($T['day'] ?? '') !== $day) $T = ['day' => $day, 'd' => [], 'salt' => bin2hex(random_bytes(8))];
+    if (($T['min'] ?? 0) !== $min) { $T['min'] = $min; $T['m'] = []; $T['ip'] = []; }
+    $r = $fn($T);
+    if ($T !== $was) { ftruncate($h, 0); rewind($h); fwrite($h, json_encode($T)); fflush($h); }
+    return $r;
+  } finally { flock($h, LOCK_UN); fclose($h); }
 }
 function cache_cleanup(PDO $db): void {
   $now = time();
@@ -78,7 +103,7 @@ function cache_cleanup(PDO $db): void {
 // ---- request counters ----
 // Rows in api_budget: 'dYYYYMMDD' = accesses we used today, 'mYYYYMMDDHHMM' = this minute, 'lYYYYMMDD' = what Xweather itself says is left.
 function cache_count(string $src, int $cost = 1): void {
-  if (!($db = cache_db())) return;
+  if (!($db = cache_db())) { cache_tally(function (&$T) use ($src, $cost) { $T['d'][$src] = ($T['d'][$src] ?? 0) + $cost; $T['m'][$src] = ($T['m'][$src] ?? 0) + 1; }); return; }
   $t = time();
   try {
     $s = $db->prepare('INSERT INTO api_budget (src, period, calls) VALUES (?,?,?) ON DUPLICATE KEY UPDATE calls = calls + VALUES(calls)');
@@ -92,6 +117,7 @@ function cache_note_xweather(array $headers): int {
     if (preg_match('/^X-Cost-Tokens:\s*(\d+)/i', $h, $m)) $cost = max(1, (int)$m[1]);
     if (preg_match('/^X-Ratelimit-Remaining-Period:\s*(\d+)/i', $h, $m)) $left = (int)$m[1];
   }
+  if ($left !== null && !cache_db()) cache_tally(function (&$T) use ($left) { $T['l'] = $left; });
   if ($left !== null && ($db = cache_db())) {
     try { $db->prepare('INSERT INTO api_budget (src, period, calls) VALUES (?,?,?) ON DUPLICATE KEY UPDATE calls = VALUES(calls)')
              ->execute(['xweather', 'l' . gmdate('Ymd'), $left]); } catch (Throwable $e) {}
@@ -111,22 +137,26 @@ function cache_note_health(string $src, bool $ok): void {
 }
 function cache_budget_ok(string $src, bool $home, ?int $cap = null): bool {
   $L = CACHE_LIMITS[$src] ?? null;
-  if (!$L || !($db = cache_db())) return true;            // no limit set, or no database to count with (local testing)
+  if (!$L) return true;                                   // no limit set
+  $ok = function (int $used, int $min, ?int $left) use ($L, $home, $cap): bool {
+    if ($left !== null) $used = max($used, $L['day'] - $left);   // trust Xweather's own figure (it also counts other users of the key)
+    return $min < $L['min'] && $used < min($cap ?? PHP_INT_MAX, $home ? $L['day'] - 20 : $L['visitors']);   // the last 20 are a safety margin; $cap = a lower ceiling for optional extras
+  };
+  if (!($db = cache_db())) return cache_tally(fn(&$T) => $ok((int)($T['d'][$src] ?? 0), (int)($T['m'][$src] ?? 0), $src === 'xweather' && isset($T['l']) ? (int)$T['l'] : null)) ?? true;
   try {
     $s = $db->prepare('SELECT period, calls FROM api_budget WHERE src = ? AND period IN (?,?,?)');
     $t = time(); $s->execute([$src, 'd' . gmdate('Ymd', $t), 'm' . gmdate('YmdHi', $t), 'l' . gmdate('Ymd', $t)]);
     $used = 0; $min = 0; $left = null;
     foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $r) { $p = $r['period'][0]; if ($p === 'd') $used = (int)$r['calls']; elseif ($p === 'm') $min = (int)$r['calls']; else $left = (int)$r['calls']; }
-    if ($left !== null) $used = max($used, $L['day'] - $left);   // trust Xweather's own figure (it also counts other users of the key)
-    if ($min >= $L['min']) return false;
-    return $used < min($cap ?? PHP_INT_MAX, $home ? $L['day'] - 20 : $L['visitors']);   // the last 20 are a safety margin; $cap = a lower ceiling for optional extras
+    return $ok($used, $min, $left);
   } catch (Throwable $e) { return true; }
 }
 
 // ---- per-visitor limit (for requests that depend on the visitor's choice of place; not used by the fixed home requests) ----
 function cache_ip_ok(int $perMin = 20): bool {
-  if (!($db = cache_db())) return true;
+  $db = cache_db();
   require_once __DIR__ . '/clientip.php';   // behind Cloudflare REMOTE_ADDR is Cloudflare's server, not the visitor (fixed 2026-12-04)
+  if (!$db) return cache_tally(function (&$T) use ($perMin) { $k = substr(hash('sha1', $T['salt'] . '|' . client_ip()), 0, 16); return ($T['ip'][$k] = ($T['ip'][$k] ?? 0) + 1) <= $perMin; }) ?? true;
   $ip = hash('sha1', cache_salt() . '|' . client_ip()); $m = intdiv(time(), 60);
   try {
     $db->prepare('INSERT INTO rate_ip (ip_hash, minute, calls) VALUES (?,?,1) ON DUPLICATE KEY UPDATE calls = calls + 1')->execute([$ip, $m]);

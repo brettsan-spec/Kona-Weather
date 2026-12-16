@@ -11,7 +11,7 @@ $CLIENT_SECRET = $cfg['client_secret'] ?? '';
 if ($CLIENT_ID === '' || $CLIENT_SECRET === '' || strpos($CLIENT_ID . $CLIENT_SECRET, 'PASTE') !== false) {
   header('Content-Type: application/json'); http_response_code(500); echo '{"success":false}'; exit;
 }
-$PLACE         = $cfg['place'] ?? STATION_PLACE;   // station_config.php unless xweather_config.php sets one; fixed here so the proxy can't be used as an open relay
+$PLACE         = xw_place($cfg);   // the station unless xweather_config.php sets a point near it; fixed here so the proxy can't be used as an open relay
 $CACHE_SECONDS = 1800;             // 30 min: keeps you well inside API limits
 
 // Only these two requests are allowed, so the proxy still can't be used as an open relay.

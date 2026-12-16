@@ -386,6 +386,8 @@
   .plnote[hidden]{display:none}
   /* Visitor places (html.placemode, set by showPlace in app.js): station-only parts hide; the wind card keeps Average + Gust */
   html.placemode .homeonly{display:none!important}
+  html.awaymode .hereonly{display:none!important}   /* shown for the owner's own place, with or without a station (2026-12-16) */
+  html.noxw .xwonly{display:none}   /* no Xweather key on the server: no Xweather credit */
   html.placemode[data-compass="simple"] #wgrid{grid-template-columns:repeat(2,minmax(0,1fr))}   /* Simple without the station-only Now: Average + Gust */
   html:not([data-compass="simple"]) #wgustcell{order:-1}
   #wgrid.nochill #wchillcell{display:none}   /* Modern: wind chill hidden when it means nothing (above 10 °C / 50 °F or under 3 mph) */

@@ -21,7 +21,7 @@ function home_now(): array {
   $js = (string)@file_get_contents(dirname(__DIR__) . '/modern-assets/js/config.js');
   $get = fn(string $k, string $in) => preg_match('/\b' . $k . "\s*:\s*'((?:[^'\\\\]|\\\\.)*)'/", $in, $m) ? stripcslashes($m[1]) : '';
   $loc = preg_match('/const\s+LOC_HOME\s*=\s*\{(.*?)\};/s', $js, $m) ? $m[1] : '';
-  return ['name' => $get('name', $loc) ?: STATION_NAME, 'region' => $get('region', $loc), 'country' => $get('country', $loc), 'cc' => $get('cc', $loc),
+  return ['source' => 'cumulus', 'name' => $get('name', $loc) ?: STATION_NAME, 'region' => $get('region', $loc), 'country' => $get('country', $loc), 'cc' => $get('cc', $loc),
     'lat' => STATION_LAT, 'lon' => STATION_LON, 'tz' => STATION_TZ, 'model' => $get('stationModel', $js), 'horizon' => $get('horizon', $loc), 'airport' => $get('airport', $js),
     'jma_feed' => JMA_FEED, 'jma_area' => JMA_AREA, 'jma_snow' => JMA_SNOW, 'jma_precip' => JMA_PRECIP];
 }
@@ -79,7 +79,8 @@ function home_xw_place(): string {
   $f = dirname(__DIR__) . '/xweather_config.php'; if (!is_file($f)) return '';
   try { $c = require $f; } catch (Throwable $e) { return ''; }
   $p = is_array($c) ? trim((string)($c['place'] ?? '')) : ''; if (!preg_match('/^(-?[\d.]+),\s*(-?[\d.]+)$/', $p, $m)) return $p;
-  return home_km((float)$m[1], (float)$m[2], STATION_LAT, STATION_LON) > 5 ? $p : '';
+  $d = home_km((float)$m[1], (float)$m[2], STATION_LAT, STATION_LON);
+  return $d > 5 && !(STATION_SAVED && $d > 25) ? $p : '';                 // further away than 25 km the line is ignored once the station is saved (xw_place in lib/secrets.php)
 }
 function home_drop_caches(): void {
   $root = dirname(__DIR__);

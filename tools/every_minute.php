@@ -44,6 +44,7 @@ register_shutdown_function(function () use ($root, $v) { try { require_once "$ro
 $cfg = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(require "$root/xweather_config.php") : []);
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) exit(0);
+if (!is_file("$root/cache_config.php")) { if ($v) echo "lightning: no cache database set up, so strikes aren't logged\n"; exit(0); }   // a site without a database (2026-12-16): nothing wrong
 if (!cache_db()) {
   fwrite(STDERR, "every_minute: pws_cache database not reachable\n");
   // -v: say why. The NAS often has several PHPs; the one called "php" on the command line may lack the MySQL driver (pdo_mysql)
@@ -62,7 +63,7 @@ if (!cache_db()) {
   }
   exit(1);
 }
-$place = $cfg['place'] ?? STATION_PLACE;
+$place = xw_place($cfg);
 
 $why = '';
 if (lt_recent(1800) > 0) $why = 'strikes in the last 30 min';

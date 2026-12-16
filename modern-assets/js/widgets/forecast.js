@@ -9,7 +9,7 @@
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
-      core.js: $, R, T, U, UTCd, W, esc, f, rainU, locToday, atHome, placeKey, placeQs, tl, tlc, lc, I18N, LANG, mkTabs, store
+      core.js: $, R, T, U, UTCd, W, esc, f, rainU, locToday, atHome, isHome, xwOn, placeKey, placeQs, posQs, tl, tlc, lc, I18N, LANG, mkTabs, store
       config.js: CFG
       app.js: clock12
       shared/weather-icon.js: icon
@@ -32,10 +32,11 @@ async function loadAeris() {
   if (!CFG.aeris) { el.className = 'm text-xs'; el.textContent = 'Aeris forecast: set CFG.aeris to your proxy URL.'; return; }
   const key = placeKey();
   try {
-    // Visitor place: Xweather for that place (visitors' share of the allowance); when that is refused, Open-Meteo's free daily forecast
-    const u = atHome() ? CFG.aeris : `${CFG.aeris}?${placeQs().slice(1)}`;
-    let j = await (await fetch(u)).json();
-    if (!j.success && !atHome()) j = await (await fetch(`${CFG.wx}?a=daily${placeQs()}`)).json();
+    // Xweather (a visitor's place uses the visitors' share of the allowance); without a key, or when it is refused or down, Open-Meteo's free
+    // daily forecast (since 2026-12-16 at home as well)
+    let u = isHome() ? CFG.aeris : `${CFG.aeris}?${placeQs().slice(1)}`, j = {};
+    if (xwOn()) try { j = await (await fetch(u)).json(); } catch (e) { j = {}; }
+    if (!j.success) { u = `${CFG.wx}?a=daily${posQs()}`; j = await (await fetch(u)).json(); }
     if (key !== placeKey()) return;                                   // the place changed meanwhile
     if (!j.success) throw 0;
     aerisData = j.response[0].periods; aStamp++;
@@ -49,7 +50,7 @@ async function loadAeris() {
 const wmo = c => c === 0 ? 'Clear' : c <= 2 ? 'Partly cloudy' : c === 3 ? 'Overcast' : c <= 48 ? 'Fog' : c === 56 || c === 57 ? 'Freezing drizzle' : c <= 55 ? 'Drizzle' : c === 66 || c === 67 ? 'Freezing rain' : c <= 65 ? 'Rain' : c <= 77 ? 'Snow' : c <= 82 ? 'Rain showers' : c <= 86 ? 'Snow showers' : c === 96 || c === 99 ? 'Thunderstorm with hail' : 'Thunderstorm';
 async function loadHourly() {
   let rows = null, src = ''; const key = placeKey();
-  if (CFG.aeris) {
+  if (CFG.aeris && xwOn()) {
     try {
       const u = CFG.aeris + (CFG.aeris.includes('?') ? '&' : '?') + 'filter=1hr&limit=96' + placeQs();
       const j = await (await fetch(u)).json(), ps = j.success && j.response && j.response[0] && j.response[0].periods;
@@ -61,7 +62,7 @@ async function loadHourly() {
   }
   if (!rows) {
     try {
-      const u = atHome() ? CFG.ext + '?a=hourly' : `${CFG.wx}?a=hourly${placeQs()}`;   // Open-Meteo (extdata.php for the station, wx.php for a place)
+      const u = isHome() ? CFG.ext + '?a=hourly' : `${CFG.wx}?a=hourly${placeQs()}`;   // Open-Meteo (extdata.php for the station, wx.php for a place)
       const oj = await (await fetch(u)).json(), h = oj.hourly, oOff = (oj.utc_offset_seconds || 0) * 1000;   // its times are local wall clock without a zone
       rows = h.time.map((t, i) => ({ ts:Date.parse(t + ':00Z') - oOff, date:t.slice(0, 10), h:+t.slice(11, 13), tF:h.temperature_2m[i], pop:h.precipitation_probability ? h.precipitation_probability[i] : null, txt:wmo(h.weather_code[i]), mph:h.wind_speed_10m[i], gust:h.wind_gusts_10m ? h.wind_gusts_10m[i] : null, dir:h.wind_direction_10m ? h.wind_direction_10m[i] : null, rainIn:h.precipitation[i] }));
       src = 'Open-Meteo';

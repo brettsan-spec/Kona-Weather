@@ -20,6 +20,7 @@ require_once __DIR__ . '/clientip.php';
 require_once __DIR__ . '/station.php';
 
 const SEO_IMG = 'modern-assets/icons/share.png';   // 1200 × 630 link-preview picture (no text in it, so one picture fits every language)
+const SEO_DESC_NS = 'Weather for {p}: temperature, wind, rain, forecast, radar, warnings, history and records.';   // a site without its own station (STATION_LIVE false)
 const SEO_DESC = 'Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.';
 const SEO_NOJS = 'Turn on JavaScript to see the live readings and forecast.';
 
@@ -95,7 +96,7 @@ function seo_lang(array $lang): array {
 function seo_texts(string $l, array $st): array {
   $nm = seo_tl($l, $st['name']);
   $full = implode(seo_tl($l, ', '), array_map(fn($x) => seo_tl($l, $x), array_filter([$st['name'], $st['region'], $st['country']], 'strlen')));
-  return ['title' => seo_tl($l, '{p} Weather', ['p' => $nm]), 'desc' => seo_tl($l, SEO_DESC, ['p' => $full]), 'place' => $full, 'name' => $nm,
+  return ['title' => seo_tl($l, '{p} Weather', ['p' => $nm]), 'desc' => seo_tl($l, STATION_LIVE ? SEO_DESC : SEO_DESC_NS, ['p' => $full]), 'place' => $full, 'name' => $nm,
           'now' => seo_tl($l, 'Now in {p}', ['p' => $nm]), 'nojs' => seo_tl($l, SEO_NOJS)];
 }
 function seo_h(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }

@@ -15,7 +15,7 @@
       app.js: thAuto (typeof-checked: the night look follows the Auto theme)
       widgets/astronomy.js: astro
       widgets/eclipses.js: eclOff, eclDark (a ?eclipse= preview's time; darkness near totality)
-      core.js: $, FL, R, U, num, rainU, set, str, atHome, placeKey, placeQs, tl
+      core.js: $, FL, R, U, num, rainU, set, str, isHome, placeKey, placeQs, tl
       render.js: last, render
    DOM IDs TOUCHED: hero (data-look, data-sky…, classes wet / nite), pv, pvl, pvsheet, summary
    ============================================================================= */
@@ -71,7 +71,7 @@ async function loadAQ() {
   const key = placeKey();
   try {
     // Station: extdata.php (Open-Meteo's own JSON, .current.pm2_5/.dust). Place: wx.php?a=aq (.pm25/.dust, the same Open-Meteo data)
-    const j = await (await fetch(atHome() ? CFG.ext + '?a=aq' : `${CFG.wx}?a=aq${placeQs()}`)).json(), c = j.current || {};
+    const j = await (await fetch(isHome() ? CFG.ext + '?a=aq' : `${CFG.wx}?a=aq${placeQs()}`)).json(), c = j.current || {};
     if (key !== placeKey()) return;
     const pm = c.pm2_5 ?? j.pm25, du = c.dust ?? j.dust;
     AQ.pm = Number.isFinite(+pm) && pm !== null ? +pm : null; AQ.dust = Number.isFinite(+du) && du !== null ? +du : null; AQ.at = Date.now();

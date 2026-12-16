@@ -1150,4 +1150,11 @@ Object.assign(I18N, {
   // Search engines and link previews (index.php / lib/seo.php, footer #ftabout, <noscript>; 2026-12-13)
   "Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "La météo en direct d’une station météo personnelle à {p} : température, vent, pluie, prévisions, radar, alertes, historique et records.",
   "Turn on JavaScript to see the live readings and forecast.": "Activez JavaScript pour voir les mesures en direct et les prévisions.",
+  // A site without its own weather station / without an Xweather key (2026-12-16)
+  "Weather for {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "La météo à {p} : température, vent, pluie, prévisions, radar, alertes, historique et records.",
+  "You're viewing the weather in {p}.": "Vous consultez la météo à {p}.",
+  "Back to {p}": "Retour à {p}",
+  "Temperature and humidity are measured by a nearby weather station (Xweather); the other cards are estimated from computer weather models.": "La température et l’humidité sont mesurées par une station météo proche (Xweather) ; les autres cartes sont estimées par des modèles météo.",
+  "Warnings not shown here": "Alertes non affichées ici",
+  "This site doesn't show official weather warnings. Please check your national weather service.": "Ce site n’affiche pas les alertes météo officielles. Consultez le service météorologique de votre pays.",
 });

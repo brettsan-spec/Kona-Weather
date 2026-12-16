@@ -10,7 +10,7 @@
    DECLARES (3): FB, fbOpen, fbClose
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      core.js: $, tl, atHome, U;  config.js: LOC;  i18n-early.js: LANG;  site-early.js: cardOn, SITE_V
+      core.js: $, tl, isHome, U;  config.js: LOC;  i18n-early.js: LANG;  site-early.js: cardOn, SITE_V
    DOM IDs TOUCHED: fbbtn, fbdlg, fbform, fbx, fbm, fbcnt, fbe, fbw, fbsend, fbst, fbdone, fbok
    ============================================================================= */
 const FB = { at:0, busy:false, max:1000 };
@@ -31,7 +31,7 @@ async function fbSend(e) {
   if (em.value.trim() && !em.checkValidity()) { em.setAttribute('aria-invalid', 'true'); em.focus(); return fbSay(tl('That email address doesn\'t look right.'), true); }
   const touch = window.matchMedia && matchMedia('(pointer:coarse)').matches, sw = Math.min(screen.width, screen.height);
   const body = { k:($('fbform').querySelector('input[name=fbk]:checked') || {}).value || 'other', m:txt, e:em.value.trim(), w:$('fbw').value, ms:Date.now() - FB.at,
-    l:typeof LANG === 'string' ? LANG : '', pl:atHome() ? '' : [LOC.name, LOC.country].filter(Boolean).join(', '), v:typeof SITE_V === 'string' ? SITE_V : '',
+    l:typeof LANG === 'string' ? LANG : '', pl:isHome() ? '' : [LOC.name, LOC.country].filter(Boolean).join(', '), v:typeof SITE_V === 'string' ? SITE_V : '',
     dv:touch ? (sw < 600 ? 'phone' : 'tablet') : 'computer', th:document.documentElement.classList.contains('light') ? 'light' : 'dark', u:U.t + ' ' + U.w };
   FB.busy = true; $('fbsend').disabled = true; fbSay(tl('Sending…'));
   let j = null; try { j = await (await fetch('feedback.php', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) })).json(); } catch (x) {}

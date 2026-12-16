@@ -4,6 +4,9 @@ This guide explains how to install the weather dashboard on your own web server 
 
 > The dashboard was built for one station in Fujisato, Japan, and works for any CumulusMX station. To make it yours, you pick your place on the admin area's Station page; see [Step 9](#step-9-make-it-your-own-station). See also the [README](../README.md) and the [licence](../LICENSE) (MIT).
 
+
+> **No weather station?** The site also runs without one. It then shows the weather for your place from outside weather services. You can skip Step 3 (live data), Step 4 (history database) and, if you like, Steps 5 and 6. See [Running without a weather station](#running-without-a-weather-station).
+
 ---
 
 ## Contents
@@ -20,6 +23,7 @@ This guide explains how to install the weather dashboard on your own web server 
 10. [Step 7: Build the airport list](#step-7-build-the-airport-list)
 11. [Step 8: Check that it works](#step-8-check-that-it-works)
 12. [Step 9: Make it your own station](#step-9-make-it-your-own-station)
+    - [Running without a weather station](#running-without-a-weather-station)
 13. [The admin area](#the-admin-area)
 14. [Optional extras](#optional-extras)
 15. [Updating](#updating)
@@ -34,10 +38,10 @@ This guide explains how to install the weather dashboard on your own web server 
 
 | Item | Details |
 |---|---|
-| **A weather station with CumulusMX** | CumulusMX (version 4 or 5) is free software that reads your station and writes the live data files and the history database. The dashboard was built with a Davis Vantage Pro2 and CumulusMX 5.2. |
+| **A weather station with CumulusMX** (optional) | CumulusMX (version 4 or 5) is free software that reads your station and writes the live data files and the history database. The dashboard was built with a Davis Vantage Pro2 and CumulusMX 5.2. |
 | **A web server with PHP** | Apache with PHP 8.0 or newer. A Synology NAS with Web Station works well. PHP needs these features switched on: **PDO MySQL**, **OpenSSL** (for HTTPS calls), **mbstring**, **zlib** and `allow_url_fopen`. Most PHP installations have them by default. |
-| **MySQL or MariaDB** | One database holds CumulusMX's weather history, and a second, small database is a cache. MariaDB on a Synology NAS is fine. |
-| **An Xweather account** | Xweather supplies the forecasts, air quality (and its map), lightning, rain-next-hour and alerts. Weather-station owners who share their data with Xweather can get a free "PWS contributor" plan (5,000 requests a day). |
+| **MySQL or MariaDB** (needed with a station) | One database holds CumulusMX's weather history, and a second, small database is a cache. MariaDB on a Synology NAS is fine. |
+| **An Xweather account** (recommended with a station, optional without) | Xweather supplies the forecasts, air quality (and its map), lightning, rain-next-hour and alerts. Weather-station owners who share their data with Xweather can get a free "PWS contributor" plan (5,000 requests a day). |
 | **HTTPS (recommended)** | Browsers only allow "Use my location" on secure (https://) sites. |
 
 **Free services with no key needed:** Open-Meteo (weather for other places and history), JMA (Japanese warnings), USGS (earthquakes), aviationweather.gov (airport reports), OurAirports (airport list), NOAA SWPC (aurora), NOAA CO-OPS and JMA tide tables plus Open-Meteo Marine (tides for visitor places near the sea, through `tide.php`, which needs no setup), Windy (radar map) and OpenStreetMap (place names). Eclipses need no service at all: NASA's predictions for 2026–2045 are built into `modern-assets/js/eclipse-data.js` (see "Extending the eclipse table" below).
@@ -140,6 +144,8 @@ You don't need these files on the server:
 
 ## Step 3: Send live data from CumulusMX
 
+*No weather station? Skip this step and Step 4.*
+
 The page reads `data/realtimegauges.txt`. This is the standard live-data file that CumulusMX makes for its "gauges" pages.
 
 1. In CumulusMX's settings, find the section for real-time and interval files (it is under the Internet settings; the exact menu names depend on your CumulusMX version).
@@ -176,6 +182,8 @@ The website can only read this database, never change it.
 
 ## Step 5: Create the cache database
 
+*Optional without a weather station: the site then keeps its saved copies, and counts its requests, in small files in `xw_cache/`. Only the lightning and snow logs and the day-by-day request counts on the Visitors page need this database.*
+
 A small second database keeps saved copies of outside data and counts requests, so your Xweather allowance is never exceeded.
 
 1. Open phpMyAdmin as the administrator (root) and go to the **SQL** tab.
@@ -194,14 +202,16 @@ A small second database keeps saved copies of outside data and counts requests, 
 3. Open phpMyAdmin, click the new database on the left, go to the **SQL** tab and paste `tools/cache_setup.sql` from the line `-- Saved copies of outside data` down to the end (leave out everything above it, including `USE pws_cache;`). Press **Go**.
 4. In `cache_config.php`, use the **full** names: `dbname=abcd1234_pws_cache` in the `dsn` line, and `abcd1234_pws_cache_rw` as the user. Keep `host=localhost`.
 
-If this database can't be reached, the site keeps working using files in `xw_cache/`, but the request limits are then less exact.
+If this database can't be reached, the site keeps working using files in `xw_cache/`. The daily request limits still apply; they are then counted in a file there.
 
 ## Step 6: Add your Xweather key
+
+*Optional. Without a key the forecast and air quality come from Open-Meteo, and these parts are left out: rain in the next hour, lightning, official warnings (outside Japan) and the air-quality map.*
 
 1. Sign in to your Xweather account and create an application. You get a **client ID** and a **client secret**.
 2. Copy `xweather_config.example.php` to **`xweather_config.php`** and fill in:
    - **`client_id`** and **`client_secret`**;
-   - Xweather is asked about the station's position from `station_config.php` (Step 9). Only add a `place` line (`'latitude,longitude'`) if you want it to use a different point.
+   - Xweather is asked about the station's position from `station_config.php` (Step 9). Only add a `place` line (`'latitude,longitude'`) if you want it to use a different point nearby; once you have saved the Station page, a line more than 25 km away is ignored.
 
    **Or, once the admin area is set up:** paste the two values on its **Keys** page instead (see "The admin area" below). A key saved there wins over the file.
 
@@ -249,15 +259,33 @@ The two numbers are the first and last year (2001–2100). The tool downloads NA
 Set your station's place and name in the admin area. There are no files to edit.
 
 1. Open the admin area and create your account ([First-time setup](#the-admin-area)). The first time, it takes you straight to the **Station** page; later you find it in the menu under **Site**.
-2. Under **Find your place**, type your town and press **Search**, then pick it from the list. You can also type coordinates (`40.71, -74.01`), paste a link copied from Google Maps or OpenStreetMap, or press **Use my location** (this button only appears when the page is open over https://).
-3. The page fills in the position, time zone, country, nearest airport and radar position. In Japan it also suggests your town for JMA warnings and the nearest snow and rain stations. **Check on a map** shows the point, so you can see that it is right.
-4. Change the **name** if you like, add your station's make and model, and press **Save station**. The weather page uses it the next time it loads.
+2. Under **Where does the weather come from?**, choose **My own weather station** or **No station** ([what that means](#running-without-a-weather-station)).
+3. Under **Find your place**, type your town and press **Search**, then pick it from the list. You can also type coordinates (`40.71, -74.01`), paste a link copied from Google Maps or OpenStreetMap, or press **Use my location** (this button only appears when the page is open over https://).
+4. The page fills in the position, time zone, country, nearest airport and radar position. In Japan it also suggests your town for JMA warnings and the nearest snow and rain stations. **Check on a map** shows the point, so you can see that it is right.
+5. Change the **name** if you like, add your station's make and model, and press **Save station**. The weather page uses it the next time it loads.
 
-<img src="images/admin-station.webp" alt="The admin Station page: a search box for your town, a summary with the position, time and airport, and boxes for the name" width="720">
+<img src="images/admin-station.webp" alt="The admin Station page: the choice between your own station and no station, a search box for your town, a summary with the position, time and airport, and boxes for the name" width="720">
 
 *The Station page after picking a town.*
 
 Positions are rounded to two decimals (about 1 km), because visitors can see them. The values are kept in `admin_data/station.json`, which updates never touch. They win over the two settings files below; **Use the files instead** at the bottom of the page goes back to those.
+
+### Running without a weather station
+
+Choose **No station** at the top of the Station page, pick your place and press **Save station**. That is all: there is nothing to connect, and no key or database is required.
+
+| | Without any key | With a key (add it on the **Keys** page) |
+|---|---|---|
+| **Current weather** | Estimated by computer weather models (Open-Meteo). The header says **Estimated**. | **Windy** (free) or **Xweather**: temperature, humidity and dew point measured by a nearby station. The header then says **Live**, and a line under the numbers names the station. |
+| **Forecast** | Open-Meteo | Xweather, with Open-Meteo as the fallback |
+| **History, records, wind rose** | Open-Meteo's model history. It fills in a few years at a time over the first page views, back to 2001. | The same |
+| **Warnings** | In Japan: JMA. Elsewhere the page says that it doesn't show warnings. | Xweather: official warnings in the countries it covers |
+| **Rain in the next hour, lightning, air-quality map** | Left out | Xweather |
+
+- **Which nearby station is used:** first a personal station on Windy within 5 km, with a reading from the last 30 minutes. If there is none, the nearest station Xweather knows within 15 km, with a reading from the last hour. Either must be at most 150 m higher or lower than your place. Windy also needs its station list (see [Optional extras](#optional-extras)).
+- **Left out without a station:** the sunshine counter, the two-second wind reading, the CumulusMX forecast sentence and the admin area's Forecast check.
+- **The Status page** no longer looks for CumulusMX or the history database.
+- **Getting a station later?** Do Steps 3 and 4, then choose **My own weather station** on the Station page.
 
 ### Setting it in the files instead
 
@@ -328,7 +356,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
   The counts are kept in `admin_data/visits/` (one small file a day, kept 400 days); the page sends them to `hit.php`. Nothing needs setting up.
 - **Forecast check:** which forecast comes closest at your station. Every morning at 6:00 the every-minute task saves what Xweather (as the forecast tiles show it, and the same Xweather forecast counted midnight to midnight), the JMA models, ECMWF and GFS forecast for the next 7 days; after each day it compares them with your station's real high, low and rain (in Japan, rain from JMA's heated gauge nearby when it has the whole day, because snow plugs a station's gauge). Pick **How far ahead** (the same day, tomorrow, 2, 3 or 5 days), the **Period** and the **Units** (°C, mm or °F, in) in the three labelled rows of buttons. **How the check works** and **How these scores work** open short explanations; the best value in each column of the score table is marked with ✓. It shows the closest source in words, each source's typical miss and whether it runs too warm or too cold, how often it got "rain or not" right, highs and lows as lines, and every day in numbers. Needs the every-minute task; the first comparison appears the day after it first runs, and a fair verdict after about a week. Cost: no extra Xweather requests on most days (it uses the page's saved forecasts) and one Open-Meteo request a day. Files: `admin_data/fclog/` (kept 14 months).
   - **Why Xweather's tile low can look wrong:** Xweather's forecast days run from 7 am to 7 am, so the low on a tile is usually the *next* morning's, while your station's daily low is midnight to midnight. The page measures that separately ("Xweather, midnight to midnight").
-- **Station:** where your station is and what it is called ([Step 9](#step-9-make-it-your-own-station)). Change it here if you move or want another name; saved answers for the old place are thrown away.
+- **Station:** whether the weather comes from your own station or from outside services, where home is and what it is called ([Step 9](#step-9-make-it-your-own-station)). Change it here if you move or want another name; saved answers for the old place are thrown away.
 - **Notice:** a short note for every visitor under the page header, for example "Site maintenance on Sunday from 10:00 to 12:00". Switch it on or off, choose **Information** (your accent colour) or **Warning** (amber), and optionally a start and end time in station time: with an end time it hides itself, also on pages already open. **B**, **I** and **U** wrap the selected words in `**bold**`, `*italic*` or `__underline__`; the site turns those marks into formatting and never accepts HTML. Up to 200 characters, one line, not translated; the count of characters left, top right of the box, turns amber with 40 left and red with 10 left. Visitors can close it; a changed notice shows again.
 
   <img src="images/admin-notice.webp" alt="The admin Notice page: a text box with B, I and U buttons, the characters left, and a preview of the notice" width="720">
@@ -484,7 +512,7 @@ Sometimes a release needs a change to the cache database: the Updates page then 
 |---|---|
 | **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. Open it in a browser (Step 3) and check CumulusMX's file copy or upload settings. |
 | **History shows demo values** | `stats.php` can't reach MySQL. Check `stats_config.php`. Temporarily set `'debug' => true` there to see the error, then set it back to `false`. |
-| **No forecast tiles** | Check the Xweather keys (admin area: **Keys → Test the key in use**, or `xweather_config.php`). Open `aeris.php` in a browser: `"success":true` means it works. |
+| **The forecast comes from Open-Meteo although you have an Xweather key** | Check the Xweather keys (admin area: **Keys → Test the key in use**, or `xweather_config.php`). Open `aeris.php` in a browser: `"success":true` means it works. |
 | **Outside data never loads; every proxy answers `{"ok":false}`** | PHP can't make HTTPS calls. Turn on the **OpenSSL** extension and `allow_url_fopen` in your PHP settings. |
 | **Airport search finds nothing** | The airport list hasn't been built. Run Step 7. |
 | **Errors about writing files** | One of the folders in Step 2 isn't writable by the web server. |

@@ -1150,4 +1150,11 @@ Object.assign(I18N, {
   // Search engines and link previews (index.php / lib/seo.php, footer #ftabout, <noscript>; 2026-12-13)
   "Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "Ζωντανός καιρός από προσωπικό μετεωρολογικό σταθμό στην περιοχή {p}: θερμοκρασία, άνεμος, βροχή, πρόγνωση, ραντάρ, προειδοποιήσεις, ιστορικό και ρεκόρ.",
   "Turn on JavaScript to see the live readings and forecast.": "Ενεργοποιήστε τη JavaScript για να δείτε τις ζωντανές μετρήσεις και την πρόγνωση.",
+  // A site without its own weather station / without an Xweather key (2026-12-16)
+  "Weather for {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "Ο καιρός στην περιοχή {p}: θερμοκρασία, άνεμος, βροχή, πρόγνωση, ραντάρ, προειδοποιήσεις, ιστορικό και ρεκόρ.",
+  "You're viewing the weather in {p}.": "Βλέπετε τον καιρό στην περιοχή {p}.",
+  "Back to {p}": "Επιστροφή: {p}",
+  "Temperature and humidity are measured by a nearby weather station (Xweather); the other cards are estimated from computer weather models.": "Η θερμοκρασία και η υγρασία μετρώνται από κοντινό μετεωρολογικό σταθμό (Xweather)· οι άλλες κάρτες είναι εκτιμήσεις από μετεωρολογικά μοντέλα.",
+  "Warnings not shown here": "Οι προειδοποιήσεις δεν εμφανίζονται εδώ",
+  "This site doesn't show official weather warnings. Please check your national weather service.": "Αυτός ο ιστότοπος δεν εμφανίζει επίσημες μετεωρολογικές προειδοποιήσεις. Συμβουλευτείτε τη μετεωρολογική υπηρεσία της χώρας σας.",
 });

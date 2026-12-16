@@ -27,7 +27,7 @@ require_once __DIR__ . '/lib/secrets.php';                                   // 
 $cfg = secrets_apply('xweather', is_file($cfgFile) ? (array)(require $cfgFile) : []);
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) $out(['ok' => false, 'reason' => 'keys not set'], 500);
-$place = $cfg['place'] ?? STATION_PLACE;             // station_config.php unless xweather_config.php sets one; fixed here so the proxy can't be used as an open relay
+$place = xw_place($cfg);             // the station unless xweather_config.php sets a point near it; fixed here so the proxy can't be used as an open relay
 $base  = rtrim($cfg['base'] ?? 'https://data.api.xweather.com', '/');
 $a = $_GET['a'] ?? '';
 $roadPlace = $cfg['roadPlace'] ?? '40.20118,140.14220';   // the road to follow (the station itself is not near a mapped road); xweather_config.php can override it with a 'roadPlace' => 'lat,lon' line

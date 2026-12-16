@@ -6,11 +6,11 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (68): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, unitsFor, U0, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, cbFt, cbU, cbV, cbDew, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, UREG, tl, tlc, lc, applyI18n, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, atHome, placeKey, statsUrl, placeQs, locToday, UTCd, addD, addY, monthsBack, span
+   DECLARES (71): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, unitsFor, U0, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, cbFt, cbU, cbV, cbDew, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, UREG, tl, tlc, lc, applyI18n, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, isHome, atHome, xwOn, placeKey, statsUrl, posQs, placeQs, locToday, UTCd, addD, addY, monthsBack, span
    NEEDS AT LOAD TIME (must already be loaded): i18n-early.js: LANG (first-visit units)
    USES AT RUN TIME (from other files):
       config.js: CFG, K, LOC, LOC_HOME
-      site-settings.php: SITE.station (at load time: puts the admin Station page's values over CFG / LOC_HOME)
+      site-settings.php: SITE.station (at load time: puts the admin Station page's values over CFG / LOC_HOME), SITE.noxw
       i18n-early.js: I18N, LANG, LANGS
    ============================================================================= */
 /* ================= STATION FROM THE ADMIN AREA ================= */
@@ -22,6 +22,7 @@
   if (s.airport) CFG.airport = s.airport;
   if (CFG.radar) CFG.radar = CFG.radar.replace(/([?&]lat=)[^&]*/, '$1' + s.lat.toFixed(2)).replace(/([?&]lon=)[^&]*/, '$1' + s.lon.toFixed(2));
   Object.assign(LOC_HOME, { lat:s.lat, lon:s.lon, tz:s.tz, tzAbbr:'', name:s.name, region:s.region, country:s.country, cc:s.cc, horizon:s.horizon });   // tzAbbr: TZ_ABBR below knows JST and KST
+  CFG.noStation = !!s.none;   // no weather station (2026-12-16): see atHome below
 })();
 
 /* ================= HELPERS ================= */
@@ -52,10 +53,11 @@ const OPTS = { t:['F','C'], w:['mph','km/h','m/s'], p:['inHg','hPa'] };
 const toF = (v,u) => u === 'C' ? v*9/5+32 : v;
 const toMph = (v,u) => ({ 'km/h':v/1.609344, 'm/s':v/0.44704, 'kts':v*1.15078 }[u] ?? v);
 const toIn = (v,u) => ({ hPa:v/33.8639, mb:v/33.8639, kPa:v/3.38639, mm:v/25.4 }[u] ?? v);
-const T = f => U.t === 'C' ? (f-32)*5/9 : f;
-const W = m => U.w === 'km/h' ? m*1.609344 : U.w === 'm/s' ? m*0.44704 : m;
-const P = i => U.p === 'hPa' ? i*33.8639 : i;
-const R = i => U.t === 'C' ? i*25.4 : i;                 // rain follows the temperature toggle (mm / in)
+/* No reading (null) stays null = "--" in every unit; °C used to turn it into -17.8 while a place was loading (2026-12-16) */
+const T = f => f == null ? null : U.t === 'C' ? (f-32)*5/9 : f;
+const W = m => m == null ? null : U.w === 'km/h' ? m*1.609344 : U.w === 'm/s' ? m*0.44704 : m;
+const P = i => i == null ? null : U.p === 'hPa' ? i*33.8639 : i;
+const R = i => i == null ? null : U.t === 'C' ? i*25.4 : i;                 // rain follows the temperature toggle (mm / in)
 const f = (v, n=0) => v == null ? '--' : v.toFixed(n);
 const D = km => U.w === 'mph' ? km/1.609344 : km;
 /* Cloud base estimate (owner's request 2026-12-08), the same rule CumulusMX uses: about 400 ft higher for every 1 °C between the air
@@ -167,10 +169,16 @@ const JC = new Map(); setInterval(() => JC.clear(), 600000);
 const fetchJ = u => { if (!JC.has(u)) JC.set(u, fetch(u).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => { JC.delete(u); throw e; })); return JC.get(u); };
 // Station or visitor place: the station's own files (realtimegauges.txt, stats.php MySQL) at home, Open-Meteo model data (wx.php)
 // elsewhere, in the same shapes. placeKey() tells late answers for a previous place apart, so they can be dropped.
-const atHome = () => LOC.mode === 'home';
-const placeKey = () => atHome() ? 'home' : LOC.lat + ',' + LOC.lon;
+/* Two questions (2026-12-16). isHome(): is the owner's own place shown? Its fixed requests (forecast, alerts, earthquakes, airport, JMA) need no position.
+   atHome(): is that place's own weather station shown? False for a visitor's place AND for a site without a station (CFG.noStation), whose home
+   cards are then filled like a visitor's place: wx.php (Open-Meteo) + pws.php (nearby station), .homeonly parts hidden. */
+const isHome = () => LOC.mode === 'home';
+const atHome = () => isHome() && !CFG.noStation;
+const xwOn = () => !(typeof SITE === 'object' && SITE && SITE.noxw);   // false = no Xweather key on the server: don't ask, use Open-Meteo
+const placeKey = () => isHome() ? 'home' : LOC.lat + ',' + LOC.lon;
 const statsUrl = qs => atHome() ? `${CFG.stats}?${qs}` : `${CFG.wx}?lat=${LOC.lat.toFixed(2)}&lon=${LOC.lon.toFixed(2)}&${qs}`;
-const placeQs = () => atHome() ? '' : `&lat=${LOC.lat.toFixed(2)}&lon=${LOC.lon.toFixed(2)}`;   // added to proxy URLs for a visitor place
+const posQs = () => `&lat=${LOC.lat.toFixed(2)}&lon=${LOC.lon.toFixed(2)}`;        // wx.php and tide.php always need the position
+const placeQs = () => isHome() ? '' : posQs();   // added to proxy URLs for a visitor place
 const locToday = () => wall(Date.now()).toISOString().slice(0, 10);   // today's date at the place, 'YYYY-MM-DD'
 const UTCd = s => new Date(s + 'T00:00:00Z');
 const addD = (s, n) => { const d = UTCd(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

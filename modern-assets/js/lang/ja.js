@@ -786,4 +786,11 @@ Object.assign(I18N, {
   // Search engines and link previews (index.php / lib/seo.php, footer #ftabout, <noscript>; 2026-12-13)
   "Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "{p}の個人気象観測所からのリアルタイムの天気：気温、風、雨、予報、雨雲レーダー、警報・注意報、過去のデータと記録。",
   "Turn on JavaScript to see the live readings and forecast.": "リアルタイムの観測値と予報を見るには、JavaScriptを有効にしてください。",
+  // A site without its own weather station / without an Xweather key (2026-12-16)
+  "Weather for {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "{p}の天気：気温、風、雨、予報、雨雲レーダー、警報・注意報、過去のデータと記録。",
+  "You're viewing the weather in {p}.": "{p}の天気を表示しています。",
+  "Back to {p}": "{p}に戻る",
+  "Temperature and humidity are measured by a nearby weather station (Xweather); the other cards are estimated from computer weather models.": "気温と湿度は近くの気象観測所（Xweather）の観測値です。ほかのカードは数値予報モデルによる推定値です。",
+  "Warnings not shown here": "警報は表示していません",
+  "This site doesn't show official weather warnings. Please check your national weather service.": "このサイトでは公式の気象警報を表示していません。お住まいの国の気象機関でご確認ください。",
 });

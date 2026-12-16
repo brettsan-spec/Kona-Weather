@@ -6,7 +6,7 @@
             come from xweather.php (see that file for costs).
    DECLARES: XW, LT_IDS, XW_AQ, hl, ltSlots, ltText, thunderGate, ncGate, roadGate, roadChip, meteorChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
-   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, placeKey, placeQs, tl, tlc), i18n-early.js (LANG), config.js (CFG, LOC), astronomy.js (astro, meteorInfo), hero-sky.js (SKY), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last), lightning-map.js (LM, lmPlace, lmRender), chip-maps.js (cpSync)
+   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, isHome, xwOn, placeKey, placeQs, posQs, tl, tlc), i18n-early.js (LANG), config.js (CFG, LOC), astronomy.js (astro, meteorInfo), hero-sky.js (SKY), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last), lightning-map.js (LM, lmPlace, lmRender), chip-maps.js (cpSync)
    DOM IDs TOUCHED: outlook, ltn5, lthr, ltday, ltchip, aqchip, rdchip
    ============================================================================= */
 const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, ty:null, tyAt:0, tyTry:0, html:'' };
@@ -127,7 +127,7 @@ function renderOutlook(d) {
   if (a && a.aqi != null && Date.now() - XW.aqAt < 4 * 3600e3) {
     const cat = tlc('aq', XW_AQ[String(a.category).toLowerCase()] || a.category);
     const tip = tl('Air quality (modelled, {s}): AQI {n}', { s:a.src || 'Xweather', n:a.aqi }) + (a.pm25 != null ? `, PM2.5 ${Math.round(a.pm25)} µg/m³` : '') + (a.pm10 != null ? `, PM10 ${Math.round(a.pm10)} µg/m³` : '') + (a.o3 != null ? tl(', ozone {n} ppb', { n:Math.round(a.o3) }) : '');
-    chips.push(`<button type="button" class="chip" id="aqchip" aria-haspopup="dialog" aria-controls="chippop" title="${esc(tip + ' ' + tl('Click or tap for a map.'))}"><span class="w-2 h-2 rounded-full" style="background:#${esc(a.color || '9ca3af')}"></span><span>${esc(tl('Air quality {n} · {c}', { n:a.aqi, c:cat }))}</span><i data-lucide="chevron-down" class="w-3 h-3"></i></button>`);
+    chips.push(`<button type="button" class="chip" id="aqchip" aria-haspopup="dialog" aria-controls="chippop" title="${esc(tip + (xwOn() ? ' ' + tl('Click or tap for a map.') : ''))}"><span class="w-2 h-2 rounded-full" style="background:#${esc(a.color || '9ca3af')}"></span><span>${esc(tl('Air quality {n} · {c}', { n:a.aqi, c:cat }))}</span><i data-lucide="chevron-down" class="w-3 h-3"></i></button>`);
   }
   const L = XW.lt, vals = {}, rTxt = U.w === 'mph' ? tl('about {d}', { d:'30 mi' }) : '50 km';
   if (!XW.ltOff && L && L.ok && Date.now() - XW.ltAt < 15 * 60e3) {
@@ -144,7 +144,7 @@ function renderOutlook(d) {
   // Station only: running totals from the lightning log (xweather.php tally / lttally, lib/lightning.php), shown from the first strike
   // of the day until midnight. Counted only while someone checked (the page or the NAS task), which the tooltip says plainly.
   const Y = XW.ty;
-  if (atHome() && !XW.ltOff && Y && Y.ok && Y.today > 0 && Date.now() - XW.tyAt < 15 * 60e3) {
+  if (isHome() && !XW.ltOff && Y && Y.ok && Y.today > 0 && Date.now() - XW.tyAt < 15 * 60e3) {
     const tip = tl('Lightning within {r} counted from Xweather checks every 4–5 minutes while thunder is possible (first check today at {t}). Strikes at other times are not counted, so the real total may be higher.', { r:rTxt, t:Y.from ? locHM(Y.from * 1000) : '?' })
       + ' ' + tl('Cloud-to-ground today: {c}.', { c:Y.cg }) + ' ' + tl('Click or tap for a map of the strikes.');
     const txt = Y.hour > 0 ? ltSlots('Lightning: {h} in the last hour · {d} today', { h:'lthr', d:'ltday' })
@@ -172,7 +172,7 @@ function outlookReset() { Object.assign(XW, { rd:null, rdAt:0, rdTry:0, nc:null,
 async function xwLoad(a) {
   try {
     // Visitor place: air quality from Open-Meteo (wx.php, free), nowcast and lightning from Xweather for the place
-    const key = placeKey(), u = a === 'aq' && !atHome() ? `${CFG.wx}?a=aq${placeQs()}` : CFG.xw + '?a=' + a + placeQs();
+    const key = placeKey(), u = a === 'aq' && (!isHome() || !xwOn()) ? `${CFG.wx}?a=aq${posQs()}` : CFG.xw + '?a=' + a + placeQs();
     const r = await fetch(u, { cache:'no-store', signal:AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined });
     if (!r.ok) throw 0;
     const j = await r.json();
@@ -189,10 +189,11 @@ function xwTick() {
   if (!CFG.xw || document.hidden) return;
   const now = Date.now();
   if (now - XW.aqAt > 3600e3 && now - XW.aqTry > 600e3) { XW.aqTry = now; xwLoad('aq'); }
+  if (!xwOn()) return;                                                 // no Xweather key: only the air quality (Open-Meteo) is available
   if (ncGate() && now - XW.ncTry > 600e3) { XW.ncTry = now; xwLoad('nowcast'); }
   if (roadGate() && now - XW.rdTry > 3600e3) { XW.rdTry = now; xwLoad('roads'); }
   if (!XW.ltOff && thunderGate() && now - XW.ltTry > 300e3) { XW.ltTry = now; xwLoad('lightning'); }
   // Station: today's lightning totals straight from our own log (no Xweather cost), every 5 min unless a lightning answer just brought them
-  if (atHome() && !XW.ltOff && now - XW.tyTry > 300e3 && now - XW.ltAt > 300e3) { XW.tyTry = now; xwLoad('lttally'); }
+  if (isHome() && !XW.ltOff && now - XW.tyTry > 300e3 && now - XW.ltAt > 300e3) { XW.tyTry = now; xwLoad('lttally'); }
 }
 setTimeout(xwTick, 3000); setInterval(xwTick, 60000);

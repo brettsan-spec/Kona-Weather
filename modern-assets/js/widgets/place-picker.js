@@ -14,7 +14,7 @@
       widgets/quake-chip.js: hasPopover
    USES AT RUN TIME (from other files):
       config.js: CFG, LOC, LOC_HOME
-      core.js: $, esc, store, placePop, tl
+      core.js: $, esc, store, placePop, tl, isHome
       site-early.js: siteHit
       app.js: showPlace, tickClock, reloadForPlace
       widgets/astronomy.js: drawAstro
@@ -48,12 +48,12 @@ function setPlace(p) {
 }
 function plUrl() {                                       // shareable address; other parameters (e.g. ?places=1) are kept
   const u = new URL(location.href);
-  if (LOC.mode === 'home') { u.searchParams.delete('lat'); u.searchParams.delete('lon'); }
+  if (isHome()) { u.searchParams.delete('lat'); u.searchParams.delete('lon'); }
   else { u.searchParams.set('lat', LOC.lat.toFixed(2)); u.searchParams.set('lon', LOC.lon.toFixed(2)); }
   history.replaceState(null, '', u);
 }
 function plLabel() {
-  const home = LOC.mode === 'home';
+  const home = isHome();
   $('pltxt').textContent = tl(home ? 'See your local weather' : 'Change place');
   $('plname').title = tl('Choose another place');
   $('plnote').hidden = home;
@@ -74,13 +74,13 @@ function initPlace() {
   } else if (saved) { LOC = plClean(saved); plUrl(); }    // show the remembered place's share link in the address bar too
   plLabel();
   // Welcome bar: only for someone who has never chosen a place, opened a shared link, or closed the bar
-  if (LOC.mode === 'home' && !saved && !(isFinite(la) && isFinite(lo)) && store.get('plwelcome') !== 'done') plWelcome(true);
+  if (isHome() && !saved && !(isFinite(la) && isFinite(lo)) && store.get('plwelcome') !== 'done') plWelcome(true);
 }
 /* First-visit welcome bar (#plwelcome). on=false hides it for good (remembered as localStorage plwelcome=done). */
 function plWelcome(on) {
   const w = $('plwelcome'); if (!w) return;
   if (!on) { if (!w.hidden || store.get('plwelcome') !== 'done') store.set('plwelcome', 'done'); w.hidden = true; return; }
-  $('plwtxt').textContent = tl("You're viewing live weather from a weather station in {p}.", { p:tl(LOC_HOME.name) });
+  $('plwtxt').textContent = tl(CFG.noStation ? "You're viewing the weather in {p}." : "You're viewing live weather from a weather station in {p}.", { p:tl(LOC_HOME.name) });
   w.hidden = false;
 }
 
@@ -108,7 +108,7 @@ async function plSearch() {
 }
 function plOpen(from) {
   if (PL.open) return; PL.open = true; PL.from = from || $('plbtn');
-  const p = $('plpop'), home = LOC.mode === 'home';
+  const p = $('plpop'), home = isHome();
   $('plhome').hidden = home; $('plcopy').hidden = home; $('plcopy').textContent = tl('Copy link to this place');
   p.hidden = false; if (hasPopover) try { p.showPopover(); } catch (e) {}
   PL.from.setAttribute('aria-expanded', 'true'); placePlpop(); $('plq').focus();
@@ -127,7 +127,7 @@ function placePlpop() { if (PL.open && !placePop($('plpop'), PL.from || $('plbtn
     <ul id="plres" class="plres" aria-label="${tl('Matching places')}"></ul>
     <p id="plmsg" class="m text-xs" role="status" hidden></p>
     <div class="qfoot"><button type="button" class="btn" id="plgeo"><i data-lucide="locate-fixed" class="w-4 h-4"></i>${tl('Use my location')}</button>
-      <button type="button" class="btn" id="plhome"><i data-lucide="house" class="w-4 h-4"></i>${esc(tl('Back to {p} station', { p:tl(LOC_HOME.name) }))}</button>
+      <button type="button" class="btn" id="plhome"><i data-lucide="house" class="w-4 h-4"></i>${esc(tl(CFG.noStation ? 'Back to {p}' : 'Back to {p} station', { p:tl(LOC_HOME.name) }))}</button>
       <button type="button" class="btn" id="plcopy"></button></div>
     <p class="m text-xs plfine">${tl('Your exact location is never stored: it is rounded to about 5 km before the place is looked up.')}</p>`;
   lucide.createIcons();

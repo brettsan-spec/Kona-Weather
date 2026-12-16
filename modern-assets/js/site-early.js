@@ -4,7 +4,7 @@
    DECLARES (8): SITE (kept if site-settings.php already set it, else {} = the original layout and look), cardOn, siteOrder, siteNotice,
              SITE_V, siteSend, siteHit (anonymous visitor counts + error reports to hit.php, 2026-12-05)
    NEEDS AT LOAD TIME: nothing (SITE is optional: without PHP or a saved layout the page keeps its original order).
-   USES AT RUN TIME: siteHit only: core.js atHome, U; config.js LOC; i18n-early.js LANG (all checked with typeof).
+   USES AT RUN TIME: siteHit only: core.js isHome, U; config.js LOC; i18n-early.js LANG (all checked with typeof).
    DOM IDs TOUCHED: sitecss (the <style> it adds); every <section data-card> in <main> (moved by siteOrder); qchip via CSS; the
                     <html> class "light" (look.mode, only when the visitor has never picked a theme); sitenote, sitenotetxt, sitenotex
                     (the header notice, siteNotice(), called by app.js after applyI18n).
@@ -34,6 +34,7 @@ function cardOn(id) { return !((SITE.cards || {}).off || []).includes(id); }
   const dev = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches), cov = s => Array.isArray(s) && s.length && Date.now() >= s[0][0] - 864e5 && Date.now() < s[s.length - 1][1] + 864e5;
   const sunL = () => { let s = null; try { s = JSON.parse(localStorage.getItem('themesun') || 'null'); } catch (e) {} if (!cov(s)) s = L.sun; return cov(s) ? s.some(p => Date.now() >= p[0] && Date.now() < p[1]) : dev(); };
   if (!saved && (L.mode === 'light' || (L.mode === 'auto' && dev()) || (L.mode === 'sun' && sunL()))) document.documentElement.classList.add('light');
+  if (SITE.noxw) document.documentElement.classList.add('noxw');   // no Xweather key: hides its credit (.xwonly, overlays.css)
   const st = document.createElement('style'); st.id = 'sitecss'; st.textContent = css.join('\n'); document.head.appendChild(st);
 })();
 // Header notice from the admin area (2026-12-05): SITE.notice = {html, kind 'info'|'warn', id, until (ms) | null}, sent only while it
@@ -60,7 +61,7 @@ function siteSend(o) {
 // to another place (place-picker.js setPlace), sent only after the view, so a place opened from a link isn't counted twice.
 // Only these choices go: place name + country (never a position), language, units, theme, phone/tablet/computer, the site that linked here.
 function siteHit(kind) {
-  const pl = typeof atHome === 'function' && !atHome() ? [LOC.name, LOC.country].filter(Boolean).join(', ') : '';
+  const pl = typeof isHome === 'function' && !isHome() ? [LOC.name, LOC.country].filter(Boolean).join(', ') : '';
   if (kind === 'p') { if (siteHit.done && pl) siteSend({ t:'p', pl }); return; }
   if (siteHit.done) return; siteHit.done = true;
   const touch = window.matchMedia && matchMedia('(pointer:coarse)').matches, sw = Math.min(screen.width, screen.height);

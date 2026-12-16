@@ -29,7 +29,7 @@
    USES AT RUN TIME (from other files):
       site-early.js: cardOn, siteOrder, siteNotice, siteHit
       widgets/pws.js: pwsApply, pwsLoad, pwsReset
-      core.js: $, FL, OPTS, U, set, store, unitsFor, str, toMph, tzAb, tl, lc, applyI18n, atHome, placeKey, statsUrl, esc
+      core.js: $, FL, OPTS, U, set, store, unitsFor, str, toMph, tzAb, tl, lc, applyI18n, isHome, atHome, placeKey, statsUrl, esc
       config.js: CFG, K, MOCK, LOC
       widgets/wind-rose.js: ROSE, loadRose
       widgets/wind.js: WN
@@ -211,16 +211,18 @@ function showPlace() {
   document.title = tl('{p} Weather', { p:nm });
   const full = [LOC.name, LOC.region, LOC.country].filter(Boolean).map(x => tl(x)).join(tl(', '));
   $('station').textContent = full;
-  if (atHome()) $('ftabout').textContent = tl('Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.', { p:full });   // = index.php's meta description (lib/seo.php SEO_DESC); .homeonly
+  if (isHome()) $('ftabout').textContent = tl(CFG.noStation ? 'Weather for {p}: temperature, wind, rain, forecast, radar, warnings, history and records.'
+    : 'Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.', { p:full });   // = index.php's meta description (lib/seo.php SEO_DESC / SEO_DESC_NS); .hereonly
   $('nowtitle').textContent = tl('Now in {p}', { p:nm });
   if (CFG.stationModel) { $('stmodel').textContent = `${CFG.stationModel} • CumulusMX`; $('ftmodel').textContent = tl('{m} station (CumulusMX) ·', { m:CFG.stationModel }) + ' '; }   // config.js, not written into the page
   $('clocktz').textContent = tzAb();
   $('clockchip').setAttribute('aria-label', tl('Current time in {p}. Hover or focus to switch between 12 and 24 hour display.', { p:nm }));
   clockF = null;   // the clock formatter is tied to the old time zone
   // Station-only parts (Davis chip, 2-second wind, CumulusMX forecast sentence, sunshine, version) hide for visitor places (.homeonly)
-  document.documentElement.classList.toggle('placemode', !atHome());
+  document.documentElement.classList.toggle('placemode', !atHome()); document.documentElement.classList.toggle('awaymode', !isHome());   // awaymode: a visitor's place (hides .hereonly)
   if (typeof setSeasonIcon === 'function') setSeasonIcon(LOC.lat, LOC.tz);   // season-icon.js: the place's season (southern places reversed)
-  $('live').title = atHome() ? '' : tl('Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.');  if (!atHome()) liveState('');   // a new place starts plain; pws.js turns it green when a nearby station is found
+  $('live').title = atHome() ? '' : tl('Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.');  if (!atHome()) { liveState(''); set('livetxt', tl('Estimated')); }   // a new place starts plain; pws.js turns it green when a nearby station is found
+  $('ftjma').hidden = !CFG.snowJma;                         // credit for JMA's gauges only where they are used
   themeTick(true);   // Auto theme: the new place's own sunrise / sunset
 }
 /* Clock: fixed-width digits so the zone label never shifts; hover (or focus) the clock to pick 12 h / 24 h */
@@ -241,7 +243,7 @@ applyI18n(); siteNotice(); initPlace(); showPlace(); tickClock(); setInterval(ti
 function setRadar() {
   if (!cardOn('forecast')) return;   // Forecast & radar card hidden in the admin area: don't load the Windy map
   if (!CFG.radar) { $('radar').textContent = 'Radar placeholder: set CFG.radar to your METAR / radar embed URL.'; return; }
-  const u = atHome() ? CFG.radar : CFG.radar.replace(/([?&]lat=)[^&]*/, '$1' + LOC.lat.toFixed(2)).replace(/([?&]lon=)[^&]*/, '$1' + LOC.lon.toFixed(2));
+  const u = isHome() ? CFG.radar : CFG.radar.replace(/([?&]lat=)[^&]*/, '$1' + LOC.lat.toFixed(2)).replace(/([?&]lon=)[^&]*/, '$1' + LOC.lon.toFixed(2));
   if (setRadar.u === u) return; setRadar.u = u;
   $('radar').innerHTML = `<iframe src="${esc(u)}" class="w-full h-full border-0" loading="lazy" title="Radar"></iframe>`;
 }
@@ -254,8 +256,8 @@ $('camopen').addEventListener('click', () => {
 $('camclose').addEventListener('click', () => $('camdlg').close());
 */
 
-if (!atHome()) apForPlace(true);   // a remembered visitor place: its nearest airport is "home" for the airport card
-labels(); render(MOCK); drawAstro(); loadAurora(); loadQuakes(); loadAirport(); loadAeris(); loadStats(); initHist(); renderWarn(); loadWarn(); loadAQ(); loadSnow(); loadTides(); poll();
+if (!isHome()) apForPlace(true);   // a remembered visitor place: its nearest airport is "home" for the airport card
+labels(); render(atHome() ? MOCK : {}); drawAstro(); loadAurora(); loadQuakes(); loadAirport(); loadAeris(); loadStats(); initHist(); renderWarn(); loadWarn(); loadAQ(); loadSnow(); loadTides(); poll();
 setTimeout(siteHit, 3000);   // site-early.js: one anonymous "page viewed" for the admin's Visitors page (after a shared link's place has had time to load)
 setInterval(poll, CFG.interval); setInterval(pollWindNow, CFG.windInterval); setInterval(drawAstro, 60000); setInterval(loadQuakes, 600000); setInterval(loadAirport, 300000); setInterval(loadAurora, 900000); setInterval(loadAeris, 3600000); setInterval(loadWarn, 300000); setInterval(loadAQ, 1800000); setInterval(loadStats, 300000); setInterval(loadSnow, 600000); setInterval(loadTides, 3600000); setInterval(() => { if (ROSE.mode !== 'today') loadRose(); }, ROSE_REFRESH);
 

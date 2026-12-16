@@ -1150,4 +1150,11 @@ Object.assign(I18N, {
   // Search engines and link previews (index.php / lib/seo.php, footer #ftabout, <noscript>; 2026-12-13)
   "Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "{p}에 있는 개인 기상 관측소의 실시간 날씨: 기온, 바람, 비, 예보, 레이더, 기상특보, 지난 기록과 최고 기록.",
   "Turn on JavaScript to see the live readings and forecast.": "실시간 관측값과 예보를 보려면 JavaScript를 켜 주세요.",
+  // A site without its own weather station / without an Xweather key (2026-12-16)
+  "Weather for {p}: temperature, wind, rain, forecast, radar, warnings, history and records.": "{p} 날씨: 기온, 바람, 비, 예보, 레이더, 기상특보, 지난 기록과 최고 기록.",
+  "You're viewing the weather in {p}.": "{p}의 날씨를 보고 있습니다.",
+  "Back to {p}": "{p}(으)로 돌아가기",
+  "Temperature and humidity are measured by a nearby weather station (Xweather); the other cards are estimated from computer weather models.": "기온과 습도는 근처 기상 관측소(Xweather)의 측정값이며, 다른 카드는 기상 모델의 추정값입니다.",
+  "Warnings not shown here": "특보 미제공",
+  "This site doesn't show official weather warnings. Please check your national weather service.": "이 사이트는 공식 기상특보를 표시하지 않습니다. 해당 국가의 기상청에서 확인하세요.",
 });

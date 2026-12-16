@@ -5,7 +5,9 @@
 // addresses/ranges; anything unrecognised counts as 'home'). Web-blocked by lib/.htaccess.
 // The admin area's Station page (2026-12-16) saves the same values as data in admin_data/station.json; a valid one wins over
 // station_config.php for everything about the place (STATION_SAVED = true), so nobody has to edit a PHP file. admin_pw_min and admin_from stay in the file.
-const STATION_FIELDS = ['name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport', 'jma_feed', 'jma_area', 'jma_snow', 'jma_precip'];
+// source (2026-12-16): 'cumulus' = a station read by CumulusMX, 'none' = no station: the site runs on outside weather services only (STATION_LIVE = false;
+// the page then fills its cards from wx.php / pws.php like for a visitor's place, but keeps the home page's share of the request limits).
+const STATION_FIELDS = ['source', 'name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport', 'jma_feed', 'jma_area', 'jma_snow', 'jma_precip'];
 const JMA_FEED_RE = '#^https://www\.jma\.go\.jp/bosai/warning/data/r8/\d{6}\.json$#';
 // Checks every value (the names reach the page's HTML, so no < > & " or control characters). Returns [clean values, [field => what is wrong]]
 function station_check(array $in): array {
@@ -15,7 +17,8 @@ function station_check(array $in): array {
     if (!preg_match('//u', $o[$k]) || (int)preg_match_all('/./su', $o[$k]) > $max) $bad[$k] = "Please keep $nm to $max characters or fewer.";
     elseif (preg_match('/[<>&"`\x00-\x1F\x7F]/', $o[$k])) $bad[$k] = 'Please leave out < > & " and line breaks.';
   }
-  if ($o['name'] === '') $bad['name'] = 'Please give your station a name.';
+  $o['source'] = $t('source') === 'none' ? 'none' : 'cumulus';             // anything else, also a file saved before this existed = a CumulusMX station
+  if ($o['name'] === '') $bad['name'] = 'Please type a name.';
   foreach (['lat' => ['latitude', 90], 'lon' => ['longitude', 180]] as $k => [$nm, $max]) {
     $v = $t($k); $o[$k] = is_numeric($v) ? round((float)$v, 2) : 0.0;      // 0.01° (about 1 km): the page is public, so never the exact house
     if (!is_numeric($v) || abs((float)$v) > $max) $bad[$k] = "The $nm must be a number from -$max to $max.";
@@ -36,9 +39,13 @@ function station_saved(): ?array {
   $j = json_decode((string)@file_get_contents($f), true); if (!is_array($j)) return null;
   [$o, $bad] = station_check($j); return $bad ? null : $o;
 }
+// Without a station the home page asks wx.php / pws.php / tide.php for its own position: those requests are the owner's, not a visitor's
+// (they may use the share of the limits kept back for the home page, and no per-visitor limit applies)
+function place_is_home(float $lat, float $lon): bool { return !STATION_LIVE && abs($lat - STATION_LAT) < .006 && abs($lon - STATION_LON) < .006; }
 if (!defined('STATION_LAT')) {
   $__st = require dirname(__DIR__) . '/station_config.php'; $__sv = station_saved();
   define('STATION_SAVED', $__sv !== null);
+  define('STATION_LIVE', ($__sv['source'] ?? '') !== 'none');
   if ($__sv) {
     $__st = ['name' => $__sv['name'], 'lat' => $__sv['lat'], 'lon' => $__sv['lon'], 'timezone' => $__sv['tz'], 'jma_feed' => $__sv['jma_feed'], 'jma_area' => $__sv['jma_area'],
       'jma_snow' => $__sv['jma_snow'], 'jma_precip' => $__sv['jma_precip'],

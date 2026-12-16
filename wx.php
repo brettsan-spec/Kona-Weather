@@ -28,6 +28,10 @@ if (!in_array($a, ['now', 'live', 'period', 'rose', 'aq', 'hourly', 'daily', 'da
 $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
 if ($lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180) $out(['ok' => false, 'reason' => 'bad request'], 400);
 require __DIR__ . '/lib/cache.php';
+// A site without a station shows its own home page from here: counted as the home page's requests, and at the exact position (0.01°) so the
+// model's height correction fits the place. One day's history (a=day) keeps the per-visitor limit: its dates come from the request.
+define('WX_HOME', place_is_home($lat, $lon)); const WX_OPT = WX_HOME ? ['home' => true] : ['ipLimit' => true];
+function wx_at(float $v): string { return sprintf(WX_HOME ? '%.2f' : '%.1f', $v); }
 
 function om_get(string $url): ?array {
   $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 10, 'header' => 'User-Agent: ' . PWS_UA_NAME . " (personal weather site)\r\n"]]));
@@ -41,14 +45,14 @@ const DIRS16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'S
 
 // ---- recent: current conditions + hourly yesterday and today (0.1° grid) ----
 function recent(float $lat, float $lon): ?array {
-  $la = sprintf('%.1f', round($lat, 1)); $lo = sprintf('%.1f', round($lon, 1));
+  $la = wx_at($lat); $lo = wx_at($lon);
   $got = cache_remember("om:recent:$la,$lo", 'openmeteo', function () use ($la, $lo) {
     $cur = 'temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,precipitation,weather_code,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,shortwave_radiation,uv_index';
     $hr = 'temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,pressure_msl,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,shortwave_radiation,uv_index,sunshine_duration';
     $j = om_get("https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo&past_days=1&forecast_days=1&current=$cur&hourly=$hr" . UNITS);
     if (!$j || empty($j['current']['time']) || empty($j['hourly']['time'])) return null;
     return [json_encode(['off' => (int)($j['utc_offset_seconds'] ?? 0), 'tz' => $j['timezone'] ?? 'GMT', 'c' => $j['current'], 'h' => $j['hourly']]), 600, 3];   // 25 variables ≈ 3 calls
-  }, ['ipLimit' => true]);
+  }, WX_OPT);
   return $got ? json_decode($got['body'], true) : null;
 }
 
@@ -68,7 +72,7 @@ function year_block(int $y, float $lat, float $lon, bool $fetch): ?array {
           's' => array_map(fn($s) => $s === null ? null : round($s / 3600, 2), $d['sunshine_duration'])];
     $complete = $end === "$y-12-31" && gmdate('Y-m-d') > "$y-12-31";   // a finished year doesn't change any more
     return [json_encode($b), $complete ? 180 * 86400 : 6 * 3600, (int)ceil(count($d['time']) / 14)];
-  }, ['ipLimit' => true, 'cap' => HIST_CAP]);
+  }, WX_OPT + ['cap' => HIST_CAP]);
   return $got ? json_decode($got['body'], true) : null;
 }
 // Daily rows from a block, keyed by date
@@ -136,7 +140,7 @@ function dir16(float $deg): int { return (int)floor(fmod($deg + 11.25 + 360, 360
 // hourly : same as extdata.php?a=hourly (Open-Meteo's own JSON), the hourly fallback when Xweather can't answer. 30 min.
 // daily  : Xweather-shaped ({success, response:[{periods:[…]}]}) 14-day forecast (not 16: over 14 days Open-Meteo counts an extra call), used when the Xweather visitor share is used up. 1 h.
 if (in_array($a, ['aq', 'hourly', 'daily'], true)) {
-  $la = sprintf('%.1f', round($lat, 1)); $lo = sprintf('%.1f', round($lon, 1));
+  $la = wx_at($lat); $lo = wx_at($lon);
   $got = cache_remember("om:$a:$la,$lo", 'openmeteo', function () use ($a, $la, $lo) {
     if ($a === 'aq') {
       $j = om_get("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$la&longitude=$lo&timezone=auto&current=us_aqi,us_aqi_pm2_5,us_aqi_pm10,us_aqi_ozone,us_aqi_nitrogen_dioxide,pm2_5,pm10,ozone,dust");
@@ -162,7 +166,7 @@ if (in_array($a, ['aq', 'hourly', 'daily'], true)) {
     foreach ($d['time'] as $i => $t) $p[] = ['dateTimeISO' => $t . 'T07:00:00' . $tz, 'pop' => $d['precipitation_probability_max'][$i], 'weatherPrimary' => wmo_text($d['weather_code'][$i]),
       'maxTempF' => $d['temperature_2m_max'][$i], 'minTempF' => $d['temperature_2m_min'][$i], 'precipIN' => $d['precipitation_sum'][$i], 'snowIN' => $d['snowfall_sum'][$i]];
     return [json_encode(['success' => true, 'source' => 'Open-Meteo', 'response' => [['periods' => $p]]]), 3600, 1];
-  }, ['ipLimit' => true]);
+  }, WX_OPT);
   if (!$got) $out($a === 'daily' ? ['success' => false] : ['ok' => false, 'reason' => 'unavailable'], 502);
   echo $got['body']; exit;
 }

@@ -448,6 +448,16 @@ html:not(.js) .jsonly{display:none}
 .stf input[aria-invalid]{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
 .stf .ahint{margin:0}.stf .aterr{display:inline-block;font-weight:600}
 .astbad{background:var(--badbg);border-left-color:var(--bad)}
+/* where the weather comes from: two cards; the choice shows its own notes without script */
+.stsrc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));margin-bottom:.8rem}
+.stsrc .aopt{align-items:flex-start;padding:.8rem .9rem}.stsrc .aopt input{margin-top:.25rem;flex:none}
+.stsrc .aopt>span{min-width:0}.stsrc .ahint{display:block;margin:.15rem 0 0}
+#stform:has([name="source"][value="none"]:checked) .stcum,#stform:not(:has([name="source"][value="none"]:checked)) .stnone{display:none}
+.stcum>.ahint{margin:0}.stnone p{margin:.5rem 0}
+.stkeys{list-style:none;margin:.5rem 0;padding:0}
+.stkeys li{display:grid;grid-template-columns:5.2rem minmax(0,1fr);gap:.2rem .7rem;align-items:start;padding:.5rem 0;border-top:1px solid var(--line)}
+.stkeys li>.ast{justify-self:start}
+@media(max-width:480px){.stkeys li{grid-template-columns:minmax(0,1fr)}}
 .stfind{display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-end}
 .stfind .stf{flex:1 1 18rem}.stfind .abtn{min-height:2.5rem}
 .stmsg{margin:.5rem 0;font-weight:600}.stmsg:empty{display:none}.stmsg.stbad{color:var(--bad)}

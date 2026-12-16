@@ -24,6 +24,7 @@ const TIDE_KM = 25, TIDE_MIN_RANGE = 0.1;
 
 $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT); $tz = (string)($_GET['tz'] ?? '');
 if ($lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180 || !in_array($tz, timezone_identifiers_list(), true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
+define('TIDE_OPT', place_is_home($lat, $lon) ? ['home' => true] : ['ipLimit' => true]);   // the home page of a site without a station isn't a visitor
 $lat = round($lat * 20) / 20; $lon = round($lon * 20) / 20;
 
 function tide_km(float $a, float $b, float $c, float $d): float {
@@ -76,7 +77,7 @@ if ($lat > 20 && $lat < 46.5 && $lon > 122 && $lon < 154 && ($n = tide_nearest(t
   [$s, $km] = $n; $jst = new DateTimeZone('Asia/Tokyo'); $ys = array_unique([gmdate('Y', intdiv($from, 1000) + 32400), gmdate('Y', intdiv($to, 1000) + 32400)]);
   foreach ($ys as $y) {
     $r = cache_remember("tide:jma:{$s[0]}:$y", 'jma', function () use ($s, $y) {
-      $t = tide_get("https://www.data.jma.go.jp/kaiyou/data/db/tide/suisan/txt/$y/{$s[0]}.txt"); return $t && strlen($t) > 5000 ? [$t, 30 * 86400] : null; }, ['ipLimit' => true]);
+      $t = tide_get("https://www.data.jma.go.jp/kaiyou/data/db/tide/suisan/txt/$y/{$s[0]}.txt"); return $t && strlen($t) > 5000 ? [$t, 30 * 86400] : null; }, TIDE_OPT);
     foreach (preg_split('/\r?\n/', (string)($r['body'] ?? '')) as $ln) {
       if (strlen($ln) < 136 || substr($ln, 78, 2) !== $s[0]) continue;
       $date = sprintf('20%02d-%02d-%02d', (int)substr($ln, 72, 2), (int)substr($ln, 74, 2), (int)substr($ln, 76, 2));
@@ -95,7 +96,7 @@ if (!$src && ($n = tide_nearest(tide_noaa_list(), $lat, $lon, 2)) && $n[1] <= TI
   $r = cache_remember("tide:noaa:{$s[0]}:$b", 'noaa', function () use ($s, $b) {
     $j = json_decode((string)tide_get('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&interval=hilo&datum=MLLW&units=metric&time_zone=gmt&format=json'
       . "&station={$s[0]}&begin_date=$b&range=144&application=" . rawurlencode(PWS_UA_NAME)), true);
-    return is_array($j) && !empty($j['predictions']) ? [json_encode($j['predictions']), 7 * 86400] : null; }, ['ipLimit' => true]);
+    return is_array($j) && !empty($j['predictions']) ? [json_encode($j['predictions']), 7 * 86400] : null; }, TIDE_OPT);
   foreach ((array)json_decode($r['body'] ?? '[]', true) as $p) {
     if (!isset($p['t'], $p['v'], $p['type']) || !is_numeric($p['v'])) continue;
     $ms = strtotime($p['t'] . ' UTC') * 1000; if ($ms >= $from && $ms <= $to) $hl[] = [$ms, round((float)$p['v'], 2), $p['type'] === 'H' ? 1 : 0];
@@ -110,7 +111,7 @@ if (!$src) {
     if (!is_array($j) || !isset($j['hourly']['time'])) return null;
     $v = $j['hourly']['sea_level_height_msl'] ?? []; $any = array_filter($v, fn($x) => $x !== null);
     return [json_encode(['t' => $j['hourly']['time'], 'v' => $v]), $any ? 6 * 3600 : 30 * 86400];   // nothing = inland: that doesn't change
-  }, ['ipLimit' => true]);
+  }, TIDE_OPT);
   $j = json_decode($r['body'] ?? 'null', true);
   if (!is_array($j)) $out(['ok' => false]);
   $T = $j['t'] ?? []; $V = $j['v'] ?? [];

@@ -2,7 +2,7 @@
 
 A web dashboard for a personal weather station that runs [CumulusMX](https://github.com/cumulusmx/CumulusMX). It shows your station's live readings, history and records, together with forecasts, warnings, radar, astronomy, earthquakes and airport weather. Visitors can also look up the weather for their own town, anywhere in the world.
 
-It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for any CumulusMX station.
+It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for any CumulusMX station. It also runs **without a weather station**: it then shows the weather for your place from free weather services.
 
 ## Features
 
@@ -20,10 +20,10 @@ It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for a
 
 ## What you need
 
-- A weather station with **CumulusMX** (version 4 or 5).
-- A web server with **PHP 8** and **MySQL or MariaDB**. A Synology NAS with Web Station works well.
-- A free **Xweather** "PWS contributor" account, which you get by sharing your station's data with Xweather.
-- Optional: a **Windy Stations** API key, for nearby-station readings for visitors' places.
+- A web server with **PHP 8**. A Synology NAS with Web Station works well.
+- For your own station's readings: a weather station with **CumulusMX** (version 4 or 5) and **MySQL or MariaDB**. Without a station you need neither.
+- Recommended: an **Xweather** account. It is free ("PWS contributor" plan) when you share your station's data with Xweather. Without a key the forecast comes from Open-Meteo, and lightning, next-hour rain and warnings outside Japan are left out.
+- Optional: a **Windy Stations** API key, for readings from nearby stations.
 
 There is no build step: the dashboard is plain HTML, JavaScript and PHP files.
 

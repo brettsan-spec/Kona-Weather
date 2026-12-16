@@ -53,7 +53,9 @@ function status_sections(): array {
   // ---------------- Live data ----------------
   $L = [];
   $rt = "$root/data/realtimegauges.txt";
-  if (!is_file($rt)) $L[] = st_item('CumulusMX live file', 'bad', 'data/realtimegauges.txt not found', 'CumulusMX uploads this file every few seconds; check its "Internet → Web/FTP" settings.');
+  // No station (admin Station page, 2026-12-16): nothing arrives from CumulusMX and no history database is needed; say where the weather comes from instead
+  if (!STATION_LIVE) $L[] = st_item('Weather from', 'ok', 'outside services (no station)', 'Current weather and history come from Open-Meteo, and temperature and humidity from a nearby station when a Windy or Xweather key is set. Change it on the Station page.');
+  elseif (!is_file($rt)) $L[] = st_item('CumulusMX live file', 'bad', 'data/realtimegauges.txt not found', 'CumulusMX uploads this file every few seconds; check its "Internet → Web/FTP" settings.');
   else {
     $m = filemtime($rt); $j = json_decode((string)@file_get_contents($rt), true);
     $L[] = st_item('CumulusMX live file', st_age_state($m, 120, 900), 'updated ' . ago_txt($m) . ' (' . st_time($m, 'H:i:s') . ')',
@@ -67,8 +69,9 @@ function status_sections(): array {
       else $L[] = st_item('CumulusMX version', 'ok', $mine . ' · the newest version');
     }
   }
-  $sc = st_cfg('stats_config.php', 'STATS_API', []);
-  if ($sc === null) $L[] = st_item('History database', 'bad', 'stats_config.php is missing', 'Copy stats_config.example.php to stats_config.php and fill it in (installation guide, step 4).');
+  $sc = STATION_LIVE ? st_cfg('stats_config.php', 'STATS_API', []) : null;
+  if (!STATION_LIVE) {}
+  elseif ($sc === null) $L[] = st_item('History database', 'bad', 'stats_config.php is missing', 'Copy stats_config.example.php to stats_config.php and fill it in (installation guide, step 4).');
   else {
     try {
       $db = new PDO((string)($sc['dsn'] ?? ''), (string)($sc['user'] ?? ''), (string)($sc['pass'] ?? ''), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 3]);
@@ -87,16 +90,19 @@ function status_sections(): array {
   require_once "$root/lib/secrets.php";                                    // keys from the admin area's Keys page win over the files
   $xc = secrets_apply('xweather', st_cfg('xweather_config.php', 'XWEATHER_API', []) ?? []);
   $S[] = st_filled($xc['client_id'] ?? '') && st_filled($xc['client_secret'] ?? '') ? st_item('Xweather key', 'ok', 'set')
-       : st_item('Xweather key', 'bad', 'not set', 'Forecasts, air quality, lightning and alerts need it: add it on the Keys page.');
-  if (!$db) $S[] = st_item('Requests today', 'warn', 'not counted: the cache database is not reachable', 'See "Cache database" below.');
+       : st_item('Xweather key', STATION_LIVE ? 'warn' : 'info', 'not set: the forecast comes from Open-Meteo', 'Optional. It adds rain in the next hour, lightning, official warnings (outside Japan) and the air-quality map: add it on the Keys page.');
+  $tal = $db ? null : cache_tally(fn(&$T) => $T);                         // without a database the counters are in xw_cache/_budget.json
+  if (!$db && !is_array($tal)) $S[] = st_item('Requests today', 'warn', 'not counted: no database, and xw_cache/ is not writable', 'See "Cache database" and the folders below.');
   else {
     try {
-      $day = 'd' . gmdate('Ymd'); $q = $db->prepare('SELECT src, period, calls FROM api_budget WHERE period IN (?, ?)'); $q->execute([$day, 'l' . gmdate('Ymd')]);
-      $use = []; $left = null; foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) { if ($r['period'][0] === 'l') { if ($r['src'] === 'xweather') $left = (int)$r['calls']; } else $use[$r['src']] = (int)$r['calls']; }
+      $use = []; $left = null;
+      if ($tal) { $use = array_map('intval', (array)($tal['d'] ?? [])); $left = isset($tal['l']) ? (int)$tal['l'] : null; }
+      else { $day = 'd' . gmdate('Ymd'); $q = $db->prepare('SELECT src, period, calls FROM api_budget WHERE period IN (?, ?)'); $q->execute([$day, 'l' . gmdate('Ymd')]);
+      foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) { if ($r['period'][0] === 'l') { if ($r['src'] === 'xweather') $left = (int)$r['calls']; } else $use[$r['src']] = (int)$r['calls']; } }
       $resetIn = (int)ceil((strtotime('tomorrow 00:00 UTC') - time()) / 3600);
       foreach (CACHE_LIMITS as $src => $lim) {
         $u = $use[$src] ?? 0; if ($src === 'xweather' && $left !== null) $u = max($u, $lim['day'] - $left);
-        $pct = $lim['day'] ? $u / $lim['day'] : 0; $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations'][$src] ?? $src;
+        $pct = $lim['day'] ? $u / $lim['day'] : 0; $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides'][$src] ?? $src;
         $S[] = st_item("$nm requests today", $pct < .7 ? 'ok' : ($pct < .9 ? 'warn' : 'bad'), number_format($u) . ' of ' . number_format($lim['day']) . ' (' . round($pct * 100) . ' %)'
           . ($src === 'xweather' && $left !== null ? ' · Xweather says ' . number_format($left) . ' left' : ''), $pct < .7 ? '' : "The day's count starts again in about $resetIn h (00:00 UTC).");
       }
@@ -108,7 +114,7 @@ function status_sections(): array {
     $S[] = st_item($nm, 'warn', 'not answering' . (!empty($cs['since']) ? ' (last good answer ' . health_when((int)$cs['since']) . ')' : ''), 'Usually a short outage on their side; visitors see the last saved copy. See Recent activity below.');
   }
   $wc = secrets_apply('windy', st_cfg('windy_config.php', 'WINDY_API', []) ?? []);
-  $S[] = st_filled($wc['api_key'] ?? '') ? st_item('Windy key (optional)', 'ok', 'set') : st_item('Windy key (optional)', 'info', 'not set up: visitor places use model estimates only', 'Optional: add it on the Keys page.');
+  $S[] = st_filled($wc['api_key'] ?? '') ? st_item('Windy key (optional)', 'ok', 'set') : st_item('Windy key (optional)', 'info', STATION_LIVE ? 'not set up: visitor places use model estimates only' : 'not set up: no readings from nearby stations', 'Optional: add it on the Keys page.');
   $out[] = ['Outside services', $S];
 
   // ---------------- Scheduled tasks (Synology Task Scheduler) ----------------
@@ -122,7 +128,7 @@ function status_sections(): array {
   $ap = "$root/airport_data/airports.json";
   $T[] = is_file($ap) ? st_item('Airport list (monthly task)', st_age_state(filemtime($ap), 35 * 86400, 62 * 86400), 'built ' . ago_txt(filemtime($ap)), st_age_state(filemtime($ap), 35 * 86400, 62 * 86400) === 'ok' ? '' : 'Check the monthly task running tools/build_airports.php.')
        : st_item('Airport list (monthly task)', 'bad', 'not built yet', 'Run tools/build_airports.php once by hand, then monthly (installation guide, step 7).');
-  if ($wc !== null) {
+  if (st_filled($wc['api_key'] ?? '')) {                                   // the list is only needed (and can only be built) with a key
     $wl = "$root/windy_data/stations.json";
     $T[] = is_file($wl) ? st_item('Windy station list (daily task)', st_age_state(filemtime($wl), 2 * 86400, 4 * 86400), 'built ' . ago_txt(filemtime($wl)), st_age_state(filemtime($wl), 2 * 86400, 4 * 86400) === 'ok' ? '' : 'Check the daily task running tools/build_windy.php.')
          : st_item('Windy station list (daily task)', 'bad', 'not built yet', 'Run tools/build_windy.php once by hand, then daily.');
@@ -162,10 +168,11 @@ function status_sections(): array {
   foreach (['pdo_mysql' => 'databases', 'openssl' => 'outside services over HTTPS', 'mbstring' => 'text in other languages'] as $ext => $why)
     $V[] = st_item("PHP extension $ext", extension_loaded($ext) ? 'ok' : 'bad', extension_loaded($ext) ? 'on' : 'off', extension_loaded($ext) ? '' : "Needed for $why: switch it on in Web Station's PHP profile.");
   $cc = st_cfg('cache_config.php', 'CACHE_API', []);
-  $V[] = $cc === null ? st_item('Cache database', 'warn', 'cache_config.php is missing: using files in xw_cache/ instead', 'Request limits are less exact without it (installation guide, step 5).')
+  $V[] = $cc === null ? st_item('Cache database', STATION_LIVE ? 'warn' : 'info', 'not set up: using files in xw_cache/ instead', 'Works without it. The lightning and snow logs and the day-by-day request counts need it (installation guide, step 5).')
        : ($db ? st_item('Cache database', 'ok', 'connected') : st_item('Cache database', 'bad', 'cannot connect', 'Check cache_config.php and that the pws_cache database exists (tools/cache_setup.sql).'));
   $V[] = st_item('Station location', STATION_SAVED ? 'ok' : 'info', STATION_NAME . ' · ' . STATION_PLACE . ' · ' . STATION_TZ, STATION_SAVED ? '' : 'From station_config.php and config.js. Save it once on the Station page and you no longer need to edit those files.');
   foreach (['xw_cache', 'airport_cache', 'stats_cache', 'admin_data'] as $d) {
+    if ($d === 'stats_cache' && !STATION_LIVE) continue;                  // saved history answers: only with a station
     $p = "$root/$d"; $ok = is_dir($p) && is_writable($p);
     $V[] = st_item("Folder $d/", $ok ? 'ok' : ($d === 'stats_cache' && !is_dir($p) ? 'warn' : 'bad'), $ok ? 'writable' : (is_dir($p) ? 'exists but the web server cannot write to it' : 'missing'),
       $ok ? '' : 'Create it (File Station) and give the web server (user "http") read/write permission.');

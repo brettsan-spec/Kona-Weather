@@ -493,6 +493,8 @@ if ($p === 'fccheck') {
     . '<details class="adet amethod"><summary>How the check works</summary><p>Every morning at ' . FC_HOUR . ':00 the every-minute task saves what each forecast says for the next 7 days. After each day it compares them with what your station really measured.</p><p>Differences are <b>forecast minus real</b>: a positive high means the forecast was too warm.</p></details>';
   // state of the log
   $first = $S['first'] ?? null; $made = $S['made'] ?? null;
+  if (!STATION_LIVE) $html .= '<section class="acard"><p><span class="ast ast-info">Off</span> This check compares forecasts with your own station\'s readings, and this site runs without a station (Station page).' . ($made ? ' Days checked earlier are still shown below.' : '') . '</p></section>';
+  if (!$made && !STATION_LIVE) { page('Forecast check', $html); exit; }
   if (!$made) $html .= '<section class="acard"><p><span class="ast ast-info">Not started</span> No forecasts saved yet. The first ones are saved at the first run of the every-minute task after ' . FC_HOUR . ':00 (station time), and the first comparison is possible the day after. Needs the every-minute task (see Status).' . (!empty($S['err']) ? ' Last try: ' . h($S['err']) : '') . '</p></section>';
   else {
     $old = $made < fc_today(-1);
@@ -888,6 +890,7 @@ if ($p === 'station') {
     if ($new['airport'] === '' && !isset($bad['airport'])) $bad['airport'] = 'Please enter an airport code. You can hide the airport card on the Layout page.';
     if ($bad) { $_SESSION['stform'] = [array_intersect_key(array_map(fn($v) => is_string($v) ? substr($v, 0, 300) : '', $_POST), array_flip(STATION_FIELDS)), $bad]; go('./?p=station'); }
     $what = [];
+    if ($new['source'] !== $was['source']) $what[] = 'weather from: ' . ($new['source'] === 'none' ? 'outside services (no station)' : 'a CumulusMX station');
     foreach (['name' => 'name', 'region' => 'region', 'country' => 'country', 'cc' => 'country code', 'lat' => 'latitude', 'lon' => 'longitude', 'tz' => 'time zone', 'model' => 'station model', 'horizon' => 'skyline text', 'airport' => 'airport',
               'jma_area' => 'JMA town', 'jma_feed' => 'JMA feed', 'jma_snow' => 'JMA snow station', 'jma_precip' => 'JMA rain gauge'] as $k => $l)
       if ((string)$new[$k] !== (string)($k === 'lat' || $k === 'lon' ? round((float)$was[$k], 2) : $was[$k])) $what[] = $l . ': ' . ($new[$k] === '' ? 'none' : $new[$k]);
@@ -919,11 +922,25 @@ if ($p === 'station') {
   $now = ''; try { $now = (new DateTime('now', new DateTimeZone((string)$cur['tz'])))->format('H:i'); } catch (Throwable $e) {}
   $apn = ''; foreach ((array)$ap as $a) if ($a['icao'] === $cur['airport']) $apn = $a['name'] . ' · ' . round($a['km']) . ' km';
   $pos = isset($bad['lat']) || isset($bad['lon']) || isset($bad['tz']) || isset($bad['cc']);
-  $html = '<p class="amuted">Tell the site where your weather station is and what to call it. The forecast, warnings, radar, sunrise times and page title all follow from this page.</p>'
+  // where the home page's weather comes from (2026-12-16): a CumulusMX station, or outside services only; the keys that make the second better
+  require_once dirname(__DIR__) . '/lib/secrets.php';
+  $wf = dirname(__DIR__) . '/windy_config.php'; defined('WINDY_API') || define('WINDY_API', 1);
+  $wk = (string)(secrets_apply('windy', is_file($wf) ? (array)(require $wf) : [])['api_key'] ?? ''); $wset = $wk !== '' && strpos($wk, 'PASTE') === false;
+  $wst = fn(bool $on) => '<span class="ast ast-' . ($on ? 'ok">Set' : 'info">Not set') . '</span>';
+  $srcs = ''; foreach (['cumulus' => ['My own weather station', 'CumulusMX reads the station and sends its readings to this site.'], 'none' => ['No station', 'The site shows the weather for your place from free weather services. Nothing to install.']] as $k => [$t, $d])
+    $srcs .= '<label class="aopt"><input type="radio" name="source" value="' . $k . '"' . (($cur['source'] === 'none') === ($k === 'none') ? ' checked' : '') . '><span><b>' . $t . '</b><span class="ahint">' . $d . '</span></span></label>';
+  $html = '<p class="amuted">Tell the site where home is and what to call it. The forecast, warnings, radar, sunrise times and page title all follow from this page.</p>'
     . '<p class="asum ast-' . (STATION_SAVED ? 'ok' : 'info') . '">' . (STATION_SAVED ? 'Saved on this page' : 'Not saved here yet: using the settings files') . '</p>'
     . ($bad ? '<p class="amsg astbad" role="alert"><b>Not saved.</b> ' . h(implode(' ', array_unique($bad))) . '</p>' : '')
     . ($xc !== '' ? '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><b>Xweather is asked about another place</b><p>The <code>place</code> line in xweather_config.php (' . h($xc) . ') wins over this page for Xweather\'s forecast and alerts. Remove that line to use the location below.</p></div></div>' : '')
     . '<form method="post" action="./?p=station" id="stform">' . csrf_field()
+    . '<section class="acard"><h2 id="stsrch">Where does the weather come from?</h2><div class="aopts stsrc" role="radiogroup" aria-labelledby="stsrch">' . $srcs . '</div>'
+    . '<div class="stcum"><p class="ahint">CumulusMX must send its live file and history to this site: see the installation guide, steps 3 and 4. The Status page shows whether they arrive.</p></div>'
+    . '<div class="stnone"><p>This works at once, without any key: current weather, forecast and history are estimates from computer models (Open-Meteo), and the page says "Estimated". Two optional keys add more:</p>'
+    . '<ul class="stkeys"><li>' . $wst($wset) . ' <span><b>Windy</b> (free): temperature and humidity measured by a personal weather station near you, when there is one within 5 km.</span></li>'
+    . '<li>' . $wst(secrets_xw_set()) . ' <span><b>Xweather</b>: its own forecast, rain in the next hour, lightning, official warnings outside Japan and the air-quality map.</span></li></ul>'
+    . '<p><a href="./?p=keys">Add keys on the Keys page</a>. Save this page first.</p>'
+    . '<p class="ahint">Left out without a station: the sunshine counter, the wind reading every two seconds and the forecast check.</p></div></section>'
     . '<section class="acard"><h2>Location</h2>'
     . '<div class="stfind jsonly"><div class="stf"><label for="stq">Find your place</label><input id="stq" type="search" maxlength="600" autocomplete="off" placeholder="Town, coordinates or a map link" aria-describedby="stqh"></div>'
     . '<button type="button" class="abtn aprimary" id="stgo">Search</button><button type="button" class="abtn" id="stgeo">Use my location</button></div>'
@@ -939,8 +956,8 @@ if ($p === 'station') {
     . $fld('tz', 'Time zone', 'Type a city to find it, e.g. Europe/London.', 'list="sttzs" required') . $fld('cc', 'Country code', 'Two letters. It decides where weather warnings come from.', 'maxlength="2" required')
     . '</div><datalist id="sttzs">' . $tzs . '</datalist></details></section>'
     . '<section class="acard"><h2>Name</h2><p class="amuted">Shown at the top of the weather page, in the browser tab and in search results.</p><div class="stgrid">'
-    . $fld('name', 'Station name', 'Your town, or any name you like.', 'maxlength="60" required') . $fld('region', 'State or region', '', 'maxlength="60"') . $fld('country', 'Country', '', 'maxlength="60"')
-    . $fld('model', 'Station make and model (optional)', 'Shown in the page header and footer.', 'maxlength="60" placeholder="Davis Vantage Pro2"')
+    . $fld('name', 'Name', 'Your town, or any name you like.', 'maxlength="60" required') . $fld('region', 'State or region', '', 'maxlength="60"') . $fld('country', 'Country', '', 'maxlength="60"')
+    . '<div class="stcum">' . $fld('model', 'Station make and model (optional)', 'Shown in the page header and footer.', 'maxlength="60" placeholder="Davis Vantage Pro2"') . '</div>'
     . $fld('horizon', 'What hides your sunrise? (optional)', 'For the sunrise tip, e.g. "The hills to the east". Empty: "Hills or buildings".', 'maxlength="80"') . '</div></section>'
     . '<section class="acard"><h2>Airport</h2><p class="amuted">The Local airport information card starts with this airport.</p>'
     . $fld('airport', 'Airport code', 'The four-letter (ICAO) code. Nearest airports with weather reports:', 'maxlength="4" required class="stshort"')
@@ -948,7 +965,7 @@ if ($p === 'station') {
     . '<section class="acard" id="stjma"' . ($cur['cc'] === 'JP' ? '' : ' hidden') . '><h2>Japan: warnings and snow</h2><p class="amuted">In Japan, warnings and snow depth come straight from the Japan Meteorological Agency (JMA). Picking a place above fills these in.</p><input type="hidden" id="st-jma_feed" name="jma_feed" value="' . h($cur['jma_feed']) . '"><div class="stgrid">'
     . '<div>' . $fld('jma_area', 'Town code for warnings', 'Seven digits. Pick your town:', 'inputmode="numeric" maxlength="7" class="stshort"') . $sug('jma_area', []) . '</div>'
     . '<div>' . $fld('jma_snow', 'Snow depth station', 'Five digits. Empty: no snow depth.', 'inputmode="numeric" maxlength="5" class="stshort"') . $sug('jma_snow', []) . '</div>'
-    . '<div>' . $fld('jma_precip', 'Rain gauge', 'Five digits. Used when snow blocks your own gauge.', 'inputmode="numeric" maxlength="5" class="stshort"') . $sug('jma_precip', []) . '</div></div></section>'
+    . '<div>' . $fld('jma_precip', 'Rain gauge', 'Five digits. A heated gauge, so it also measures in snow.', 'inputmode="numeric" maxlength="5" class="stshort"') . $sug('jma_precip', []) . '</div></div></section>'
     . '<div class="aactions"><button class="abtn aprimary" type="submit">Save station</button><a class="abtn" href="./?p=station">Undo changes</a></div></form>'
     . (STATION_SAVED ? '<form method="post" action="./?p=station">' . csrf_field() . '<input type="hidden" name="do" value="files"><p class="amuted">This page wins over station_config.php and config.js. <button class="abtn asmall" type="submit" data-confirm="Use the values in station_config.php and config.js again? A copy of this page\'s values is kept in admin_data/backups.">Use the files instead</button></p></form>' : '');
   page('Station', $html);
@@ -1139,13 +1156,14 @@ foreach (status_sections() as [$title, $items]) {
 $sum = $counts['bad'] ? $counts['bad'] . ' problem' . ($counts['bad'] > 1 ? 's' : '') . ($counts['warn'] ? ' and ' . $counts['warn'] . ' to check' : '') : ($counts['warn'] ? $counts['warn'] . ' thing' . ($counts['warn'] > 1 ? 's' : '') . ' to check' : 'Everything is working');
 // console chip (owner's request 2026-12-05): details CumulusMX sends in data/console.txt (tools/cumulusmx/console.txt); a <details> so
 // it opens by click, tap or keyboard without script (admin.js adds hover and closes it on Esc / outside click)
-$con = console_read(dirname(__DIR__));
+$con = STATION_LIVE ? console_read(dirname(__DIR__)) : null;
 if ($con) {
   $cs = console_summary($con);
   $chip = '<details class="acon" id="acon"><summary class="ast ast-' . h($cs['state']) . '">' . h($cs['chip']) . '</summary><div class="aconpop"><ul class="aconl">'
     . implode('', array_map(fn($r) => '<li><span class="aname2">' . h($r[0]) . '</span><span' . ($r[2] === 'bad' || $r[2] === 'warn' ? ' class="acon-' . $r[2] . '"' : '') . '>' . h($r[1]) . '</span></li>', $cs['rows'])) . '</ul>'
     . '<p class="ahint">Sent by CumulusMX ' . h(ago_txt($con['at'])) . ' (' . h(st_time($con['at'], 'H:i')) . '). Battery red below 3.6 V, amber below 4.0 V; reception amber below 90 %, red below 75 %.</p></div></details>';
-} else $chip = '<details class="acon" id="acon"><summary class="ast ast-info">Console: no details yet</summary><div class="aconpop"><p>Battery and reception details appear here once CumulusMX sends the small extra file <code>data/console.txt</code>. '
+} elseif (!STATION_LIVE) $chip = '';
+else $chip = '<details class="acon" id="acon"><summary class="ast ast-info">Console: no details yet</summary><div class="aconpop"><p>Battery and reception details appear here once CumulusMX sends the small extra file <code>data/console.txt</code>. '
     . 'The template is <code>tools/cumulusmx/console.txt</code>; the installation guide ("Console details for the admin area") shows the few settings in CumulusMX.</p></div></details>';
 $html = '<div class="asumrow"><p class="asum ast-' . ($counts['bad'] ? 'bad' : ($counts['warn'] ? 'warn' : 'ok')) . '">' . h($sum) . '</p>' . $chip . '</div>' . $html;
 

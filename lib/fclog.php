@@ -48,7 +48,7 @@ $GLOBALS['FC_R1'] = fn($x) => $x === null || $x === '' ? null : round((float)$x,
 // ---- the forecasts ----
 function fc_xw_body(string $filter, int $limit, int $maxAge, array $cfg): ?string {
   require_once __DIR__ . '/cache.php';
-  $place = $cfg['place'] ?? STATION_PLACE; $k = "xw:forecast:$filter:$limit:$place"; $row = cache_get($k);
+  $place = xw_place($cfg); $k = "xw:forecast:$filter:$limit:$place"; $row = cache_get($k);
   if ($row && (int)$row['fetched_at'] >= time() - $maxAge) return (string)$row['body'];
   $id = $cfg['client_id'] ?? ''; $sec = $cfg['client_secret'] ?? '';
   if ($id === '' || $sec === '' || strpos($id . $sec, 'PASTE') !== false) return $row ? (string)$row['body'] : null;
@@ -129,6 +129,7 @@ function fc_actuals(array $dates): array {   // [date => [hi °C, lo °C, rain m
 
 // ---- the daily job (tools/every_minute.php) ----
 function fc_run(bool $v = false): void {
+  if (!STATION_LIVE) { if ($v) echo "forecast check: off (no station to compare with)\n"; return; }
   $root = dirname(__DIR__);
   if (!is_dir("$root/admin_data") || !is_writable("$root/admin_data")) { if ($v) echo "forecast check: admin_data/ not writable\n"; return; }
   $S = fc_read('state.json'); $now = time(); $today = fc_today(); $hour = (int)(new DateTime('now', fc_tz()))->format('G'); $did = false;

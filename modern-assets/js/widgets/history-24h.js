@@ -11,7 +11,7 @@
    USES AT RUN TIME (from other files):
       widgets/rain-sunshine.js: sunHM (sunshine rows in hours + minutes)
       widgets/snow.js: SNOW, snowOn, snowU, snowV (Snow tab; "Snowfall / Deepest this winter" rows)
-      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, placeKey, statsUrl, tl, lc, locToday, UTCd, LANG, cbFt, cbDew
+      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, isHome, placeKey, statsUrl, tl, lc, locToday, UTCd, LANG, cbFt, cbDew
       lucide (icons in the panel titles)
       widgets/wind-rose.js: DIRN (direction names in the Wind chart)
       config.js: CFG
@@ -234,9 +234,9 @@ function recs() {
      instead of calling one or two years an "average year"; from 3 years on, the real average. `one` = that year (S.lastYear), else null. */
   const av = S.avgYear, one = av && av.years < 3 && S.lastYear ? S.lastYear : null, a = av && (one || av), yN = one ? one.year : 0;
   const t = S.totals || {}, r = S.records || {}, sun = t.sunMonth != null, sunA = !!(a && a.sun != null && sun), ru = rainU();
-  const lt = atHome() && typeof LMB !== 'undefined' && LMB && LMB.best ? LMB : null;   // "Most lightning" (lightning-map.js lmBest, home station only)
+  const lt = isHome() && typeof LMB !== 'undefined' && LMB && LMB.best ? LMB : null;   // "Most lightning" (lightning-map.js lmBest, home station only)
   // Snow this winter (JMA log, widgets/snow.js; home only, from the first logged snow until 1 August)
-  const sw = atHome() && SNOW && SNOW.season && (SNOW.season.total > 0 || SNOW.season.max > 0) ? SNOW.season : null;
+  const sw = isHome() && SNOW && SNOW.season && (SNOW.season.total > 0 || SNOW.season.max > 0) ? SNOW.season : null;
   const has = x => x != null, k = [!!sw, sun, !!a, sunA, yN, U.t, U.w, LANG, has(t.wetYear), has(t.lastRain), has(t.rainMonthLY), has(t.sunMonthLY), has(r.sun), !!lt].join('|'), el = $('recs');
   // Records rows (owner's report 2026-12-03: value + unit + "2 Sept 2025" squeezed the right-hand side): the date gets its own aligned middle
   // column (.rc3; the name cell is display:contents there), and goes under the name when the panel is narrow (container query in overlays.css).
