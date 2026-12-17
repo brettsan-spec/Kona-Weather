@@ -132,6 +132,8 @@ if (!admin_authed()) {
 if ($p === 'discord') {
   require_once __DIR__ . '/lib/keys.php'; require_once dirname(__DIR__) . '/lib/discord.php';
   $GLOBALS['ADMIN_CUR'] = 'discord'; $HK = dc_hooks();
+  require_once __DIR__ . '/lib/site.php'; $sdef = site_read()['lang']['def'] ?? 'en';   // a new channel starts in the site's own default language
+  $pl = lang_code_ok($_GET['l'] ?? '') ? (string)$_GET['l'] : $sdef; dc_lang($pl);   // the preview's language (&l=)
   if (!$post && isset($_GET['img'])) {
     $png = dc_card(dc_data(), isset(DC_UNITS[$_GET['img']]) ? (string)$_GET['img'] : 'metric'); if ($png === '') { http_response_code(404); exit; }
     header('Content-Type: image/png'); header('Cache-Control: no-store'); echo $png; exit;
@@ -152,7 +154,7 @@ if ($p === 'discord') {
     $id = bin2hex(random_bytes(4)); $all = secrets_admin(true); $all['discord'] = array_merge((array)($all['discord'] ?? []), [$id => $link]);
     if (!ad_write('keys.json', $all)) { flash('Could not save: is admin_data/ writable?'); go('./?p=discord'); }
     $cc = strtoupper((string)(station_saved()['cc'] ?? ''));
-    $HK[$id] = ['name' => dc_clean_name((string)($_POST['name'] ?? '')) ?: ($m !== '' ? dc_clean_name($m) : 'Discord'), 'time' => '07:00', 'units' => $cc === 'US' ? 'us' : ($cc === 'GB' ? 'uk' : 'metric'), 'on' => true, 'added' => time(), 'preset' => 'standard'];
+    $HK[$id] = ['name' => dc_clean_name((string)($_POST['name'] ?? '')) ?: ($m !== '' ? dc_clean_name($m) : 'Discord'), 'time' => '07:00', 'units' => $cc === 'US' ? 'us' : ($cc === 'GB' ? 'uk' : 'metric'), 'lang' => $sdef, 'on' => true, 'added' => time(), 'preset' => 'standard'];
     $HK = dc_hooks_full($HK);
     dc_hooks_save($HK); unset($_SESSION['dcadd']); admin_log('Discord: added the channel "' . $HK[$id]['name'] . '"');
     flash('Added with the Standard choice: the card every day at ' . $HK[$id]['time'] . ', warnings and lightning. Press "Send a test card" to see it in your channel.'); go('./?p=discord#dc-' . $id);
@@ -162,7 +164,7 @@ if ($p === 'discord') {
     if ($k) $o[] = 'the weekly summary on ' . DC_DAYS[$hk['wkday']] . 's at ' . $hk['wkt'] . (dc_week_avail() ? '' : ' (not available here)');
     if ($w) $o[] = ($hk['adv'] ? 'warnings and advisories' : 'warnings') . (dc_warn_src() === '' ? ' (not available here)' : '');
     if ($l) $o[] = 'lightning nearby' . (dc_lt_avail() ? '' : ' (not available here)');
-    return $o ? implode(', ', $o) : 'nothing'; };
+    return ($o ? implode(', ', $o) : 'nothing') . ($o && $hk['lang'] !== 'en' ? ', in ' . LANG_ALL[$hk['lang']]['en'] : ''); };
   if ($do === 'save') {
     $hm = fn($k) => (string)($_POST[$k] ?? ''); $okT = fn($t) => (bool)preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t);
     foreach (['time' => 'morning card', 'eve' => 'evening card', 'wkt' => 'weekly summary', 'qf' => 'quiet hours', 'qt' => 'quiet hours'] as $k => $what)
@@ -172,7 +174,7 @@ if ($p === 'discord') {
     $pr = isset(DC_PRESETS[$hm('preset')]) ? $hm('preset') : $HK[$id]['preset']; $u = $hm('units');
     $new = ['name' => dc_clean_name($hm('name')) ?: $HK[$id]['name'], 'on' => !empty($_POST['on']), 'preset' => $pr,
       'am' => !empty($_POST['am']), 'pm' => !empty($_POST['pm']), 'warn' => !empty($_POST['warn']), 'lt' => !empty($_POST['lt']), 'wk' => !empty($_POST['wk']), 'adv' => !empty($_POST['adv']),
-      'time' => $hm('time'), 'eve' => $hm('eve'), 'wkday' => isset(DC_DAYS[(int)$hm('wkday')]) ? (int)$hm('wkday') : $HK[$id]['wkday'], 'wkt' => $hm('wkt'), 'units' => isset(DC_UNITS[$u]) ? $u : $HK[$id]['units'],
+      'time' => $hm('time'), 'eve' => $hm('eve'), 'wkday' => isset(DC_DAYS[(int)$hm('wkday')]) ? (int)$hm('wkday') : $HK[$id]['wkday'], 'wkt' => $hm('wkt'), 'units' => isset(DC_UNITS[$u]) ? $u : $HK[$id]['units'], 'lang' => lang_code_ok($hm('lang')) ? $hm('lang') : $HK[$id]['lang'],
       'quiet' => !empty($_POST['quiet']), 'qf' => $hm('qf'), 'qt' => $hm('qt'), 'role' => $role] + $HK[$id];
     if ($pr === 'custom' && !in_array(true, [$new['am'], $new['pm'], $new['warn'], $new['lt'], $new['wk']], true)) { flash('Custom: tick at least one thing to send, or untick "Send to this channel" to pause it. Nothing was changed.'); go($to); }
     if ($new === $HK[$id]) { flash('Nothing was changed.'); go($to); }
@@ -208,18 +210,21 @@ if ($p === 'discord') {
   $msg = function (string $s) { return implode('', array_map(fn($l) => str_starts_with($l, '-# ') ? '<small>' . preg_replace('/&lt;(https?:[^&]+)&gt;/', '$1', h(substr($l, 3))) . '</small>'
     : '<span>' . preg_replace('/\*\*(.+?)\*\*/', '<b>$1</b>', h($l)) . '</span>', explode("\n", $s))); };
   $html = '<p class="amuted">Your weather card in Discord: in your own server, and in friends\' servers that give you a link. Each channel chooses what it gets: the card below every morning (and evening), official warnings, and a message while lightning is near. '
-    . 'Nobody is pinged unless you choose a role for warnings; @everyone is never used. In English for now.</p>';
+    . 'Nobody is pinged unless you choose a role for warnings; @everyone is never used. Each channel can have its own language.</p>';
   if (!function_exists('imagettftext')) $html .= '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>The server can\'t draw the picture.</b> PHP\'s <b>GD</b> extension is switched off, so the cards go out as text only.</p>'
     . '<p>Synology: Web Station → Script Language Settings → your PHP profile → Edit → Extensions: tick <b>gd</b>. Rented web space (cPanel): Select PHP Version → Extensions: tick <b>gd</b>.</p></div></div>';
   // the preview: the same picture and message a channel gets
-  $seg = ''; foreach (DC_UNITS as $k => $n) $seg .= '<a class="abtn" href="./?p=discord&amp;u=' . $k . '#dcpv"' . ($k === $pu ? ' aria-current="true"' : '') . '>' . h($n) . '</a>';
-  $html .= '<section class="acard" id="dcpv"><h2>What it looks like</h2><div class="actls"><div class="actl"><span class="actll">Units in the preview</span><div class="aseg ajoin">' . $seg . '</div></div></div>'
-    . '<div class="dcmsg"><p class="dctext">' . $msg(dc_text($d, $pu)) . '</p>'
-    . (function_exists('imagettftext') ? '<img class="dcimg" src="./?p=discord&amp;img=' . $pu . '" width="550" height="370" alt="' . h(dc_alt($d, $pu)) . '">' : '') . '</div>'
+  $seg = ''; foreach (DC_UNITS as $k => $n) $seg .= '<a class="abtn" href="./?p=discord&amp;u=' . $k . '&amp;l=' . $pl . '#dcpv"' . ($k === $pu ? ' aria-current="true"' : '') . '>' . h($n) . '</a>';
+  $lo = ''; foreach (LANG_ALL as $k => $x) $lo .= '<option value="' . $k . '" lang="' . $k . '"' . ($k === $pl ? ' selected' : '') . '>' . h($x['name']) . ($k !== 'en' ? ' (' . h($x['en']) . ')' : '') . '</option>';
+  $html .= '<section class="acard" id="dcpv"><h2>What it looks like</h2><div class="actls"><div class="actl"><span class="actll">Units in the preview</span><div class="aseg ajoin">' . $seg . '</div></div>'
+    . '<form class="actl dcpl" method="get" action="./#dcpv"><input type="hidden" name="p" value="discord"><input type="hidden" name="u" value="' . $pu . '"><label class="actll" for="dcpl">Language in the preview</label>'
+    . '<span class="dcplr"><select id="dcpl" name="l">' . $lo . '</select><button class="abtn">Show</button></span></form></div>'
+    . '<div class="dcmsg" lang="' . $pl . '"><p class="dctext">' . $msg(dc_text($d, $pu)) . '</p>'
+    . (function_exists('imagettftext') ? '<img class="dcimg" src="./?p=discord&amp;img=' . $pu . '&amp;l=' . $pl . '" width="550" height="370" alt="' . h(dc_alt($d, $pu)) . '">' : '') . '</div>'
     . '<p class="ahint">Made now from the latest readings' . ($d['fcsrc'] !== '' ? ' and the ' . h($d['fcsrc']) . ' forecast' : '') . '. Discord shows the picture about this size; tapping it opens it larger.</p>';
   $wk = dc_week_avail() ? dc_week() : null;
-  if ($wk) $html .= '<h3>The weekly summary</h3><div class="dcmsg"><p class="dctext">' . $msg(dc_week_text($wk, $pu)) . '</p>'
-    . (function_exists('imagettftext') ? '<img class="dcimg" src="./?p=discord&amp;wimg=' . $pu . '" width="550" height="370" alt="' . h(dc_week_alt($wk, $pu)) . '" loading="lazy">' : '') . '</div>'
+  if ($wk) $html .= '<h3>The weekly summary</h3><div class="dcmsg" lang="' . $pl . '"><p class="dctext">' . $msg(dc_week_text($wk, $pu)) . '</p>'
+    . (function_exists('imagettftext') ? '<img class="dcimg" src="./?p=discord&amp;wimg=' . $pu . '&amp;l=' . $pl . '" width="550" height="370" alt="' . h(dc_week_alt($wk, $pu)) . '" loading="lazy">' : '') . '</div>'
     . '<p class="ahint">The last 7 finished days from the history database, compared with the 7 before. On the chosen day it covers the 7 days before that day.</p>';
   $html .= '</section>';
   // what this site can send at all
@@ -244,6 +249,7 @@ if ($p === 'discord') {
     if (isset($s['ok']) && !$s['ok'] && !empty($s['err'])) $last[] = 'Last problem: ' . $s['err'];
     $tst = (array)($s['test'] ?? []); $f = fn($n) => 'dc' . $n . '-' . $hid;
     $do7 = ''; foreach (DC_DAYS as $k => $n) $do7 .= '<option value="' . $k . '"' . ($hk['wkday'] === $k ? ' selected' : '') . '>' . $n . '</option>';
+    $lg = ''; foreach (LANG_ALL as $k => $x) $lg .= '<option value="' . $k . '" lang="' . $k . '"' . ($hk['lang'] === $k ? ' selected' : '') . '>' . h($x['name']) . ($k !== 'en' ? ' (' . h($x['en']) . ')' : '') . '</option>';
     $uo = ''; foreach (DC_UNITS as $k => $n) $uo .= '<option value="' . $k . '"' . ($hk['units'] === $k ? ' selected' : '') . '>' . h($n) . '</option>';
     $pre = ''; foreach (DC_PRESETS as $k => [$pn, $pd]) $pre .= '<label class="aopt"><input type="radio" name="preset" value="' . $k . '"' . ($hk['preset'] === $k ? ' checked' : '') . '><span><b>' . h($pn) . '</b><span class="ahint">' . h($pd) . '</span></span></label>';
     $cb = fn($n, $on, $label, $ok = true, $why = '') => '<label class="aopt"><input type="checkbox" name="' . $n . '" value="1"' . ($on ? ' checked' : '') . ($ok ? '' : ' disabled') . '> <span>' . $label . ($why !== '' ? ' <span class="ahint">' . $why . '</span>' : '') . '</span></label>';
@@ -258,12 +264,13 @@ if ($p === 'discord') {
         . $cb('warn', $hk['warn'], 'Warnings', $wsrc !== '', $wsrc !== '' ? '' : '(not available here)') . $cb('lt', $hk['lt'], 'Lightning nearby', $ltok, $ltok ? '' : '(not available here)')
         . $cb('wk', $hk['wk'], 'Weekly summary', dc_week_avail(), dc_week_avail() ? '' : '(not available here)') . '</div></fieldset>'
       . '<div class="aopts">' . $cb('adv', $hk['adv'], 'Advisories too', true, 'the lighter alerts' . ($wsrc === 'jma' ? ' (注意報), such as dry air or snow on power lines: in winter there are many' : '')) . '</div>'
-      . '<h3>Times and units</h3><div class="stgrid dctimes"><div class="stf"><label for="' . $f('n') . '">Name (only you see it)</label><input id="' . $f('n') . '" name="name" maxlength="40" value="' . h($hk['name']) . '"></div>'
+      . '<h3>Times, units and language</h3><div class="stgrid dctimes"><div class="stf"><label for="' . $f('n') . '">Name (only you see it)</label><input id="' . $f('n') . '" name="name" maxlength="40" value="' . h($hk['name']) . '"></div>'
       . '<div class="stf"><label for="' . $f('t') . '">Morning card at (' . h($place) . ' time)</label><input id="' . $f('t') . '" class="stshort" type="time" name="time" required value="' . h($hk['time']) . '"></div>'
       . '<div class="stf"><label for="' . $f('e') . '">Evening card at</label><input id="' . $f('e') . '" class="stshort" type="time" name="eve" required value="' . h($hk['eve']) . '"><span class="ahint">Weather fan, or Custom with the evening card</span></div>'
       . '<div class="stf"><label for="' . $f('wd') . '">Weekly summary on</label><select id="' . $f('wd') . '" name="wkday">' . $do7 . '</select><span class="ahint">Weather fan, or Custom with the weekly summary</span></div>'
       . '<div class="stf"><label for="' . $f('wt') . '">Weekly summary at</label><input id="' . $f('wt') . '" class="stshort" type="time" name="wkt" required value="' . h($hk['wkt']) . '"></div>'
-      . '<div class="stf"><label for="' . $f('u') . '">Units</label><select id="' . $f('u') . '" name="units">' . $uo . '</select></div></div>'
+      . '<div class="stf"><label for="' . $f('u') . '">Units</label><select id="' . $f('u') . '" name="units">' . $uo . '</select></div>'
+      . '<div class="stf"><label for="' . $f('lg') . '">Language</label><select id="' . $f('lg') . '" name="lang">' . $lg . '</select><span class="ahint">of the cards, messages and alerts</span></div></div>'
       . '<h3>Quiet hours</h3><div class="aopts">' . $cb('quiet', $hk['quiet'], 'No new alerts at night') . '</div>'
       . '<div class="stgrid dcq"><div class="stf"><label for="' . $f('qf') . '">From</label><input id="' . $f('qf') . '" class="stshort" type="time" name="qf" required value="' . h($hk['qf']) . '"></div>'
       . '<div class="stf"><label for="' . $f('qt') . '">Until</label><input id="' . $f('qt') . '" class="stshort" type="time" name="qt" required value="' . h($hk['qt']) . '"></div></div>'

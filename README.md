@@ -57,7 +57,7 @@ The code is under the MIT licence, but the data is not: each service has its own
 
 ## Licence
 
-[MIT](LICENSE). You are free to use, change and share this dashboard; please keep the copyright notice. The included Lucide icons (ISC), the Tailwind CSS build (MIT), the Manrope, Atkinson Hyperlegible Next, Inter and Nunito fonts (SIL Open Font License 1.1) and the Roboto Slab font (Apache License 2.0) (licence texts in `modern-assets/fonts/` and `lib/discord/`) and the common-password list from SecLists (MIT) keep their own licences.
+[MIT](LICENSE). You are free to use, change and share this dashboard; please keep the copyright notice. The included Lucide icons (ISC), the Tailwind CSS build (MIT), the Manrope, Atkinson Hyperlegible Next, Inter, Nunito and Noto Sans JP / TC / KR fonts (SIL Open Font License 1.1) and the Roboto Slab font (Apache License 2.0) (licence texts in `modern-assets/fonts/` and `lib/discord/`) and the common-password list from SecLists (MIT) keep their own licences.
 
 The download zip on each GitHub Release leaves out files only used for development (listed in `.gitattributes`).
 

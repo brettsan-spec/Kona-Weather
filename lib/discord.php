@@ -37,7 +37,8 @@
        lightning  ONE message when strikes come within DC_LT_KM (only outside quiet hours), edited at most every 2 minutes with the
                   closest strike and the counts, and ended with "All clear" after 30 minutes without a strike. Times are Discord time
                   tags (<t:…>), so "3 minutes ago" stays right and everyone reads their own clock.
-   English only for now: Japanese/Chinese/Korean would need a 5–10 MB font on the server.
+   Part 4 (same day): a language per channel (the site's ten). Pictures: Manrope, Inter (Greek), Noto Sans JP / TC / KR in two weights,
+   common characters only (owner's choice: ~13 MB); lib/discord/lang.php has the sentences, the page's packs the shared words.
    ============================================================================= */
 require_once __DIR__ . '/station.php';
 require_once __DIR__ . '/secrets.php';
@@ -69,7 +70,7 @@ function dc_hooks_full(array $h): array {                           // every fie
     'name' => dc_clean_name((string)($x['name'] ?? '')) ?: 'Discord', 'on' => !empty($x['on']),
     'preset' => isset(DC_PRESETS[$x['preset'] ?? '']) ? $x['preset'] : 'standard',   // channels added in part 1 had no preset: Standard
     'am' => (bool)($x['am'] ?? true), 'pm' => (bool)($x['pm'] ?? false), 'warn' => (bool)($x['warn'] ?? true), 'lt' => (bool)($x['lt'] ?? true), 'wk' => !empty($x['wk']), 'adv' => !empty($x['adv']),
-    'time' => dc_hm_ok($x['time'] ?? '', '07:00'), 'eve' => dc_hm_ok($x['eve'] ?? '', '19:00'), 'units' => isset(DC_UNITS[$x['units'] ?? '']) ? $x['units'] : 'metric',
+    'time' => dc_hm_ok($x['time'] ?? '', '07:00'), 'eve' => dc_hm_ok($x['eve'] ?? '', '19:00'), 'units' => isset(DC_UNITS[$x['units'] ?? '']) ? $x['units'] : 'metric', 'lang' => lang_code_ok($x['lang'] ?? '') ? $x['lang'] : 'en',
     'wkday' => isset(DC_DAYS[(int)($x['wkday'] ?? 0)]) ? (int)$x['wkday'] : 1, 'wkt' => dc_hm_ok($x['wkt'] ?? '', '08:00'),
     'quiet' => (bool)($x['quiet'] ?? true), 'qf' => dc_hm_ok($x['qf'] ?? '', '22:00'), 'qt' => dc_hm_ok($x['qt'] ?? '', '07:00'),
     'role' => preg_match('/^\d{15,22}$/', (string)($x['role'] ?? '')) ? (string)$x['role'] : '', 'added' => (int)($x['added'] ?? 0)];
@@ -154,7 +155,7 @@ function dc_data(): array {
     foreach ((array)($x['response'][0]['periods'] ?? []) as $p) {
       $day = substr((string)($p['dateTimeISO'] ?? ''), 0, 10); if ($day < $now->format('Y-m-d')) continue;
       $d['fc'][] = ['d' => $day, 'hi' => dc_num($p['maxTempC'] ?? null), 'lo' => dc_num($p['minTempC'] ?? null), 'pop' => dc_num($p['pop'] ?? null),
-        'mm' => dc_num($p['precipMM'] ?? null), 'cm' => dc_num($p['snowCM'] ?? null), 'w' => (string)($p['weatherPrimary'] ?? '')];
+        'mm' => dc_num($p['precipMM'] ?? null), 'cm' => dc_num($p['snowCM'] ?? null), 'w' => (string)($p['weatherPrimary'] ?? ''), 'c' => (string)($p['weatherPrimaryCoded'] ?? '')];
     }
     if ($d['fc']) $d['fcsrc'] = 'Xweather';
   }
@@ -190,20 +191,71 @@ function dc_openmeteo(): array {
   }, ['home' => true]);
   $j = $got ? json_decode((string)$got['body'], true) : null; $dl = (array)($j['daily'] ?? []); $out = [];
   foreach ((array)($dl['time'] ?? []) as $i => $day) $out[] = ['d' => (string)$day, 'hi' => dc_num($dl['temperature_2m_max'][$i] ?? null), 'lo' => dc_num($dl['temperature_2m_min'][$i] ?? null),
-    'pop' => dc_num($dl['precipitation_probability_max'][$i] ?? null), 'mm' => dc_num($dl['precipitation_sum'][$i] ?? null), 'cm' => dc_num($dl['snowfall_sum'][$i] ?? null), 'w' => dc_wmo((int)($dl['weather_code'][$i] ?? 0))];
+    'pop' => dc_num($dl['precipitation_probability_max'][$i] ?? null), 'mm' => dc_num($dl['precipitation_sum'][$i] ?? null), 'cm' => dc_num($dl['snowfall_sum'][$i] ?? null), 'w' => dc_wmo((int)($dl['weather_code'][$i] ?? 0)), 'c' => dc_wmo_c((int)($dl['weather_code'][$i] ?? 0))];
   return $out;
+}
+function dc_wmo_c(int $c): string {                                  // the same as an Xweather weather code (for translating it like the page)
+  return '::' . match (true) { $c === 0 => 'CL', $c === 1 => 'FW', $c === 2 => 'SC', $c === 3 => 'OV', $c <= 48 => 'F', $c <= 55 => 'L', $c <= 57 => 'ZL', $c <= 65 => 'R', $c <= 67 => 'ZR', $c <= 77 => 'S', $c <= 82 => 'RW', $c <= 86 => 'SW', default => 'T' };
 }
 function dc_wmo(int $c): string {                                    // WMO weather codes (Open-Meteo) in the same words Xweather uses
   return match (true) { $c === 0 => 'Sunny', $c <= 2 => 'Partly cloudy', $c === 3 => 'Cloudy', $c <= 48 => 'Fog', $c <= 55 => 'Drizzle', $c <= 57 => 'Freezing drizzle',
     $c <= 65 => 'Rain', $c <= 67 => 'Freezing rain', $c <= 77 => 'Snow', $c <= 82 => 'Rain showers', $c <= 86 => 'Snow showers', default => 'Thunderstorms' };
 }
 
+// ---- languages (part 4, 2026-12-17): each channel has its own language (hook 'lang', a LANG_ALL code) ----
+// dc_lang($l) sets the language of what is built next (the task does one channel at a time; the data is gathered once for all).
+// dc_tl($s, $vars) = lib/discord/lang.php's own sentences first, then the page's language pack + the admin's own wording (seo_pack), else English.
+$GLOBALS['DC_L'] = 'en';
+function dc_lang(?string $l = null): string { if ($l !== null) $GLOBALS['DC_L'] = lang_code_ok($l) ? $l : 'en'; return $GLOBALS['DC_L']; }
+function dc_tl(string $s, array $v = []): string {
+  static $own = null; $l = $GLOBALS['DC_L'];
+  if ($l !== 'en') { $own ??= (array)(require __DIR__ . '/discord/lang.php'); $t = (string)($own[$l][$s] ?? (seo_pack($l)[$s] ?? '')); if ($t !== '') $s = $t; }
+  foreach ($v as $k => $x) $s = str_replace('{' . $k . '}', (string)$x, $s);
+  return $s;
+}
+function dc_cap(string $s): string { return $s === '' ? '' : mb_strtoupper(mb_substr($s, 0, 1)) . mb_substr($s, 1); }
+function dc_nf(float $v, int $dp = 0): string {                       // numbers the way the language writes them (decimal comma in Europe)
+  $l = $GLOBALS['DC_L']; $c = in_array($l, ['es', 'fr', 'de', 'it', 'nl', 'el'], true);
+  return number_format($v, $dp, $c ? ',' : '.', $l === 'fr' ? "\u{A0}" : ($c ? '.' : ','));
+}
+const DC_DN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; const DC_MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function dc_dn(DateTime $x): string { return dc_tl(DC_DN[(int)$x->format('N') - 1]); }
+function dc_when(DateTime $x): string { return dc_tl('{D} {d} {M} · {t}', ['D' => dc_dn($x), 'd' => $x->format('j'), 'M' => dc_tl(DC_MN[(int)$x->format('n') - 1]), 'm' => $x->format('n'), 't' => $x->format('H:i')]); }
+// The forecast's weather in the channel's language, built from Xweather's weather code the same way as the page's wxShow() (forecast.js)
+function dc_wx(array $f): string {
+  $w = dc_word((string)($f['w'] ?? '')); $l = $GLOBALS['DC_L']; if ($l === 'en') return $w;
+  $P = seo_pack($l);
+  if (preg_match('/^([A-Z]*):([A-Z]*):([A-Z]+)$/', (string)($f['c'] ?? ''), $m)) {
+    [, $cov, $int, $x] = $m;
+    if ($cov === '' && $int === '' && !empty($P["wxc|$x"])) return $P["wxc|$x"];
+    if (!empty($P["wxw|$x"])) {
+      $ww = $P["wxw|$x"]; $iv = $int !== '' ? (string)($P["wxi|$int"] ?? '') : '';
+      if ($iv !== '') $ww = str_contains($iv, '{w}') ? str_replace('{w}', $ww, $iv) : $iv . $ww;
+      return $cov !== '' && !empty($P["wxv|$cov"]) ? str_replace('{w}', $ww, $P["wxv|$cov"]) : $ww;
+    }
+  }
+  return $w === '' ? '' : dc_tl($w);
+}
+// CumulusMX's forecast sentence (a Davis console's sentences, in every page pack): the whole text, else each known sentence, longest first
+function dc_fc_tr(string $s): string {
+  $l = $GLOBALS['DC_L']; if ($l === 'en' || $s === '') return $s; $P = seo_pack($l);
+  if (!empty($P[$s])) return $P[$s];
+  $k = array_filter(array_keys($P), fn($k) => strlen((string)$k) >= 12 && $P[$k] !== '' && str_contains($s, (string)$k)); usort($k, fn($a, $b) => strlen((string)$b) - strlen((string)$a));
+  foreach ($k as $x) if (str_contains($s, (string)$x)) $s = str_replace((string)$x, $P[$x], $s);
+  return preg_replace('/([。！？])\s+/u', '$1', $s);                 // no space after a Japanese/Chinese full stop
+}
+function dc_dots(string $s): string { return preg_replace('/\.\.(?=\s|\*|$)/mu', '.', $s); }   // "17. Dez." + "." at the end of a sentence
+function dc_ord(string $c): int {                                     // one UTF-8 character's code point (without mbstring)
+  $b = array_values(unpack('C*', $c)); $n = count($b);
+  return $n === 1 ? $b[0] : ($n === 2 ? (($b[0] & 31) << 6) | ($b[1] & 63) : ($n === 3 ? (($b[0] & 15) << 12) | (($b[1] & 63) << 6) | ($b[2] & 63) : (($b[0] & 7) << 18) | (($b[1] & 63) << 12) | (($b[2] & 63) << 6) | ($b[3] & 63)));
+}
+
 // ---- units and words ----
-function dc_t(?float $c, string $u, int $dp = 1): string { if ($c === null) return '–'; $v = $u === 'us' ? $c * 9 / 5 + 32 : $c; $s = number_format($v, $dp); return str_replace('-', '−', $s === '-0' || $s === '-0.0' ? ltrim($s, '-') : $s); }
+function dc_t(?float $c, string $u, int $dp = 1): string { if ($c === null) return '–'; $v = $u === 'us' ? $c * 9 / 5 + 32 : $c; if (round($v, $dp) == 0) $v = 0.0; return str_replace('-', '−', dc_nf($v, $dp)); }
 function dc_tu(string $u): string { return $u === 'us' ? '°F' : '°C'; }
 function dc_w(?float $k, string $u): string { return $k === null ? '–' : ($u === 'metric' ? round($k) . ' km/h' : round($k / 1.609344) . ' mph'); }
-function dc_mm(?float $mm, string $u): string { return $u === 'us' ? number_format($mm / 25.4, 2) . ' in' : number_format($mm, $mm >= 10 ? 0 : 1) . ' mm'; }
-function dc_cm(?float $cm, string $u): string { return $u === 'us' ? number_format($cm / 2.54, 1) . ' in' : number_format($cm, $cm >= 10 ? 0 : 1) . ' cm'; }
+function dc_mm(?float $mm, string $u): string { return $u === 'us' ? dc_nf($mm / 25.4, 2) . ' in' : dc_nf($mm, $mm >= 10 ? 0 : 1) . ' mm'; }
+function dc_cm(?float $cm, string $u): string { return $u === 'us' ? dc_nf($cm / 2.54, 1) . ' in' : dc_nf($cm, $cm >= 10 ? 0 : 1) . ' cm'; }
 function dc_word(string $w): string { $w = trim(strtolower($w)); return $w === '' ? '' : ucfirst($w); }
 function dc_icon(string $w, bool $night): string {                  // the page's weather-icon.js icon() rules, in the same order
   $t = strtolower($w);
@@ -213,41 +265,46 @@ function dc_icon(string $w, bool $night): string {                  // the page'
   return $night ? 'moon' : 'sun';
 }
 function dc_wet(array $p, string $u): string {                      // a day's rain or snow, in words for the message
-  if (($p['cm'] ?? 0) >= .1) return dc_cm($p['cm'], $u) . ' of snow';
-  if (($p['mm'] ?? 0) >= .1) return dc_mm($p['mm'], $u) . ' of rain or snow';
-  return $p['pop'] !== null ? round($p['pop']) . '% chance of rain' : '';
+  if (($p['cm'] ?? 0) >= .1) return dc_tl('{v} of snow', ['v' => dc_cm($p['cm'], $u)]);
+  if (($p['mm'] ?? 0) >= .1) return dc_tl('{v} of rain or snow', ['v' => dc_mm($p['mm'], $u)]);
+  return $p['pop'] !== null ? dc_tl('{n}% chance of rain', ['n' => round($p['pop'])]) : '';
 }
-function dc_hm(?float $h): string { if ($h === null) return ''; $m = (int)round($h * 60); return $m < 60 ? "$m min" : intdiv($m, 60) . ' h' . ($m % 60 ? ' ' . ($m % 60) . ' min' : ''); }
+function dc_hm(?float $h): string { if ($h === null) return ''; $m = (int)round($h * 60); return $m < 60 ? dc_tl('{m} min', ['m' => $m]) : ($m % 60 ? dc_tl('{h} h {m} min', ['h' => intdiv($m, 60), 'm' => $m % 60]) : dc_tl('{h} h', ['h' => intdiv($m, 60)])); }
 
 // ---- the message and the picture's description ----
 function dc_text(array $d, string $u, bool $test = false): string {
-  $h = (int)(new DateTime('@' . $d['now']))->setTimezone(dc_tz())->format('G');
-  $hi = !empty($d['eve']) || $h >= 18 ? 'Good evening' : ($h < 12 ? 'Good morning' : 'Good afternoon');
-  $l = ["**$hi from {$d['short']}.**"]; $f = $d['fc'][0] ?? null; $day = empty($d['eve']) ? 'today' : 'tomorrow';
-  if ($f) { $w = dc_word($f['w']); $wet = dc_wet($f, $u);
-    $l[0] .= ' ' . ($w !== '' ? "$w $day" : ucfirst($day)) . ', high ' . dc_t($f['hi'], $u, 0) . '°, low ' . dc_t($f['lo'], $u, 0) . '°' . ($wet !== '' ? ", $wet" : '') . '.'; }
-  if ($d['live'] && !$d['live']['fresh']) $l[] = 'The station hasn\'t sent a reading for a while, so the numbers may be old.';
-  elseif ($d['live'] && $d['live']['fc'] !== '') $l[] = 'Station forecast: ' . mb_substr($d['live']['fc'], 0, 300);
-  if (!empty($d['eve']) && ($L = $d['live'])) $l[] = 'Today: high ' . dc_t($L['hi'], $u) . '°, low ' . dc_t($L['lo'], $u) . '°' . ($L['rain'] === null ? '' : ($L['rain'] < .1 ? ', no rain' : ', ' . dc_mm($L['rain'], $u) . ' of rain')) . '.';
-  elseif ($y = $d['yday']) {
-    $r = $y['rain'] === null ? '' : ($y['rain'] < .1 ? ', no rain' : ', ' . dc_mm($y['rain'], $u) . ' of rain');
-    $s = $y['sun'] !== null && $y['sun'] > 0 ? ', ' . dc_hm($y['sun']) . ' of sunshine' : '';
-    $l[] = 'Yesterday: high ' . dc_t($y['hi'], $u) . '°, low ' . dc_t($y['lo'], $u) . '°' . $r . $s . '.';
+  $h = (int)(new DateTime('@' . $d['now']))->setTimezone(dc_tz())->format('G'); $eve = !empty($d['eve']);
+  $l = ['**' . dc_tl($eve || $h >= 18 ? 'Good evening from {p}.' : ($h < 12 ? 'Good morning from {p}.' : 'Good afternoon from {p}.'), ['p' => $d['short']]) . '**'];
+  if ($f = $d['fc'][0] ?? null) {
+    $w = dc_wx($f); $v = ['w' => $w, 'hi' => dc_t($f['hi'], $u, 0), 'lo' => dc_t($f['lo'], $u, 0)];
+    $s = dc_tl($w !== '' ? ($eve ? '{w} tomorrow, high {hi}°, low {lo}°' : '{w} today, high {hi}°, low {lo}°') : ($eve ? 'Tomorrow, high {hi}°, low {lo}°' : 'Today, high {hi}°, low {lo}°'), $v);
+    if (($wet = dc_wet($f, $u)) !== '') $s = dc_tl('{a}, {b}', ['a' => $s, 'b' => $wet]);
+    $l[0] = dc_tl('{a} {b}', ['a' => $l[0], 'b' => dc_cap(dc_tl('{s}.', ['s' => $s]))]);
   }
-  $src = array_filter([$d['fcsrc'] !== '' ? 'Forecast: ' . $d['fcsrc'] : '', $d['live'] ? 'Station: ' . ($d['model'] !== '' ? $d['model'] . ' (CumulusMX)' : 'CumulusMX') : '', $d['url'] !== '' ? '<' . $d['url'] . '>' : '']);
+  if ($d['live'] && !$d['live']['fresh']) $l[] = dc_tl('The station hasn\'t sent a reading for a while, so the numbers may be old.');
+  elseif ($d['live'] && $d['live']['fc'] !== '') $l[] = dc_tl('Station forecast: {f}', ['f' => mb_substr(dc_fc_tr($d['live']['fc']), 0, 300)]);
+  $day = function (string $k, $hi, $lo, $rain, $sun) use ($u) {     // "Yesterday: high 7.7°, low −5.6°, no rain, 7 h 42 min of sunshine."
+    $s = dc_tl($k, ['hi' => dc_t($hi, $u), 'lo' => dc_t($lo, $u)]);
+    if ($rain !== null) $s = dc_tl('{a}, {b}', ['a' => $s, 'b' => $rain < .1 ? dc_tl('no rain') : dc_tl('{v} of rain', ['v' => dc_mm($rain, $u)])]);
+    if ($sun !== null && $sun > 0) $s = dc_tl('{a}, {b}', ['a' => $s, 'b' => dc_tl('{v} of sunshine', ['v' => dc_hm($sun)])]);
+    return dc_tl('{s}.', ['s' => $s]); };
+  if ($eve && ($L = $d['live'])) $l[] = $day('Today: high {hi}°, low {lo}°', $L['hi'], $L['lo'], $L['rain'], null);
+  elseif ($y = $d['yday']) $l[] = $day('Yesterday: high {hi}°, low {lo}°', $y['hi'], $y['lo'], $y['rain'], $y['sun']);
+  $src = array_filter([$d['fcsrc'] !== '' ? dc_tl('Forecast: {s}', ['s' => $d['fcsrc']]) : '', $d['live'] ? dc_tl('Station: {s}', ['s' => $d['model'] !== '' ? $d['model'] . ' (CumulusMX)' : 'CumulusMX']) : '', $d['url'] !== '' ? '<' . $d['url'] . '>' : '']);
   if ($src) $l[] = '-# ' . implode(' · ', $src);
-  if ($test) $l[] = '-# A test, sent from the weather page\'s admin area.';
-  return implode("\n", $l);
+  if ($test) $l[] = '-# ' . dc_tl('A test, sent from the weather page\'s admin area.');
+  return dc_dots(implode("\n", $l));
 }
 function dc_alt(array $d, string $u): string {
-  $tz = dc_tz(); $when = (new DateTime('@' . $d['now']))->setTimezone($tz)->format('D j M, H:i');
-  $s = "Weather card for {$d['place']}, $when.";
-  if ($L = $d['live']) $s .= ' Now ' . dc_t($L['t'], $u) . ' ' . dc_tu($u) . ', today so far between ' . dc_t($L['lo'], $u) . '° and ' . dc_t($L['hi'], $u) . '°, wind ' . dc_w($L['w'], $u) . '.';
-  if ($d['day24']) { $v = array_column($d['day24'], 1); $s .= ' Last 24 hours between ' . dc_t(min($v), $u) . '° and ' . dc_t(max($v), $u) . '°.'; }
+  $x = (new DateTime('@' . $d['now']))->setTimezone(dc_tz());
+  $s = dc_tl('Weather card for {p}, {when}.', ['p' => $d['place'], 'when' => dc_when($x)]);
+  if ($L = $d['live']) $s .= ' ' . dc_tl('Now {t} {u}, today so far between {lo}° and {hi}°, wind {w}.', ['t' => dc_t($L['t'], $u), 'u' => dc_tu($u), 'lo' => dc_t($L['lo'], $u), 'hi' => dc_t($L['hi'], $u), 'w' => dc_w($L['w'], $u)]);
+  if ($d['day24']) { $v = array_column($d['day24'], 1); $s .= ' ' . dc_tl('Last 24 hours between {lo}° and {hi}°.', ['lo' => dc_t(min($v), $u), 'hi' => dc_t(max($v), $u)]); }
   $p = [];
-  foreach (array_slice($d['fc'], 0, 5) as $i => $f) $p[] = ($i ? (new DateTime($f['d'], $tz))->format('D') : (empty($d['eve']) ? 'Today' : 'Tomorrow')) . ' ' . strtolower(dc_word($f['w'])) . ' ' . dc_t($f['hi'], $u, 0) . '°/' . dc_t($f['lo'], $u, 0) . '°' . (($w = dc_wet($f, $u)) !== '' ? " ($w)" : '');
-  if ($p) $s .= ' Forecast: ' . implode('; ', $p) . '.';
-  return $s;
+  foreach (array_slice($d['fc'], 0, 5) as $i => $f) { $wx = dc_wx($f);
+    $p[] = ($i ? dc_wday($f['d']) : dc_tl(empty($d['eve']) ? 'Today' : 'Tomorrow')) . ' ' . (dc_lang() === 'en' ? strtolower($wx) : $wx) . ' ' . dc_t($f['hi'], $u, 0) . '°/' . dc_t($f['lo'], $u, 0) . '°' . (($w = dc_wet($f, $u)) !== '' ? " ($w)" : ''); }
+  if ($p) $s .= ' ' . dc_tl('Forecast: {list}.', ['list' => implode('; ', $p)]);
+  return mb_substr(dc_dots($s), 0, 1000);
 }
 
 // ---- the picture (layout agreed with the owner 2026-12-17, "version 2"): 1100 × 740, drawn at twice the size and scaled down.
@@ -271,8 +328,21 @@ function dc_gd(): ?array {
   $rr = function ($x, $y, $w, $h, $r, $hex, $a) use ($ov, $K, $col) { $cl = $col($hex, $a, $ov); [$x, $y, $w, $h, $r] = array_map(fn($v) => (int)round($v * $K), [$x, $y, $w, $h, $r]);
     imagefilledrectangle($ov, $x + $r, $y, $x + $w - $r - 1, $y + $h - 1, $cl); imagefilledrectangle($ov, $x, $y + $r, $x + $r - 1, $y + $h - $r - 1, $cl); imagefilledrectangle($ov, $x + $w - $r, $y + $r, $x + $w - 1, $y + $h - $r - 1, $cl);
     foreach ([[$x + $r, $y + $r], [$x + $w - $r - 1, $y + $r], [$x + $r, $y + $h - $r - 1], [$x + $w - $r - 1, $y + $h - $r - 1]] as [$cx, $cy]) imagefilledellipse($ov, $cx, $cy, 2 * $r, 2 * $r, $cl); };
-  $tw = function ($px, $w, $s) use ($F, $K) { $b = imagettfbbox($px * $K * .75, 0, $F($w), $s); return ($b[2] - $b[0]) / $K; };
-  $tx = function ($px, $w, $x, $y, $s, $cl, $al = 'l') use (&$im, $F, $K, $tw) { if ($al !== 'l') $x -= $tw($px, $w, $s) / ($al === 'c' ? 2 : 1); imagettftext($im, $px * $K * .75, 0, (int)round($x * $K), (int)round($y * $K), $cl, $F($w), $s); };
+  // A font for each script (part 4): Manrope for Latin, Inter for Greek, Noto Sans for Korean, and the channel's Noto Sans for Japanese and
+  // Chinese (Han in any other channel, e.g. a Japanese place name, uses the Japanese one; the Korean font has no Han). Text is drawn in runs.
+  $cj = in_array(dc_lang(), ['ja', 'zh', 'ko'], true) ? dc_lang() : 'ja';
+  $FF = function (int $o, int $w) use ($dir, $F, $cj) {
+    if (($o >= 0x370 && $o < 0x400) || ($o >= 0x1F00 && $o < 0x2000)) return "$dir/inter-greek-$w.ttf";
+    $b = $w >= 700 ? 800 : 500;
+    if (($o >= 0x1100 && $o < 0x1200) || ($o >= 0x3130 && $o < 0x3190) || ($o >= 0xAC00 && $o < 0xD7B0)) return "$dir/noto-ko-$b.ttf";
+    if (($o >= 0x2E80 && $o < 0xA000) || ($o >= 0xF900 && $o < 0xFB00) || ($o >= 0xFF00 && $o < 0xFFF0)) return "$dir/noto-" . ($cj === 'ko' && $o >= 0x3400 ? 'ja' : $cj) . "-$b.ttf";
+    return $F($w); };
+  $runs = function (string $s, int $w) use ($FF) { $r = [];
+    foreach (preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $ch) { $f = $FF(dc_ord($ch), $w); if ($r && $r[count($r) - 1][0] === $f) $r[count($r) - 1][1] .= $ch; else $r[] = [$f, $ch]; }
+    return $r; };
+  $tw = function ($px, $w, $s) use ($runs, $K) { $t = 0; foreach ($runs((string)$s, (int)$w) as [$f, $p]) { $b = imagettfbbox($px * $K * .75, 0, $f, $p); $t += $b[2] - $b[0]; } return $t / $K; };
+  $tx = function ($px, $w, $x, $y, $s, $cl, $al = 'l') use (&$im, $K, $tw, $runs) { $s = (string)$s; if ($al !== 'l') $x -= $tw($px, $w, $s) / ($al === 'c' ? 2 : 1);
+    foreach ($runs($s, (int)$w) as [$f, $p]) { $b = imagettftext($im, $px * $K * .75, 0, (int)round($x * $K), (int)round($y * $K), $cl, $f, $p); $x += ($b[2] - $b[0]) / $K; } };
   $fit = function ($s, $px, $min, $w, $max) use ($tw) {             // shrink to fit, then cut with an ellipsis
     while ($px > $min && $tw($px, $w, $s) > $max) $px -= 2;
     if ($tw($px, $w, $s) > $max) { while (mb_strlen($s) > 1 && $tw($px, $w, $s . '…') > $max) $s = mb_substr($s, 0, -1); $s = rtrim($s) . '…'; }
@@ -287,22 +357,22 @@ function dc_gd(): ?array {
 }
 function dc_card(array $d, string $u): string {
   $g = dc_gd(); if (!$g) return ''; extract($g);
-  $L = $d['live']; $f0 = $d['fc'][0] ?? null; $dw = empty($d['eve']) ? 'today' : 'tomorrow'; $now = (new DateTime('@' . $d['now']))->setTimezone($tz);
+  $L = $d['live']; $f0 = $d['fc'][0] ?? null; $eve = !empty($d['eve']); $now = (new DateTime('@' . $d['now']))->setTimezone($tz);
 
   // header: place, date and time, Live / Offline
-  $chip = $L ? ($L['fresh'] ? ['Live', '#34d399'] : ['Offline', '#fbbf24']) : null; $lw = $chip ? $tw(24, 700, $chip[0]) + 62 : 0;
+  $chip = $L ? ($L['fresh'] ? [dc_tl('Live'), '#34d399'] : [dc_tl('Offline'), '#fbbf24']) : null; $lw = $chip ? $tw(24, 700, $chip[0]) + 62 : 0;
   $ic('map-pin', 40, 34, 34);
   [$pn, $pp] = $fit($d['place'], 38, 28, 800, $W - 84 - 40 - $lw - 24); $tx($pp, 800, 84, 66, $pn, $fg);
-  $tx(24, 500, 86, 104, $now->format('D j M · H:i'), $mut);
+  $tx(24, 500, 86, 104, dc_when($now), $mut);
   if ($chip) { $rr($W - 40 - $lw, 32, $lw, 52, 26, ...$chipC); imagefilledellipse($im, (int)(($W - 40 - $lw + 26) * $K), 58 * $K, 14 * $K, 14 * $K, $col($chip[1])); $tx(24, 700, $W - 40 - $lw + 42, 67, $chip[0], $fg); }
 
   // now: the big temperature (or, with no station, today's forecast high), icon, today's words, chips
   $big = $L ? dc_t($L['t'], $u) : ($f0 ? dc_t($f0['hi'], $u, 0) : '–'); $px = 170;
   while ($px > 96 && $tw($px, 300, $big) + 8 + $tw($px / 3, 300, dc_tu($u)) > 350) $px -= 6;
   $tx($px, 300, 30, 290, $big, $fg); $tx(round($px / 3), 300, 30 + $tw($px, 300, $big) + 8, 290 - $px * .6, dc_tu($u), $mut);
-  if (!$L && $f0) $tx(24, 500, 30 + $tw($px, 300, $big) + 12, 286, 'High ' . $dw, $mut);   // no station: the big number is the forecast high
+  if (!$L && $f0) $tx(24, 500, 30 + $tw($px, 300, $big) + 12, 286, dc_tl($eve ? 'High tomorrow' : 'High today'), $mut);   // no station: the big number is the forecast high
   $ic(dc_icon($f0['w'] ?? '', $d['night']), 420, 146, 120);
-  if ($f0) { [$s, $sp] = $fit(dc_word($f0['w']) !== '' ? dc_word($f0['w']) . ' ' . $dw : ucfirst($dw), 32, 24, 700, 520); $tx($sp, 700, 40, 350, $s, $fg); }
+  if ($f0) { $wx = dc_wx($f0); [$s, $sp] = $fit(dc_cap($wx !== '' ? dc_tl($eve ? '{w} tomorrow' : '{w} today', ['w' => $wx]) : dc_tl($eve ? 'Tomorrow' : 'Today')), 32, 24, 700, 520); $tx($sp, 700, 40, 350, $s, $fg); }
   $chips = $L ? [['arrow-up', dc_t($L['hi'], $u) . '°'], ['arrow-down', dc_t($L['lo'], $u) . '°'], ['wind', dc_w($L['w'], $u)]]
     : ($f0 ? [['arrow-down', dc_t($f0['lo'], $u, 0) . '°'], ['umbrella', $f0['pop'] !== null ? round($f0['pop']) . '%' : '–']] : []);
   $x = 40; foreach ($chips as [$i, $v]) { $w = $tw(26, 800, $v) + 76; $rr($x, 380, $w, 58, 29, ...$chipC); $ic($i, $x + 18, 395, 28); $tx(26, 800, $x + 56, 419, $v, $fg); $x += $w + 12; }
@@ -310,7 +380,7 @@ function dc_card(array $d, string $u): string {
   // right: the last 24 hours (history database), else yesterday, else nothing
   $X0 = 580; $Y0 = 126; $GW = 480; $GH = 312; $pts = array_column($d['day24'], 1);
   if (count($pts) >= 12) {
-    $rr($X0, $Y0, $GW, $GH, 24, ...$tileC); $tx(24, 700, $X0 + 24, $Y0 + 42, 'Last 24 hours', $fg);
+    $rr($X0, $Y0, $GW, $GH, 24, ...$tileC); $tx(24, 700, $X0 + 24, $Y0 + 42, dc_tl('Last 24 hours'), $fg);
     $cv = fn($c) => $u === 'us' ? $c * 9 / 5 + 32 : $c; $pts = array_map($cv, $pts); $ts = array_column($d['day24'], 0);
     $mn = min($pts); $mx = max($pts); $lo = $mn - max(1.5, ($mx - $mn) * .3); $hi = $mx + max(.5, ($mx - $mn) * .06);   // room under the lowest point for its label
     $gx0 = $X0 + 24; $gx1 = $X0 + $GW - 24; $gy0 = $Y0 + 92; $gy1 = $Y0 + $GH - 52; $t0 = $d['now'] - 86400;
@@ -320,25 +390,25 @@ function dc_card(array $d, string $u): string {
     imagefilledpolygon($im, array_map('intval', array_merge($P, [$P[count($P) - 2], $gy1 * $K, $P[0], $gy1 * $K])), $col('#fb923c', .18));
     imagesetthickness($im, 4 * $K); for ($i = 0; $i < count($P) - 2; $i += 2) imageline($im, (int)$P[$i], (int)$P[$i + 1], (int)$P[$i + 2], (int)$P[$i + 3], $col('#fb923c')); imagesetthickness($im, 1);
     foreach ([[array_search($mx, $pts), $mx, -16], [array_search($mn, $pts), $mn, 34]] as [$i, $v, $dy]) { $px2 = $P[2 * $i] / $K; $py = $P[2 * $i + 1] / $K;
-      imagefilledellipse($im, (int)($px2 * $K), (int)($py * $K), 14 * $K, 14 * $K, $fg); $tx(24, 800, min(max($px2, $gx0 + 34), $gx1 - 34), $py + $dy, str_replace('-', '−', number_format($v, 1)) . '°', $fg, 'c'); }
-    $tx(24, 500, $gx0, $Y0 + $GH - 18, '24 h ago', $mut); $tx(24, 500, $gx1, $Y0 + $GH - 18, 'Now', $mut, 'r');
+      imagefilledellipse($im, (int)($px2 * $K), (int)($py * $K), 14 * $K, 14 * $K, $fg); $tx(24, 800, min(max($px2, $gx0 + 34), $gx1 - 34), $py + $dy, str_replace('-', '−', dc_nf($v, 1)) . '°', $fg, 'c'); }
+    $tx(24, 500, $gx0, $Y0 + $GH - 18, dc_tl('24 h ago'), $mut); $tx(24, 500, $gx1, $Y0 + $GH - 18, dc_tl('Now'), $mut, 'r');
   } elseif ($y = $d['yday']) {
-    $rr($X0, $Y0, $GW, $GH, 24, ...$tileC); $tx(24, 700, $X0 + 24, $Y0 + 42, 'Yesterday', $fg);
-    $rows = [['arrow-up', 'High', dc_t($y['hi'], $u) . '°'], ['arrow-down', 'Low', dc_t($y['lo'], $u) . '°'], ['droplet', 'Rain', $y['rain'] === null ? '–' : ($y['rain'] < .1 ? 'None' : dc_mm($y['rain'], $u))]];
-    if ($y['sun'] !== null) $rows[] = ['sunrise', 'Sunshine', dc_hm($y['sun']) ?: '0 min'];
+    $rr($X0, $Y0, $GW, $GH, 24, ...$tileC); $tx(24, 700, $X0 + 24, $Y0 + 42, dc_tl('Yesterday'), $fg);
+    $rows = [['arrow-up', dc_tl('High'), dc_t($y['hi'], $u) . '°'], ['arrow-down', dc_tl('Low'), dc_t($y['lo'], $u) . '°'], ['droplet', dc_tl('Rain'), $y['rain'] === null ? '–' : ($y['rain'] < .1 ? dc_tl('None') : dc_mm($y['rain'], $u))]];
+    if ($y['sun'] !== null) $rows[] = ['sunrise', dc_tl('Sunshine'), dc_hm($y['sun']) ?: dc_tl('{m} min', ['m' => 0])];
     foreach ($rows as $k => [$i, $n, $v]) { $yy = $Y0 + 96 + $k * 54; $ic($i, $X0 + 24, $yy - 26, 30); $tx(26, 500, $X0 + 66, $yy, $n, $mut); $tx(28, 800, $X0 + $GW - 24, $yy, $v, $fg, 'r'); }
   }
 
   // the next five days
   $n5 = array_slice($d['fc'], 0, 5); $nn = max(1, count($n5)); $tw5 = ($W - 80 - ($nn - 1) * 14) / $nn;
   foreach ($n5 as $i => $p) { $x = 40 + $i * ($tw5 + 14); $y = 462; $rr($x, $y, $tw5, 238, 22, ...$tileC); $cx = $x + $tw5 / 2;
-    $tx(26, 700, $cx, $y + 42, $i ? (new DateTime($p['d'], $tz))->format('D') : ucfirst($dw), $i ? $mut : $fg, 'c');
+    $tx(26, 700, $cx, $y + 42, $i ? dc_wday($p['d']) : dc_tl($eve ? 'Tomorrow' : 'Today'), $i ? $mut : $fg, 'c');
     $ic(dc_icon($p['w'], false), $cx - 33, $y + 58, 66);
     $hs = dc_t($p['hi'], $u, 0) . '°'; $ls = dc_t($p['lo'], $u, 0) . '°'; $w1 = $tw(34, 800, $hs); $w2 = $tw(28, 500, $ls); $x0 = $cx - ($w1 + 12 + $w2) / 2;
     $tx(34, 800, $x0, $y + 166, $hs, $fg); $tx(28, 500, $x0 + $w1 + 12, $y + 166, $ls, $mut);
     if (($p['cm'] ?? 0) >= .1) [$s, $nm] = [dc_cm($p['cm'], $u), 'snowflake']; elseif (($p['mm'] ?? 0) >= .1) [$s, $nm] = [dc_mm($p['mm'], $u), 'droplet']; elseif ($p['pop'] !== null) [$s, $nm] = [round($p['pop']) . '%', 'umbrella']; else continue;
     $sw = $tw(24, 700, $s) + 32; $ic($nm, $cx - $sw / 2, $y + 192, 24); $tx(24, 700, $cx - $sw / 2 + 32, $y + 213, $s, $blue); }
-  if (!$n5) $tx(26, 500, $W / 2, 590, 'No forecast available right now', $mut, 'c');
+  if (!$n5) $tx(26, 500, $W / 2, 590, dc_tl('No forecast available right now'), $mut, 'c');
 
   return $fin();
 }
@@ -346,7 +416,7 @@ function dc_card(array $d, string $u): string {
 // ---- sending a card ----
 function dc_send(string $id, bool $test = false, ?array $d = null, bool $eve = false): array {
   $h = dc_hooks()[$id] ?? null; $link = dc_link($id); if (!$h || $link === '') return [false, 'This channel has no webhook link saved.'];
-  $d = $d ?? dc_data(); if ($eve) $d = dc_eve($d); $png = dc_card($d, $h['units']);
+  dc_lang($h['lang']); $d = $d ?? dc_data(); if ($eve) $d = dc_eve($d); $png = dc_card($d, $h['units']);
   [$ok, $m] = dc_post($link, dc_text($d, $h['units'], $test), $png, dc_alt($d, $h['units']));
   if ($ok && $png === '') $m = 'Sent as text only: the server\'s PHP has no GD extension to draw the picture.';
   $gone = !$ok && str_contains($m, 'doesn\'t exist'); $day = (new DateTime('now', dc_tz()))->format('Y-m-d');
@@ -395,52 +465,53 @@ function dc_wsum(array $days): array {                                 // a week
   $g = array_filter($days, fn($x) => $x['gust'] !== null); if ($g) { $gv = array_column($g = array_values($g), 'gust'); $s['gust'] = $g[array_search(max($gv), $gv)]; }
   return $s;
 }
-function dc_wrange(array $wk, string $fmtD = 'j', string $fmtM = 'j M'): string {   // "8–14 Dec", or "29 Dec – 4 Jan" across months
+function dc_wrange(array $wk): string {                               // "8–14 Dec", or "29 Dec – 4 Jan" across months
   $a = new DateTime($wk['from']); $b = new DateTime($wk['to']);
-  return $a->format('m') === $b->format('m') ? $a->format($fmtD) . '–' . $b->format($fmtM) : $a->format($fmtM) . ' – ' . $b->format($fmtM);
+  $v = ['a' => $a->format('j'), 'b' => $b->format('j'), 'M' => dc_tl(DC_MN[(int)$a->format('n') - 1]), 'N' => dc_tl(DC_MN[(int)$b->format('n') - 1]), 'm' => $a->format('n'), 'n' => $b->format('n')];
+  return dc_tl($a->format('m') === $b->format('m') ? '{a}–{b} {M}' : '{a} {M} – {b} {N}', $v);
 }
-function dc_wday(string $d): string { return (new DateTime($d))->format('D'); }
+function dc_wday(string $d): string { return dc_dn(new DateTime($d)); }
 function dc_week_text(array $wk, string $u, bool $test = false): string {
-  $s = dc_wsum($wk['days']); $p = dc_wsum($wk['prev']);
-  $l = ["**Your week in {$wk['short']}, " . dc_wrange($wk) . '.**'];
-  $a = 'Warmest ' . dc_t($s['hi']['hi'], $u) . '° on ' . dc_wday($s['hi']['d']) . ', coldest ' . dc_t($s['lo']['lo'], $u) . '° on ' . dc_wday($s['lo']['d']) . '.';
-  if ($s['rain'] !== null) $a .= $s['rain'] < .25 ? ' A dry week.' : ' Rain ' . dc_mm($s['rain'], $u) . ' on ' . ($s['wet'] === 1 ? '1 day' : "{$s['wet']} days") . '.';
-  if ($s['sun'] !== null) $a .= ' Sunshine ' . (dc_hm($s['sun']) ?: '0 min') . '.';
-  if (isset($s['gust'])) $a .= ' Strongest gust ' . dc_w($s['gust']['gust'], $u) . ' on ' . dc_wday($s['gust']['d']) . '.';
-  $l[] = $a;
+  $s = dc_wsum($wk['days']); $p = dc_wsum($wk['prev']); $j = fn(array $a) => array_reduce($a, fn($c, $x) => $c === null ? $x : dc_tl('{a} {b}', ['a' => $c, 'b' => $x]));
+  $l = ['**' . dc_tl('Your week in {p}, {r}.', ['p' => $wk['short'], 'r' => dc_wrange($wk)]) . '**'];
+  $a = [dc_tl('Warmest {v}° on {d}, coldest {w}° on {e}.', ['v' => dc_t($s['hi']['hi'], $u), 'd' => dc_wday($s['hi']['d']), 'w' => dc_t($s['lo']['lo'], $u), 'e' => dc_wday($s['lo']['d'])])];
+  if ($s['rain'] !== null) $a[] = $s['rain'] < .25 ? dc_tl('A dry week.') : dc_tl($s['wet'] === 1 ? 'Rain {v} on 1 day.' : 'Rain {v} on {n} days.', ['v' => dc_mm($s['rain'], $u), 'n' => $s['wet']]);
+  if ($s['sun'] !== null) $a[] = dc_tl('Sunshine {v}.', ['v' => dc_hm($s['sun']) ?: dc_tl('{m} min', ['m' => 0])]);
+  if (isset($s['gust'])) $a[] = dc_tl('Strongest gust {v} on {d}.', ['v' => dc_w($s['gust']['gust'], $u), 'd' => dc_wday($s['gust']['d'])]);
+  $l[] = $j($a);
   if ($p['n'] >= 4) {                                                // the week before, in words (temperature differences: no unit offset)
     $dt = ($s['mean'] - $p['mean']) * ($u === 'us' ? 1.8 : 1); $c = [];
-    $c[] = abs($dt) < .5 ? 'about as warm' : number_format(abs($dt), 1) . '° ' . ($dt > 0 ? 'warmer' : 'colder') . ' on average';
-    if ($s['rain'] !== null && $p['rain'] !== null) $c[] = abs($s['rain'] - $p['rain']) < 1 ? 'about the same rain' : ($s['rain'] > $p['rain'] ? 'wetter' : 'drier') . ' (' . dc_mm($p['rain'], $u) . ' then)';
-    if ($s['sun'] !== null && $p['sun'] !== null) $c[] = abs($s['sun'] - $p['sun']) < 1 ? 'about as sunny' : ($s['sun'] > $p['sun'] ? 'sunnier' : 'less sunny');
-    $l[] = 'Compared with the week before: ' . implode(', ', $c) . '.';
+    $c[] = abs($dt) < .5 ? dc_tl('about as warm') : dc_tl($dt > 0 ? '{v}° warmer on average' : '{v}° colder on average', ['v' => dc_nf(abs($dt), 1)]);
+    if ($s['rain'] !== null && $p['rain'] !== null) $c[] = abs($s['rain'] - $p['rain']) < 1 ? dc_tl('about the same rain') : dc_tl($s['rain'] > $p['rain'] ? 'wetter ({v} then)' : 'drier ({v} then)', ['v' => dc_mm($p['rain'], $u)]);
+    if ($s['sun'] !== null && $p['sun'] !== null) $c[] = abs($s['sun'] - $p['sun']) < 1 ? dc_tl('about as sunny') : dc_tl($s['sun'] > $p['sun'] ? 'sunnier' : 'less sunny');
+    $l[] = dc_tl('Compared with the week before: {list}.', ['list' => implode(dc_tl(', '), $c)]);
   }
-  $src = array_filter(['Station: ' . ($wk['model'] !== '' ? $wk['model'] . ' (CumulusMX)' : 'CumulusMX'), $wk['url'] !== '' ? '<' . $wk['url'] . '>' : '']);
+  $src = array_filter([dc_tl('Station: {s}', ['s' => $wk['model'] !== '' ? $wk['model'] . ' (CumulusMX)' : 'CumulusMX']), $wk['url'] !== '' ? '<' . $wk['url'] . '>' : '']);
   $l[] = '-# ' . implode(' · ', $src);
-  if ($test) $l[] = '-# A test, sent from the weather page\'s admin area.';
-  return implode("\n", $l);
+  if ($test) $l[] = '-# ' . dc_tl('A test, sent from the weather page\'s admin area.');
+  return dc_dots(implode("\n", $l));
 }
 function dc_week_alt(array $wk, string $u): string {
   $p = [];
-  foreach ($wk['days'] as $x) $p[] = dc_wday($x['d']) . ' ' . ($x['hi'] === null ? 'no data' : dc_t($x['hi'], $u) . '°/' . dc_t($x['lo'], $u) . '°' . ($x['rain'] !== null && $x['rain'] >= .25 ? ', ' . dc_mm($x['rain'], $u) : ''));
-  return mb_substr("Weekly summary for {$wk['place']}, " . dc_wrange($wk) . ', with a chart of each day\'s high and low. ' . implode('; ', $p) . '.', 0, 1000);
+  foreach ($wk['days'] as $x) $p[] = dc_wday($x['d']) . ' ' . ($x['hi'] === null ? dc_tl('no data') : dc_t($x['hi'], $u) . '°/' . dc_t($x['lo'], $u) . '°' . ($x['rain'] !== null && $x['rain'] >= .25 ? ', ' . dc_mm($x['rain'], $u) : ''));
+  return mb_substr(dc_dots(dc_tl('Weekly summary for {p}, {r}, with a chart of each day\'s high and low.', ['p' => $wk['place'], 'r' => dc_wrange($wk)]) . ' ' . implode('; ', $p) . '.'), 0, 1000);
 }
 // The weekly picture: header, four tiles (warmest, coldest, rain, sunshine or strongest gust), then each day's low→high bar on one scale.
 function dc_week_card(array $wk, string $u): string {
   $g = dc_gd(); if (!$g) return ''; extract($g);
   $s = dc_wsum($wk['days']); $p = dc_wsum($wk['prev']); $cv = fn($c) => $u === 'us' ? $c * 9 / 5 + 32 : $c;
   // header
-  $lw = $tw(24, 700, 'Weekly') + 48; $ic('map-pin', 40, 34, 34);
+  $lw = $tw(24, 700, dc_tl('Weekly')) + 48; $ic('map-pin', 40, 34, 34);
   [$pn, $pp] = $fit($wk['place'], 38, 28, 800, $W - 84 - 40 - $lw - 24); $tx($pp, 800, 84, 66, $pn, $fg);
-  $tx(24, 500, 86, 104, 'Week of ' . dc_wrange($wk), $mut);
-  $rr($W - 40 - $lw, 32, $lw, 52, 26, ...$chipC); $tx(24, 700, $W - 40 - $lw / 2, 67, 'Weekly', $fg, 'c');
+  $tx(24, 500, 86, 104, dc_tl('Week of {r}', ['r' => dc_wrange($wk)]), $mut);
+  $rr($W - 40 - $lw, 32, $lw, 52, 26, ...$chipC); $tx(24, 700, $W - 40 - $lw / 2, 67, dc_tl('Weekly'), $fg, 'c');
   // four tiles
-  $wet = $s['rain'] === null ? '–' : ($s['rain'] < .25 ? 'Dry' : dc_mm($s['rain'], $u));
-  $tiles = [['arrow-up', 'Warmest', dc_t($s['hi']['hi'], $u) . '°', dc_wday($s['hi']['d'])], ['arrow-down', 'Coldest', dc_t($s['lo']['lo'], $u) . '°', dc_wday($s['lo']['d'])],
-    ['droplet', 'Rain', $wet, $s['rain'] === null || $s['rain'] < .25 ? 'No rain' : ($s['wet'] === 1 ? 'on 1 day' : "on {$s['wet']} days")]];
+  $wet = $s['rain'] === null ? '–' : ($s['rain'] < .25 ? dc_tl('Dry') : dc_mm($s['rain'], $u));
+  $tiles = [['arrow-up', dc_tl('Warmest'), dc_t($s['hi']['hi'], $u) . '°', dc_wday($s['hi']['d'])], ['arrow-down', dc_tl('Coldest'), dc_t($s['lo']['lo'], $u) . '°', dc_wday($s['lo']['d'])],
+    ['droplet', dc_tl('Rain'), $wet, $s['rain'] === null || $s['rain'] < .25 ? dc_tl('No rain') : dc_tl($s['wet'] === 1 ? 'on 1 day' : 'on {n} days', ['n' => $s['wet']])]];
   if ($s['sun'] !== null) { $d = $p['n'] >= 4 && $p['sun'] !== null ? $s['sun'] - $p['sun'] : null;
-    $tiles[] = ['sun', 'Sunshine', dc_hm($s['sun']) === '' ? '0 h' : (round($s['sun']) . ' h'), $d === null ? '' : (abs($d) < 1 ? 'Same as last week' : ($d > 0 ? '+' : '−') . round(abs($d)) . ' h vs last week')]; }
-  elseif (isset($s['gust'])) $tiles[] = ['wind', 'Strongest gust', dc_w($s['gust']['gust'], $u), dc_wday($s['gust']['d'])];
+    $tiles[] = ['sun', dc_tl('Sunshine'), dc_tl('{h} h', ['h' => round($s['sun'])]), $d === null ? '' : (abs($d) < 1 ? dc_tl('Same as last week') : dc_tl('{v} vs last week', ['v' => ($d > 0 ? '+' : '−') . dc_tl('{h} h', ['h' => round(abs($d))])]))]; }
+  elseif (isset($s['gust'])) $tiles[] = ['wind', dc_tl('Strongest gust'), dc_w($s['gust']['gust'], $u), dc_wday($s['gust']['d'])];
   $n = count($tiles); $tw4 = ($W - 80 - ($n - 1) * 14) / $n;
   foreach ($tiles as $i => [$icn, $lab, $val, $sub]) { $x = 40 + $i * ($tw4 + 14); $rr($x, 126, $tw4, 160, 22, ...$tileC);
     $ic($icn, $x + 22, 146, 28); $tx(24, 500, $x + 60, 169, $lab, $mut);
@@ -460,18 +531,18 @@ function dc_week_card(array $wk, string $u): string {
     imagesetthickness($im, 1); $tx(24, 700, $X0 + $GW - 20, $zy + 9, $fz . '°', $blue, 'r'); }
   foreach ($wk['days'] as $i => $x) { $cx = $X0 + $cw * ($i + .5);
     $tx(24, 700, $cx, $Y0 + 46, dc_wday($x['d']), $fg, 'c'); $tx(24, 500, $cx, $Y0 + 76, (new DateTime($x['d']))->format('j'), $mut, 'c');
-    if ($x['hi'] === null || $x['lo'] === null) { $tx(24, 500, $cx, ($by0 + $by1) / 2 + 8, 'No data', $mut, 'c'); $tx(24, 700, $cx, $Y0 + $GH - 22, '–', $mut, 'c'); continue; }
+    if ($x['hi'] === null || $x['lo'] === null) { $tx(24, 500, $cx, ($by0 + $by1) / 2 + 8, dc_tl('No data'), $mut, 'c'); $tx(24, 700, $cx, $Y0 + $GH - 22, '–', $mut, 'c'); continue; }
     $t = $yy($cv($x['hi'])); $b = max($yy($cv($x['lo'])), $t + 12); $bw = 36;
     $rr($cx - $bw / 2, $t, $bw, $b - $t, $bw / 2, $x['d'] === $s['hi']['d'] ? '#fb923c' : ($x['d'] === $s['lo']['d'] ? '#60a5fa' : '#94a3b8'), 1);
     $tx(26, 800, $cx, $t - 12, dc_t($x['hi'], $u, 0) . '°', $fg, 'c'); $tx(24, 500, $cx, $b + 32, dc_t($x['lo'], $u, 0) . '°', $mut, 'c');
-    $r = $x['rain']; $rs = $r === null ? '–' : ($r < .25 ? '–' : ($u === 'us' ? number_format($r / 25.4, 2) : number_format($r, $r >= 10 ? 0 : 1)));
+    $r = $x['rain']; $rs = $r === null ? '–' : ($r < .25 ? '–' : ($u === 'us' ? dc_nf($r / 25.4, 2) : dc_nf($r, $r >= 10 ? 0 : 1)));
     $tx(24, 700, $cx, $Y0 + $GH - 22, $rs, $r !== null && $r >= .25 ? $blue : $mut, 'c'); }
-  $tx(24, 500, $X0 + 20, $Y0 + $GH - 54, 'Rain (' . ($u === 'us' ? 'in' : 'mm') . ')', $mut);
+  $tx(24, 500, $X0 + 20, $Y0 + $GH - 54, dc_tl('Rain ({u})', ['u' => $u === 'us' ? 'in' : 'mm']), $mut);
   return $fin();
 }
 function dc_send_week(string $id, bool $test = false, ?array $wk = null): array {
   $h = dc_hooks()[$id] ?? null; $link = dc_link($id); if (!$h || $link === '') return [false, 'This channel has no webhook link saved.'];
-  $wk = $wk ?? dc_week(); $day = (new DateTime('now', dc_tz()))->format('Y-m-d');
+  dc_lang($h['lang']); $wk = $wk ?? dc_week(); $day = (new DateTime('now', dc_tz()))->format('Y-m-d');
   if (!$wk) { $m = 'No weekly summary: the history database has fewer than 4 of last week\'s days, or can\'t be reached.'; if (!$test) dc_state_put($id, ['wday' => $day, 'werr' => $m]); return [false, $m]; }
   $png = dc_week_card($wk, $h['units']);
   [$ok, $m] = dc_post($link, dc_week_text($wk, $h['units'], $test), $png, dc_week_alt($wk, $h['units']));
@@ -507,18 +578,19 @@ function dc_warnings(): ?array {
   return $out;
 }
 const DC_LV = [2 => ['Advisory', 0xFACC15], 3 => ['Warning', 0xEF4444], 4 => ['Dangerous warning', 0xA855F7], 5 => ['Emergency warning', 0xF0ABFC]];
+function dc_wname(array $w): string { return dc_lang() === 'ja' && $w['jp'] !== '' ? $w['jp'] : dc_tl($w['name']); }   // like the page's wName(): Japanese names on a Japanese page
 function dc_warn_embeds(array $cur, string $src): array {
   uasort($cur, fn($a, $b) => $b['lv'] <=> $a['lv']); $e = [];
-  foreach (array_slice($cur, 0, 10, true) as $w)
-    $e[] = ['title' => mb_substr($w['name'], 0, 250), 'color' => DC_LV[$w['lv']][1] ?? 0xFACC15,
-      'description' => mb_substr(trim($w['note'] . ($w['until'] ? "\nUntil <t:{$w['until']}:f>" : '')), 0, 1000) ?: null,
-      'footer' => ['text' => (DC_LV[$w['lv']][0] ?? 'Alert') . ($w['jp'] !== '' ? ' · ' . $w['jp'] : '') . ' · ' . ($src === 'jma' ? 'Japan Meteorological Agency' : 'Official alert via Xweather')]];
+  foreach (array_slice($cur, 0, 10, true) as $w) { $nm = dc_wname($w);
+    $e[] = ['title' => mb_substr($nm, 0, 250), 'color' => DC_LV[$w['lv']][1] ?? 0xFACC15,
+      'description' => mb_substr(trim(dc_tl($w['note']) . ($w['until'] ? "\n" . dc_tl('Until {t}', ['t' => "<t:{$w['until']}:f>"]) : '')), 0, 1000) ?: null,
+      'footer' => ['text' => dc_tl(DC_LV[$w['lv']][0] ?? 'Alert') . ($w['jp'] !== '' && $w['jp'] !== $nm ? ' · ' . $w['jp'] : '') . ' · ' . dc_tl($src === 'jma' ? 'Japan Meteorological Agency' : 'Official alert via Xweather')]]; }
   foreach ($e as &$x) if ($x['description'] === null) unset($x['description']);
   return $e;
 }
 // One channel, one minute. $cur = dc_warnings() (null = feed unreadable: nothing changes).
 function dc_warn_step(string $id, array $h, array $s, ?array $cur, string $place, int $min, bool $v): void {
-  if ($cur === null) return;
+  if ($cur === null) return; dc_lang($h['lang']);
   if (!$h['adv']) $cur = array_filter($cur, fn($w) => $w['lv'] >= 3);
   $w = (array)($s['warn'] ?? []); $prev = (array)($w['set'] ?? []); $link = dc_link($id); if ($link === '') return;
   $new = array_filter($cur, fn($x, $k) => !isset($prev[$k]) || $x['lv'] > $prev[$k], ARRAY_FILTER_USE_BOTH);
@@ -529,24 +601,26 @@ function dc_warn_step(string $id, array $h, array $s, ?array $cur, string $place
     $sent = array_values(array_filter((array)($s['sent'] ?? []), fn($t) => $t > time() - 3600));
     if (count($sent) >= DC_PER_HOUR && $top < 5) return;              // too many alert messages this hour: tried again next minute
     $ping = $h['role'] !== '' && $top >= 3;
-    $txt = ($top >= 3 ? '⚠️' : 'ℹ️') . ' **' . (count($new) > 1 ? 'New for ' . $place . ':** ' : '') . implode(', ', array_column($new, 'name')) . (count($new) > 1 ? '' : '** for ' . $place) . ($ping ? ' <@&' . $h['role'] . '>' : '');
-    $txt .= "\n-# " . (count($cur) > count($new) ? 'All ' . count($cur) . ' in force are listed below. ' : '') . 'This message is updated when a warning ends.';
+    $nm = array_values(array_map('dc_wname', $new)); $upd = dc_tl('This message is updated when a warning ends.');
+    $txt = ($top >= 3 ? '⚠️' : 'ℹ️') . ' ' . (count($nm) > 1 ? dc_tl('**New for {p}:** {names}', ['p' => $place, 'names' => implode(dc_tl(', '), $nm)]) : dc_tl('**{name}** for {p}', ['name' => $nm[0], 'p' => $place])) . ($ping ? ' <@&' . $h['role'] . '>' : '');
+    $txt .= "\n-# " . (count($cur) > count($new) ? dc_tl('{a} {b}', ['a' => dc_tl('All {n} in force are listed below.', ['n' => count($cur)]), 'b' => $upd]) : $upd);
     [$ok, $mid] = dc_json('POST', $link, ['content' => $txt, 'embeds' => dc_warn_embeds($cur, $src), 'allowed_mentions' => ['parse' => [], 'roles' => $ping ? [$h['role']] : []]]);
     if ($v) echo "discord: {$h['name']}: warning message " . ($ok ? 'posted' : $mid) . "\n";
     if (!$ok) { dc_state_put($id, ['err' => $mid] + (str_contains($mid, 'doesn\'t exist') ? ['gone' => true] : [])); return; }
-    if (!empty($w['id'])) dc_json('PATCH', "$link/messages/{$w['id']}", ['content' => '-# Replaced by a newer warnings message below.', 'embeds' => [], 'allowed_mentions' => ['parse' => []]]);   // never leave an old list standing
-    $sent[] = time(); dc_state_put($id, ['sent' => $sent, 'warn' => ['id' => $mid, 'set' => $set, 'names' => array_map(fn($x) => $x['name'], $cur), 'at' => time()]]);
+    if (!empty($w['id'])) dc_json('PATCH', "$link/messages/{$w['id']}", ['content' => '-# ' . dc_tl('Replaced by a newer warnings message below.'), 'embeds' => [], 'allowed_mentions' => ['parse' => []]]);   // never leave an old list standing
+    $sent[] = time(); dc_state_put($id, ['sent' => $sent, 'warn' => ['id' => $mid, 'set' => $set, 'names' => array_map('dc_wname', $cur), 'at' => time()]]);
     return;
   }
   if (array_keys($prev) == array_keys($set)) return;                  // nothing ended (a weaker level of the same warning is not news)
   $gone = array_diff_key((array)($w['names'] ?? []), $cur); $mid = (string)($w['id'] ?? '');
   if ($mid !== '') {
-    $p = $cur ? ['content' => '⚠️ **In force for ' . $place . '** (' . ($gone ? implode(', ', $gone) . ' ended ' : 'updated ') . '<t:' . time() . ':t>)', 'embeds' => dc_warn_embeds($cur, $src)]
-      : ['content' => '✅ **All clear for ' . $place . '.** No ' . ($h['adv'] ? 'warnings or advisories' : 'warnings') . ' in force since <t:' . time() . ':t>.' . ($gone ? "\n-# Ended: " . implode(', ', $gone) : ''), 'embeds' => []];
+    $tv = ['p' => $place, 't' => '<t:' . time() . ':t>', 'names' => implode(dc_tl(', '), $gone)];
+    $p = $cur ? ['content' => '⚠️ ' . dc_tl($gone ? '**In force for {p}** ({names} ended {t})' : '**In force for {p}** (updated {t})', $tv), 'embeds' => dc_warn_embeds($cur, $src)]
+      : ['content' => '✅ ' . dc_tl($h['adv'] ? '**All clear for {p}.** No warnings or advisories in force since {t}.' : '**All clear for {p}.** No warnings in force since {t}.', $tv) . ($gone ? "\n-# " . dc_tl('Ended: {list}', ['list' => $tv['names']]) : ''), 'embeds' => []];
     [$ok, $m] = dc_json('PATCH', "$link/messages/$mid", $p + ['allowed_mentions' => ['parse' => []]]);
     if ($v) echo "discord: {$h['name']}: warning message " . ($ok ? 'edited' : $m) . "\n";
   }
-  dc_state_put($id, ['warn' => ['id' => $cur ? $mid : '', 'set' => $set, 'names' => array_map(fn($x) => $x['name'], $cur), 'at' => time()]]);
+  dc_state_put($id, ['warn' => ['id' => $cur ? $mid : '', 'set' => $set, 'names' => array_map('dc_wname', $cur), 'at' => time()]]);
 }
 
 // ---- lightning ----
@@ -578,16 +652,21 @@ function dc_dist(?float $km, string $u): string { return $km === null ? '–' : 
 function dc_dir8($b): string { return $b === null || $b === '' ? '' : ' ' . ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][intdiv(((int)$b + 22) % 360, 45)]; }
 function dc_lt_payload(array $h, string $place, ?array $now, array $since, int $start, bool $done, int $end = 0): array {
   $R = dc_dist(DC_LT_KM, $h['units']); [$n, $cl] = $since; $closest = $cl ? dc_dist((float)$cl['km'], $h['units']) . dc_dir8($cl['bearing']) : '';
-  if ($done) return ['content' => '✅ **Lightning has passed ' . $place . '.**', 'embeds' => [['color' => 0x34D399,
-    'description' => "No strikes within $R since <t:$end:t>.\nFrom <t:$start:t>: " . ($n === 1 ? '1 strike' : number_format($n) . ' strikes') . ($closest !== '' ? ", the closest $closest" : '') . '.']], 'allowed_mentions' => ['parse' => []]];
+  if ($done) {
+    $b = dc_tl('From {t}: {n}', ['t' => "<t:$start:t>", 'n' => $n === 1 ? dc_tl('1 strike') : dc_tl('{n} strikes', ['n' => dc_nf($n)])]);
+    if ($closest !== '') $b = dc_tl('{a}, the closest {c}', ['a' => $b, 'c' => $closest]);
+    return ['content' => '✅ ' . dc_tl('**Lightning has passed {p}.**', ['p' => $place]), 'embeds' => [['color' => 0x34D399,
+      'description' => dc_tl('No strikes within {r} since {t}.', ['r' => $R, 't' => "<t:$end:t>"]) . "\n" . dc_tl('{s}.', ['s' => $b])]], 'allowed_mentions' => ['parse' => []]];
+  }
   $nr = $now['near'] ?? null;
-  $lines = [($nr ? 'Closest in the last 15 minutes: **' . dc_dist((float)$nr['km'], $h['units']) . dc_dir8($nr['bearing']) . '**, <t:' . (int)$nr['ts'] . ':R>' : 'No strike in the last 15 minutes; the last one <t:' . (int)($now['last'] ?? $start) . ':R>'),
-    "Strikes within $R: " . (int)($now['n15'] ?? 0) . ' in the last 15 minutes, ' . number_format($n) . " since <t:$start:t>"];
-  return ['content' => '⚡ **Lightning near ' . $place . '**', 'embeds' => [['color' => 0xFBBF24, 'description' => implode("\n", $lines),
-    'footer' => ['text' => 'This message updates itself until the storm has passed · lightning data: Xweather']]], 'allowed_mentions' => ['parse' => []]];
+  $lines = [$nr ? dc_tl('Closest in the last 15 minutes: **{c}**, {t}', ['c' => dc_dist((float)$nr['km'], $h['units']) . dc_dir8($nr['bearing']), 't' => '<t:' . (int)$nr['ts'] . ':R>'])
+      : dc_tl('No strike in the last 15 minutes; the last one {t}', ['t' => '<t:' . (int)($now['last'] ?? $start) . ':R>']),
+    dc_tl('Strikes within {r}: {a} in the last 15 minutes, {b} since {t}', ['r' => $R, 'a' => (int)($now['n15'] ?? 0), 'b' => dc_nf($n), 't' => "<t:$start:t>"])];
+  return ['content' => '⚡ ' . dc_tl('**Lightning near {p}**', ['p' => $place]), 'embeds' => [['color' => 0xFBBF24, 'description' => implode("\n", $lines),
+    'footer' => ['text' => dc_tl('This message updates itself until the storm has passed · lightning data: Xweather')]]], 'allowed_mentions' => ['parse' => []]];
 }
 function dc_lt_step(string $id, array $h, array $s, ?array $now, string $place, int $min, bool $v): void {
-  if ($now === null) return; $link = dc_link($id); if ($link === '') return;
+  if ($now === null) return; $link = dc_link($id); if ($link === '') return; dc_lang($h['lang']);
   $e = (array)($s['lt'] ?? []); $t = time(); $active = !empty($e['id']) && empty($e['done']);
   if (!$active) {
     if (!$now['last'] || $now['last'] < $t - 600 || $now['last'] <= (int)($e['end'] ?? 0)) return;   // no fresh strike, or still the storm that was called over
@@ -617,12 +696,14 @@ function dc_lt_step(string $id, array $h, array $s, ?array $now, string $place, 
 // ---- samples for the admin page: what a warning and a lightning message look like (marked as tests, nobody pinged) ----
 function dc_samples(string $id): array {
   $h = dc_hooks()[$id] ?? null; $link = dc_link($id); if (!$h || $link === '') return [false, 'This channel has no webhook link saved.'];
-  $place = seo_station()['name']; $t = time(); $src = dc_warn_src() ?: 'xw';
-  $w = ['x' => ['lv' => 3, 'name' => 'Heavy Snow Warning', 'jp' => $src === 'jma' ? '大雪警報' : '', 'note' => 'Heavy snowfall can disrupt roads and rail, and pile up on roofs. Allow extra travel time and clear roofs safely.', 'until' => 0]];
-  [$ok, $m] = dc_json('POST', $link, ['content' => "**Test, not a real warning.**\n⚠️ **Heavy Snow Warning** for $place\n-# This message is updated when a warning ends.", 'embeds' => dc_warn_embeds($w, $src), 'allowed_mentions' => ['parse' => []]]);
+  dc_lang($h['lang']); require_once __DIR__ . '/jmawarn.php';
+  $place = seo_station()['name']; $t = time(); $src = dc_warn_src() ?: 'xw'; $j = JMA_WT['06'];   // Heavy Snow Warning, with its explanation from the page
+  $w = ['x' => ['lv' => 3, 'name' => $j[1], 'jp' => $src === 'jma' ? $j[2] : '', 'note' => $j[3], 'until' => 0]];
+  [$ok, $m] = dc_json('POST', $link, ['content' => dc_tl('**Test, not a real warning.**') . "\n⚠️ " . dc_tl('**{name}** for {p}', ['name' => dc_wname($w['x']), 'p' => $place]) . "\n-# " . dc_tl('This message is updated when a warning ends.'),
+    'embeds' => dc_warn_embeds($w, $src), 'allowed_mentions' => ['parse' => []]]);
   if (!$ok) return [false, $m];
   $p = dc_lt_payload($h, $place, ['last' => $t - 120, 'n15' => 12, 'near' => ['ts' => $t - 120, 'km' => 8, 'bearing' => 300]], [37, ['km' => 3, 'bearing' => 280]], $t - 1500, false);
-  $p['content'] = "**Test, not real lightning.**\n" . $p['content'];
+  $p['content'] = dc_tl('**Test, not real lightning.**') . "\n" . $p['content'];
   [$ok, $m] = dc_json('POST', $link, $p);
   dc_state_put($id, ['test' => ['at' => $t, 'ok' => $ok, 'err' => $ok ? 'samples' : $m]]);
   return [$ok, $ok ? 'Sent a sample warning and a sample lightning message.' : $m];

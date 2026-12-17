@@ -538,5 +538,6 @@ html:not(.js) .jsonly{display:none}
 .dcform .aopts{margin:.4rem 0}
 .dcform .aopt .ahint{margin-left:.25rem}
 .dctimes{grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr))}
+.dcplr{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}.dcplr select{max-width:100%;min-height:var(--hit)}
 .dcq{grid-template-columns:repeat(2,minmax(0,10rem));gap:.9rem}
 .stf input.dcrole{max-width:16rem}
