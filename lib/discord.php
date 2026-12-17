@@ -16,7 +16,7 @@
      dc_hooks() / dc_hooks_save()   the channels and their settings
      dc_link($id)                   the secret link of one channel ('' = none)
      dc_link_ok($u)                 is it a Discord webhook link (discord.com, discordapp.com, ptb., canary.) → normalised link or ''
-     dc_probe($u)                   asks Discord about the link (GET, posts nothing) → [ok, webhook name or the reason]
+     dc_probe($u)                   asks Discord about the link (GET, posts nothing) → [ok, webhook name or the reason, {st, gid, cid}] (server + channel numbers for "Open in Discord")
      dc_data()                      what the card shows: CumulusMX's live file, the forecast (Open-Meteo, since 2026-12-17 for every
                                     Discord card), the last 24 hours and yesterday from the history database. Every part may be missing.
      dc_place($lat, $lon, …)        the same for any other place (the /weather command's place option): Open-Meteo only, live.est
@@ -74,7 +74,8 @@ function dc_hooks_full(array $h): array {                           // every fie
     'time' => dc_hm_ok($x['time'] ?? '', '07:00'), 'eve' => dc_hm_ok($x['eve'] ?? '', '19:00'), 'units' => isset(DC_UNITS[$x['units'] ?? '']) ? $x['units'] : 'metric', 'lang' => lang_code_ok($x['lang'] ?? '') ? $x['lang'] : 'en',
     'wkday' => isset(DC_DAYS[(int)($x['wkday'] ?? 0)]) ? (int)$x['wkday'] : 1, 'wkt' => dc_hm_ok($x['wkt'] ?? '', '08:00'),
     'quiet' => (bool)($x['quiet'] ?? true), 'qf' => dc_hm_ok($x['qf'] ?? '', '22:00'), 'qt' => dc_hm_ok($x['qt'] ?? '', '07:00'),
-    'role' => preg_match('/^\d{15,22}$/', (string)($x['role'] ?? '')) ? (string)$x['role'] : '', 'added' => (int)($x['added'] ?? 0)];
+    'role' => preg_match('/^\d{15,22}$/', (string)($x['role'] ?? '')) ? (string)$x['role'] : '', 'added' => (int)($x['added'] ?? 0),
+    'gid' => preg_match('/^\d{15,22}$/', (string)($x['gid'] ?? '')) ? (string)$x['gid'] : '', 'cid' => preg_match('/^\d{15,22}$/', (string)($x['cid'] ?? '')) ? (string)$x['cid'] : ''];   // server + channel numbers from the webhook (2026-12-17): "Open in Discord"; not secret
   return $out;
 }
 function dc_wants(array $h): array { $p = DC_PRESETS[$h['preset']][2]; return array_map('boolval', $p ?? [$h['am'], $h['pm'], $h['warn'], $h['lt'], $h['wk']]); }
@@ -111,10 +112,11 @@ function dc_why(int $st, $j, int $ra): string {                     // Discord's
   $m = is_array($j) ? preg_replace('/[^\w .,:\'()-]/u', '', (string)($j['message'] ?? '')) : '';
   return 'Discord refused it (answer ' . $st . ($m !== '' ? ': ' . mb_substr($m, 0, 120) : '') . ').';
 }
-function dc_probe(string $u): array {
-  [$st, $j, $ra] = dc_http('GET', $u);
-  if ($st === 200 && is_array($j) && isset($j['id'])) return [true, mb_substr(preg_replace('/[\x00-\x1F<>&"`]+/u', '', (string)($j['name'] ?? '')), 0, 60)];
-  return [false, dc_why($st, $j, $ra)];
+function dc_probe(string $u): array {                               // [ok, webhook name | why not, {st, gid, cid}]: a GET posts nothing
+  [$st, $j, $ra] = dc_http('GET', $u); $id = fn($k) => is_array($j) && preg_match('/^\d{15,22}$/', (string)($j[$k] ?? '')) ? (string)$j[$k] : '';
+  $x = ['st' => $st, 'gid' => $id('guild_id'), 'cid' => $id('channel_id')];
+  if ($st === 200 && is_array($j) && isset($j['id'])) return [true, mb_substr(preg_replace('/[\x00-\x1F<>&"`]+/u', '', (string)($j['name'] ?? '')), 0, 60), $x];
+  return [false, dc_why($st, $j, $ra), $x];
 }
 function dc_mp(string $content, string $png, string $alt): array {   // [Content-Type, body]: a message with the picture attached
   $p = ['content' => $content, 'allowed_mentions' => ['parse' => []]];   // never pings anyone (no @everyone, no roles)

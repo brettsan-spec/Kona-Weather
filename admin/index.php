@@ -12,7 +12,7 @@
                        (step 5: POST do=save|remove need the authenticator code again, do=test makes one real request); ?p=update signed updates from GitHub
                        (lib/release.php; POST do=check|prepare|cancel|install|rollback|clearnew, install/rollback need the code again); POST ?p=logout logs out
                        ?p=discord the daily weather card in Discord channels (2026-12-17, lib/discord.php; &img=metric|us|uk = the picture,
-                       &u= units of the preview; POST do=add (needs the authenticator code) |save|test|samples|remove)
+                       &u= units of the preview; &open=<id> = that channel's settings unfolded; POST do=add|relink (need the authenticator code) |save|test|samples|pause|remove|checkall)
    ============================================================================= */
 require __DIR__ . '/lib/admin.php';
 admin_headers();
@@ -145,6 +145,8 @@ if ($p === 'discord') {
   $do = $post ? (string)($_POST['do'] ?? '') : ''; $id = (string)($_POST['id'] ?? ''); $to = './?p=discord#dc-' . $id;
   // The /weather command (lib/dcapp.php): one Discord application for the whole site
   require_once dirname(__DIR__) . '/lib/dcapp.php'; $AP = dc_app();
+  // where the next message is shown (2026-12-17): beside what was pressed, not at the top of a long page (dcat = a channel id, dclist, dcadd or dcapp)
+  if ($do !== '') $_SESSION['dcat'] = in_array($do, ['app', 'appset', 'appreg', 'appdel'], true) ? 'dcapp' : ($do === 'add' ? 'dcadd' : (in_array($do, ['checkall', 'remove'], true) ? 'dclist' : $id));
   if (in_array($do, ['app', 'appset', 'appreg', 'appdel'], true)) {
     $to = './?p=discord#dcapp';
     if ($do === 'app') {
@@ -180,21 +182,36 @@ if ($p === 'discord') {
       admin_log('Discord: removed the /weather command'); flash('Removed. Discord stops offering /weather within a minute or so. You can also delete the app in the Developer Portal.'); go($to);
     }
   }
+  if ($do === 'checkall') {                                            // asks Discord about every link (GET: posts nothing); marks dead ones, fills the "Open in Discord" numbers
+    if (!key_throttle()) { flash('Too many checks in a short time; try again in a few minutes.'); go('./?p=discord#dclist'); }
+    $good = 0; $bad = []; $odd = []; $ch = false;
+    foreach ($HK as $hid => $hk) {
+      $l = dc_link($hid); if ($l === '') { $bad[] = $hk['name']; dc_state_put($hid, ['gone' => true, 'chk' => time()]); continue; }
+      [$ok, $m, $x] = dc_probe($l);
+      if ($ok) { $good++; dc_state_put($hid, ['gone' => false, 'chk' => time()]); if ($x['cid'] !== '' && ($x['gid'] !== $hk['gid'] || $x['cid'] !== $hk['cid'])) { $HK[$hid]['gid'] = $x['gid']; $HK[$hid]['cid'] = $x['cid']; $ch = true; } }
+      elseif (in_array($x['st'], [401, 404], true)) { $bad[] = $hk['name']; dc_state_put($hid, ['gone' => true, 'err' => $m, 'chk' => time()]); }
+      else $odd[] = $hk['name'] . ' (' . $m . ')';
+    }
+    if ($ch) dc_hooks_save($HK);
+    admin_log('Discord: checked all links (' . $good . ' work' . ($bad ? ', ' . count($bad) . ' no longer work' : '') . ')');
+    flash(($good ? ($good === 1 ? '1 link works' : $good . ' links work') : 'No link works') . ($bad ? '. No longer working: ' . implode(', ', $bad) . '. Replace the link in that channel\'s settings, or remove it' : '')
+      . ($odd ? '. Couldn\'t check: ' . implode('; ', $odd) : '') . '. Nothing was posted.'); go('./?p=discord#dclist');
+  }
   if ($do !== '' && $do !== 'add' && !isset($HK[$id])) go('./?p=discord');
   if ($do === 'add') {
     $link = dc_link_ok((string)($_POST['link'] ?? '')); $_SESSION['dcadd'] = mb_substr((string)($_POST['name'] ?? ''), 0, 40);
     if (count($HK) >= DC_MAX) { flash('You already have ' . DC_MAX . ' channels. Remove one first.'); go('./?p=discord#dcadd'); }
     if ($link === '') { flash('That doesn\'t look like a Discord webhook link. It starts with https://discord.com/api/webhooks/ and is copied from the channel\'s Integrations settings.'); go('./?p=discord#dcadd'); }
-    foreach (array_keys($HK) as $o) if (dc_link($o) === $link) { flash('That channel is already in the list.'); go('./?p=discord#dc-' . $o); }
+    foreach (array_keys($HK) as $o) if (dc_link($o) === $link) { $_SESSION['dcat'] = $o; flash('That channel is already in the list.'); go('./?p=discord#dc-' . $o); }
     key_otp('./?p=discord#dcadd', 'Discord');
-    [$ok, $m] = dc_probe($link); if (!$ok) { flash($m); go('./?p=discord#dcadd'); }
+    [$ok, $m, $x] = dc_probe($link); if (!$ok) { flash($m); go('./?p=discord#dcadd'); }
     $id = bin2hex(random_bytes(4)); $all = secrets_admin(true); $all['discord'] = array_merge((array)($all['discord'] ?? []), [$id => $link]);
     if (!ad_write('keys.json', $all)) { flash('Could not save: is admin_data/ writable?'); go('./?p=discord'); }
     $cc = strtoupper((string)(station_saved()['cc'] ?? ''));
-    $HK[$id] = ['name' => dc_clean_name((string)($_POST['name'] ?? '')) ?: ($m !== '' ? dc_clean_name($m) : 'Discord'), 'time' => '07:00', 'units' => $cc === 'US' ? 'us' : ($cc === 'GB' ? 'uk' : 'metric'), 'lang' => $sdef, 'on' => true, 'added' => time(), 'preset' => 'standard'];
+    $HK[$id] = ['name' => dc_clean_name((string)($_POST['name'] ?? '')) ?: ($m !== '' ? dc_clean_name($m) : 'Discord'), 'time' => '07:00', 'units' => $cc === 'US' ? 'us' : ($cc === 'GB' ? 'uk' : 'metric'), 'lang' => $sdef, 'on' => true, 'added' => time(), 'preset' => 'standard', 'gid' => $x['gid'], 'cid' => $x['cid']];
     $HK = dc_hooks_full($HK);
-    dc_hooks_save($HK); unset($_SESSION['dcadd']); admin_log('Discord: added the channel "' . $HK[$id]['name'] . '"');
-    flash('Added with the Standard choice: the card every day at ' . $HK[$id]['time'] . ', warnings and lightning. Press "Send a test card" to see it in your channel.'); go('./?p=discord#dc-' . $id);
+    dc_hooks_save($HK); unset($_SESSION['dcadd']); admin_log('Discord: added the channel "' . $HK[$id]['name'] . '"'); $_SESSION['dcat'] = $id;
+    flash('Added with the Standard choice: the card every day at ' . $HK[$id]['time'] . ', warnings and lightning. Press "Send a test card" to see it in your channel.'); go('./?p=discord&open=' . $id . '#dc-' . $id);
   }
   $gets = function (array $hk) { [$a, $p, $w, $l, $k] = dc_wants($hk); $o = [];
     if ($a) $o[] = 'the morning card at ' . $hk['time']; if ($p) $o[] = 'the evening card at ' . $hk['eve'];
@@ -202,6 +219,25 @@ if ($p === 'discord') {
     if ($w) $o[] = ($hk['adv'] ? 'warnings and advisories' : 'warnings') . (dc_warn_src() === '' ? ' (not available here)' : '');
     if ($l) $o[] = 'lightning nearby' . (dc_lt_avail() ? '' : ' (not available here)');
     return ($o ? implode(', ', $o) : 'nothing') . ($o && $hk['lang'] !== 'en' ? ', in ' . LANG_ALL[$hk['lang']]['en'] : ''); };
+  if ($do === 'pause') {                                               // one click both ways (it is undone by the same button), so no question first
+    $HK[$id]['on'] = !$HK[$id]['on']; if (!dc_hooks_save($HK)) { flash('Could not save: is admin_data/ writable?'); go($to); }
+    admin_log('Discord: ' . ($HK[$id]['on'] ? 'resumed' : 'paused') . ' the channel "' . $HK[$id]['name'] . '"');
+    flash($HK[$id]['on'] ? 'Resumed. It gets ' . $gets($HK[$id]) . ' again.' : 'Paused. Nothing is sent here until you press Resume; the settings are kept.'); go($to);
+  }
+  $to = './?p=discord&open=' . $id . '#dc-' . $id;                     // the other channel actions come from its settings: keep them open
+  if ($do === 'relink') {                                              // a new webhook link for the same channel entry: every setting stays (2026-12-17)
+    $link = dc_link_ok((string)($_POST['link'] ?? ''));
+    if ($link === '') { flash('That doesn\'t look like a Discord webhook link. It starts with https://discord.com/api/webhooks/. Nothing was changed.'); go($to); }
+    if ($link === dc_link($id)) { flash('That is already this channel\'s link. Nothing was changed.'); go($to); }
+    foreach (array_keys($HK) as $o) if ($o !== $id && dc_link($o) === $link) { flash('That link belongs to "' . $HK[$o]['name'] . '" already. Nothing was changed.'); go($to); }
+    key_otp($to, 'Discord');
+    [$ok, $m, $x] = dc_probe($link); if (!$ok) { flash($m . ' Nothing was changed.'); go($to); }
+    $all = secrets_admin(true); $all['discord'][$id] = $link; if (!ad_write('keys.json', $all)) { flash('Could not save: is admin_data/ writable?'); go($to); }
+    $HK[$id]['gid'] = $x['gid']; $HK[$id]['cid'] = $x['cid']; dc_hooks_save($HK);
+    dc_state_put($id, ['gone' => false, 'ok' => true, 'err' => '', 'try' => 0, 'etry' => 0, 'wtry' => 0, 'werr' => '', 'warn' => [], 'lt' => [], 'chk' => time()]);   // the old link's messages can't be edited by the new one: warnings in force are posted afresh
+    admin_log('Discord: replaced the link of "' . $HK[$id]['name'] . '"');
+    flash('The new link works and is saved. Everything else about this channel stays as it was.'); go($to);
+  }
   if ($do === 'save') {
     $hm = fn($k) => (string)($_POST[$k] ?? ''); $okT = fn($t) => (bool)preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t);
     foreach (['time' => 'morning card', 'eve' => 'evening card', 'wkt' => 'weekly summary', 'qf' => 'quiet hours', 'qt' => 'quiet hours'] as $k => $what)
@@ -209,15 +245,15 @@ if ($p === 'discord') {
     $role = preg_replace('/[\s<>@&]/', '', $hm('role'));
     if ($role !== '' && !preg_match('/^\d{15,22}$/', $role)) { flash('A role ID is a long number (15 to 22 digits), copied with "Copy Role ID". Nothing was changed.'); go($to); }
     $pr = isset(DC_PRESETS[$hm('preset')]) ? $hm('preset') : $HK[$id]['preset']; $u = $hm('units');
-    $new = ['name' => dc_clean_name($hm('name')) ?: $HK[$id]['name'], 'on' => !empty($_POST['on']), 'preset' => $pr,
+    $new = ['name' => dc_clean_name($hm('name')) ?: $HK[$id]['name'], 'preset' => $pr,   // paused / active is the list's Pause button
       'am' => !empty($_POST['am']), 'pm' => !empty($_POST['pm']), 'warn' => !empty($_POST['warn']), 'lt' => !empty($_POST['lt']), 'wk' => !empty($_POST['wk']), 'adv' => !empty($_POST['adv']),
       'time' => $hm('time'), 'eve' => $hm('eve'), 'wkday' => isset(DC_DAYS[(int)$hm('wkday')]) ? (int)$hm('wkday') : $HK[$id]['wkday'], 'wkt' => $hm('wkt'), 'units' => isset(DC_UNITS[$u]) ? $u : $HK[$id]['units'], 'lang' => lang_code_ok($hm('lang')) ? $hm('lang') : $HK[$id]['lang'],
       'quiet' => !empty($_POST['quiet']), 'qf' => $hm('qf'), 'qt' => $hm('qt'), 'role' => $role] + $HK[$id];
-    if ($pr === 'custom' && !in_array(true, [$new['am'], $new['pm'], $new['warn'], $new['lt'], $new['wk']], true)) { flash('Custom: tick at least one thing to send, or untick "Send to this channel" to pause it. Nothing was changed.'); go($to); }
+    if ($pr === 'custom' && !in_array(true, [$new['am'], $new['pm'], $new['warn'], $new['lt'], $new['wk']], true)) { flash('Custom: tick at least one thing to send, or use Pause in the list to stop this channel for a while. Nothing was changed.'); go($to); }
     if ($new === $HK[$id]) { flash('Nothing was changed.'); go($to); }
     $HK[$id] = $new; if (!dc_hooks_save($HK)) { flash('Could not save: is admin_data/ writable?'); go($to); }
     admin_log('Discord: changed the settings of "' . $new['name'] . '"');
-    flash('Saved. ' . ($new['on'] ? 'This channel now gets ' . $gets($new) . '. Nothing is sent right now: the cards go out at their times, warnings and lightning when they happen. The test buttons show what they look like.' : 'This channel is paused.')); go($to);
+    flash('Saved. ' . ($new['on'] ? 'This channel now gets ' . $gets($new) . '. Nothing is sent right now: the cards go out at their times, warnings and lightning when they happen. The test buttons show what they look like.' : 'It is paused, so nothing is sent until you press Resume.')); go($to);
   }
   if ($do === 'samples') {
     if (!key_throttle()) { flash('Too many tests in a short time; try again in a few minutes.'); go($to); }
@@ -237,7 +273,7 @@ if ($p === 'discord') {
   if ($do === 'remove') {
     $nm = $HK[$id]['name']; unset($HK[$id]); $all = secrets_admin(true); unset($all['discord'][$id]); if (empty($all['discord'])) unset($all['discord']);
     if (!ad_write('keys.json', $all) || !dc_hooks_save($HK)) { flash('Could not save: is admin_data/ writable?'); go('./?p=discord'); }
-    admin_log('Discord: removed the channel "' . $nm . '"'); flash('Removed. The site no longer posts there. To be safe, also delete the webhook in Discord (Integrations → Webhooks).'); go('./?p=discord');
+    admin_log('Discord: removed the channel "' . $nm . '"'); flash('Removed "' . $nm . '". The site no longer posts there. To be safe, also delete the webhook in Discord (Server Settings → Integrations → Webhooks).'); go('./?p=discord#dclist');
   }
 
   $st = dc_state(); $d = dc_data(); $cc = strtoupper((string)(station_saved()['cc'] ?? '')); $pu = isset(DC_UNITS[$_GET['u'] ?? '']) ? (string)$_GET['u'] : ($cc === 'US' ? 'us' : ($cc === 'GB' ? 'uk' : 'metric'));
@@ -250,79 +286,87 @@ if ($p === 'discord') {
     . 'Nobody is pinged unless you choose a role for warnings; @everyone is never used. Each channel can have its own language.</p>';
   if (!function_exists('imagettftext')) $html .= '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>The server can\'t draw the picture.</b> PHP\'s <b>GD</b> extension is switched off, so the cards go out as text only.</p>'
     . '<p>Synology: Web Station → Script Language Settings → your PHP profile → Edit → Extensions: tick <b>gd</b>. Rented web space (cPanel): Select PHP Version → Extensions: tick <b>gd</b>.</p></div></div>';
-  // the preview: the same picture and message a channel gets
-  $seg = ''; foreach (DC_UNITS as $k => $n) $seg .= '<a class="abtn" href="./?p=discord&amp;u=' . $k . '&amp;l=' . $pl . '#dcpv"' . ($k === $pu ? ' aria-current="true"' : '') . '>' . h($n) . '</a>';
-  $lo = ''; foreach (LANG_ALL as $k => $x) $lo .= '<option value="' . $k . '" lang="' . $k . '"' . ($k === $pl ? ' selected' : '') . '>' . h($x['name']) . ($k !== 'en' ? ' (' . h($x['en']) . ')' : '') . '</option>';
-  $html .= '<section class="acard" id="dcpv"><h2>What it looks like</h2><div class="actls"><div class="actl"><span class="actll">Units in the preview</span><div class="aseg ajoin">' . $seg . '</div></div>'
-    . '<form class="actl dcpl" method="get" action="./#dcpv"><input type="hidden" name="p" value="discord"><input type="hidden" name="u" value="' . $pu . '"><label class="actll" for="dcpl">Language in the preview</label>'
-    . '<span class="dcplr"><select id="dcpl" name="l">' . $lo . '</select><button class="abtn">Show</button></span></form></div>'
-    . '<div class="dcmsg" lang="' . $pl . '"><p class="dctext">' . $msg(dc_text($d, $pu)) . '</p>'
-    . (function_exists('imagettftext') ? '<img class="dcimg" src="./?p=discord&amp;img=' . $pu . '&amp;l=' . $pl . '" width="550" height="370" alt="' . h(dc_alt($d, $pu)) . '">' : '') . '</div>'
-    . '<p class="ahint">Made now from the latest readings' . ($d['fcsrc'] !== '' ? ' and the ' . h($d['fcsrc']) . ' forecast' : '') . '. Discord shows the picture about this size; tapping it opens it larger.</p>';
-  $wk = dc_week_avail() ? dc_week() : null;
-  if ($wk) $html .= '<h3>The weekly summary</h3><div class="dcmsg" lang="' . $pl . '"><p class="dctext">' . $msg(dc_week_text($wk, $pu)) . '</p>'
-    . (function_exists('imagettftext') ? '<img class="dcimg" src="./?p=discord&amp;wimg=' . $pu . '&amp;l=' . $pl . '" width="550" height="370" alt="' . h(dc_week_alt($wk, $pu)) . '" loading="lazy">' : '') . '</div>'
-    . '<p class="ahint">The last 7 finished days from the history database, compared with the 7 before. On the chosen day it covers the 7 days before that day.</p>';
-  $html .= '</section>';
-  // what this site can send at all
   $wsrc = dc_warn_src(); $ltok = dc_lt_avail();
-  $wwhy = $wsrc === 'jma' ? 'from the Japan Meteorological Agency, for your station\'s town' : ($wsrc === 'xw' ? 'Xweather\'s official alerts for your station (about 50 countries; one Xweather access every 10 minutes while a channel wants them)' : '');
-  $lwhy = $ltok ? 'from the site\'s lightning log (strikes closer than ' . DC_LT_KM . ' km)' : '';
-  $html .= '<section class="acard"><h2>What this site can send</h2><dl class="akv"><dt>Weather card</dt><dd>Yes' . (function_exists('imagettftext') ? '' : ' (as text only, see above)') . '</dd>'
-    . '<dt>Warnings</dt><dd>' . ($wwhy !== '' ? 'Yes, ' . h($wwhy) : 'No: needs an Xweather key (<a href="./?p=keys">Keys</a>), or a station in Japan') . '</dd>'
-    . '<dt>Weekly summary</dt><dd>' . (dc_week_avail() ? 'Yes, from your station\'s history database' : 'No: needs your own station and its history database (<a href="./?p=db">Database</a>)') . '</dd>'
-    . '<dt>Lightning</dt><dd>' . ($lwhy !== '' ? 'Yes, ' . h($lwhy) : 'No: needs your own station, an Xweather key and the cache database with its lightning tables (<a href="./?p=db">Database</a>)') . '</dd></dl></section>';
-  // the channels
-  foreach ($HK as $hid => $hk) {
-    $s = (array)($st[$hid] ?? []); $link = dc_link($hid); [$wam, $wpm, $wwn, $wlt, $wwk] = dc_wants($hk);
-    $badge = !empty($s['gone']) ? ['bad', 'Link no longer works'] : ($hk['on'] ? ['ok', DC_PRESETS[$hk['preset']][0]] : ['info', 'Paused']);
-    $last = [];
-    if ($wam || !empty($s['at'])) $last[] = !empty($s['at']) ? 'Morning card ' . $when((int)$s['at']) . '.' : 'No morning card sent yet.';
-    if ($wpm || !empty($s['eat'])) $last[] = !empty($s['eat']) ? 'Evening card ' . $when((int)$s['eat']) . '.' : 'No evening card sent yet.';
-    if ($wwk || !empty($s['wat'])) $last[] = !empty($s['wat']) ? 'Weekly summary ' . $when((int)$s['wat']) . '.' : 'No weekly summary sent yet.';
-    if (!empty($s['werr'])) $last[] = $s['werr'];
-    if (!empty($s['warn']['set'])) $last[] = count($s['warn']['set']) . ' warning' . (count($s['warn']['set']) > 1 ? 's' : '') . ' in force, posted ' . $when((int)$s['warn']['at']) . '.';
-    if (!empty($s['lt']['id']) && empty($s['lt']['done'])) $last[] = 'Lightning message running since ' . $when((int)$s['lt']['start']) . '.';
-    if (isset($s['ok']) && !$s['ok'] && !empty($s['err'])) $last[] = 'Last problem: ' . $s['err'];
-    $tst = (array)($s['test'] ?? []); $f = fn($n) => 'dc' . $n . '-' . $hid;
-    $do7 = ''; foreach (DC_DAYS as $k => $n) $do7 .= '<option value="' . $k . '"' . ($hk['wkday'] === $k ? ' selected' : '') . '>' . $n . '</option>';
-    $lg = ''; foreach (LANG_ALL as $k => $x) $lg .= '<option value="' . $k . '" lang="' . $k . '"' . ($hk['lang'] === $k ? ' selected' : '') . '>' . h($x['name']) . ($k !== 'en' ? ' (' . h($x['en']) . ')' : '') . '</option>';
-    $uo = ''; foreach (DC_UNITS as $k => $n) $uo .= '<option value="' . $k . '"' . ($hk['units'] === $k ? ' selected' : '') . '>' . h($n) . '</option>';
-    $pre = ''; foreach (DC_PRESETS as $k => [$pn, $pd]) $pre .= '<label class="aopt"><input type="radio" name="preset" value="' . $k . '"' . ($hk['preset'] === $k ? ' checked' : '') . '><span><b>' . h($pn) . '</b><span class="ahint">' . h($pd) . '</span></span></label>';
-    $cb = fn($n, $on, $label, $ok = true, $why = '') => '<label class="aopt"><input type="checkbox" name="' . $n . '" value="1"' . ($on ? ' checked' : '') . ($ok ? '' : ' disabled') . '> <span>' . $label . ($why !== '' ? ' <span class="ahint">' . $why . '</span>' : '') . '</span></label>';
-    $html .= '<section class="acard" id="dc-' . $hid . '"><h2>' . h($hk['name']) . '</h2>'
-      . '<p class="wzres"><span class="ast ast-' . $badge[0] . '">' . h($badge[1]) . '</span> <span>' . ($hk['on'] ? 'Gets ' . h($gets($hk)) . '.' : 'Paused: gets nothing.') . '</span></p>'
-      . '<p class="amuted">' . h(implode(' ', $last) ?: 'Nothing sent yet.') . '</p>'
-      . ($tst ? '<p class="amuted">Test ' . $when((int)$tst['at']) . ': ' . ($tst['ok'] ? 'sent' . (!empty($tst['err']) && $tst['err'] !== 'samples' ? ' (' . h($tst['err']) . ')' : '') : h($tst['err'])) . '</p>' : '')
-      . '<form method="post" action="./?p=discord#dc-' . $hid . '" class="akform dcform">' . csrf_field() . '<input type="hidden" name="id" value="' . $hid . '">'
-      . '<div class="aopts dcon">' . $cb('on', $hk['on'], 'Send to this channel <span class="ahint">untick to pause everything</span>') . '</div>'
-      . '<h3>What to send</h3><div class="stsrc dcpre" role="radiogroup" aria-label="What to send">' . $pre . '</div>'
-      . '<fieldset class="dccustom"><legend>Custom choice</legend><div class="aopts">' . $cb('am', $hk['am'], 'Morning card') . $cb('pm', $hk['pm'], 'Evening card')
-        . $cb('warn', $hk['warn'], 'Warnings', $wsrc !== '', $wsrc !== '' ? '' : '(not available here)') . $cb('lt', $hk['lt'], 'Lightning nearby', $ltok, $ltok ? '' : '(not available here)')
-        . $cb('wk', $hk['wk'], 'Weekly summary', dc_week_avail(), dc_week_avail() ? '' : '(not available here)') . '</div></fieldset>'
-      . '<div class="aopts">' . $cb('adv', $hk['adv'], 'Advisories too', true, 'the lighter alerts' . ($wsrc === 'jma' ? ' (注意報), such as dry air or snow on power lines: in winter there are many' : '')) . '</div>'
-      . '<h3>Times, units and language</h3><div class="stgrid dctimes"><div class="stf"><label for="' . $f('n') . '">Name (only you see it)</label><input id="' . $f('n') . '" name="name" maxlength="40" value="' . h($hk['name']) . '"></div>'
-      . '<div class="stf"><label for="' . $f('t') . '">Morning card at (' . h($place) . ' time)</label><input id="' . $f('t') . '" class="stshort" type="time" name="time" required value="' . h($hk['time']) . '"></div>'
-      . '<div class="stf"><label for="' . $f('e') . '">Evening card at</label><input id="' . $f('e') . '" class="stshort" type="time" name="eve" required value="' . h($hk['eve']) . '"><span class="ahint">Weather fan, or Custom with the evening card</span></div>'
-      . '<div class="stf"><label for="' . $f('wd') . '">Weekly summary on</label><select id="' . $f('wd') . '" name="wkday">' . $do7 . '</select><span class="ahint">Weather fan, or Custom with the weekly summary</span></div>'
-      . '<div class="stf"><label for="' . $f('wt') . '">Weekly summary at</label><input id="' . $f('wt') . '" class="stshort" type="time" name="wkt" required value="' . h($hk['wkt']) . '"></div>'
-      . '<div class="stf"><label for="' . $f('u') . '">Units</label><select id="' . $f('u') . '" name="units">' . $uo . '</select></div>'
-      . '<div class="stf"><label for="' . $f('lg') . '">Language</label><select id="' . $f('lg') . '" name="lang">' . $lg . '</select><span class="ahint">of the cards, messages and alerts</span></div></div>'
-      . '<h3>Quiet hours</h3><div class="aopts">' . $cb('quiet', $hk['quiet'], 'No new alerts at night') . '</div>'
-      . '<div class="stgrid dcq"><div class="stf"><label for="' . $f('qf') . '">From</label><input id="' . $f('qf') . '" class="stshort" type="time" name="qf" required value="' . h($hk['qf']) . '"></div>'
-      . '<div class="stf"><label for="' . $f('qt') . '">Until</label><input id="' . $f('qt') . '" class="stshort" type="time" name="qt" required value="' . h($hk['qt']) . '"></div></div>'
-      . '<p class="ahint">A warning issued in the quiet hours is posted when they end, if it is still in force; an emergency warning is posted at once. A lightning message isn\'t started. The cards still go out at their own times. At most ' . DC_PER_HOUR . ' new alert messages an hour.</p>'
-      . '<h3>Ping a role for warnings <span class="amuted wzopt">optional</span></h3><div class="stgrid"><div class="stf"><label for="' . $f('r') . '">Role ID</label><input id="' . $f('r') . '" class="dcrole" name="role" inputmode="numeric" maxlength="30" value="' . h($hk['role']) . '" placeholder="Empty = nobody is pinged"></div></div>'
-      . '<p class="ahint">Members with that role get a notification for warnings (not advisories, cards or lightning). In Discord: User Settings → Advanced → <b>Developer Mode</b> on, then Server Settings → Roles → right-click the role → <b>Copy Role ID</b>. The role must allow being mentioned.</p>'
-      . '<p class="ahint">Webhook link: <code class="akmask" aria-label="ends in ' . h(substr($link, -4)) . '">•••• ' . h(substr($link, -4)) . '</code></p>'
-      . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="save">Save</button>'
-      . '<button class="abtn" type="submit" name="do" value="test" formnovalidate>Send ' . ($wpm || ($wwk && dc_week_avail()) ? 'test cards' : 'a test card') . '</button>'
-      . '<button class="abtn" type="submit" name="do" value="samples" formnovalidate>Send sample alerts</button>'
-      . '<button class="abtn" type="submit" name="do" value="remove" formnovalidate data-confirm="Stop posting to ' . h($hk['name']) . '? The link is deleted from this site.">Remove</button></div></form></section>';
+  // the next message, shown where the action was (dcat; the page's own top message otherwise)
+  $dat = (string)($_SESSION['dcat'] ?? ''); unset($_SESSION['dcat']); $dm = '';
+  if ($dat !== '' && (isset($HK[$dat]) || in_array($dat, ['dclist', 'dcadd', 'dcapp'], true)) && isset($_SESSION['msg'])) { $dm = (string)$_SESSION['msg']; unset($_SESSION['msg']); }
+  $note = fn(string $k) => $dat === $k && $dm !== '' ? '<p class="amsg" role="status">' . h($dm) . '</p>' : '';
+  $open = (string)($_GET['open'] ?? '');
+  // the channels: one list (2026-12-17, owner's report: the page of long cards was confusing). Each row = name, state, what it gets, last
+  // message, "Open in Discord", Pause / Remove; its settings fold out under it (one at a time: <details name>).
+  $html .= '<section class="acard" id="dclist"><h2>Your channels' . ($HK ? ' <span class="amuted wzopt">' . count($HK) . ' of ' . DC_MAX . '</span>' : '') . '</h2>' . $note('dclist');
+  if (!$HK) $html .= '<p>No channels yet. Add one below: it takes a webhook link from Discord and your authenticator code.</p>';
+  else {
+    $html .= '<ul class="dclist">'; $noid = false; $chk = 0;
+    foreach ($HK as $hid => $hk) {
+      $s = (array)($st[$hid] ?? []); $link = dc_link($hid); [$wam, $wpm, $wwn, $wlt, $wwk] = dc_wants($hk); $gone = !empty($s['gone']); $chk = max($chk, (int)($s['chk'] ?? 0));
+      $badge = $gone ? ['bad', 'Link no longer works'] : ($hk['on'] ? ['ok', 'Active'] : ['info', 'Paused']);
+      $lt = max((int)($s['at'] ?? 0), (int)($s['eat'] ?? 0), (int)($s['wat'] ?? 0), (int)($s['warn']['at'] ?? 0), (int)($s['lt']['start'] ?? 0));
+      $durl = $hk['cid'] !== '' && $hk['gid'] !== '' ? 'https://discord.com/channels/' . $hk['gid'] . '/' . $hk['cid'] : ''; if ($durl === '') $noid = true;
+      $last = [];
+      if ($wam || !empty($s['at'])) $last[] = !empty($s['at']) ? 'Morning card ' . $when((int)$s['at']) . '.' : 'No morning card sent yet.';
+      if ($wpm || !empty($s['eat'])) $last[] = !empty($s['eat']) ? 'Evening card ' . $when((int)$s['eat']) . '.' : 'No evening card sent yet.';
+      if ($wwk || !empty($s['wat'])) $last[] = !empty($s['wat']) ? 'Weekly summary ' . $when((int)$s['wat']) . '.' : 'No weekly summary sent yet.';
+      if (!empty($s['werr'])) $last[] = $s['werr'];
+      if (!empty($s['warn']['set'])) $last[] = count($s['warn']['set']) . ' warning' . (count($s['warn']['set']) > 1 ? 's' : '') . ' in force, posted ' . $when((int)$s['warn']['at']) . '.';
+      if (!empty($s['lt']['id']) && empty($s['lt']['done'])) $last[] = 'Lightning message running since ' . $when((int)$s['lt']['start']) . '.';
+      if (isset($s['ok']) && !$s['ok'] && !empty($s['err'])) $last[] = 'Last problem: ' . $s['err'];
+      $tst = (array)($s['test'] ?? []); $f = fn($n) => 'dc' . $n . '-' . $hid; $nm = h($hk['name']); $sr = '<span class="asr"> ' . $nm . '</span>';
+      $do7 = ''; foreach (DC_DAYS as $k => $n) $do7 .= '<option value="' . $k . '"' . ($hk['wkday'] === $k ? ' selected' : '') . '>' . $n . '</option>';
+      $lg = ''; foreach (LANG_ALL as $k => $x) $lg .= '<option value="' . $k . '" lang="' . $k . '"' . ($hk['lang'] === $k ? ' selected' : '') . '>' . h($x['name']) . ($k !== 'en' ? ' (' . h($x['en']) . ')' : '') . '</option>';
+      $uo = ''; foreach (DC_UNITS as $k => $n) $uo .= '<option value="' . $k . '"' . ($hk['units'] === $k ? ' selected' : '') . '>' . h($n) . '</option>';
+      $pre = ''; foreach (DC_PRESETS as $k => [$pn, $pd]) $pre .= '<label class="aopt"><input type="radio" name="preset" value="' . $k . '"' . ($hk['preset'] === $k ? ' checked' : '') . '><span><b>' . h($pn) . '</b><span class="ahint">' . h($pd) . '</span></span></label>';
+      $cb = fn($n, $on, $label, $ok = true, $why = '') => '<label class="aopt"><input type="checkbox" name="' . $n . '" value="1"' . ($on ? ' checked' : '') . ($ok ? '' : ' disabled') . '> <span>' . $label . ($why !== '' ? ' <span class="ahint">' . $why . '</span>' : '') . '</span></label>';
+      $post1 = '<form method="post" action="./?p=discord#dc-' . $hid . '">' . csrf_field() . '<input type="hidden" name="id" value="' . $hid . '">';
+      $html .= '<li class="dcrow' . ($gone ? ' dcgone' : '') . '" id="dc-' . $hid . '">' . $note($hid) . '<div class="dcrh"><div class="dcrm">'
+        . '<p class="dcrn"><b>' . $nm . '</b> <span class="ast ast-' . $badge[0] . '">' . h($badge[1]) . '</span></p>'
+        . '<p class="dcrg">' . ($gone ? 'Discord no longer accepts this link (the webhook was deleted or reset). Open Settings and replace the link, or remove the channel.'
+          : ($hk['on'] ? h(DC_PRESETS[$hk['preset']][0]) . ': ' . h($gets($hk)) . '.' : 'Paused: gets nothing. The settings are kept.')) . '</p>'
+        . '<p class="amuted dcrl"><span>' . ($lt ? 'Last message ' . $when($lt) : 'Nothing sent yet') . '</span>'
+        . ($durl !== '' ? '<a href="' . $durl . '" target="_blank" rel="noopener">Open in Discord<span class="asr"> (' . $nm . ', opens in a new tab)</span></a>' : '') . '</p></div>'
+        . '<div class="dcra">' . $post1 . '<button class="abtn" type="submit" name="do" value="pause"' . ($gone ? ' disabled' : '') . '>' . ($hk['on'] ? 'Pause' : 'Resume') . $sr . '</button></form>'
+        . $post1 . '<button class="abtn dcrm-x" type="submit" name="do" value="remove" data-confirm="Remove the channel &quot;' . $nm . '&quot;? This site stops posting there and forgets its link, so adding it again needs the webhook link. To stop it for a while, use Pause instead.">Remove' . $sr . '</button></form></div></div>'
+        . '<details class="dcset" name="dcset"' . ($open === $hid || ($open === '' && $gone) ? ' open' : '') . '><summary>Settings<span class="asr"> for ' . $nm . '</span></summary><div class="dcsetb">'
+        . '<p class="amuted">' . h(implode(' ', $last) ?: 'Nothing sent yet.') . '</p>'
+        . ($tst ? '<p class="amuted">Test ' . $when((int)$tst['at']) . ': ' . ($tst['ok'] ? 'sent' . (!empty($tst['err']) && $tst['err'] !== 'samples' ? ' (' . h($tst['err']) . ')' : '') : h($tst['err'])) . '</p>' : '')
+        . '<form method="post" action="./?p=discord&amp;open=' . $hid . '#dc-' . $hid . '" class="akform dcform">' . csrf_field() . '<input type="hidden" name="id" value="' . $hid . '">'
+        . '<h3>What to send</h3><div class="stsrc dcpre" role="radiogroup" aria-label="What to send">' . $pre . '</div>'
+        . '<fieldset class="dccustom"><legend>Custom choice</legend><div class="aopts">' . $cb('am', $hk['am'], 'Morning card') . $cb('pm', $hk['pm'], 'Evening card')
+          . $cb('warn', $hk['warn'], 'Warnings', $wsrc !== '', $wsrc !== '' ? '' : '(not available here)') . $cb('lt', $hk['lt'], 'Lightning nearby', $ltok, $ltok ? '' : '(not available here)')
+          . $cb('wk', $hk['wk'], 'Weekly summary', dc_week_avail(), dc_week_avail() ? '' : '(not available here)') . '</div></fieldset>'
+        . '<div class="aopts">' . $cb('adv', $hk['adv'], 'Advisories too', true, 'the lighter alerts' . ($wsrc === 'jma' ? ' (注意報), such as dry air or snow on power lines: in winter there are many' : '')) . '</div>'
+        . '<h3>Times, units and language</h3><div class="stgrid dctimes"><div class="stf"><label for="' . $f('n') . '">Name (only you see it)</label><input id="' . $f('n') . '" name="name" maxlength="40" value="' . $nm . '"></div>'
+        . '<div class="stf"><label for="' . $f('t') . '">Morning card at (' . h($place) . ' time)</label><input id="' . $f('t') . '" class="stshort" type="time" name="time" required value="' . h($hk['time']) . '"></div>'
+        . '<div class="stf"><label for="' . $f('e') . '">Evening card at</label><input id="' . $f('e') . '" class="stshort" type="time" name="eve" required value="' . h($hk['eve']) . '"><span class="ahint">Weather fan, or Custom with the evening card</span></div>'
+        . '<div class="stf"><label for="' . $f('wd') . '">Weekly summary on</label><select id="' . $f('wd') . '" name="wkday">' . $do7 . '</select><span class="ahint">Weather fan, or Custom with the weekly summary</span></div>'
+        . '<div class="stf"><label for="' . $f('wt') . '">Weekly summary at</label><input id="' . $f('wt') . '" class="stshort" type="time" name="wkt" required value="' . h($hk['wkt']) . '"></div>'
+        . '<div class="stf"><label for="' . $f('u') . '">Units</label><select id="' . $f('u') . '" name="units">' . $uo . '</select></div>'
+        . '<div class="stf"><label for="' . $f('lg') . '">Language</label><select id="' . $f('lg') . '" name="lang">' . $lg . '</select><span class="ahint">of the cards, messages and alerts</span></div></div>'
+        . '<h3>Quiet hours</h3><div class="aopts">' . $cb('quiet', $hk['quiet'], 'No new alerts at night') . '</div>'
+        . '<div class="stgrid dcq"><div class="stf"><label for="' . $f('qf') . '">From</label><input id="' . $f('qf') . '" class="stshort" type="time" name="qf" required value="' . h($hk['qf']) . '"></div>'
+        . '<div class="stf"><label for="' . $f('qt') . '">Until</label><input id="' . $f('qt') . '" class="stshort" type="time" name="qt" required value="' . h($hk['qt']) . '"></div></div>'
+        . '<p class="ahint">A warning issued in the quiet hours is posted when they end, if it is still in force; an emergency warning is posted at once. A lightning message isn\'t started. The cards still go out at their own times. At most ' . DC_PER_HOUR . ' new alert messages an hour.</p>'
+        . '<h3>Ping a role for warnings <span class="amuted wzopt">optional</span></h3><div class="stgrid"><div class="stf"><label for="' . $f('r') . '">Role ID</label><input id="' . $f('r') . '" class="dcrole" name="role" inputmode="numeric" maxlength="30" value="' . h($hk['role']) . '" placeholder="Empty = nobody is pinged"></div></div>'
+        . '<p class="ahint">Members with that role get a notification for warnings (not advisories, cards or lightning). In Discord: User Settings → Advanced → <b>Developer Mode</b> on, then Server Settings → Roles → right-click the role → <b>Copy Role ID</b>. The role must allow being mentioned.</p>'
+        . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="save">Save</button>'
+        . '<button class="abtn" type="submit" name="do" value="test" formnovalidate' . ($gone ? ' disabled' : '') . '>Send ' . ($wpm || ($wwk && dc_week_avail()) ? 'test cards' : 'a test card') . '</button>'
+        . '<button class="abtn" type="submit" name="do" value="samples" formnovalidate' . ($gone ? ' disabled' : '') . '>Send sample alerts</button></div></form>'
+        // a new webhook link for this entry: after the webhook was deleted or reset in Discord, or to move everything to another channel
+        . '<h3>Replace the link</h3><p class="ahint">Link now: <code class="akmask" aria-label="ends in ' . h(substr($link, -4)) . '">•••• ' . h(substr($link, -4)) . '</code>. Use a new webhook link when this one was deleted or reset in Discord, or to send to another channel. Everything above stays as it is.</p>'
+        . '<form method="post" action="./?p=discord&amp;open=' . $hid . '#dc-' . $hid . '" class="akform">' . csrf_field() . '<input type="hidden" name="id" value="' . $hid . '"><input type="hidden" name="do" value="relink">'
+        . '<div class="stgrid"><div class="stf"><label for="' . $f('nl') . '">New webhook link</label><input id="' . $f('nl') . '" type="password" name="link" required autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="300" placeholder="https://discord.com/api/webhooks/…"></div></div>'
+        . '<div class="akfoot"><label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required placeholder="6 digits"></label>'
+        . '<button class="abtn" type="submit">Replace the link</button></div></form></div></details></li>';
+    }
+    $html .= '</ul><div class="akfoot dclfoot"><form method="post" action="./?p=discord#dclist">' . csrf_field() . '<button class="abtn" type="submit" name="do" value="checkall">Check all links</button></form>'
+      . (count($HK) < DC_MAX ? '<a class="abtn" href="#dcadd">Add a channel</a>' : '') . '</div>'
+      . '<p class="ahint">"Check all links" asks Discord whether each link still works and posts nothing' . ($chk ? '; last checked ' . $when($chk) : '') . '.'
+      . ($noid ? ' It also adds the "Open in Discord" links for channels added before 17 December 2026.' : '') . ' Discord tells this site the channel\'s number, not its name, so the names here are the ones you typed.</p>';
   }
+  $html .= '</section>';
   // adding a channel
   $nm = (string)($_SESSION['dcadd'] ?? ''); unset($_SESSION['dcadd']);
-  $html .= '<section class="acard" id="dcadd"><h2>' . ($HK ? 'Add another channel' : 'Add a channel') . '</h2>'
+  $html .= '<section class="acard" id="dcadd"><h2>' . ($HK ? 'Add another channel' : 'Add a channel') . '</h2>' . $note('dcadd')
     . (count($HK) >= DC_MAX ? '<p>You have ' . DC_MAX . ' channels, the most this page keeps. Remove one to add another.</p>' : '<details class="adet amethod"' . ($HK ? '' : ' open') . '><summary>How to get a webhook link</summary><ol class="asteps">'
       . '<li>In Discord, open the server, then <b>Server Settings → Integrations → Webhooks → New Webhook</b>. You need the <b>Manage Webhooks</b> permission.</li>'
       . '<li>Give it a name (for example "' . h($place) . ' Weather"), an avatar if you like, and choose the channel.</li>'
@@ -380,6 +424,27 @@ if ($p === 'discord') {
     . '<div class="akfoot"><label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required placeholder="6 digits"></label>'
     . '<button class="abtn aprimary" type="submit">Save</button></div></form>'
     . '<p class="ahint">The Public Key isn\'t secret. The Client Secret is kept in <code>admin_data/keys.json</code>, never shown again, and only used to register the command.</p>' . ($aok ? '</details>' : '') . '</section>';
+  // the preview: the same picture and message a channel gets
+  $seg = ''; foreach (DC_UNITS as $k => $n) $seg .= '<a class="abtn" href="./?p=discord&amp;u=' . $k . '&amp;l=' . $pl . '#dcpv"' . ($k === $pu ? ' aria-current="true"' : '') . '>' . h($n) . '</a>';
+  $lo = ''; foreach (LANG_ALL as $k => $x) $lo .= '<option value="' . $k . '" lang="' . $k . '"' . ($k === $pl ? ' selected' : '') . '>' . h($x['name']) . ($k !== 'en' ? ' (' . h($x['en']) . ')' : '') . '</option>';
+  $html .= '<section class="acard" id="dcpv"><h2>What it looks like</h2><details class="adet amethod"' . (isset($_GET['u']) || isset($_GET['l']) ? ' open' : '') . '><summary>Show the card and its message</summary><div class="actls"><div class="actl"><span class="actll">Units in the preview</span><div class="aseg ajoin">' . $seg . '</div></div>'
+    . '<form class="actl dcpl" method="get" action="./#dcpv"><input type="hidden" name="p" value="discord"><input type="hidden" name="u" value="' . $pu . '"><label class="actll" for="dcpl">Language in the preview</label>'
+    . '<span class="dcplr"><select id="dcpl" name="l">' . $lo . '</select><button class="abtn">Show</button></span></form></div>'
+    . '<div class="dcmsg" lang="' . $pl . '"><p class="dctext">' . $msg(dc_text($d, $pu)) . '</p>'
+    . (function_exists('imagettftext') ? '<img class="dcimg" src="./?p=discord&amp;img=' . $pu . '&amp;l=' . $pl . '" width="550" height="370" alt="' . h(dc_alt($d, $pu)) . '">' : '') . '</div>'
+    . '<p class="ahint">Made now from the latest readings' . ($d['fcsrc'] !== '' ? ' and the ' . h($d['fcsrc']) . ' forecast' : '') . '. Discord shows the picture about this size; tapping it opens it larger.</p>';
+  $wk = dc_week_avail() ? dc_week() : null;
+  if ($wk) $html .= '<h3>The weekly summary</h3><div class="dcmsg" lang="' . $pl . '"><p class="dctext">' . $msg(dc_week_text($wk, $pu)) . '</p>'
+    . (function_exists('imagettftext') ? '<img class="dcimg" src="./?p=discord&amp;wimg=' . $pu . '&amp;l=' . $pl . '" width="550" height="370" alt="' . h(dc_week_alt($wk, $pu)) . '" loading="lazy">' : '') . '</div>'
+    . '<p class="ahint">The last 7 finished days from the history database, compared with the 7 before. On the chosen day it covers the 7 days before that day.</p>';
+  $html .= '</details></section>';
+  // what this site can send at all
+  $wwhy = $wsrc === 'jma' ? 'from the Japan Meteorological Agency, for your station\'s town' : ($wsrc === 'xw' ? 'Xweather\'s official alerts for your station (about 50 countries; one Xweather access every 10 minutes while a channel wants them)' : '');
+  $lwhy = $ltok ? 'from the site\'s lightning log (strikes closer than ' . DC_LT_KM . ' km)' : '';
+  $html .= '<section class="acard"><h2>What this site can send</h2><dl class="akv"><dt>Weather card</dt><dd>Yes' . (function_exists('imagettftext') ? '' : ' (as text only, see above)') . '</dd>'
+    . '<dt>Warnings</dt><dd>' . ($wwhy !== '' ? 'Yes, ' . h($wwhy) : 'No: needs an Xweather key (<a href="./?p=keys">Keys</a>), or a station in Japan') . '</dd>'
+    . '<dt>Weekly summary</dt><dd>' . (dc_week_avail() ? 'Yes, from your station\'s history database' : 'No: needs your own station and its history database (<a href="./?p=db">Database</a>)') . '</dd>'
+    . '<dt>Lightning</dt><dd>' . ($lwhy !== '' ? 'Yes, ' . h($lwhy) : 'No: needs your own station, an Xweather key and the cache database with its lightning tables (<a href="./?p=db">Database</a>)') . '</dd></dl></section>';
   page('Discord', $html);
 }
 

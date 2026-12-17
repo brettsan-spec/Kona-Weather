@@ -543,3 +543,31 @@ html:not(.js) .jsonly{display:none}
 #dcapp form.dcform .stgrid{grid-template-columns:minmax(0,24rem)}
 .dcq{grid-template-columns:repeat(2,minmax(0,10rem));gap:.9rem}
 .stf input.dcrole{max-width:16rem}
+/* Discord: the channel list (2026-12-17, owner's report: the page of long cards was confusing). One row per channel: name + state badge,
+   what it gets, last message + "Open in Discord", Pause / Remove on the right (full width under it on phones); its settings fold out under
+   the row (<details name>: one open at a time). The message after an action is shown in that row (.dcrow > .amsg). */
+.dclist{list-style:none;margin:.7rem 0 0;padding:0;border-top:1px solid var(--line)}
+.dcrow{border-bottom:1px solid var(--line);padding:.85rem 0 .6rem;scroll-margin-top:1rem}
+.dcrow>.amsg{margin:0 0 .7rem}
+.dcgone{box-shadow:inset 4px 0 0 var(--bad);padding-left:.9rem}
+.dcrh{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:flex-start;justify-content:space-between}
+.dcrm{flex:1 1 20rem;min-width:0}.dcrm p{margin:0 0 .3rem}
+.dcrn{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem}.dcrn b{font-size:1.05rem;overflow-wrap:anywhere}
+.dcrg{line-height:1.45;max-width:70ch}
+.dcrl{display:flex;flex-wrap:wrap;gap:.2rem 1.1rem;font-size:.9rem}
+.dcrl a{color:var(--acc);font-weight:600}
+.dcra{display:flex;gap:.5rem;flex:none}.dcra form{margin:0;display:flex}
+.dcra .dcrm-x{color:var(--bad)}.dcra .dcrm-x:hover{border-color:var(--bad)}
+.dcra .abtn:disabled{opacity:.6;cursor:not-allowed}
+.dcset{margin:.35rem 0 0}
+.dcset>summary{list-style:none;cursor:pointer;color:var(--acc);font-weight:600;font-size:.9rem;min-height:var(--hit);display:inline-flex;align-items:center;gap:.45rem;padding-right:.4rem;border-radius:.3rem}
+.dcset>summary::-webkit-details-marker{display:none}
+.dcset>summary::before{content:'';width:.4rem;height:.4rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 .15rem 0 .1rem;transition:transform .15s}
+.dcset[open]>summary::before{transform:rotate(45deg)}
+.dcset>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.dcsetb{background:var(--card2);border:1px solid var(--line);border-radius:var(--r2);padding:.4rem 1rem .9rem;margin:.3rem 0 .3rem}
+.dcsetb h3{font-size:1rem;margin:1.1rem 0 .5rem}
+.dcsetb .akfoot{border-top-color:var(--line)}
+.dclfoot{border-top:0;padding-top:.8rem}.dclfoot form{margin:0}
+@media (prefers-reduced-motion:reduce){.dcset>summary::before{transition:none}}
+@media (max-width:640px){.dcra{width:100%}.dcra form{flex:1}.dcra .abtn{flex:1}.dcsetb{padding:.3rem .7rem .8rem}}
