@@ -153,6 +153,11 @@ if ($p === 'discord') {
     dc_hooks_save($HK); unset($_SESSION['dcadd']); admin_log('Discord: added the channel "' . $HK[$id]['name'] . '"');
     flash('Added with the Standard choice: the card every day at ' . $HK[$id]['time'] . ', warnings and lightning. Press "Send a test card" to see it in your channel.'); go('./?p=discord#dc-' . $id);
   }
+  $gets = function (array $hk) { [$a, $p, $w, $l] = dc_wants($hk); $o = [];
+    if ($a) $o[] = 'the morning card at ' . $hk['time']; if ($p) $o[] = 'the evening card at ' . $hk['eve'];
+    if ($w) $o[] = ($hk['adv'] ? 'warnings and advisories' : 'warnings') . (dc_warn_src() === '' ? ' (not available here)' : '');
+    if ($l) $o[] = 'lightning nearby' . (dc_lt_avail() ? '' : ' (not available here)');
+    return $o ? implode(', ', $o) : 'nothing'; };
   if ($do === 'save') {
     $hm = fn($k) => (string)($_POST[$k] ?? ''); $okT = fn($t) => (bool)preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t);
     foreach (['time' => 'morning card', 'eve' => 'evening card', 'qf' => 'quiet hours', 'qt' => 'quiet hours'] as $k => $what)
@@ -167,7 +172,8 @@ if ($p === 'discord') {
     if ($pr === 'custom' && !in_array(true, [$new['am'], $new['pm'], $new['warn'], $new['lt']], true)) { flash('Custom: tick at least one thing to send, or untick "Send to this channel" to pause it. Nothing was changed.'); go($to); }
     if ($new === $HK[$id]) { flash('Nothing was changed.'); go($to); }
     $HK[$id] = $new; if (!dc_hooks_save($HK)) { flash('Could not save: is admin_data/ writable?'); go($to); }
-    admin_log('Discord: changed the settings of "' . $new['name'] . '"'); flash('Saved.'); go($to);
+    admin_log('Discord: changed the settings of "' . $new['name'] . '"');
+    flash('Saved. ' . ($new['on'] ? 'This channel now gets ' . $gets($new) . '. Nothing is sent right now: the cards go out at their times, warnings and lightning when they happen. The test buttons show what they look like.' : 'This channel is paused.')); go($to);
   }
   if ($do === 'samples') {
     if (!key_throttle()) { flash('Too many tests in a short time; try again in a few minutes.'); go($to); }
@@ -176,8 +182,10 @@ if ($p === 'discord') {
   }
   if ($do === 'test') {
     if (!key_throttle()) { flash('Too many tests in a short time; try again in a few minutes.'); go($to); }
-    [$ok, $m] = dc_send($id, true); admin_log('Discord: test card to "' . $HK[$id]['name'] . '" (' . ($ok ? 'sent' : 'failed') . ')');
-    flash($ok ? 'Sent. Have a look in the channel.' . ($m !== 'Sent.' ? ' ' . $m : '') : $m); go($to);
+    [$ok, $m] = dc_send($id, true); $eve = dc_wants($HK[$id])[1];   // the evening card too, when this channel gets it
+    if ($ok && $eve) [$ok, $m2] = dc_send($id, true, null, true);
+    admin_log('Discord: test card' . ($eve ? 's' : '') . ' to "' . $HK[$id]['name'] . '" (' . ($ok ? 'sent' : 'failed') . ')');
+    flash($ok ? ($eve ? 'Sent the morning and the evening card.' : 'Sent the morning card.') . ' Have a look in the channel.' . ($m !== 'Sent.' ? ' ' . $m : '') : ($m2 ?? $m)); go($to);
   }
   if ($do === 'remove') {
     $nm = $HK[$id]['name']; unset($HK[$id]); $all = secrets_admin(true); unset($all['discord'][$id]); if (empty($all['discord'])) unset($all['discord']);
@@ -223,7 +231,8 @@ if ($p === 'discord') {
     $pre = ''; foreach (DC_PRESETS as $k => [$pn, $pd]) $pre .= '<label class="aopt"><input type="radio" name="preset" value="' . $k . '"' . ($hk['preset'] === $k ? ' checked' : '') . '><span><b>' . h($pn) . '</b><span class="ahint">' . h($pd) . '</span></span></label>';
     $cb = fn($n, $on, $label, $ok = true, $why = '') => '<label class="aopt"><input type="checkbox" name="' . $n . '" value="1"' . ($on ? ' checked' : '') . ($ok ? '' : ' disabled') . '> <span>' . $label . ($why !== '' ? ' <span class="ahint">' . $why . '</span>' : '') . '</span></label>';
     $html .= '<section class="acard" id="dc-' . $hid . '"><h2>' . h($hk['name']) . '</h2>'
-      . '<p class="wzres"><span class="ast ast-' . $badge[0] . '">' . h($badge[1]) . '</span> <span>' . h(implode(' ', $last) ?: 'Nothing sent yet.') . '</span></p>'
+      . '<p class="wzres"><span class="ast ast-' . $badge[0] . '">' . h($badge[1]) . '</span> <span>' . ($hk['on'] ? 'Gets ' . h($gets($hk)) . '.' : 'Paused: gets nothing.') . '</span></p>'
+      . '<p class="amuted">' . h(implode(' ', $last) ?: 'Nothing sent yet.') . '</p>'
       . ($tst ? '<p class="amuted">Test ' . $when((int)$tst['at']) . ': ' . ($tst['ok'] ? 'sent' . (!empty($tst['err']) && $tst['err'] !== 'samples' ? ' (' . h($tst['err']) . ')' : '') : h($tst['err'])) . '</p>' : '')
       . '<form method="post" action="./?p=discord#dc-' . $hid . '" class="akform dcform">' . csrf_field() . '<input type="hidden" name="id" value="' . $hid . '">'
       . '<div class="aopts dcon">' . $cb('on', $hk['on'], 'Send to this channel <span class="ahint">untick to pause everything</span>') . '</div>'
@@ -243,7 +252,7 @@ if ($p === 'discord') {
       . '<p class="ahint">Members with that role get a notification for warnings (not advisories, cards or lightning). In Discord: User Settings → Advanced → <b>Developer Mode</b> on, then Server Settings → Roles → right-click the role → <b>Copy Role ID</b>. The role must allow being mentioned.</p>'
       . '<p class="ahint">Webhook link: <code class="akmask" aria-label="ends in ' . h(substr($link, -4)) . '">•••• ' . h(substr($link, -4)) . '</code></p>'
       . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="save">Save</button>'
-      . '<button class="abtn" type="submit" name="do" value="test" formnovalidate>Send a test card</button>'
+      . '<button class="abtn" type="submit" name="do" value="test" formnovalidate>Send ' . ($wpm ? 'test cards' : 'a test card') . '</button>'
       . '<button class="abtn" type="submit" name="do" value="samples" formnovalidate>Send sample alerts</button>'
       . '<button class="abtn" type="submit" name="do" value="remove" formnovalidate data-confirm="Stop posting to ' . h($hk['name']) . '? The link is deleted from this site.">Remove</button></div></form></section>';
   }
