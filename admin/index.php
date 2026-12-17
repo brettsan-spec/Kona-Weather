@@ -7,7 +7,8 @@
      (logged in)       status page (read-only); ?p=layout cards on/off and order (step 2); ?p=lang languages on/off, default and
                        own wording (step 3: &l=xx language, &q= find, &f=mine|todo, &pg= page, &export=1 download); ?p=look default theme,
                        accent colour, font (step 4; &derive=%23rrggbb = JSON preview of a custom colour); ?p=station where the station is and its name
-                       (2026-12-16; &at=lat,lon&cc=XX = JSON of nearby airports and JMA stations); ?p=keys API keys, write-only
+                       (2026-12-16; &at=lat,lon&cc=XX = JSON of nearby airports and JMA stations); ?p=keys API keys, write-only;
+                       ?p=db the two databases: state, login, what each is for (2026-12-17; they were on the Keys page)
                        (step 5: POST do=save|remove need the authenticator code again, do=test makes one real request); ?p=update signed updates from GitHub
                        (lib/release.php; POST do=check|prepare|cancel|install|rollback|clearnew, install/rollback need the code again); POST ?p=logout logs out
    ============================================================================= */
@@ -383,32 +384,20 @@ if ($p === 'setup') { require __DIR__ . '/lib/setup.php'; wiz_run($post); }
 
 // ---------------- keys: API keys, write-only (admin step 5) ----------------
 if ($p === 'keys') {
-  require_once __DIR__ . '/lib/keys.php';                                // services, tests and saving; shared with the setup guide
-  $GLOBALS['ADMIN_CUR'] = 'keys'; $SV = key_services(); $DB = db_services();
+  require_once __DIR__ . '/lib/keys.php';                                // services, tests and saving; shared with the setup guide and the Database page
+  $GLOBALS['ADMIN_CUR'] = 'keys'; $SV = key_services();
   $do = $post ? (string)($_POST['do'] ?? '') : ''; $id = (string)($_POST['svc'] ?? '');
-  $dw = preg_match('/^db_(stats|cache)$/', $id, $m) ? $m[1] : '';           // one of the two databases
-  if ($do !== '' && !isset($SV[$id]) && $dw === '') go('./?p=keys');
-  if ($do === 'test' && $dw !== '') { [$st, $m] = db_test($dw); flash($DB[$dw]['name'] . ': ' . $m); $_SESSION['kres'] = [$id, $st !== 'bad']; go('./?p=keys#k-' . $id); }
+  if ($do !== '' && !isset($SV[$id])) go('./?p=keys');
   if ($do === 'test') { [$ok, $m] = key_test($id); flash($m); $_SESSION['kres'] = [$id, $ok]; admin_log('Keys: tested the ' . $SV[$id]['name'] . ' key (' . ($ok ? 'accepted' : 'not accepted') . ')'); go('./?p=keys#k-' . $id); }
   if ($do === 'save' || $do === 'remove') {
-    // second lock for the most sensitive page: the authenticator code again (a used code is never accepted twice; wrong codes count towards the lockout)
-    $acc = admin_account(); $last = (int)($acc['last'] ?? 0);
-    if (lock_wait()) { flash('Too many wrong tries. Please wait a few minutes.'); go('./?p=keys#k-' . $id); }
-    if (!totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last)) { lock_fail(); admin_log('Keys: wrong authenticator code'); flash('That authenticator code is not right, so nothing was changed. Type the newest code.'); go('./?p=keys#k-' . $id); }
-    $acc['last'] = $last; ad_write('account.json', $acc);
+    key_otp('./?p=keys#k-' . $id, 'Keys');
     $all = secrets_admin(true); $cur = (array)($all[$id] ?? []);
-    if ($dw !== '' && $do === 'save') {                                     // connects first; only a login that works is saved
-      $v = (array)($_POST['v'] ?? []); [$st, $m, $box] = db_save($dw, $v); flash(($st === 'bad' ? '' : 'Saved. ') . $m);
-      if ($st === 'bad') $_SESSION['dbform'] = [$dw, array_map(fn($x) => is_string($x) ? substr($x, 0, 200) : '', array_intersect_key($v, array_flip(['host', 'name', 'user']))), [$box, $m]];
-      $_SESSION['kres'] = [$id, $st !== 'bad']; go('./?p=keys#k-' . $id);
-    }
     if ($do === 'remove') {
       if (!$cur) { flash('No key was saved here.'); go('./?p=keys#k-' . $id); }
       unset($all[$id]);
       if (!ad_write('keys.json', $all)) { flash('Could not save: is admin_data/ writable?'); go('./?p=keys'); }
-      if ($dw !== '') { secrets_admin(true); db_fresh($dw); admin_log('Keys: removed the ' . $DB[$dw]['name'] . ' login saved here'); flash('Removed. The site now uses the login from ' . DB_FILES[$dw][0] . ', if that file exists.'); }
-      else { admin_log('Keys: removed the ' . $SV[$id]['name'] . ' key saved here'); flash('Removed. The site now uses the key from ' . $SV[$id]['file'] . ', if it has one.'); }
-       go('./?p=keys#k-' . $id);
+      admin_log('Keys: removed the ' . $SV[$id]['name'] . ' key saved here'); flash('Removed. The site now uses the key from ' . $SV[$id]['file'] . ', if it has one.');
+      go('./?p=keys#k-' . $id);
     }
     [$ok, $m] = key_save($id, (array)($_POST['v'] ?? [])); if (!$ok) { flash($m); go('./?p=keys#k-' . $id); }
     [$ok, $m] = key_test($id); $_SESSION['kres'] = [$id, $ok];                   // check at once, so a wrong paste shows now, not when the forecast stops
@@ -416,7 +405,7 @@ if ($p === 'keys') {
   }
   $res = $_SESSION['kres'] ?? null; unset($_SESSION['kres']);
   $mask = fn($v) => '•••• ' . h(substr($v, -4));
-  $html = '<p class="amuted">The keys the site uses to fetch outside data, and the logins of its databases. A key you type here is <b>never shown again</b> (only its last 4 characters, so you can tell which one is in use). '
+  $html = '<p class="amuted">The keys the site uses to fetch outside data. A key you type here is <b>never shown again</b> (only its last 4 characters, so you can tell which one is in use). '
     . 'It is kept on the server in <code>admin_data/keys.json</code>, which the web cannot open, and replaces the one in the settings file. Saving or removing a key asks for your authenticator code again.</p>';
   foreach ($SV as $sid => $s) {
     $file = key_file_cfg($sid); $mine = (array)(secrets_admin()[$sid] ?? []); $rows = ''; $any = false;
@@ -437,23 +426,56 @@ if ($p === 'keys') {
       . (!empty($mine) ? '<button class="abtn" type="submit" name="do" value="remove" data-confirm="Remove the ' . h($s['name']) . ' key saved here? The site then uses the one in ' . h($s['file']) . ', if it has one.">Remove the key saved here</button>' : '')
       . '</div></form></section>';
   }
-  // the two databases (2026-12-16): four boxes, checked by really connecting; the password is never shown
-  [$fw, $ft, $fe] = $_SESSION['dbform'] ?? ['', [], []]; unset($_SESSION['dbform']);
-  foreach ($DB as $w => $s) {
-    if ($w === 'stats' && !STATION_LIVE) continue;                          // no station: the history comes from outside services
-    $b = db_boxes($w); $sid = "db_$w";
-    $html .= '<section class="acard" id="k-' . $sid . '"><h2>' . h($s['name']) . '</h2><p class="amuted">' . h($s['what']) . '</p>'
-      . '<p>' . ($b['src'] === '' ? '<span class="ast ast-info">Not set</span>' : '<span class="ast ast-ok">Set</span> <span class="amuted">' . ($b['src'] === 'here' ? 'saved here' : 'from ' . h(DB_FILES[$w][0])) . '</span>') . '</p>'
-      . ($res && $res[0] === $sid ? '<p class="asum ast-' . ($res[1] ? 'ok' : 'bad') . '">' . ($res[1] ? 'Test passed' : 'Test failed: see the message above') . '</p>' : '')
-      . '<form method="post" action="./?p=keys#k-' . $sid . '" class="akform">' . csrf_field() . '<input type="hidden" name="svc" value="' . $sid . '">' . db_fields($w, $fw === $w ? $ft : [], $fw === $w ? $fe : [])
-      . '<div class="akfoot"><label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="6 digits"></label>'
-      . '<button class="abtn aprimary" type="submit" name="do" value="save">Test and save</button>'
-      . ($b['src'] !== '' ? '<button class="abtn" type="submit" name="do" value="test" formnovalidate>Test the login in use</button>' : '')
-      . ($b['src'] === 'here' ? '<button class="abtn" type="submit" name="do" value="remove" data-confirm="Remove the login saved here? The site then uses ' . h(DB_FILES[$w][0]) . ', if that file exists.">Remove the login saved here</button>' : '')
-      . '</div></form></section>';
-  }
-  $html .= '<p class="amuted">A key test makes one real request (Xweather counts it as one access). A database login is only saved when the site can connect with it, so a typing mistake never cuts the site off.</p>';
+  $html .= '<p class="amuted">A key test makes one real request (Xweather counts it as one access). The logins of the databases are on the <a href="./?p=db">Database page</a>.</p>';
   page('Keys', $html);
+}
+
+// ---------------- the two databases: needed or not, connected or not, and their logins (owner's request 2026-12-17; they were on the Keys page) ----------------
+// Opening the page really connects (db_check), so the badge is today's truth; a password is never shown. Both databases are always listed:
+// without a station the history one says that it isn't needed and why, instead of being left out without a word.
+if ($p === 'db') {
+  require_once __DIR__ . '/lib/keys.php';
+  $GLOBALS['ADMIN_CUR'] = 'db'; $DB = db_services();
+  $do = $post ? (string)($_POST['do'] ?? '') : ''; $w = (string)($_POST['db'] ?? ''); $to = './?p=db#db-' . $w;
+  if ($do !== '' && !isset($DB[$w])) go('./?p=db');
+  if ($do === 'save' || $do === 'remove') {
+    $v = (array)($_POST['v'] ?? []); $keep = array_map(fn($x) => is_string($x) ? substr($x, 0, 200) : '', array_intersect_key($v, array_flip(['host', 'name', 'user'])));
+    if ($do === 'save') $_SESSION['dbform'] = [$w, $keep, ['', '']];        // a wrong code or login keeps what was typed (never the password)
+    key_otp('./?p=db', 'Database');                                         // to the top, where the message is (a jump to the card hid it on phones)
+    if ($do === 'save') {                                                   // connects first; only a login that works is saved
+      [$st, $m, $box] = db_save($w, $v); flash(($st === 'bad' ? '' : 'Saved. ') . $m);
+      if ($st === 'bad') $_SESSION['dbform'] = [$w, $keep, [$box, $m]]; else unset($_SESSION['dbform']);
+      go($st === 'bad' && $box === '' ? './?p=db' : $to);
+    }
+    $all = secrets_admin(true); if (empty($all["db_$w"])) { flash('No login was saved here.'); go($to); }
+    unset($all["db_$w"]); if (!ad_write('keys.json', $all)) { flash('Could not save: is admin_data/ writable?'); go($to); }
+    secrets_admin(true); db_fresh($w); admin_log('Database: removed the ' . $DB[$w]['name'] . ' login saved here');
+    flash('Removed.' . (db_cfg($w) ? ' The site now uses the login from ' . DB_FILES[$w][0] . '.' : '')); go($to);
+  }
+  [$fw, $ft, $fe] = $_SESSION['dbform'] ?? ['', [], []]; unset($_SESSION['dbform']);
+  $otp = '<label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="6 digits"></label>';
+  $html = '<p class="amuted">' . (STATION_LIVE ? 'The site can use two databases: one with your station\'s history, and an optional one of its own.'
+      : 'Your site runs without a weather station, so it <b>needs no database</b>. One optional database adds a few extras.')
+    . ' A password you type here is <b>never shown again</b>. Saving a login asks for your authenticator code again, and only a login that works is saved.</p>';
+  foreach ($DB as $w => $s) {
+    $b = db_boxes($w); $set = $b['src'] !== ''; $unused = $w === 'stats' && !STATION_LIVE; $mine = $fw === $w;
+    [$st, $m] = $unused || !$set ? ['', ''] : db_check($w, db_cfg($w));
+    $badge = $unused ? ['info', 'Not needed'] : (!$set ? ($w === 'cache' ? ['info', 'Not used'] : ['warn', 'Not set up']) : [$st, ['ok' => 'Connected', 'warn' => 'Check', 'bad' => 'Problem'][$st]]);
+    $say = $unused ? 'Your site has no CumulusMX station, so its history comes from Open-Meteo. If you add a station later on the <a href="./?p=station">Station page</a>, the boxes for the login appear here.'
+      : (!$set ? ($w === 'cache' ? 'The site works without it.' : 'Until it is connected, the history cards show sample data.') : h($st === 'ok' ? trim(preg_replace('/^Connected[.,]?\s*/', '', $m)) : $m));
+    $rm = $b['src'] === 'here' ? '<button class="abtn" type="submit" name="do" value="remove" formnovalidate data-confirm="Remove the login saved here? The site then uses ' . h(DB_FILES[$w][0]) . ', if that file exists.">Remove the login saved here</button>' : '';
+    $form = '<form method="post" action="./?p=db" class="akform wzdb">' . csrf_field() . '<input type="hidden" name="db" value="' . $w . '">';
+    $html .= '<section class="acard" id="db-' . $w . '"><h2>' . h($s['name']) . ($w === 'cache' ? ' <span class="amuted wzopt">optional</span>' : '') . '</h2>'
+      . '<p class="wzres"><span class="ast ast-' . $badge[0] . '">' . $badge[1] . '</span> <span>' . ucfirst($say) . '</span></p><p class="amuted">' . h($s['what']) . '</p>';
+    if ($set && !$unused) $html .= '<dl class="akv"><dt>Database</dt><dd>' . h($b['name']) . '</dd><dt>User</dt><dd>' . h($b['user']) . '</dd><dt>Server</dt><dd>' . h($b['host']) . '</dd><dt>Login</dt><dd>' . ($b['src'] === 'here' ? 'saved here' : 'from ' . h(DB_FILES[$w][0])) . '</dd></dl>';
+    if ($unused) $html .= $rm ? '<details class="adet amethod"><summary>An old login is still saved</summary><p>The site no longer uses it, so you can remove it.</p>' . $form . '<div class="akfoot">' . $otp . $rm . '</div></form></details>' : '';
+    else $html .= (!$set ? '<details class="adet amethod"><summary>How to make this database</summary><ol class="asteps"><li>On rented web space, open <b>MySQL Databases</b> in the control panel. At home, use phpMyAdmin.</li><li>Create a database and a user' . ($w === 'cache' ? ', separate from your station\'s history' : '') . ', and give the user <b>All privileges</b> on it.</li>'
+          . ($w === 'cache' ? '<li>Type the login below. The site makes its own tables.</li>' : '<li>Type the same login in CumulusMX\'s MySQL settings, and switch on the <b>Dayfile</b> and <b>Monthly</b> tables.</li><li>Type the login below.</li>') . '</ol></details>' : '')
+      . '<details class="adet amethod"' . ($mine || $st === 'bad' || (!$set && $w === 'stats') ? ' open' : '') . '><summary>' . ($set ? 'Change the login' : 'Add the login') . '</summary>' . $form . db_fields($w, $mine ? $ft : [], $mine ? $fe : [])
+      . '<div class="akfoot">' . $otp . '<button class="abtn aprimary" type="submit" name="do" value="save">Test and save</button>' . $rm . '</div></form></details>';
+    $html .= '</section>';
+  }
+  page('Database', $html . '<p class="amuted">The connections are checked each time you open this page. <a href="./?p=db">Check again</a></p>');
 }
 
 // ---------------- visitors: anonymous page-view counts, script errors, outside-service use (owner's request 2026-12-05) ----------------

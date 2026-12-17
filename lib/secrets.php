@@ -6,7 +6,7 @@
      secrets_apply('xweather', $cfg)  → $cfg with client_id / client_secret from the admin area where set
      secrets_apply('windy', $cfg)     → $cfg with api_key from the admin area where set
      db_cfg('stats'|'cache')          → the login for the history / cache database: {dsn, user, pass, debug, salt?, src 'here'|'file'} or null.
-                                        Typed on the setup guide's Connect screen or the Keys page (2026-12-16; kept in the same keys.json),
+                                        Typed on the setup guide's Connect screen or the Database page (2026-12-16; kept in the same keys.json),
                                         else from stats_config.php / cache_config.php. EVERY reader of a database login goes through it.
    Only these fields; everything else in the config files (place, roadPlace, exclude…) stays there. Nothing here ever prints a key.
    ============================================================================= */

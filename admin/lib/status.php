@@ -70,8 +70,8 @@ function status_sections(): array {
     }
   }
   $sc = STATION_LIVE ? db_cfg('stats') : null;
-  if (!STATION_LIVE) {}
-  elseif ($sc === null) $L[] = st_item('History database', 'bad', 'not set up', 'Type its login on the Keys page (installation guide, "Connect your station").');
+  if (!STATION_LIVE) $L[] = st_item('History database', 'info', 'not needed without a station');
+  elseif ($sc === null) $L[] = st_item('History database', 'bad', 'not set up', 'Type its login on the Database page (installation guide, "Connect your station").');
   else {
     try {
       $db = new PDO((string)($sc['dsn'] ?? ''), (string)($sc['user'] ?? ''), (string)($sc['pass'] ?? ''), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 3]);
@@ -79,7 +79,7 @@ function status_sections(): array {
       $ts = $last ? (new DateTime((string)$last, new DateTimeZone(STATION_TZ)))->getTimestamp() : null;
       $L[] = st_item('History database', st_age_state($ts, 1200, 7200), $ts ? 'newest log entry ' . ago_txt($ts) . ' (' . st_time($ts, 'H:i') . ')' : 'no log entries yet',
         st_age_state($ts, 1200, 7200) === 'ok' ? '' : 'CumulusMX writes a row every few minutes (MySQL settings → Monthly log). Check that it is enabled and connected.');
-    } catch (Throwable $e) { $L[] = st_item('History database', 'bad', 'cannot connect', 'Check its login on the Keys page' . ($sc['src'] === 'file' ? ' or in stats_config.php' : '') . ', and that the database server is running.'); }
+    } catch (Throwable $e) { $L[] = st_item('History database', 'bad', 'cannot connect', 'Check its login on the Database page' . ($sc['src'] === 'file' ? ' or in stats_config.php' : '') . ', and that the database server is running.'); }
   }
   $out[] = ['Live data', $L];
 
@@ -171,12 +171,12 @@ function status_sections(): array {
   $V[] = st_item('PHP', version_compare(PHP_VERSION, '8.0', '>=') ? 'ok' : 'warn', PHP_VERSION, version_compare(PHP_VERSION, '8.0', '>=') ? '' : 'PHP 8 or newer is recommended (Web Station → Script Language Settings).');
   foreach (['pdo_mysql' => 'databases', 'openssl' => 'outside services over HTTPS', 'mbstring' => 'text in other languages'] as $ext => $why)
     $V[] = st_item("PHP extension $ext", extension_loaded($ext) ? 'ok' : 'bad', extension_loaded($ext) ? 'on' : 'off', extension_loaded($ext) ? '' : "Needed for $why: switch it on in Web Station's PHP profile.");
-  $V[] = $di === null ? st_item('Cache database', STATION_LIVE ? 'warn' : 'info', 'not set up: using files in xw_cache/ instead', 'Works without it. The lightning and snow logs and the day-by-day request counts need it: type its login on the Keys page.')
+  $V[] = $di === null ? st_item('Cache database', STATION_LIVE ? 'warn' : 'info', 'not set up: using files in xw_cache/ instead', 'Works without it. The lightning and snow logs and the day-by-day request counts need it: type its login on the Database page.')
        : ($di['state'] === 'ok' ? st_item('Cache database', 'ok', 'connected' . ($di['made'] ? '; made its tables just now' : ''))
        : ($di['state'] === 'miss' ? st_item('Cache database', array_intersect(CACHE_CORE, $di['miss']) ? 'bad' : 'warn', 'connected, but missing: ' . implode(', ', $di['miss']),
            'The site could not make ' . (count($di['miss']) === 1 ? 'this table' : 'these tables') . ' itself. Give its database user the CREATE right, or paste part 2 of tools/cache_setup.sql into phpMyAdmin (as the administrator).'
            . (array_intersect(CACHE_CORE, $di['miss']) ? ' Until then the site uses files in xw_cache/.' : ''))
-         : st_item('Cache database', 'bad', 'cannot connect', 'Check its login on the Keys page, or in cache_config.php if you use that file, and that the database exists.')));
+         : st_item('Cache database', 'bad', 'cannot connect', 'Check its login on the Database page, or in cache_config.php if you use that file, and that the database exists.')));
   $V[] = st_item('Station location', STATION_SAVED ? 'ok' : 'info', STATION_NAME . ' · ' . STATION_PLACE . ' · ' . STATION_TZ, STATION_SAVED ? '' : 'From station_config.php and config.js. Save it once on the Station page and you no longer need to edit those files.');
   foreach (['xw_cache', 'airport_cache', 'stats_cache', 'admin_data'] as $d) {
     if ($d === 'stats_cache' && !STATION_LIVE) continue;                  // saved history answers: only with a station

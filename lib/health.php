@@ -88,7 +88,7 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
       $last = $db->query('SELECT MAX(LogDateTime) FROM Monthly')->fetchColumn();
       $ts = $last ? (new DateTime((string)$last, new DateTimeZone(STATION_TZ)))->getTimestamp() : null;
     } catch (Throwable $e) { $err = true; }
-    if ($err) health_flip($S, 'histdb', true, $now, 'The history database cannot be reached (check that the database server is running, and the login on the Keys page).', fn($d) => "The history database can be reached again (after about $d).", $v);
+    if ($err) health_flip($S, 'histdb', true, $now, 'The history database cannot be reached (check that the database server is running, and the login on the Database page).', fn($d) => "The history database can be reached again (after about $d).", $v);
     else {
       health_flip($S, 'histdb', false, $now, '', fn($d) => "The history database can be reached again (after about $d).", $v);
       health_flip($S, 'hist', !$ts || $now - $ts > HEALTH_HIST_STALE, $ts ?: $now,

@@ -8,7 +8,7 @@
      keys     Xweather and Windy keys, both optional
      finish   the one scheduled task as a ready-made line (and a check that it runs), what is set up, open the page
    Opens by itself after the admin account is made while no station is saved, and any time later from the Station page. Each step saves
-   on its own, with the same checks as the Station and Keys pages, so it can be left and picked up again. admin_data/setup.json
+   on its own, with the same checks as the Station, Database and Keys pages, so it can be left and picked up again. admin_data/setup.json
    {open, src, seen: [steps]}: open = started and not finished (the Status page offers to continue), src = the weather question was answered.
    Keys and database logins need the authenticator code, except in the first hour after the account was made (the code was just typed).
    ============================================================================= */
@@ -186,7 +186,7 @@ function wiz_run(bool $post): never {
         . $form . ' class="wzdb">' . csrf_field() . '<input type="hidden" name="db" value="' . $w . '">' . db_fields($w, $mine ? $rt : [], $mine && $rb !== '' ? [$rb, $rm] : [])
         . '<div class="akfoot">' . wiz_otp() . '<button class="abtn" type="submit">Test and save</button></div></form>';
     };
-    wiz_page('connect', 'Connect your station', 'Two connections: the live readings, and the database with your history. Not ready yet? Continue and come back later.',
+    wiz_page('connect', 'Connect your station', 'Two connections: the live readings, and the database with your history. Not ready yet? Continue, and add the database later on the Database page.',
       '<section class="acard"><h2>Live readings</h2>' . wiz_wait('live')
       . '<ol class="asteps"><li>In CumulusMX, open the Internet settings and let it send <code>realtimegauges.txt</code> every few seconds (every 10 to 30 seconds over FTP).</li>'
       . '<li>Send it to this folder: <code id="wzdir">' . h(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'data') . '</code> <button type="button" class="abtn asmall" data-copy="wzdir">Copy</button><span class="ahint">For FTP, use the <code>data</code> folder inside the site\'s folder, the way your FTP program shows it.</span></li></ol>'
@@ -238,7 +238,7 @@ function wiz_run(bool $post): never {
     . '<section class="acard"><h2>Your setup</h2><ul class="alist">' . $row('ok', 'Home', $n['name'] . ' · ' . $n['tz'], 'home')
     . $row('ok', 'Weather', STATION_LIVE ? 'your own station (CumulusMX)' : 'outside weather services', 'weather')
     . (STATION_LIVE ? $row($live[0] === 'ok' ? 'ok' : 'warn', 'Live readings', $live[0] === 'ok' ? 'arriving' : 'nothing is arriving', 'connect')
-      . $row($hdb ? 'ok' : 'warn', 'History', $hdb ? 'database set' : 'no database yet: sample data is shown', 'connect') : '')
+      . $row($hdb ? 'ok' : 'warn', 'History', $hdb ? 'database set' : 'no database yet: sample data is shown', 'connect') : $row('info', 'History database', 'not needed: the history comes from Open-Meteo', 'weather'))
     . $row($ks ? 'ok' : 'info', 'Extra keys', $ks ? implode(', ', array_keys($ks)) : 'none', 'keys') . '</ul></section>'
     . $form . '>' . csrf_field() . '<div class="wzfoot"><a class="abtn" href="./?p=setup&amp;s=keys">Back</a><span class="wzend"><button class="abtn" type="submit" name="to" value="status">Go to the admin area</button><button class="abtn aprimary" type="submit" name="to" value="site">Finish and open my weather page</button></span></div></form>');
 }

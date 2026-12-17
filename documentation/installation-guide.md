@@ -117,16 +117,25 @@ Weather station ──► CumulusMX ──┬──► data/realtimegauges.txt  
    - **Rented web space:** upload it by FTP or SFTP. Every 10 to 30 seconds is plenty.
 3. The **Connect** step turns green when the file arrives. Until then, the weather page shows sample values and says **Demo data**.
 
+### Which databases do you need?
+
+| | With a CumulusMX station | Without a station |
+|---|---|---|
+| **History database** | **Needed** for your own history charts and records. CumulusMX fills it; the site only reads it. | **Not needed.** The history comes from Open-Meteo. |
+| **Cache database** | Optional. Keeps the lightning and snow logs and the daily request counts. | Optional, for the same logs and counts. |
+
+The admin **Database** page lists both and shows whether each one is connected, optional or not needed.
+
 ### History database
 
-The history charts, records, wind rose, monthly rain and sunshine hours come from this database.
+*Only with a CumulusMX station.* The history charts, records, wind rose, monthly rain and sunshine hours come from this database.
 
 1. Make a database and a user for CumulusMX:
    - **Rented web space:** in the control panel's **MySQL Databases** page, create a database and a user, and give that user **All privileges** on it. CumulusMX connects from your home, so also add your home's internet address under **Remote MySQL**. Not every host allows this.
    - **At home:** use phpMyAdmin or your database's own tool.
 2. In CumulusMX's **MySQL settings**, enter that login and switch on the **Dayfile** and **Monthly** tables. Set the logging interval to **5 minutes**.
 3. For a station that has been running for a while, use CumulusMX's option to upload the existing log files, so earlier years appear.
-4. In the setup guide's **Connect** step (or on the admin **Keys** page), type the login and press **Test and save**. A wrong login is never saved: the page says which box to check.
+4. In the setup guide's **Connect** step (or on the admin **Database** page), type the login and press **Test and save**. A wrong login is never saved: the page says which box to check.
 
 On rented web space the host puts your account name in front of both names, for example `abcd1234_weather`. Type the full names. The server is almost always `localhost`.
 
@@ -137,7 +146,7 @@ On rented web space the host puts your account name in front of both names, for 
 *Optional.* A second, empty database for the site itself. It keeps the **lightning log**, the **snow log** (Japan) and the daily request counts. Without it the site uses small files, and those logs are left out.
 
 1. Create a database and a user in the same way, with **All privileges** for that user on the new database.
-2. Type the login in the **Connect** step or on the **Keys** page, and press **Test and save**. The site makes its own tables, also when a later version needs new ones.
+2. Type the login in the **Connect** step (only with a station) or on the admin **Database** page, and press **Test and save**. The site makes its own tables, also when a later version needs new ones.
 
 With phpMyAdmin as the administrator, you can instead paste part 1 of `tools/cache_setup.sql`, which creates the database `pws_cache` and its user. Change the password in the phpMyAdmin box first, not in the file.
 
@@ -287,9 +296,9 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 
 ## The admin area
 
-The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). Its pages are listed in a menu on the left, in three groups: **Monitor** (Status, Visitors, Feedback, Forecast check), **Site** (Station, Layout, Look, Notice, Languages, Search) and **System** (Keys, Updates). On a phone or tablet the list is folded behind the **Menu** button at the top. A number beside **Feedback** counts new messages; a red dot beside **Updates** means a newer version is out. The pages:
+The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). Its pages are listed in a menu on the left, in three groups: **Monitor** (Status, Visitors, Feedback, Forecast check), **Site** (Station, Layout, Look, Notice, Languages, Search) and **System** (Database, Keys, Updates). On a phone or tablet the list is folded behind the **Menu** button at the top. A number beside **Feedback** counts new messages; a red dot beside **Updates** means a newer version is out. The pages:
 
-<img src="images/admin-status.webp" alt="The admin Status page on a new install: the page menu on the left, 2 problems and 2 to check, with rows for the live file, history database and Xweather key" width="720">
+<img src="images/admin-status.webp" alt="The admin Status page on a new install: the page menu on the left, 3 problems and 3 to check, with rows for the live file, history database and Xweather key" width="720">
 
 *The Status page on a new install that is not set up yet: each row says what is missing and what to do. Once everything is set up it says "Everything is working".*
 
@@ -319,7 +328,12 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
 
   <img src="images/admin-look.webp" alt="The admin Look page: theme for new visitors, the Offer Auto tick box, and accent colour cards with previews" width="720">
 - **Search:** how the site appears in search engines and in link previews (chat apps, social media). The page's front door `index.php` writes the station's name, a one-line description, the address of every language version and a share picture into the page before it is sent, in each visitor's language, so search engines see "Fujisato Weather" (your town) rather than "Weather". Here you can switch listing off (every page then says "noindex"), set the **public address** when the server can't see it itself (some proxies change it; leave it empty otherwise), see the address visitors from the internet actually use (noted from their visits in `admin_data/seo-seen.json`, counted once an hour; the previews use it, because the admin area itself is opened by the home address), preview the search result in every language, and see the lines for robots.txt. Pages for a visitor's chosen place and preview links are never listed. The place names come from the Station page and their translations from the language files; the description can be reworded on the Languages page (search for "Live weather from"). The tips at the bottom explain Google Search Console and Bing Webmaster Tools.
-- **Keys:** the Xweather and Windy keys, and the logins of the history and cache databases. Type the new values and your authenticator code; the page tests them at once. A database login is only saved when it works. A saved key or password is **never shown again**: for a key you see the last 4 characters, so you can tell which one is in use. Everything is kept in `admin_data/keys.json` (blocked from the web, readable only by the server) and wins over the settings files (`xweather_config.php`, `windy_config.php`, `stats_config.php`, `cache_config.php`), which you no longer need; **Remove** goes back to the file's value. **Test the key in use** checks the current key (Xweather counts each test as one access). No key yet? Each service has links to its sign-up and key pages.
+- **Database:** the two databases the site can use, each with its state: **Connected**, **Check**, **Problem**, **Not set up**, **Not used** (the optional one) or **Not needed** (the history database of a site without a station). The page really connects each time you open it. To add or change a login, open **Add the login** or **Change the login**, and type it with your authenticator code. It is only saved when it works, and a saved password is never shown.
+
+  <img src="images/admin-database.webp" alt="The admin Database page: the history database is connected, with its name, user and server; the optional cache database is not used" width="720">
+
+  *The Database page of a site with a station.*
+- **Keys:** the Xweather and Windy keys. Type the new values and your authenticator code; the page tests them at once. A saved key or password is **never shown again**: for a key you see the last 4 characters, so you can tell which one is in use. Everything is kept in `admin_data/keys.json` (blocked from the web, readable only by the server) and wins over the settings files (`xweather_config.php`, `windy_config.php`, `stats_config.php`, `cache_config.php`), which you no longer need; **Remove** goes back to the file's value. **Test the key in use** checks the current key (Xweather counts each test as one access). No key yet? Each service has links to its sign-up and key pages.
 
   <img src="images/admin-keys.webp" alt="The admin Keys page: Xweather client ID and secret marked Not set, with boxes for new values and the authenticator code" width="720">
 - **Updates:** the version installed, the newest release with its notes, and the steps to install it or roll back (see [Updating](#updating)). The Status page's "Website version" row shows a red **Update** badge when a newer release exists.
@@ -440,7 +454,7 @@ New tables in the cache database are made by the site itself. Should a release n
 ## Security checklist
 
 - [ ] **Settings files are blocked:** `/station_config.php` and `/admin_data/keys.json` give "Forbidden" when opened in a browser.
-- [ ] **Keys and passwords are typed only in the setup guide or on the Keys page** (or in your own `*_config.php` files): never put them in any other file, including the `.example.php` templates, JavaScript, HTML or anything you share.
+- [ ] **Keys and passwords are typed only in the setup guide or on the Database and Keys pages** (or in your own `*_config.php` files): never put them in any other file, including the `.example.php` templates, JavaScript, HTML or anything you share.
 - [ ] **Separate database accounts:** the site's history account can only **read** that database, and the cache account can only use its own.
 - [ ] **No settings files in Git:** if you keep your copy in Git, the included `.gitignore` already keeps the settings files out. Check before every upload anyway.
 - [ ] **`.htaccess` is read:** if your server ignores `.htaccess` (some Nginx setups, or Apache with `AllowOverride None`), copy its rules into the server's own configuration.
@@ -453,14 +467,14 @@ New tables in the cache database are made by the site itself. Should a release n
 | What you see | Likely cause and fix |
 |---|---|
 | **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. The setup guide's **Connect** step (Station page → **Go through the setup guide again**) says whether it arrives. Check CumulusMX's file copy or upload settings. |
-| **History shows demo values** | The history database isn't connected. On the admin **Keys** page, type its login and press **Test and save** (or **Test the login in use**): the message says what is wrong. |
+| **History shows demo values** | The history database isn't connected. The admin **Database** page shows what is wrong. Type the login there and press **Test and save**. |
 | **The forecast comes from Open-Meteo although you have an Xweather key** | Check the Xweather keys (admin area: **Keys → Test the key in use**). Open `aeris.php` in a browser: `"success":true` means it works. |
 | **Outside data never loads; every proxy answers `{"ok":false}`** | PHP can't make HTTPS calls. Turn on the **OpenSSL** extension and `allow_url_fopen` in your PHP settings. |
 | **Airport search finds nothing** | The list that came with the site is missing: copy the folder `lib/airports/` from the download again. |
 | **Errors about writing files** | A folder isn't writable by the web server. The admin Status page names it. On a Synology NAS, see [Step 1](#step-1-upload-the-files). |
 | **"Use my location" does nothing** | The site isn't on https://, or the visitor refused permission. |
 | **Admin area says "Not available here" at home** | You opened it by the public address. Use the server's home-network address (e.g. `http://192.168.1.20/…/admin/`). If it still says so, open `admin_data/denied.log` in File Station: each refused visit lists the addresses the site saw. Any address that isn't a home-network one (192.168.x.x, 10.x.x.x, 172.16–31.x.x) is the reason, e.g. a reverse proxy or VPN on the way. |
-| **Admin Status page: "History database" or "Cache database" says "cannot connect"** | Type the login again on the **Keys** page and press **Test and save**: it names the box to check. On rented web space, use the full names with your account name in front (`abcd1234_weather`), keep `localhost`, and check that the user was added to the database (cPanel **MySQL Databases** → Add user to database). The history database also needs CumulusMX's `Monthly` table, which appears after its first log entry. |
+| **Admin Status page: "History database" or "Cache database" says "cannot connect"** | Type the login again on the **Database** page and press **Test and save**: it names the box to check. On rented web space, use the full names with your account name in front (`abcd1234_weather`), keep `localhost`, and check that the user was added to the database (cPanel **MySQL Databases** → Add user to database). The history database also needs CumulusMX's `Monthly` table, which appears after its first log entry. |
 | **Admin area says "Use a secure address"** | You are outside the server's own network, and the address starts with http://. Use https://. Behind a proxy that hides HTTPS from the server, it must send `X-Forwarded-Proto: https` (Cloudflare does this itself). |
 | **The admin area gives a plain "Forbidden"** | `admin/.htaccess` only allows home-network addresses. Put a `#` in front of the line that starts with `Require ip`. (Downloads before December 2026 had this lock switched on.) |
 | **The setup guide says "This server does not protect your settings files"** | The server ignores `.htaccess` files (some Nginx servers, or Apache with `AllowOverride None`). Choose a host with Apache or LiteSpeed, or copy the rules into the server's own configuration. Don't type keys or passwords before that is fixed. |

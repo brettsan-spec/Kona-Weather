@@ -1,14 +1,15 @@
 <?php
 /* =============================================================================
-   admin/lib/keys.php — API keys and database logins, shared by the Keys page and the setup guide (moved out of admin/index.php and
+   admin/lib/keys.php — API keys and database logins, shared by the Keys page, the Database page (2026-12-17) and the setup guide (moved out of admin/index.php and
    extended 2026-12-16). Web-blocked by admin/lib/.htaccess. Everything is saved in admin_data/keys.json (0600, web-blocked) and read
    back through lib/secrets.php; nothing here ever prints a key or a password.
      key_services()                 Xweather and Windy: names, boxes, where to find the key
      key_test($id)                  one small real request with the key in use → [ok, message]
      key_save($id, $values)         checks and saves ('' = keep) → [ok, message]
+     key_otp($to, $log)             the authenticator code again before a change; sends the page back to $to when it is wrong
      db_services()                  the two databases: history (CumulusMX's, only ever read) and cache (the site's own)
      db_save($w, $values)           connects first and saves only when that works → [state 'ok'|'warn'|'bad', message, box in error]
-     db_test($w)                    the same check for the login in use
+     db_check($w, db_cfg($w))       the same check for the login in use (the Database page, each time it opens)
    ============================================================================= */
 require_once dirname(__DIR__, 2) . '/lib/secrets.php';
 require_once dirname(__DIR__, 2) . '/lib/cache.php';
@@ -38,6 +39,13 @@ function key_throttle(): bool {                                             // a
   $_SESSION['ktests'] = array_values(array_filter((array)($_SESSION['ktests'] ?? []), fn($t) => $t > time() - 600));
   if (count($_SESSION['ktests']) >= 10) return false;
   $_SESSION['ktests'][] = time(); return true;
+}
+// Second lock for the most sensitive pages: the authenticator code again (a used code is never accepted twice; wrong codes count towards the lockout)
+function key_otp(string $to, string $log): void {
+  $acc = admin_account(); $last = (int)($acc['last'] ?? 0);
+  if (lock_wait()) { flash('Too many wrong tries. Please wait a few minutes.'); go($to); }
+  if (!totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last)) { lock_fail(); admin_log($log . ': wrong authenticator code'); flash('That authenticator code is not right, so nothing was changed. Type the newest code.'); go($to); }
+  $acc['last'] = $last; ad_write('account.json', $acc);
 }
 // test the key in use with one small request; never prints the key or the address (it holds the key)
 function key_test(string $id): array {
@@ -81,7 +89,7 @@ function key_save(string $id, array $val): array {
 function db_services(): array {
   return [
     'stats' => ['name' => 'History database', 'what' => 'The MySQL or MariaDB database CumulusMX writes your history into. The site only ever reads it.', 'ph' => 'cumuluspws'],
-    'cache' => ['name' => 'Cache database (optional)', 'what' => 'A second, empty database of the site\'s own: it keeps the lightning and snow logs and counts requests day by day. Without it the site uses small files instead.', 'ph' => 'pws_cache'],
+    'cache' => ['name' => 'Cache database', 'what' => 'A second, empty database of the site\'s own: it keeps the lightning and snow logs and counts requests day by day. Without it the site uses small files instead.', 'ph' => 'pws_cache'],
   ];
 }
 // The login in use as the four boxes (never the password): from here, or read out of the settings file's dsn
@@ -115,7 +123,6 @@ function db_check(string $w, array $c): array {
     return ['ok', 'Connected. ' . ($n ? number_format($n) . ' day' . ($n === 1 ? '' : 's') . ' of history found.' : 'No finished day in the history yet; the first one appears after midnight.'), ''];
   } catch (Throwable $e) { return ['bad', 'Connected, but the tables could not be read. Give this user the SELECT right on the database.', 'user']; }
 }
-function db_test(string $w): array { $c = db_cfg($w); return !$c ? ['bad', 'Not set up.', ''] : (key_throttle() ? db_check($w, $c) : ['bad', 'Too many tests in a short time; try again in a few minutes.', '']); }
 function db_save(string $w, array $val): array {
   $g = fn($k) => trim(is_string($val[$k] ?? null) ? $val[$k] : ''); $s = db_services()[$w]; $cur = db_cfg($w);
   $a = ['host' => $g('host') ?: 'localhost', 'name' => $g('name'), 'user' => $g('user'), 'pass' => is_string($val['pass'] ?? null) ? $val['pass'] : ''];
@@ -129,10 +136,10 @@ function db_save(string $w, array $val): array {
   }
   if (!key_throttle()) return ['bad', 'Too many tries in a short time; try again in a few minutes.', ''];
   [$st, $m, $f] = db_check($w, ['dsn' => db_dsn($a), 'user' => $a['user'], 'pass' => $a['pass']]);
-  if ($st === 'bad') { admin_log("Keys: the {$s['name']} login typed did not work, nothing saved"); return [$st, $m . ' Nothing was saved.', $f]; }
+  if ($st === 'bad') { admin_log("Database: the {$s['name']} login typed did not work, nothing saved"); return [$st, $m . ' Nothing was saved.', $f]; }
   $all = secrets_admin(true); $all["db_$w"] = $a;
   if (!ad_write('keys.json', $all)) return ['bad', 'Could not save: is admin_data/ writable?', ''];
-  secrets_admin(true); db_fresh($w); admin_log("Keys: changed the {$s['name']} login");
+  secrets_admin(true); db_fresh($w); admin_log("Database: changed the {$s['name']} login");
   return [$st, $m, ''];
 }
 function db_fresh(string $w): void {                                        // the next request uses the new login at once
