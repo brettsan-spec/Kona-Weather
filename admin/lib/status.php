@@ -141,9 +141,9 @@ function status_sections(): array {
   require_once "$root/lib/ltmap.php"; $mi = ltmap_info();
   $T[] = ltmap_fits($mi) ? st_item('Strike map background', 'ok', 'built ' . ago_txt((int)$mi['built']) . ' (' . $mi['places'] . ' towns)')
        : st_item('Strike map background', $mi['err'] ? 'warn' : 'info', $mi['built'] ? 'made for an earlier station position' : 'not built yet',
-           ($mi['err'] ? 'The last automatic try (' . ago_txt((int)$mi['try']) . ') failed: ' . $mi['err'] . ' The every-minute task tries again a day later. '
+           ($mi['err'] ? 'The last automatic try (' . ago_txt((int)$mi['try']) . ') failed: ' . $mi['err'] . ' The every-minute task tries again by itself ' . (($ml = (int)$mi['try'] + ltmap_wait($mi['n']) - time()) < 120 ? 'within a few minutes' : ($ml < 5400 ? 'in about ' . (int)ceil($ml / 60) . ' minutes' : 'in about ' . (int)round($ml / 3600) . ' hours')) . '. '
                        : 'The every-minute task builds it by itself (tools/every_minute.php). ')
-           . 'To build it now: php tools/build_lightning_map.php. Until then the strike map shows the distance rings only.');
+           . 'Until then the strike map shows the distance rings only. With a command line you can build it at once: php tools/build_lightning_map.php');
   if ($db) {
     try {
       $mid = (new DateTime('today', new DateTimeZone(STATION_TZ)))->getTimestamp();

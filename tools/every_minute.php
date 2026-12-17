@@ -40,7 +40,7 @@ try { require_once "$root/lib/jmasnow.php"; $sn = snow_data(); if ($v) echo 'sno
 // next 7 days; after each day, the station's real high / low / rain. Read by the admin area's Forecast check page. No Xweather call
 // most days (the page's saved copies), one Open-Meteo request a day.
 try { require_once "$root/lib/fclog.php"; fc_run($v); } catch (Throwable $e) { if ($v) echo 'forecast check: ' . $e->getMessage() . "\n"; }
-// The strike map's background (lib/ltmap.php, 2026-12-05): built by itself when it is missing or the station moved, at most one try a day.
+// The strike map's background (lib/ltmap.php, 2026-12-05): built by itself when it is missing or the station moved; a failed try is repeated after 10 min, 1 h, 3 h, then daily.
 // Runs at the very end (also after the early exits below), so a slow answer from the map service never delays this minute's lightning check.
 register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/ltmap.php"; ltmap_auto($v); } catch (Throwable $e) { if ($v) echo 'map background: ' . $e->getMessage() . "\n"; } });
 // The airport list (monthly) and Windy's station list (daily), after the map: lib/lists.php, 2026-12-16.

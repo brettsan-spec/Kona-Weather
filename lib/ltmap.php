@@ -5,10 +5,12 @@
 // (1 decimal), lines simplified to about 0.2 km (the map is 100 km across in 300 points). Map data © OpenStreetMap contributors (ODbL):
 // the popup credits it under the map.
 // Built AUTOMATICALLY by the every-minute task (tools/every_minute.php → ltmap_auto, 2026-12-05) when the file is missing or the
-// station has moved, trying at most once a day; tools/build_lightning_map.php builds it by hand. Web-blocked (lib/.htaccess).
+// station has moved (after a failed try again after 10 min, 1 h, 3 h, then daily: ltmap_wait); tools/build_lightning_map.php builds it by hand. Web-blocked (lib/.htaccess).
 require_once __DIR__ . '/station.php';
 const LTMAP_R_KM = 56;           // a little past the 50 km ring, so lines run to the edge
-const LTMAP_RETRY = 86400;       // after an attempt, wait a day before the automatic build tries again (Overpass is a free, shared service)
+const LTMAP_RETRY = [600, 3600, 10800, 86400];   // wait after the 1st, 2nd, 3rd and every later failed try (2026-12-17: always a day before, so one "busy" answer cost a new site a day; Overpass is a free, shared service)
+// Seconds to wait after the last automatic try ($n = failed tries in a row; build.json from before 2026-12-17 has no count: an error there is one)
+function ltmap_wait(int $n): int { return $n < 1 ? 0 : LTMAP_RETRY[min($n, count(LTMAP_RETRY)) - 1]; }
 
 function ltmap_dir(): string { return dirname(__DIR__) . '/lightning_data'; }
 // Keep files readable for the web server when the task runs as root (same owner as the site's folder)
@@ -22,7 +24,7 @@ function ltmap_info(): array {
   if (is_file("$d/map.json")) { $j = json_decode((string)@file_get_contents("$d/map.json"), true); $m = is_array($j) ? $j : null; }
   $s = is_file("$d/build.json") ? (array)json_decode((string)@file_get_contents("$d/build.json"), true) : [];
   return ['built' => $m ? filemtime("$d/map.json") : null, 'lat' => $m['lat'] ?? null, 'lon' => $m['lon'] ?? null,
-          'places' => $m ? count($m['p'] ?? []) : 0, 'try' => $s['try'] ?? null, 'err' => $s['err'] ?? null];
+          'places' => $m ? count($m['p'] ?? []) : 0, 'try' => $s['try'] ?? null, 'err' => $s['err'] ?? null, 'n' => (int)($s['n'] ?? (empty($s['err']) ? 0 : 1))];
 }
 // Does the saved map belong to the station's current position? (A map from before 2026-12-05 has no position: taken as matching.)
 function ltmap_fits(array $i): bool {
@@ -40,8 +42,8 @@ function ltmap_build(bool $v = false, int $timeout = 150): array {
      . "rel[\"boundary\"=\"administrative\"][\"admin_level\"=\"4\"]($bb);way(r)($bb);out geom($bb);";
   $res = @file_get_contents('https://overpass-api.de/api/interpreter', false, stream_context_create(['http' => ['method' => 'POST', 'timeout' => $timeout,
     'ignore_errors' => true, 'header' => "Content-Type: application/x-www-form-urlencoded\r\n" . PWS_UA, 'content' => 'data=' . rawurlencode($q)]]));
-  $j = is_string($res) ? json_decode($res, true) : null;
-  if (!is_array($j) || !isset($j['elements'])) return ['ok' => false, 'msg' => 'no usable answer from the Overpass API (' . ($http_response_header[0] ?? 'no connection') . '). It is a free service that is sometimes busy: try again in a few minutes.'];
+  $j = is_string($res) ? json_decode($res, true) : null;   // 'remark' = it ran out of time or memory, so the answer is incomplete. (Other public Overpass servers tried 2026-12-17 had no working database: no fallback.)
+  if (!is_array($j) || !isset($j['elements']) || !empty($j['remark'])) return ['ok' => false, 'msg' => 'no usable answer from the Overpass API (' . ($http_response_header[0] ?? 'no connection') . '). It is a free service that is sometimes busy.'];
 
   $xy = fn($p) => [($p['lon'] - $lo) * $kx, ($p['lat'] - $la) * $ky];
   // Douglas-Peucker: drop points closer than $tol km to the line between their neighbours
@@ -85,15 +87,16 @@ function ltmap_build(bool $v = false, int $timeout = 150): array {
   return ['ok' => true, 'msg' => $msg];
 }
 
-// The every-minute task: build when there is no map or the station moved; at most one attempt a day. The attempt is noted BEFORE the
+// The every-minute task: build when there is no map or the station moved, waiting ltmap_wait() after a failed try. The attempt is noted BEFORE the
 // request, so a second copy of the task starting while the first waits for Overpass doesn't ask too.
 function ltmap_auto(bool $v = false): void {
   $i = ltmap_info(); if (ltmap_fits($i)) return;
-  if ($i['try'] && time() - (int)$i['try'] < LTMAP_RETRY) { if ($v) echo "map background: missing, next automatic try in about " . max(1, (int)ceil(((int)$i['try'] + LTMAP_RETRY - time()) / 3600)) . " h\n"; return; }
+  if ($i['try'] && ($left = (int)$i['try'] + ltmap_wait($i['n']) - time()) > 0) { if ($v) echo 'map background: missing, next automatic try in about ' . max(1, (int)ceil($left / 60)) . " min\n"; return; }
+  $n = $i['n'] + 1;   // failed tries in a row, this one counted until it works
   $dir = ltmap_dir(); if (!is_dir($dir)) { if (!@mkdir($dir, 0755)) return; ltmap_own($dir); }
   $st = "$dir/build.json"; $save = function (array $a) use ($st) { $ok = @file_put_contents($st, json_encode($a)); ltmap_own($st); return $ok !== false; };
-  if (!$save(['try' => time(), 'err' => null])) { if ($v) echo "map background: cannot write into $dir\n"; return; }   // the try can't be noted: don't ask the map service every minute
+  if (!$save(['try' => time(), 'err' => null, 'n' => $n])) { if ($v) echo "map background: cannot write into $dir\n"; return; }   // the try can't be noted: don't ask the map service every minute
   $r = ltmap_build(false, 90);
-  $save(['try' => time(), 'err' => $r['ok'] ? null : $r['msg']]);
+  $save(['try' => time(), 'err' => $r['ok'] ? null : $r['msg'], 'n' => $r['ok'] ? 0 : $n]);
   if ($v) echo 'map background: ' . $r['msg'] . "\n";
 }

@@ -23,7 +23,7 @@
     if (b) b.addEventListener('click', () => { const t = get() === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('admintheme', t); } catch (e) {} apply(t); });
     document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
       const el = document.getElementById(btn.dataset.copy); if (!el) return;
-      const txt = el.textContent.replace(/\s+/g, '');
+      const txt = el.classList.contains('akey') ? el.textContent.replace(/\s+/g, '') : el.textContent.trim();   // only the authenticator key is shown in groups; a command or a folder needs its spaces (2026-12-17: the copied cron command had lost them)
       try { await navigator.clipboard.writeText(txt); btn.textContent = 'Copied'; } catch (e) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = 'Selected: press Ctrl+C'; }
       setTimeout(() => { btn.textContent = 'Copy'; }, 2500);
     }));
