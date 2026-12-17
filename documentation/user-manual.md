@@ -114,7 +114,7 @@ You can show the dashboard for anywhere in the world.
    - **Back to Fujisato station:** return to the home station.
    - **Copy link:** copy a web address that opens the dashboard for this place. Share it or bookmark it.
 
-<img src="images/place-picker.webp" alt="The place chooser open with search results for "Lond": London in England, Canada and the USA, and other towns" width="880">
+<img src="images/place-picker.webp" alt="The place chooser open with search results for &quot;Lond&quot;: London in England, Canada and the USA, and other towns" width="880">
 
 *Searching for a place: type part of the name and pick it from the list.*
 

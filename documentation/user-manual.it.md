@@ -119,7 +119,7 @@ Puoi mostrare la dashboard per qualsiasi luogo del mondo.
    - **Torna alla stazione di Fujisato:** torna alla stazione di casa.
    - **Copia il link a questo luogo:** copia un indirizzo web che apre la dashboard per questo luogo. Condividilo o salvalo nei preferiti.
 
-<img src="images/place-picker.webp" alt="La scelta del luogo aperta con i risultati per "Lond": London in Inghilterra, Canada e Stati Uniti, e altri luoghi" width="880">
+<img src="images/place-picker.webp" alt="La scelta del luogo aperta con i risultati per &quot;Lond&quot;: London in Inghilterra, Canada e Stati Uniti, e altri luoghi" width="880">
 
 *Cercare un luogo: scrivi parte del nome e scegli dall'elenco.*
 

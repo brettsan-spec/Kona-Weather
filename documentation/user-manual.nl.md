@@ -119,7 +119,7 @@ Je kunt het dashboard voor elke plaats ter wereld tonen.
    - **Terug naar station Fujisato:** terug naar het eigen station.
    - **Link kopiëren:** kopieer een webadres dat het dashboard voor deze plaats opent. Deel het of sla het op als bladwijzer.
 
-<img src="images/place-picker.webp" alt="De plaatskiezer geopend met zoekresultaten voor "Lond": London in Engeland, Canada en de VS, en andere plaatsen" width="880">
+<img src="images/place-picker.webp" alt="De plaatskiezer geopend met zoekresultaten voor &quot;Lond&quot;: London in Engeland, Canada en de VS, en andere plaatsen" width="880">
 
 *Een plaats zoeken: typ een deel van de naam en kies uit de lijst.*
 
