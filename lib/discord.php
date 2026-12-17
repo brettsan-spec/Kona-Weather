@@ -2,13 +2,14 @@
 /* =============================================================================
    lib/discord.php — weather in Discord channels (owner's request 2026-12-17). Web-blocked by lib/.htaccess.
    Part 1: the morning card (and, for "Weather fan", the same card in the evening, looking at tomorrow).
+   Part 3 (same day): a weekly summary picture (the last 7 days from the history database), drawn the same way, no browser needed.
    Part 2 (same day): official warnings (JMA in Japan, else Xweather alerts) and lightning near the station, quiet hours, a limit of
    DC_PER_HOUR new alert messages an hour, an optional role ping for warnings, and presets (Light / Standard / Weather fan / Custom).
    A Discord "webhook" is a secret link that posts into one channel of one server: anyone who has it can post there, so it is kept like an
    API key, in admin_data/keys.json ('discord' => {id: link}, 0600, web-blocked) and never shown again. The rest:
      admin_data/discord.json        {v, hooks: {id: {name, on, preset light|standard|fan|custom, am, pm, warn, lt (custom choice), adv
-                                    (advisories too), time / eve 'HH:MM' station time, units metric|us|uk, quiet, qf, qt, role, added}}}   (admin page)
-     admin_data/discord-state.json  {id: {day, at, ok, err, try (morning card), eday, eat, etry (evening card), gone, test: {at, ok, err},
+                                    (advisories too), wk (custom: weekly), wkday 1–7 (ISO), wkt, time / eve 'HH:MM' station time, units metric|us|uk, quiet, qf, qt, role, added}}}   (admin page)
+     admin_data/discord-state.json  {id: {day, at, ok, err, try (morning card), eday, eat, etry (evening card), wday, wat, wtry, werr (weekly), gone, test: {at, ok, err},
                                     sent [times of new alert messages, last hour], warn {id, set {key: level}, names {key: name}, at},
                                     lt {id, start, upd, sig, done, end}}}                                     (task + the admin page's tests)
    Functions:
@@ -22,7 +23,9 @@
      dc_text($d, $units, $test)     the message: the main facts in words too, so they read without the picture (and in notifications)
      dc_alt($d, $units)             the picture's description (Discord shows it to screen readers; ≤ 1024 characters)
      dc_send($id, $test)            one card to one channel → [ok, message]; the result goes to the state file
-     dc_wants($h)                   [morning, evening, warnings, lightning] from the preset
+     dc_wants($h)                   [morning, evening, warnings, lightning, weekly] from the preset
+     dc_week() / dc_week_card() / dc_week_text() / dc_week_alt() / dc_send_week()   the weekly summary (last 7 finished days from the
+                                    history database, compared with the 7 before), on the channel's day and time (wkday 1–7, wkt)
      dc_warnings()                  warnings in force now [key => {lv, name, jp, note, until}] or null when the feed can't be read
      dc_lt_now()                    lightning within DC_LT_KM of the station from the lightning log, or null without one
      dc_samples($id)                a sample warning and a sample lightning message (admin page)
@@ -53,8 +56,9 @@ function dc_write(string $n, array $a, int $mode = 0600): bool {   // atomic; th
   if (function_exists('posix_getuid') && posix_getuid() === 0) { @chown($f, fileowner(dc_dir())); @chgrp($f, filegroup(dc_dir())); }
   return true;
 }
-const DC_PRESETS = ['light' => ['Light', 'The morning card only.', [1, 0, 0, 0]], 'standard' => ['Standard', 'The morning card, warnings and lightning nearby.', [1, 0, 1, 1]],
-  'fan' => ['Weather fan', 'Standard, plus an evening card that looks at tomorrow.', [1, 1, 1, 1]], 'custom' => ['Custom', 'Choose each part yourself.', null]];
+const DC_PRESETS = ['light' => ['Light', 'The morning card only.', [1, 0, 0, 0, 0]], 'standard' => ['Standard', 'The morning card, warnings and lightning nearby.', [1, 0, 1, 1, 0]],
+  'fan' => ['Weather fan', 'Standard, plus an evening card that looks at tomorrow and a summary of the week.', [1, 1, 1, 1, 1]], 'custom' => ['Custom', 'Choose each part yourself.', null]];
+const DC_DAYS = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];   // ISO day numbers (date('N'))
 const DC_PER_HOUR = 4;                                               // new alert messages an hour per channel (cards and edits don't count)
 const DC_LT_KM = 25;                                                 // lightning closer than this starts (and keeps) the lightning message
 function dc_hm_ok($t, string $def): string { return is_string($t) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t) ? $t : $def; }
@@ -64,13 +68,14 @@ function dc_hooks_full(array $h): array {                           // every fie
   foreach ($h as $id => $x) if (is_string($id) && preg_match('/^[a-f0-9]{8}$/', $id) && is_array($x)) $out[$id] = [
     'name' => dc_clean_name((string)($x['name'] ?? '')) ?: 'Discord', 'on' => !empty($x['on']),
     'preset' => isset(DC_PRESETS[$x['preset'] ?? '']) ? $x['preset'] : 'standard',   // channels added in part 1 had no preset: Standard
-    'am' => (bool)($x['am'] ?? true), 'pm' => (bool)($x['pm'] ?? false), 'warn' => (bool)($x['warn'] ?? true), 'lt' => (bool)($x['lt'] ?? true), 'adv' => !empty($x['adv']),
+    'am' => (bool)($x['am'] ?? true), 'pm' => (bool)($x['pm'] ?? false), 'warn' => (bool)($x['warn'] ?? true), 'lt' => (bool)($x['lt'] ?? true), 'wk' => !empty($x['wk']), 'adv' => !empty($x['adv']),
     'time' => dc_hm_ok($x['time'] ?? '', '07:00'), 'eve' => dc_hm_ok($x['eve'] ?? '', '19:00'), 'units' => isset(DC_UNITS[$x['units'] ?? '']) ? $x['units'] : 'metric',
+    'wkday' => isset(DC_DAYS[(int)($x['wkday'] ?? 0)]) ? (int)$x['wkday'] : 1, 'wkt' => dc_hm_ok($x['wkt'] ?? '', '08:00'),
     'quiet' => (bool)($x['quiet'] ?? true), 'qf' => dc_hm_ok($x['qf'] ?? '', '22:00'), 'qt' => dc_hm_ok($x['qt'] ?? '', '07:00'),
     'role' => preg_match('/^\d{15,22}$/', (string)($x['role'] ?? '')) ? (string)$x['role'] : '', 'added' => (int)($x['added'] ?? 0)];
   return $out;
 }
-function dc_wants(array $h): array { $p = DC_PRESETS[$h['preset']][2]; return array_map('boolval', $p ?? [$h['am'], $h['pm'], $h['warn'], $h['lt']]); }
+function dc_wants(array $h): array { $p = DC_PRESETS[$h['preset']][2]; return array_map('boolval', $p ?? [$h['am'], $h['pm'], $h['warn'], $h['lt'], $h['wk']]); }
 function dc_min(string $hm): int { [$a, $b] = array_map('intval', explode(':', $hm)); return $a * 60 + $b; }
 function dc_quiet(array $h, int $min): bool {                       // inside the quiet hours (they may cross midnight)
   if (!$h['quiet']) return false; $f = dc_min($h['qf']); $t = dc_min($h['qt']);
@@ -248,8 +253,10 @@ function dc_alt(array $d, string $u): string {
 // ---- the picture (layout agreed with the owner 2026-12-17, "version 2"): 1100 × 740, drawn at twice the size and scaled down.
 // Discord shows it about 550 px wide, so no text is under 24 px here (≈ 12 px on screen). Three layers: the card's gradient, the shapes
 // (drawn without blending so overlapping corners never darken twice) and text/icons/graph on top.
-function dc_card(array $d, string $u): string {
-  if (!function_exists('imagettftext') || !function_exists('imagepng')) return '';
+// The drawing kit both cards share: the card's background (gradient, glow, rounded see-through corners), the shapes layer, the text layer,
+// and helpers: $col colour, $rr rounded box, $tw text width, $tx text, $fit shrink-or-cut text, $ic icon, $fin = the finished PNG.
+function dc_gd(): ?array {
+  if (!function_exists('imagettftext') || !function_exists('imagepng')) return null;
   $K = 2; $W = 1100; $H = 740; $dir = __DIR__ . '/discord'; $tz = dc_tz();
   $F = fn($w) => "$dir/manrope-$w.ttf";
   $blank = function () use ($W, $H, $K) { $i = imagecreatetruecolor($W * $K, $H * $K); imagesavealpha($i, true); imagealphablending($i, false); imagefill($i, 0, 0, imagecolorallocatealpha($i, 0, 0, 0, 127)); return $i; };
@@ -272,6 +279,14 @@ function dc_card(array $d, string $u): string {
     return [$s, $px]; };
   $ic = function ($n, $x, $y, $s) use (&$im, $K, $dir) { $f = "$dir/icons/$n.png"; if (!is_file($f)) return; $p = imagecreatefrompng($f); imagecopyresampled($im, $p, (int)round($x * $K), (int)round($y * $K), 0, 0, (int)round($s * $K), (int)round($s * $K), imagesx($p), imagesy($p)); };
   $fg = $col('#f1f5f9'); $mut = $col('#c0cad8'); $blue = $col('#7dd3fc'); $chipC = ['#0b1222', .55]; $tileC = ['#ffffff', .07];
+  $fin = function () use ($bg, $ov, &$im, $W, $H, $K) {
+    imagecopy($bg, $ov, 0, 0, 0, 0, $W * $K, $H * $K); imagecopy($bg, $im, 0, 0, 0, 0, $W * $K, $H * $K);
+    $out = imagecreatetruecolor($W, $H); imagesavealpha($out, true); imagealphablending($out, false); imagecopyresampled($out, $bg, 0, 0, 0, 0, $W, $H, $W * $K, $H * $K);
+    ob_start(); imagepng($out, null, 9); return (string)ob_get_clean(); };
+  return compact('K', 'W', 'H', 'tz', 'im', 'col', 'rr', 'tw', 'tx', 'fit', 'ic', 'fin', 'fg', 'mut', 'blue', 'chipC', 'tileC');
+}
+function dc_card(array $d, string $u): string {
+  $g = dc_gd(); if (!$g) return ''; extract($g);
   $L = $d['live']; $f0 = $d['fc'][0] ?? null; $dw = empty($d['eve']) ? 'today' : 'tomorrow'; $now = (new DateTime('@' . $d['now']))->setTimezone($tz);
 
   // header: place, date and time, Live / Offline
@@ -325,9 +340,7 @@ function dc_card(array $d, string $u): string {
     $sw = $tw(24, 700, $s) + 32; $ic($nm, $cx - $sw / 2, $y + 192, 24); $tx(24, 700, $cx - $sw / 2 + 32, $y + 213, $s, $blue); }
   if (!$n5) $tx(26, 500, $W / 2, 590, 'No forecast available right now', $mut, 'c');
 
-  imagecopy($bg, $ov, 0, 0, 0, 0, $W * $K, $H * $K); imagecopy($bg, $im, 0, 0, 0, 0, $W * $K, $H * $K);
-  $out = imagecreatetruecolor($W, $H); imagesavealpha($out, true); imagealphablending($out, false); imagecopyresampled($out, $bg, 0, 0, 0, 0, $W, $H, $W * $K, $H * $K);
-  ob_start(); imagepng($out, null, 9); return (string)ob_get_clean();
+  return $fin();
 }
 
 // ---- sending a card ----
@@ -340,6 +353,130 @@ function dc_send(string $id, bool $test = false, ?array $d = null, bool $eve = f
   if ($test) dc_state_put($id, ['test' => ['at' => time(), 'ok' => $ok, 'err' => $m]] + ($gone ? ['gone' => true] : ($ok ? ['gone' => false] : [])));
   elseif ($eve) dc_state_put($id, $ok ? ['eday' => $day, 'eat' => time(), 'etry' => 0, 'gone' => false] : ['etry' => time(), 'ok' => false, 'err' => $m] + ($gone ? ['gone' => true] : []));
   else dc_state_put($id, $ok ? ['day' => $day, 'at' => time(), 'ok' => true, 'err' => $m, 'try' => 0, 'gone' => false] : ['ok' => false, 'err' => $m, 'try' => time()] + ($gone ? ['gone' => true] : []));
+  return [$ok, $ok ? ($m ?: 'Sent.') : $m];
+}
+
+// ---- the weekly summary (owner's plan 2026-12-17: drawn on the server like the morning card, no browser needed) ----
+// The 7 finished days before the day it is sent (sent on Monday = Monday to Sunday), from CumulusMX's Dayfile, plus the 7 before that
+// for the comparison. Normalised to °C, mm, km/h. null without a station / history database or with fewer than 4 days of the 7 logged.
+function dc_week(?int $at = null): ?array {
+  if (!STATION_LIVE || !($c = db_cfg('stats'))) return null;
+  $tz = dc_tz(); $now = (new DateTime('@' . ($at ?? time())))->setTimezone($tz); $now->setTime(0, 0);
+  $to = (clone $now)->modify('-1 day'); $from = (clone $now)->modify('-7 days'); $pfrom = (clone $now)->modify('-14 days');
+  require_once __DIR__ . '/fclog.php'; [$tu, $ru] = fc_units();
+  $f = dirname(__DIR__) . '/data/realtimegauges.txt'; $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null; $wu = strtolower((string)($j['windunit'] ?? 'mph'));
+  $T = fn($v) => $v === null ? null : ($tu === 'F' ? ($v - 32) * 5 / 9 : $v); $R = fn($v) => $v === null ? null : ($ru === 'in' ? $v * 25.4 : $v);
+  $G = fn($v) => $v === null ? null : ($wu === 'mph' ? $v * 1.609344 : ($wu === 'm/s' ? $v * 3.6 : ($wu === 'kts' || $wu === 'knots' ? $v * 1.852 : $v)));
+  try {
+    $db = new PDO((string)$c['dsn'], (string)$c['user'], (string)$c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
+    $q = $db->prepare('SELECT LogDate, MaxTemp, MinTemp, TotRainFall, HoursSun, HighWindGust FROM Dayfile WHERE LogDate BETWEEN ? AND ? ORDER BY LogDate');
+    $q->execute([$pfrom->format('Y-m-d'), $to->format('Y-m-d')]); $rows = [];
+    foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $rows[substr((string)$r['LogDate'], 0, 10)] = $r;
+  } catch (Throwable $e) { return null; }
+  $st = seo_station(); $wk = ['place' => trim($st['name'] . ($st['region'] !== '' && $st['region'] !== $st['name'] ? ', ' . $st['region'] : '')), 'short' => $st['name'], 'model' => $st['model'],
+    'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d'), 'days' => [], 'prev' => [], 'url' => ''];
+  foreach ([['days', $from], ['prev', $pfrom]] as [$k, $d0]) for ($i = 0; $i < 7; $i++) {
+    $d = (clone $d0)->modify("+$i day")->format('Y-m-d'); $r = $rows[$d] ?? null;
+    $wk[$k][] = ['d' => $d, 'hi' => $T(dc_num($r['MaxTemp'] ?? null)), 'lo' => $T(dc_num($r['MinTemp'] ?? null)), 'rain' => $R(dc_num($r['TotRainFall'] ?? null)), 'sun' => dc_num($r['HoursSun'] ?? null), 'gust' => $G(dc_num($r['HighWindGust'] ?? null))];
+  }
+  if (count(array_filter($wk['days'], fn($x) => $x['hi'] !== null)) < 4) return null;
+  $seo = (array)(dc_read('site.json')['seo'] ?? []); $u = (string)($seo['url'] ?? '');
+  if (preg_match('~^https?://[^\s<>"]+$~', $u)) $wk['url'] = rtrim($u, '/') . '/';
+  return $wk;
+}
+function dc_week_avail(): bool { return STATION_LIVE && db_cfg('stats') !== null; }   // a station with a history database (the week may still be too short)
+function dc_wsum(array $days): array {                                 // a week in numbers: warmest/coldest day, rain total + wet days, sunshine, top gust, mean temperature
+  $ok = array_values(array_filter($days, fn($x) => $x['hi'] !== null && $x['lo'] !== null)); $s = ['n' => count($ok)];
+  if (!$ok) return $s;
+  $hi = array_column($ok, 'hi'); $lo = array_column($ok, 'lo'); $s['hi'] = $ok[array_search(max($hi), $hi)]; $s['lo'] = $ok[array_search(min($lo), $lo)];
+  $s['mean'] = (array_sum($hi) + array_sum($lo)) / (2 * count($ok));
+  $rn = array_filter(array_column($days, 'rain'), fn($v) => $v !== null); $s['rain'] = $rn ? array_sum($rn) : null; $s['wet'] = count(array_filter($rn, fn($v) => $v >= .25));
+  $sn = array_filter(array_column($days, 'sun'), fn($v) => $v !== null); $s['sun'] = $sn ? array_sum($sn) : null;
+  $g = array_filter($days, fn($x) => $x['gust'] !== null); if ($g) { $gv = array_column($g = array_values($g), 'gust'); $s['gust'] = $g[array_search(max($gv), $gv)]; }
+  return $s;
+}
+function dc_wrange(array $wk, string $fmtD = 'j', string $fmtM = 'j M'): string {   // "8–14 Dec", or "29 Dec – 4 Jan" across months
+  $a = new DateTime($wk['from']); $b = new DateTime($wk['to']);
+  return $a->format('m') === $b->format('m') ? $a->format($fmtD) . '–' . $b->format($fmtM) : $a->format($fmtM) . ' – ' . $b->format($fmtM);
+}
+function dc_wday(string $d): string { return (new DateTime($d))->format('D'); }
+function dc_week_text(array $wk, string $u, bool $test = false): string {
+  $s = dc_wsum($wk['days']); $p = dc_wsum($wk['prev']);
+  $l = ["**Your week in {$wk['short']}, " . dc_wrange($wk) . '.**'];
+  $a = 'Warmest ' . dc_t($s['hi']['hi'], $u) . '° on ' . dc_wday($s['hi']['d']) . ', coldest ' . dc_t($s['lo']['lo'], $u) . '° on ' . dc_wday($s['lo']['d']) . '.';
+  if ($s['rain'] !== null) $a .= $s['rain'] < .25 ? ' A dry week.' : ' Rain ' . dc_mm($s['rain'], $u) . ' on ' . ($s['wet'] === 1 ? '1 day' : "{$s['wet']} days") . '.';
+  if ($s['sun'] !== null) $a .= ' Sunshine ' . (dc_hm($s['sun']) ?: '0 min') . '.';
+  if (isset($s['gust'])) $a .= ' Strongest gust ' . dc_w($s['gust']['gust'], $u) . ' on ' . dc_wday($s['gust']['d']) . '.';
+  $l[] = $a;
+  if ($p['n'] >= 4) {                                                // the week before, in words (temperature differences: no unit offset)
+    $dt = ($s['mean'] - $p['mean']) * ($u === 'us' ? 1.8 : 1); $c = [];
+    $c[] = abs($dt) < .5 ? 'about as warm' : number_format(abs($dt), 1) . '° ' . ($dt > 0 ? 'warmer' : 'colder') . ' on average';
+    if ($s['rain'] !== null && $p['rain'] !== null) $c[] = abs($s['rain'] - $p['rain']) < 1 ? 'about the same rain' : ($s['rain'] > $p['rain'] ? 'wetter' : 'drier') . ' (' . dc_mm($p['rain'], $u) . ' then)';
+    if ($s['sun'] !== null && $p['sun'] !== null) $c[] = abs($s['sun'] - $p['sun']) < 1 ? 'about as sunny' : ($s['sun'] > $p['sun'] ? 'sunnier' : 'less sunny');
+    $l[] = 'Compared with the week before: ' . implode(', ', $c) . '.';
+  }
+  $src = array_filter(['Station: ' . ($wk['model'] !== '' ? $wk['model'] . ' (CumulusMX)' : 'CumulusMX'), $wk['url'] !== '' ? '<' . $wk['url'] . '>' : '']);
+  $l[] = '-# ' . implode(' · ', $src);
+  if ($test) $l[] = '-# A test, sent from the weather page\'s admin area.';
+  return implode("\n", $l);
+}
+function dc_week_alt(array $wk, string $u): string {
+  $p = [];
+  foreach ($wk['days'] as $x) $p[] = dc_wday($x['d']) . ' ' . ($x['hi'] === null ? 'no data' : dc_t($x['hi'], $u) . '°/' . dc_t($x['lo'], $u) . '°' . ($x['rain'] !== null && $x['rain'] >= .25 ? ', ' . dc_mm($x['rain'], $u) : ''));
+  return mb_substr("Weekly summary for {$wk['place']}, " . dc_wrange($wk) . ', with a chart of each day\'s high and low. ' . implode('; ', $p) . '.', 0, 1000);
+}
+// The weekly picture: header, four tiles (warmest, coldest, rain, sunshine or strongest gust), then each day's low→high bar on one scale.
+function dc_week_card(array $wk, string $u): string {
+  $g = dc_gd(); if (!$g) return ''; extract($g);
+  $s = dc_wsum($wk['days']); $p = dc_wsum($wk['prev']); $cv = fn($c) => $u === 'us' ? $c * 9 / 5 + 32 : $c;
+  // header
+  $lw = $tw(24, 700, 'Weekly') + 48; $ic('map-pin', 40, 34, 34);
+  [$pn, $pp] = $fit($wk['place'], 38, 28, 800, $W - 84 - 40 - $lw - 24); $tx($pp, 800, 84, 66, $pn, $fg);
+  $tx(24, 500, 86, 104, 'Week of ' . dc_wrange($wk), $mut);
+  $rr($W - 40 - $lw, 32, $lw, 52, 26, ...$chipC); $tx(24, 700, $W - 40 - $lw / 2, 67, 'Weekly', $fg, 'c');
+  // four tiles
+  $wet = $s['rain'] === null ? '–' : ($s['rain'] < .25 ? 'Dry' : dc_mm($s['rain'], $u));
+  $tiles = [['arrow-up', 'Warmest', dc_t($s['hi']['hi'], $u) . '°', dc_wday($s['hi']['d'])], ['arrow-down', 'Coldest', dc_t($s['lo']['lo'], $u) . '°', dc_wday($s['lo']['d'])],
+    ['droplet', 'Rain', $wet, $s['rain'] === null || $s['rain'] < .25 ? 'No rain' : ($s['wet'] === 1 ? 'on 1 day' : "on {$s['wet']} days")]];
+  if ($s['sun'] !== null) { $d = $p['n'] >= 4 && $p['sun'] !== null ? $s['sun'] - $p['sun'] : null;
+    $tiles[] = ['sun', 'Sunshine', dc_hm($s['sun']) === '' ? '0 h' : (round($s['sun']) . ' h'), $d === null ? '' : (abs($d) < 1 ? 'Same as last week' : ($d > 0 ? '+' : '−') . round(abs($d)) . ' h vs last week')]; }
+  elseif (isset($s['gust'])) $tiles[] = ['wind', 'Strongest gust', dc_w($s['gust']['gust'], $u), dc_wday($s['gust']['d'])];
+  $n = count($tiles); $tw4 = ($W - 80 - ($n - 1) * 14) / $n;
+  foreach ($tiles as $i => [$icn, $lab, $val, $sub]) { $x = 40 + $i * ($tw4 + 14); $rr($x, 126, $tw4, 160, 22, ...$tileC);
+    $ic($icn, $x + 22, 146, 28); $tx(24, 500, $x + 60, 169, $lab, $mut);
+    [$vs, $vp] = $fit($val, 44, 30, 800, $tw4 - 44); $tx($vp, 800, $x + 22, 232, $vs, $fg);
+    if ($sub !== '') { [$ss, $sp] = $fit($sub, 24, 24, 500, $tw4 - 44); $tx($sp, 500, $x + 22, 268, $ss, $mut); } }
+  // the chart: one column a day
+  $X0 = 40; $Y0 = 306; $GW = $W - 80; $GH = 394; $rr($X0, $Y0, $GW, $GH, 24, ...$tileC);
+  $ok = array_filter($wk['days'], fn($x) => $x['hi'] !== null && $x['lo'] !== null);
+  $mx = $cv(max(array_column($ok, 'hi'))); $mn = $cv(min(array_column($ok, 'lo'))); $sp = max($mx - $mn, $u === 'us' ? 9 : 5);
+  $hi = $mx + $sp * .02; $lo = $mn - $sp * .02; $by0 = $Y0 + 112; $by1 = $Y0 + $GH - 116;         // bars between; labels above and below them
+  $yy = fn($v) => $by1 - ($by1 - $by0) * ($v - $lo) / ($hi - $lo); $cw = $GW / 7;
+  $fz = $u === 'us' ? 32 : 0; $gaps = [];                            // the freezing line leaves gaps where it would cross a day's labels
+  foreach ($wk['days'] as $i => $x) if ($x['hi'] !== null && $x['lo'] !== null) { $cx = $X0 + $cw * ($i + .5); $t = $yy($cv($x['hi'])); $b = max($yy($cv($x['lo'])), $t + 12); $gaps[] = [$cx - 34, $cx + 34, $t - 36, $t - 4]; $gaps[] = [$cx - 34, $cx + 34, $b + 10, $b + 40]; }
+  if ($lo < $fz && $hi > $fz) { $zy = $yy($fz); imagesetthickness($im, 2 * $K);
+    for ($xx = $X0 + 24; $xx < $X0 + $GW - 64; $xx += 14) { foreach ($gaps as [$a, $b2, $c, $e]) if ($xx + 7 > $a && $xx < $b2 && $zy > $c && $zy < $e) continue 2;
+      imageline($im, (int)($xx * $K), (int)($zy * $K), (int)(($xx + 7) * $K), (int)($zy * $K), $col('#7dd3fc', .6)); }
+    imagesetthickness($im, 1); $tx(24, 700, $X0 + $GW - 20, $zy + 9, $fz . '°', $blue, 'r'); }
+  foreach ($wk['days'] as $i => $x) { $cx = $X0 + $cw * ($i + .5);
+    $tx(24, 700, $cx, $Y0 + 46, dc_wday($x['d']), $fg, 'c'); $tx(24, 500, $cx, $Y0 + 76, (new DateTime($x['d']))->format('j'), $mut, 'c');
+    if ($x['hi'] === null || $x['lo'] === null) { $tx(24, 500, $cx, ($by0 + $by1) / 2 + 8, 'No data', $mut, 'c'); $tx(24, 700, $cx, $Y0 + $GH - 22, '–', $mut, 'c'); continue; }
+    $t = $yy($cv($x['hi'])); $b = max($yy($cv($x['lo'])), $t + 12); $bw = 36;
+    $rr($cx - $bw / 2, $t, $bw, $b - $t, $bw / 2, $x['d'] === $s['hi']['d'] ? '#fb923c' : ($x['d'] === $s['lo']['d'] ? '#60a5fa' : '#94a3b8'), 1);
+    $tx(26, 800, $cx, $t - 12, dc_t($x['hi'], $u, 0) . '°', $fg, 'c'); $tx(24, 500, $cx, $b + 32, dc_t($x['lo'], $u, 0) . '°', $mut, 'c');
+    $r = $x['rain']; $rs = $r === null ? '–' : ($r < .25 ? '–' : ($u === 'us' ? number_format($r / 25.4, 2) : number_format($r, $r >= 10 ? 0 : 1)));
+    $tx(24, 700, $cx, $Y0 + $GH - 22, $rs, $r !== null && $r >= .25 ? $blue : $mut, 'c'); }
+  $tx(24, 500, $X0 + 20, $Y0 + $GH - 54, 'Rain (' . ($u === 'us' ? 'in' : 'mm') . ')', $mut);
+  return $fin();
+}
+function dc_send_week(string $id, bool $test = false, ?array $wk = null): array {
+  $h = dc_hooks()[$id] ?? null; $link = dc_link($id); if (!$h || $link === '') return [false, 'This channel has no webhook link saved.'];
+  $wk = $wk ?? dc_week(); $day = (new DateTime('now', dc_tz()))->format('Y-m-d');
+  if (!$wk) { $m = 'No weekly summary: the history database has fewer than 4 of last week\'s days, or can\'t be reached.'; if (!$test) dc_state_put($id, ['wday' => $day, 'werr' => $m]); return [false, $m]; }
+  $png = dc_week_card($wk, $h['units']);
+  [$ok, $m] = dc_post($link, dc_week_text($wk, $h['units'], $test), $png, dc_week_alt($wk, $h['units']));
+  $gone = !$ok && str_contains($m, 'doesn\'t exist');
+  if (!$test) dc_state_put($id, $ok ? ['wday' => $day, 'wat' => time(), 'wtry' => 0, 'werr' => '', 'gone' => false] : ['wtry' => time(), 'werr' => $m] + ($gone ? ['gone' => true] : []));
   return [$ok, $ok ? ($m ?: 'Sent.') : $m];
 }
 
@@ -495,15 +632,20 @@ function dc_samples(string $id): array {
 function dc_run(bool $v = false): void {
   $hooks = array_filter(dc_hooks(), fn($h) => $h['on']); if (!$hooks) { if ($v) echo "discord: no channels switched on\n"; return; }
   $now = new DateTime('now', dc_tz()); $today = $now->format('Y-m-d'); $min = (int)$now->format('G') * 60 + (int)$now->format('i'); $st = dc_state();
-  $d = null; $W = false; $LT = false; $place = seo_station()['name']; $did = false;
+  $d = null; $W = false; $LT = false; $WK = false; $place = seo_station()['name']; $did = false;
   foreach ($hooks as $id => $h) {
     $s = (array)($st[$id] ?? []); if (!empty($s['gone'])) continue;
-    [$am, $pm, $wn, $lt] = dc_wants($h);
+    [$am, $pm, $wn, $lt, $wkw] = dc_wants($h);
     foreach ([[$am, 'day', 'try', $h['time'], false], [$pm, 'eday', 'etry', $h['eve'], true]] as [$want, $dk, $tk, $hm, $eve]) {
       $at = dc_min($hm);
       if (!$want || ($s[$dk] ?? '') === $today || $min < $at || $min > $at + 120 || time() - (int)($s[$tk] ?? 0) < 600) continue;
       $d = $d ?? dc_data();                                            // one look at the data for every channel this minute
       [$ok, $m] = dc_send($id, false, $d, $eve); $did = true; if ($v) echo "discord: {$h['name']}: " . ($eve ? 'evening' : 'morning') . ' card ' . ($ok ? 'sent' : $m) . "\n";
+      $s = (array)(dc_state()[$id] ?? []);
+    }
+    if ($wkw && dc_week_avail() && (int)$now->format('N') === $h['wkday'] && ($s['wday'] ?? '') !== $today && $min >= ($at = dc_min($h['wkt'])) && $min <= $at + 120 && time() - (int)($s['wtry'] ?? 0) >= 600) {
+      if ($WK === false) $WK = dc_week();                              // the week's numbers once for every channel
+      [$ok, $m] = dc_send_week($id, false, $WK); $did = true; if ($v) echo "discord: {$h['name']}: weekly summary " . ($ok ? 'sent' : $m) . "\n";
       $s = (array)(dc_state()[$id] ?? []);
     }
     if ($wn) { if ($W === false) $W = dc_warnings(); dc_warn_step($id, $h, $s, $W, $place, $min, $v); $s = (array)(dc_state()[$id] ?? []); }

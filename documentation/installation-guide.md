@@ -180,7 +180,7 @@ One small program does everything that has to happen while nobody has the page o
 | Draws the **coast and towns** for the strike map | once, and again if you move |
 | Looks for **problems** (no live data, a service not answering) for the admin area | every minute |
 | Saves the forecasts for the admin area's **Forecast check** (with a station) | once a day |
-| Sends the weather card, warnings and lightning messages to your **Discord** channels, if you add any | cards at their times; warnings and lightning every minute |
+| Sends the weather cards, weekly summary, warnings and lightning messages to your **Discord** channels, if you add any | cards at their times; warnings and lightning every minute |
 
 **The site works without it.** You then miss the parts in this table, and the airport list stays as old as your download.
 
@@ -332,28 +332,29 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
 - **Discord:** weather in Discord channels: in your own server, and in friends' servers that give you a link. Each channel chooses what it gets:
   - **Light:** the weather card every morning.
   - **Standard** (the start for a new channel): the morning card, official warnings and lightning nearby.
-  - **Weather fan:** Standard, plus an evening card that looks at tomorrow.
-  - **Custom:** tick each part yourself (morning card, evening card, warnings, lightning).
+  - **Weather fan:** Standard, plus an evening card that looks at tomorrow and a weekly summary.
+  - **Custom:** tick each part yourself (morning card, evening card, warnings, lightning, weekly summary).
 
   The parts:
   - **The weather card** is a picture (the place, the temperature now with today's high, low and wind, the last 24 hours as a line, and the next five days) with a short message that says the main facts in words, the station's own forecast sentence and yesterday's high, low, rain and sunshine. The evening card shows tomorrow first and today's high, low and rain.
+  - **The weekly summary** (once a week, Mondays at 08:00 to start with) is a picture of the last 7 finished days: the warmest and coldest day, the rain total and on how many days, the sunshine (or, without a sunshine sensor, the strongest gust), and a chart with each day's low to high, the 0° line and each day's rain. The message adds how the week compared with the one before (warmer or colder on average, wetter or drier, sunnier or not). It needs your own station and its history database, and at least 4 of the 7 days in it; otherwise nothing is sent that week and the page says why.
   - **Warnings:** in Japan from the Japan Meteorological Agency for your station's town, elsewhere Xweather's official alerts (about 50 countries; needs an Xweather key and costs one access every 10 minutes while a channel wants warnings). A new message comes when a warning is issued or gets stronger; when one ends, the same message is changed, and it says **All clear** when none is left (changes notify nobody). When a newer warnings message is posted, the older one says it was replaced. Advisories (the lighter alerts; in Japan 注意報) are left out unless you tick **Advisories too**: in winter there are many.
   - **Lightning nearby:** one message when strikes come within 25 km (16 mi) of the station, showing the closest strike and the counts. It changes itself every couple of minutes while the storm lasts and ends with **Lightning has passed** after 30 minutes without a strike. It needs your own station, an Xweather key and the [cache database](#cache-database) with its lightning tables (the lightning log).
   - **What this site can send** on the page says which parts work on your site and, if not, what they need.
 
   Settings per channel:
-  - **Times and units:** the morning card's time (in your station's time zone, 07:00 to start with), the evening card's time (19:00), and units (°C with km/h and mm, °F with mph and inches, or °C with mph and mm). Times in the messages use Discord's own time tags, so everyone sees their own clock, and "3 minutes ago" stays right.
+  - **Times and units:** the morning card's time (in your station's time zone, 07:00 to start with), the evening card's time (19:00), the weekly summary's day and time, and units (°C with km/h and mm, °F with mph and inches, or °C with mph and mm). Times in the messages use Discord's own time tags, so everyone sees their own clock, and "3 minutes ago" stays right.
   - **Quiet hours** (22:00 to 07:00 to start with): a warning issued then is posted when they end, if it is still in force; an emergency warning is posted at once. No lightning message is started then. The cards still go out at their own times. Each channel gets at most 4 new alert messages an hour.
   - **Ping a role for warnings** (optional): members with that role get a notification for warnings (not advisories, cards or lightning). In Discord: User Settings → Advanced → **Developer Mode** on, then Server Settings → Roles → right-click the role → **Copy Role ID**, and paste the number. Nothing else ever pings anyone, and @everyone is never used.
   - **Send to this channel:** untick to pause everything.
-  - Under the channel's name the page says what it gets. Saving changes sends nothing by itself: the cards go out at their times, warnings and lightning when they happen. **Send a test card** posts the card at once (**Send test cards**: the morning and the evening card, when the channel gets both); **Send sample alerts** posts an example warning and an example lightning message, both marked as tests. **Remove** stops it; also delete the webhook in Discord to be safe.
+  - Under the channel's name the page says what it gets. Saving changes sends nothing by itself: the cards go out at their times, warnings and lightning when they happen. **Send a test card** posts the card at once (**Send test cards**: also the evening card and the weekly summary, when the channel gets them); **Send sample alerts** posts an example warning and an example lightning message, both marked as tests. **Remove** stops it; also delete the webhook in Discord to be safe.
 
   More:
   - **Adding a channel:** in Discord, **Server Settings → Integrations → Webhooks → New Webhook**, choose the channel, **Copy Webhook URL**. Paste it on the page with a name only you see and your authenticator code. The page checks the link with Discord first (nothing is posted). For a friend's server, they make the webhook and send you the link privately: anyone with the link can post in that channel. The link is kept in `admin_data/keys.json` and never shown again, like the keys.
-  - **What it looks like** shows the card and message as they would go out now, in each kind of units.
+  - **What it looks like** shows the card and message as they would go out now, in each kind of units, and the weekly summary of the last 7 days when your history database has them.
   - It needs the [scheduled task](#the-scheduled-task). If the server was off at a card's time, the card still goes out within 2 hours; a failed try is repeated every 10 minutes. When Discord says a link no longer works (the webhook was deleted), the channel is marked **Link no longer works** and nothing more is tried.
   - **Drawing the picture needs PHP's GD extension.** Without it the cards go out as text only, and the page says so. Synology: Web Station → Script Language Settings → your PHP profile → Edit → Extensions: tick **gd**. Rented web space (cPanel): **Select PHP Version → Extensions**: tick **gd**.
-  - The forecast is Xweather's (no extra requests on most days: the page's saved copy is used), or Open-Meteo's without an Xweather key; the last 24 hours and yesterday come from the history database. Before sending to servers that aren't yours, check that your forecast provider's terms allow sharing its forecast there.
+  - The forecast is Xweather's (no extra requests on most days: the page's saved copy is used), or Open-Meteo's without an Xweather key; the last 24 hours, yesterday and the weekly summary come from the history database. Before sending to servers that aren't yours, check that your forecast provider's terms allow sharing its forecast there.
   - In English for now.
   - Files: `admin_data/discord.json` (the channels' settings) and `admin_data/discord-state.json` (what was sent, and which warnings and lightning message are open). The fonts and icons for the picture are in `lib/discord/` (Manrope, SIL Open Font License; Lucide icons, ISC).
 - **Database:** the two databases the site can use, each with its state: **Connected**, **Check**, **Problem**, **Not set up**, **Not used** (the optional one) or **Not needed** (the history database of a site without a station). The page really connects each time you open it. To add or change a login, open **Add the login** or **Change the login**, and type it with your authenticator code. It is only saved when it works, and a saved password is never shown.
