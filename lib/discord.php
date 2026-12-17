@@ -1,10 +1,16 @@
 <?php
 /* =============================================================================
-   lib/discord.php — a weather card in Discord channels (owner's request 2026-12-17; part 1 = the morning card). Web-blocked by lib/.htaccess.
+   lib/discord.php — weather in Discord channels (owner's request 2026-12-17). Web-blocked by lib/.htaccess.
+   Part 1: the morning card (and, for "Weather fan", the same card in the evening, looking at tomorrow).
+   Part 2 (same day): official warnings (JMA in Japan, else Xweather alerts) and lightning near the station, quiet hours, a limit of
+   DC_PER_HOUR new alert messages an hour, an optional role ping for warnings, and presets (Light / Standard / Weather fan / Custom).
    A Discord "webhook" is a secret link that posts into one channel of one server: anyone who has it can post there, so it is kept like an
    API key, in admin_data/keys.json ('discord' => {id: link}, 0600, web-blocked) and never shown again. The rest:
-     admin_data/discord.json        {v, hooks: {id: {name, time 'HH:MM' station time, units metric|us|uk, on, added}}}   (admin page)
-     admin_data/discord-state.json  {id: {day, at, ok, err, try, gone, test: {at, ok, err}}}                     (task + "Send a test")
+     admin_data/discord.json        {v, hooks: {id: {name, on, preset light|standard|fan|custom, am, pm, warn, lt (custom choice), adv
+                                    (advisories too), time / eve 'HH:MM' station time, units metric|us|uk, quiet, qf, qt, role, added}}}   (admin page)
+     admin_data/discord-state.json  {id: {day, at, ok, err, try (morning card), eday, eat, etry (evening card), gone, test: {at, ok, err},
+                                    sent [times of new alert messages, last hour], warn {id, set {key: level}, names {key: name}, at},
+                                    lt {id, start, upd, sig, done, end}}}                                     (task + the admin page's tests)
    Functions:
      dc_hooks() / dc_hooks_save()   the channels and their settings
      dc_link($id)                   the secret link of one channel ('' = none)
@@ -16,8 +22,18 @@
      dc_text($d, $units, $test)     the message: the main facts in words too, so they read without the picture (and in notifications)
      dc_alt($d, $units)             the picture's description (Discord shows it to screen readers; ≤ 1024 characters)
      dc_send($id, $test)            one card to one channel → [ok, message]; the result goes to the state file
-     dc_run($v)                     tools/every_minute.php: each switched-on channel gets the card once a day at its time (up to 2 hours late
-                                    when the server was off; a failed send is tried again every 10 minutes in that window)
+     dc_wants($h)                   [morning, evening, warnings, lightning] from the preset
+     dc_warnings()                  warnings in force now [key => {lv, name, jp, note, until}] or null when the feed can't be read
+     dc_lt_now()                    lightning within DC_LT_KM of the station from the lightning log, or null without one
+     dc_samples($id)                a sample warning and a sample lightning message (admin page)
+     dc_run($v)                     tools/every_minute.php, every minute: the cards once a day at their time (up to 2 hours late when the
+                                    server was off; a failed send is tried again every 10 minutes in that window), then warnings and lightning:
+       warnings   a NEW message when a warning appears or gets stronger (role ping from level 3 = Warning); the same message is EDITED
+                  when one ends, and says "All clear" when none is left (edits notify nobody). During quiet hours new warnings wait
+                  until the quiet hours end (still in force → posted then); emergency warnings (level 5) never wait.
+       lightning  ONE message when strikes come within DC_LT_KM (only outside quiet hours), edited at most every 2 minutes with the
+                  closest strike and the counts, and ended with "All clear" after 30 minutes without a strike. Times are Discord time
+                  tags (<t:…>), so "3 minutes ago" stays right and everyone reads their own clock.
    English only for now: Japanese/Chinese/Korean would need a 5–10 MB font on the server.
    ============================================================================= */
 require_once __DIR__ . '/station.php';
@@ -37,12 +53,28 @@ function dc_write(string $n, array $a, int $mode = 0600): bool {   // atomic; th
   if (function_exists('posix_getuid') && posix_getuid() === 0) { @chown($f, fileowner(dc_dir())); @chgrp($f, filegroup(dc_dir())); }
   return true;
 }
-function dc_hooks(): array {
-  $h = (array)(dc_read('discord.json')['hooks'] ?? []); $out = [];
+const DC_PRESETS = ['light' => ['Light', 'The morning card only.', [1, 0, 0, 0]], 'standard' => ['Standard', 'The morning card, warnings and lightning nearby.', [1, 0, 1, 1]],
+  'fan' => ['Weather fan', 'Standard, plus an evening card that looks at tomorrow.', [1, 1, 1, 1]], 'custom' => ['Custom', 'Choose each part yourself.', null]];
+const DC_PER_HOUR = 4;                                               // new alert messages an hour per channel (cards and edits don't count)
+const DC_LT_KM = 25;                                                 // lightning closer than this starts (and keeps) the lightning message
+function dc_hm_ok($t, string $def): string { return is_string($t) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t) ? $t : $def; }
+function dc_hooks(): array { return dc_hooks_full((array)(dc_read('discord.json')['hooks'] ?? [])); }
+function dc_hooks_full(array $h): array {                           // every field present and valid (defaults for missing ones)
+  $out = [];
   foreach ($h as $id => $x) if (is_string($id) && preg_match('/^[a-f0-9]{8}$/', $id) && is_array($x)) $out[$id] = [
-    'name' => dc_clean_name((string)($x['name'] ?? '')) ?: 'Discord', 'time' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)($x['time'] ?? '')) ? $x['time'] : '07:00',
-    'units' => isset(DC_UNITS[$x['units'] ?? '']) ? $x['units'] : 'metric', 'on' => !empty($x['on']), 'added' => (int)($x['added'] ?? 0)];
+    'name' => dc_clean_name((string)($x['name'] ?? '')) ?: 'Discord', 'on' => !empty($x['on']),
+    'preset' => isset(DC_PRESETS[$x['preset'] ?? '']) ? $x['preset'] : 'standard',   // channels added in part 1 had no preset: Standard
+    'am' => (bool)($x['am'] ?? true), 'pm' => (bool)($x['pm'] ?? false), 'warn' => (bool)($x['warn'] ?? true), 'lt' => (bool)($x['lt'] ?? true), 'adv' => !empty($x['adv']),
+    'time' => dc_hm_ok($x['time'] ?? '', '07:00'), 'eve' => dc_hm_ok($x['eve'] ?? '', '19:00'), 'units' => isset(DC_UNITS[$x['units'] ?? '']) ? $x['units'] : 'metric',
+    'quiet' => (bool)($x['quiet'] ?? true), 'qf' => dc_hm_ok($x['qf'] ?? '', '22:00'), 'qt' => dc_hm_ok($x['qt'] ?? '', '07:00'),
+    'role' => preg_match('/^\d{15,22}$/', (string)($x['role'] ?? '')) ? (string)$x['role'] : '', 'added' => (int)($x['added'] ?? 0)];
   return $out;
+}
+function dc_wants(array $h): array { $p = DC_PRESETS[$h['preset']][2]; return array_map('boolval', $p ?? [$h['am'], $h['pm'], $h['warn'], $h['lt']]); }
+function dc_min(string $hm): int { [$a, $b] = array_map('intval', explode(':', $hm)); return $a * 60 + $b; }
+function dc_quiet(array $h, int $min): bool {                       // inside the quiet hours (they may cross midnight)
+  if (!$h['quiet']) return false; $f = dc_min($h['qf']); $t = dc_min($h['qt']);
+  return $f === $t ? false : ($f < $t ? $min >= $f && $min < $t : $min >= $f || $min < $t);
 }
 function dc_hooks_save(array $h): bool { return dc_write('discord.json', ['v' => 1, 'hooks' => $h]); }
 function dc_clean_name(string $s): string { return mb_substr(trim(preg_replace('/[\x00-\x1F<>&"`]+/u', '', $s) ?? ''), 0, 40); }
@@ -65,6 +97,7 @@ function dc_http(string $method, string $url, string $type = '', string $body = 
 }
 function dc_why(int $st, $j, int $ra): string {                     // Discord's answer in plain words (never the link: it holds the secret)
   if ($st === 0) return 'Discord could not be reached. Check the server\'s internet connection.';
+  if ($st === 404 && is_array($j) && (int)($j['code'] ?? 0) === 10008) return 'The message was deleted in Discord.';   // an edit of a deleted message: the webhook itself is fine
   if ($st === 404 || $st === 401) return 'Discord says this webhook doesn\'t exist any more (it was deleted or reset in Discord). Make a new one and add it again.';
   if ($st === 429) return 'Discord asked to wait' . ($ra ? " $ra seconds" : '') . ' (too many messages). It will be tried again.';
   if ($st === 413) return 'Discord refused the picture as too large.';
@@ -84,6 +117,10 @@ function dc_post(string $u, string $content, string $png, string $alt): array { 
     . ($png !== '' ? "--$b\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"weather.png\"\r\nContent-Type: image/png\r\n\r\n$png\r\n" : '') . "--$b--\r\n";
   [$st, $j, $ra] = dc_http('POST', $u . '?wait=true', "multipart/form-data; boundary=$b", $body);
   return $st >= 200 && $st < 300 ? [true, ''] : [false, dc_why($st, $j, $ra)];
+}
+function dc_json(string $method, string $u, array $p): array {      // [ok, message id | reason]; $u = the link, or the link + /messages/<id> to edit
+  [$st, $j, $ra] = dc_http($method, $u . ($method === 'POST' ? '?wait=true' : ''), 'application/json', json_encode($p, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+  return $st >= 200 && $st < 300 ? [true, preg_replace('/\D/', '', (string)($j['id'] ?? ''))] : [false, dc_why($st, $j, $ra)];
 }
 
 // ---- the data ----
@@ -137,6 +174,7 @@ function dc_data(): array {
   if (preg_match('~^https?://[^\s<>"]+$~', $u)) $d['url'] = rtrim($u, '/') . '/';      // the admin Search page's public address, when set
   return $d;
 }
+function dc_eve(array $d): array { $d['eve'] = true; $d['night'] = false; $d['fc'] = array_slice($d['fc'], 1); return $d; }   // the evening card: forecast from tomorrow
 // Open-Meteo daily (no key): when there is no Xweather key. Saved for an hour in the shared cache.
 function dc_openmeteo(): array {
   require_once __DIR__ . '/cache.php';
@@ -179,13 +217,14 @@ function dc_hm(?float $h): string { if ($h === null) return ''; $m = (int)round(
 // ---- the message and the picture's description ----
 function dc_text(array $d, string $u, bool $test = false): string {
   $h = (int)(new DateTime('@' . $d['now']))->setTimezone(dc_tz())->format('G');
-  $hi = $h < 12 ? 'Good morning' : ($h < 18 ? 'Good afternoon' : 'Good evening');
-  $l = ["**$hi from {$d['short']}.**"]; $f = $d['fc'][0] ?? null;
+  $hi = !empty($d['eve']) || $h >= 18 ? 'Good evening' : ($h < 12 ? 'Good morning' : 'Good afternoon');
+  $l = ["**$hi from {$d['short']}.**"]; $f = $d['fc'][0] ?? null; $day = empty($d['eve']) ? 'today' : 'tomorrow';
   if ($f) { $w = dc_word($f['w']); $wet = dc_wet($f, $u);
-    $l[0] .= ' ' . ($w !== '' ? "$w today" : 'Today') . ', high ' . dc_t($f['hi'], $u, 0) . '°, low ' . dc_t($f['lo'], $u, 0) . '°' . ($wet !== '' ? ", $wet" : '') . '.'; }
+    $l[0] .= ' ' . ($w !== '' ? "$w $day" : ucfirst($day)) . ', high ' . dc_t($f['hi'], $u, 0) . '°, low ' . dc_t($f['lo'], $u, 0) . '°' . ($wet !== '' ? ", $wet" : '') . '.'; }
   if ($d['live'] && !$d['live']['fresh']) $l[] = 'The station hasn\'t sent a reading for a while, so the numbers may be old.';
   elseif ($d['live'] && $d['live']['fc'] !== '') $l[] = 'Station forecast: ' . mb_substr($d['live']['fc'], 0, 300);
-  if ($y = $d['yday']) {
+  if (!empty($d['eve']) && ($L = $d['live'])) $l[] = 'Today: high ' . dc_t($L['hi'], $u) . '°, low ' . dc_t($L['lo'], $u) . '°' . ($L['rain'] === null ? '' : ($L['rain'] < .1 ? ', no rain' : ', ' . dc_mm($L['rain'], $u) . ' of rain')) . '.';
+  elseif ($y = $d['yday']) {
     $r = $y['rain'] === null ? '' : ($y['rain'] < .1 ? ', no rain' : ', ' . dc_mm($y['rain'], $u) . ' of rain');
     $s = $y['sun'] !== null && $y['sun'] > 0 ? ', ' . dc_hm($y['sun']) . ' of sunshine' : '';
     $l[] = 'Yesterday: high ' . dc_t($y['hi'], $u) . '°, low ' . dc_t($y['lo'], $u) . '°' . $r . $s . '.';
@@ -201,7 +240,7 @@ function dc_alt(array $d, string $u): string {
   if ($L = $d['live']) $s .= ' Now ' . dc_t($L['t'], $u) . ' ' . dc_tu($u) . ', today so far between ' . dc_t($L['lo'], $u) . '° and ' . dc_t($L['hi'], $u) . '°, wind ' . dc_w($L['w'], $u) . '.';
   if ($d['day24']) { $v = array_column($d['day24'], 1); $s .= ' Last 24 hours between ' . dc_t(min($v), $u) . '° and ' . dc_t(max($v), $u) . '°.'; }
   $p = [];
-  foreach (array_slice($d['fc'], 0, 5) as $i => $f) $p[] = ($i ? (new DateTime($f['d'], $tz))->format('D') : 'Today') . ' ' . strtolower(dc_word($f['w'])) . ' ' . dc_t($f['hi'], $u, 0) . '°/' . dc_t($f['lo'], $u, 0) . '°' . (($w = dc_wet($f, $u)) !== '' ? " ($w)" : '');
+  foreach (array_slice($d['fc'], 0, 5) as $i => $f) $p[] = ($i ? (new DateTime($f['d'], $tz))->format('D') : (empty($d['eve']) ? 'Today' : 'Tomorrow')) . ' ' . strtolower(dc_word($f['w'])) . ' ' . dc_t($f['hi'], $u, 0) . '°/' . dc_t($f['lo'], $u, 0) . '°' . (($w = dc_wet($f, $u)) !== '' ? " ($w)" : '');
   if ($p) $s .= ' Forecast: ' . implode('; ', $p) . '.';
   return $s;
 }
@@ -233,7 +272,7 @@ function dc_card(array $d, string $u): string {
     return [$s, $px]; };
   $ic = function ($n, $x, $y, $s) use (&$im, $K, $dir) { $f = "$dir/icons/$n.png"; if (!is_file($f)) return; $p = imagecreatefrompng($f); imagecopyresampled($im, $p, (int)round($x * $K), (int)round($y * $K), 0, 0, (int)round($s * $K), (int)round($s * $K), imagesx($p), imagesy($p)); };
   $fg = $col('#f1f5f9'); $mut = $col('#c0cad8'); $blue = $col('#7dd3fc'); $chipC = ['#0b1222', .55]; $tileC = ['#ffffff', .07];
-  $L = $d['live']; $f0 = $d['fc'][0] ?? null; $now = (new DateTime('@' . $d['now']))->setTimezone($tz);
+  $L = $d['live']; $f0 = $d['fc'][0] ?? null; $dw = empty($d['eve']) ? 'today' : 'tomorrow'; $now = (new DateTime('@' . $d['now']))->setTimezone($tz);
 
   // header: place, date and time, Live / Offline
   $chip = $L ? ($L['fresh'] ? ['Live', '#34d399'] : ['Offline', '#fbbf24']) : null; $lw = $chip ? $tw(24, 700, $chip[0]) + 62 : 0;
@@ -246,9 +285,9 @@ function dc_card(array $d, string $u): string {
   $big = $L ? dc_t($L['t'], $u) : ($f0 ? dc_t($f0['hi'], $u, 0) : '–'); $px = 170;
   while ($px > 96 && $tw($px, 300, $big) + 8 + $tw($px / 3, 300, dc_tu($u)) > 350) $px -= 6;
   $tx($px, 300, 30, 290, $big, $fg); $tx(round($px / 3), 300, 30 + $tw($px, 300, $big) + 8, 290 - $px * .6, dc_tu($u), $mut);
-  if (!$L && $f0) $tx(24, 500, 30 + $tw($px, 300, $big) + 12, 286, 'High today', $mut);   // no station: the big number is the forecast high
+  if (!$L && $f0) $tx(24, 500, 30 + $tw($px, 300, $big) + 12, 286, 'High ' . $dw, $mut);   // no station: the big number is the forecast high
   $ic(dc_icon($f0['w'] ?? '', $d['night']), 420, 146, 120);
-  if ($f0) { [$s, $sp] = $fit(dc_word($f0['w']) !== '' ? dc_word($f0['w']) . ' today' : 'Today', 32, 24, 700, 520); $tx($sp, 700, 40, 350, $s, $fg); }
+  if ($f0) { [$s, $sp] = $fit(dc_word($f0['w']) !== '' ? dc_word($f0['w']) . ' ' . $dw : ucfirst($dw), 32, 24, 700, 520); $tx($sp, 700, 40, 350, $s, $fg); }
   $chips = $L ? [['arrow-up', dc_t($L['hi'], $u) . '°'], ['arrow-down', dc_t($L['lo'], $u) . '°'], ['wind', dc_w($L['w'], $u)]]
     : ($f0 ? [['arrow-down', dc_t($f0['lo'], $u, 0) . '°'], ['umbrella', $f0['pop'] !== null ? round($f0['pop']) . '%' : '–']] : []);
   $x = 40; foreach ($chips as [$i, $v]) { $w = $tw(26, 800, $v) + 76; $rr($x, 380, $w, 58, 29, ...$chipC); $ic($i, $x + 18, 395, 28); $tx(26, 800, $x + 56, 419, $v, $fg); $x += $w + 12; }
@@ -278,7 +317,7 @@ function dc_card(array $d, string $u): string {
   // the next five days
   $n5 = array_slice($d['fc'], 0, 5); $nn = max(1, count($n5)); $tw5 = ($W - 80 - ($nn - 1) * 14) / $nn;
   foreach ($n5 as $i => $p) { $x = 40 + $i * ($tw5 + 14); $y = 462; $rr($x, $y, $tw5, 238, 22, ...$tileC); $cx = $x + $tw5 / 2;
-    $tx(26, 700, $cx, $y + 42, $i ? (new DateTime($p['d'], $tz))->format('D') : 'Today', $i ? $mut : $fg, 'c');
+    $tx(26, 700, $cx, $y + 42, $i ? (new DateTime($p['d'], $tz))->format('D') : ucfirst($dw), $i ? $mut : $fg, 'c');
     $ic(dc_icon($p['w'], false), $cx - 33, $y + 58, 66);
     $hs = dc_t($p['hi'], $u, 0) . '°'; $ls = dc_t($p['lo'], $u, 0) . '°'; $w1 = $tw(34, 800, $hs); $w2 = $tw(28, 500, $ls); $x0 = $cx - ($w1 + 12 + $w2) / 2;
     $tx(34, 800, $x0, $y + 166, $hs, $fg); $tx(28, 500, $x0 + $w1 + 12, $y + 166, $ls, $mut);
@@ -291,25 +330,184 @@ function dc_card(array $d, string $u): string {
   ob_start(); imagepng($out, null, 9); return (string)ob_get_clean();
 }
 
-// ---- sending ----
-function dc_send(string $id, bool $test = false, ?array $d = null): array {
+// ---- sending a card ----
+function dc_send(string $id, bool $test = false, ?array $d = null, bool $eve = false): array {
   $h = dc_hooks()[$id] ?? null; $link = dc_link($id); if (!$h || $link === '') return [false, 'This channel has no webhook link saved.'];
-  $d = $d ?? dc_data(); $png = dc_card($d, $h['units']);
+  $d = $d ?? dc_data(); if ($eve) $d = dc_eve($d); $png = dc_card($d, $h['units']);
   [$ok, $m] = dc_post($link, dc_text($d, $h['units'], $test), $png, dc_alt($d, $h['units']));
   if ($ok && $png === '') $m = 'Sent as text only: the server\'s PHP has no GD extension to draw the picture.';
-  $gone = !$ok && str_contains($m, 'doesn\'t exist');
-  if ($test) dc_state_put($id, ['test' => ['at' => time(), 'ok' => $ok, 'err' => $ok ? $m : $m]] + ($gone ? ['gone' => true] : ($ok ? ['gone' => false] : [])));
-  else dc_state_put($id, $ok ? ['day' => (new DateTime('now', dc_tz()))->format('Y-m-d'), 'at' => time(), 'ok' => true, 'err' => $m, 'try' => 0, 'gone' => false] : ['ok' => false, 'err' => $m, 'try' => time()] + ($gone ? ['gone' => true] : []));
+  $gone = !$ok && str_contains($m, 'doesn\'t exist'); $day = (new DateTime('now', dc_tz()))->format('Y-m-d');
+  if ($test) dc_state_put($id, ['test' => ['at' => time(), 'ok' => $ok, 'err' => $m]] + ($gone ? ['gone' => true] : ($ok ? ['gone' => false] : [])));
+  elseif ($eve) dc_state_put($id, $ok ? ['eday' => $day, 'eat' => time(), 'etry' => 0, 'gone' => false] : ['etry' => time(), 'ok' => false, 'err' => $m] + ($gone ? ['gone' => true] : []));
+  else dc_state_put($id, $ok ? ['day' => $day, 'at' => time(), 'ok' => true, 'err' => $m, 'try' => 0, 'gone' => false] : ['ok' => false, 'err' => $m, 'try' => time()] + ($gone ? ['gone' => true] : []));
   return [$ok, $ok ? ($m ?: 'Sent.') : $m];
 }
+
+// ---- warnings ----
+// Where the station's warnings come from: JMA for a station in Japan (station settings jma_feed + jma_area), else Xweather's official
+// alerts (needs a key; Xweather carries some 50 countries and answers "no alerts" the same for the others).
+function dc_warn_src(): string { return JMA_FEED !== '' && JMA_AREA !== '' ? 'jma' : (secrets_xw_set() ? 'xw' : ''); }
+function dc_warnings(): ?array {
+  $src = dc_warn_src(); if ($src === 'jma') { require_once __DIR__ . '/jmawarn.php'; return jma_warn_now(); }
+  if ($src === '') return null;
+  // the station's Xweather alerts: same request, saved copy and shape as xweather.php?a=alerts (10 minutes; 1 access)
+  require_once __DIR__ . '/cache.php'; require_once __DIR__ . '/xwreduce.php';
+  $root = dirname(__DIR__); $cfg = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(require "$root/xweather_config.php") : []);
+  $place = xw_place($cfg); $base = rtrim($cfg['base'] ?? 'https://data.api.xweather.com', '/');
+  $url = "$base/alerts/$place?limit=10&client_id=" . rawurlencode((string)$cfg['client_id']) . '&client_secret=' . rawurlencode((string)$cfg['client_secret']);
+  $got = cache_remember("xw:alerts:$place", 'xweather', function () use ($url) {
+    $res = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true]]));
+    $cost = cache_note_xweather($http_response_header ?? []); $j = is_string($res) ? json_decode($res, true) : null;
+    if (!is_array($j)) return null; [$arr, $ttl] = xw_reduce('alerts', $j); return [json_encode($arr), $ttl, $cost];
+  }, ['home' => true, 'failBody' => '{"ok":false,"reason":"unavailable"}']);
+  $j = $got ? json_decode((string)$got['body'], true) : null; if (empty($j['ok'])) return null;
+  $sev = ['EX' => 4, 'SV' => 3, 'W' => 3]; $out = []; $tz = dc_tz();
+  foreach ((array)($j['items'] ?? []) as $a) {
+    $n = (string)($a['name'] ?? 'Weather alert'); if ($n === strtoupper($n)) $n = ucfirst(strtolower($n));   // "MODERATE WIND" → "Moderate wind", like the page
+    $k = (string)($a['type'] ?? '') . '|' . $n; $exp = strtotime((string)($a['expires'] ?? '')) ?: 0;
+    $out[$k] = ['lv' => !empty($a['emergency']) ? 5 : ($sev[$a['sev'] ?? ''] ?? 2), 'name' => $n, 'jp' => (string)($a['local']['name'] ?? ''), 'note' => mb_substr((string)($a['body'] ?? ''), 0, 600), 'until' => $exp];
+  }
+  return $out;
+}
+const DC_LV = [2 => ['Advisory', 0xFACC15], 3 => ['Warning', 0xEF4444], 4 => ['Dangerous warning', 0xA855F7], 5 => ['Emergency warning', 0xF0ABFC]];
+function dc_warn_embeds(array $cur, string $src): array {
+  uasort($cur, fn($a, $b) => $b['lv'] <=> $a['lv']); $e = [];
+  foreach (array_slice($cur, 0, 10, true) as $w)
+    $e[] = ['title' => mb_substr($w['name'], 0, 250), 'color' => DC_LV[$w['lv']][1] ?? 0xFACC15,
+      'description' => mb_substr(trim($w['note'] . ($w['until'] ? "\nUntil <t:{$w['until']}:f>" : '')), 0, 1000) ?: null,
+      'footer' => ['text' => (DC_LV[$w['lv']][0] ?? 'Alert') . ($w['jp'] !== '' ? ' · ' . $w['jp'] : '') . ' · ' . ($src === 'jma' ? 'Japan Meteorological Agency' : 'Official alert via Xweather')]];
+  foreach ($e as &$x) if ($x['description'] === null) unset($x['description']);
+  return $e;
+}
+// One channel, one minute. $cur = dc_warnings() (null = feed unreadable: nothing changes).
+function dc_warn_step(string $id, array $h, array $s, ?array $cur, string $place, int $min, bool $v): void {
+  if ($cur === null) return;
+  if (!$h['adv']) $cur = array_filter($cur, fn($w) => $w['lv'] >= 3);
+  $w = (array)($s['warn'] ?? []); $prev = (array)($w['set'] ?? []); $link = dc_link($id); if ($link === '') return;
+  $new = array_filter($cur, fn($x, $k) => !isset($prev[$k]) || $x['lv'] > $prev[$k], ARRAY_FILTER_USE_BOTH);
+  $set = array_map(fn($x) => $x['lv'], $cur); $src = dc_warn_src();
+  if ($new) {
+    $top = max(array_column($new, 'lv'));
+    if (dc_quiet($h, $min) && $top < 5) return;                      // waits for the end of the quiet hours (still in force → posted then)
+    $sent = array_values(array_filter((array)($s['sent'] ?? []), fn($t) => $t > time() - 3600));
+    if (count($sent) >= DC_PER_HOUR && $top < 5) return;              // too many alert messages this hour: tried again next minute
+    $ping = $h['role'] !== '' && $top >= 3;
+    $txt = ($top >= 3 ? '⚠️' : 'ℹ️') . ' **' . (count($new) > 1 ? 'New for ' . $place . ':** ' : '') . implode(', ', array_column($new, 'name')) . (count($new) > 1 ? '' : '** for ' . $place) . ($ping ? ' <@&' . $h['role'] . '>' : '');
+    $txt .= "\n-# " . (count($cur) > count($new) ? 'All ' . count($cur) . ' in force are listed below. ' : '') . 'This message is updated when a warning ends.';
+    [$ok, $mid] = dc_json('POST', $link, ['content' => $txt, 'embeds' => dc_warn_embeds($cur, $src), 'allowed_mentions' => ['parse' => [], 'roles' => $ping ? [$h['role']] : []]]);
+    if ($v) echo "discord: {$h['name']}: warning message " . ($ok ? 'posted' : $mid) . "\n";
+    if (!$ok) { dc_state_put($id, ['err' => $mid] + (str_contains($mid, 'doesn\'t exist') ? ['gone' => true] : [])); return; }
+    if (!empty($w['id'])) dc_json('PATCH', "$link/messages/{$w['id']}", ['content' => '-# Replaced by a newer warnings message below.', 'embeds' => [], 'allowed_mentions' => ['parse' => []]]);   // never leave an old list standing
+    $sent[] = time(); dc_state_put($id, ['sent' => $sent, 'warn' => ['id' => $mid, 'set' => $set, 'names' => array_map(fn($x) => $x['name'], $cur), 'at' => time()]]);
+    return;
+  }
+  if (array_keys($prev) == array_keys($set)) return;                  // nothing ended (a weaker level of the same warning is not news)
+  $gone = array_diff_key((array)($w['names'] ?? []), $cur); $mid = (string)($w['id'] ?? '');
+  if ($mid !== '') {
+    $p = $cur ? ['content' => '⚠️ **In force for ' . $place . '** (' . ($gone ? implode(', ', $gone) . ' ended ' : 'updated ') . '<t:' . time() . ':t>)', 'embeds' => dc_warn_embeds($cur, $src)]
+      : ['content' => '✅ **All clear for ' . $place . '.** No ' . ($h['adv'] ? 'warnings or advisories' : 'warnings') . ' in force since <t:' . time() . ':t>.' . ($gone ? "\n-# Ended: " . implode(', ', $gone) : ''), 'embeds' => []];
+    [$ok, $m] = dc_json('PATCH', "$link/messages/$mid", $p + ['allowed_mentions' => ['parse' => []]]);
+    if ($v) echo "discord: {$h['name']}: warning message " . ($ok ? 'edited' : $m) . "\n";
+  }
+  dc_state_put($id, ['warn' => ['id' => $cur ? $mid : '', 'set' => $set, 'names' => array_map(fn($x) => $x['name'], $cur), 'at' => time()]]);
+}
+
+// ---- lightning ----
+// The lightning log (pws_cache.lightning_strike, filled by the every-minute task while thunder is possible; needs the cache database
+// and an Xweather key). null = no log here, so the option can't be offered.
+function dc_lt_avail(): bool {
+  if (!STATION_LIVE || !secrets_xw_set() || !db_cfg('cache')) return false;
+  require_once __DIR__ . '/cache.php'; $db = cache_db(); if (!$db) return false;
+  try { $db->query('SELECT 1 FROM lightning_strike LIMIT 1'); return true; } catch (Throwable $e) { return false; }
+}
+function dc_lt_now(): ?array {
+  if (!dc_lt_avail()) return null; $db = cache_db(); $t = time();
+  try {
+    $q = $db->prepare('SELECT ts, km, bearing FROM lightning_strike WHERE ts >= ? AND km <= ? ORDER BY ts DESC LIMIT 1'); $q->execute([$t - 3600, DC_LT_KM]); $last = $q->fetch(PDO::FETCH_ASSOC) ?: null;
+    $q = $db->prepare('SELECT COUNT(*) n, MIN(km) k FROM lightning_strike WHERE ts >= ? AND km <= ?'); $q->execute([$t - 900, DC_LT_KM]); $r15 = $q->fetch(PDO::FETCH_ASSOC);
+    $q = $db->prepare('SELECT ts, km, bearing FROM lightning_strike WHERE ts >= ? AND km <= ? ORDER BY km, ts DESC LIMIT 1'); $q->execute([$t - 900, DC_LT_KM]); $near = $q->fetch(PDO::FETCH_ASSOC) ?: null;
+    return ['last' => $last ? (int)$last['ts'] : 0, 'n15' => (int)$r15['n'], 'near' => $near];
+  } catch (Throwable $e) { return null; }
+}
+function dc_lt_since(int $from): array {                            // [strikes within DC_LT_KM since $from, the closest {km, bearing}]
+  require_once __DIR__ . '/cache.php'; $db = cache_db(); if (!$db) return [0, null];
+  try {
+    $q = $db->prepare('SELECT COUNT(*) FROM lightning_strike WHERE ts >= ? AND km <= ?'); $q->execute([$from, DC_LT_KM]); $n = (int)$q->fetchColumn();
+    $q = $db->prepare('SELECT km, bearing FROM lightning_strike WHERE ts >= ? AND km <= ? ORDER BY km LIMIT 1'); $q->execute([$from, DC_LT_KM]);
+    return [$n, $q->fetch(PDO::FETCH_ASSOC) ?: null];
+  } catch (Throwable $e) { return [0, null]; }
+}
+function dc_dist(?float $km, string $u): string { return $km === null ? '–' : ($u === 'metric' ? round($km) . ' km' : round($km / 1.609344) . ' mi'); }
+function dc_dir8($b): string { return $b === null || $b === '' ? '' : ' ' . ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][intdiv(((int)$b + 22) % 360, 45)]; }
+function dc_lt_payload(array $h, string $place, ?array $now, array $since, int $start, bool $done, int $end = 0): array {
+  $R = dc_dist(DC_LT_KM, $h['units']); [$n, $cl] = $since; $closest = $cl ? dc_dist((float)$cl['km'], $h['units']) . dc_dir8($cl['bearing']) : '';
+  if ($done) return ['content' => '✅ **Lightning has passed ' . $place . '.**', 'embeds' => [['color' => 0x34D399,
+    'description' => "No strikes within $R since <t:$end:t>.\nFrom <t:$start:t>: " . ($n === 1 ? '1 strike' : number_format($n) . ' strikes') . ($closest !== '' ? ", the closest $closest" : '') . '.']], 'allowed_mentions' => ['parse' => []]];
+  $nr = $now['near'] ?? null;
+  $lines = [($nr ? 'Closest in the last 15 minutes: **' . dc_dist((float)$nr['km'], $h['units']) . dc_dir8($nr['bearing']) . '**, <t:' . (int)$nr['ts'] . ':R>' : 'No strike in the last 15 minutes; the last one <t:' . (int)($now['last'] ?? $start) . ':R>'),
+    "Strikes within $R: " . (int)($now['n15'] ?? 0) . ' in the last 15 minutes, ' . number_format($n) . " since <t:$start:t>"];
+  return ['content' => '⚡ **Lightning near ' . $place . '**', 'embeds' => [['color' => 0xFBBF24, 'description' => implode("\n", $lines),
+    'footer' => ['text' => 'This message updates itself until the storm has passed · lightning data: Xweather']]], 'allowed_mentions' => ['parse' => []]];
+}
+function dc_lt_step(string $id, array $h, array $s, ?array $now, string $place, int $min, bool $v): void {
+  if ($now === null) return; $link = dc_link($id); if ($link === '') return;
+  $e = (array)($s['lt'] ?? []); $t = time(); $active = !empty($e['id']) && empty($e['done']);
+  if (!$active) {
+    if (!$now['last'] || $now['last'] < $t - 600 || $now['last'] <= (int)($e['end'] ?? 0)) return;   // no fresh strike, or still the storm that was called over
+    if (dc_quiet($h, $min)) return;
+    $sent = array_values(array_filter((array)($s['sent'] ?? []), fn($x) => $x > $t - 3600)); if (count($sent) >= DC_PER_HOUR) return;
+    $start = $t - 900; $since = dc_lt_since($start);
+    [$ok, $mid] = dc_json('POST', $link, dc_lt_payload($h, $place, $now, $since, $start, false));
+    if ($v) echo "discord: {$h['name']}: lightning message " . ($ok ? 'posted' : $mid) . "\n";
+    if (!$ok) { dc_state_put($id, ['err' => $mid] + (str_contains($mid, 'doesn\'t exist') ? ['gone' => true] : [])); return; }
+    $sent[] = $t; dc_state_put($id, ['sent' => $sent, 'lt' => ['id' => $mid, 'start' => $start, 'upd' => $t, 'sig' => '', 'done' => false, 'end' => 0]]);
+    return;
+  }
+  $start = (int)$e['start']; $since = dc_lt_since($start);
+  if (!$now['last'] || $now['last'] < $t - 1800) {                    // 30 minutes without a strike nearby: all clear
+    $end = $now['last'] ?: $t; [$ok, $m] = dc_json('PATCH', "$link/messages/{$e['id']}", dc_lt_payload($h, $place, $now, $since, $start, true, $end));
+    if ($v) echo "discord: {$h['name']}: lightning all clear " . ($ok ? 'edited' : $m) . "\n";
+    dc_state_put($id, ['lt' => ['done' => true, 'end' => $end] + $e]); return;
+  }
+  $sig = $since[0] . '|' . ($now['near']['ts'] ?? '') . '|' . $now['n15'];
+  if ($sig === ($e['sig'] ?? '') || $t - (int)($e['upd'] ?? 0) < 120) return;
+  [$ok, $m] = dc_json('PATCH', "$link/messages/{$e['id']}", dc_lt_payload($h, $place, $now, $since, $start, false));
+  if ($v) echo "discord: {$h['name']}: lightning message " . ($ok ? 'updated' : $m) . "\n";
+  if (!$ok && str_contains($m, 'deleted')) { dc_state_put($id, ['lt' => ['done' => true, 'end' => $t] + $e]); return; }   // someone deleted it: start afresh with the next storm
+  dc_state_put($id, ['lt' => ['upd' => $t, 'sig' => $sig] + $e]);
+}
+
+// ---- samples for the admin page: what a warning and a lightning message look like (marked as tests, nobody pinged) ----
+function dc_samples(string $id): array {
+  $h = dc_hooks()[$id] ?? null; $link = dc_link($id); if (!$h || $link === '') return [false, 'This channel has no webhook link saved.'];
+  $place = seo_station()['name']; $t = time(); $src = dc_warn_src() ?: 'xw';
+  $w = ['x' => ['lv' => 3, 'name' => 'Heavy Snow Warning', 'jp' => $src === 'jma' ? '大雪警報' : '', 'note' => 'Heavy snowfall can disrupt roads and rail, and pile up on roofs. Allow extra travel time and clear roofs safely.', 'until' => 0]];
+  [$ok, $m] = dc_json('POST', $link, ['content' => "**Test, not a real warning.**\n⚠️ **Heavy Snow Warning** for $place\n-# This message is updated when a warning ends.", 'embeds' => dc_warn_embeds($w, $src), 'allowed_mentions' => ['parse' => []]]);
+  if (!$ok) return [false, $m];
+  $p = dc_lt_payload($h, $place, ['last' => $t - 120, 'n15' => 12, 'near' => ['ts' => $t - 120, 'km' => 8, 'bearing' => 300]], [37, ['km' => 3, 'bearing' => 280]], $t - 1500, false);
+  $p['content'] = "**Test, not real lightning.**\n" . $p['content'];
+  [$ok, $m] = dc_json('POST', $link, $p);
+  dc_state_put($id, ['test' => ['at' => $t, 'ok' => $ok, 'err' => $ok ? 'samples' : $m]]);
+  return [$ok, $ok ? 'Sent a sample warning and a sample lightning message.' : $m];
+}
+
+// ---- every minute ----
 function dc_run(bool $v = false): void {
   $hooks = array_filter(dc_hooks(), fn($h) => $h['on']); if (!$hooks) { if ($v) echo "discord: no channels switched on\n"; return; }
-  $now = new DateTime('now', dc_tz()); $today = $now->format('Y-m-d'); $min = (int)$now->format('G') * 60 + (int)$now->format('i'); $st = dc_state(); $d = null;
+  $now = new DateTime('now', dc_tz()); $today = $now->format('Y-m-d'); $min = (int)$now->format('G') * 60 + (int)$now->format('i'); $st = dc_state();
+  $d = null; $W = false; $LT = false; $place = seo_station()['name']; $did = false;
   foreach ($hooks as $id => $h) {
-    $s = (array)($st[$id] ?? []); [$hh, $mm] = array_map('intval', explode(':', $h['time'])); $at = $hh * 60 + $mm;
-    if (($s['day'] ?? '') === $today || !empty($s['gone']) || $min < $at || $min > $at + 120 || time() - (int)($s['try'] ?? 0) < 600) continue;
-    $d = $d ?? dc_data();                                              // one look at the data for every channel this minute
-    [$ok, $m] = dc_send($id, false, $d); if ($v) echo "discord: {$h['name']}: " . ($ok ? 'sent' : $m) . "\n";
+    $s = (array)($st[$id] ?? []); if (!empty($s['gone'])) continue;
+    [$am, $pm, $wn, $lt] = dc_wants($h);
+    foreach ([[$am, 'day', 'try', $h['time'], false], [$pm, 'eday', 'etry', $h['eve'], true]] as [$want, $dk, $tk, $hm, $eve]) {
+      $at = dc_min($hm);
+      if (!$want || ($s[$dk] ?? '') === $today || $min < $at || $min > $at + 120 || time() - (int)($s[$tk] ?? 0) < 600) continue;
+      $d = $d ?? dc_data();                                            // one look at the data for every channel this minute
+      [$ok, $m] = dc_send($id, false, $d, $eve); $did = true; if ($v) echo "discord: {$h['name']}: " . ($eve ? 'evening' : 'morning') . ' card ' . ($ok ? 'sent' : $m) . "\n";
+      $s = (array)(dc_state()[$id] ?? []);
+    }
+    if ($wn) { if ($W === false) $W = dc_warnings(); dc_warn_step($id, $h, $s, $W, $place, $min, $v); $s = (array)(dc_state()[$id] ?? []); }
+    if ($lt) { if ($LT === false) $LT = dc_lt_now(); dc_lt_step($id, $h, $s, $LT, $place, $min, $v); }
   }
-  if ($v && !$d) echo "discord: nothing due\n";
+  if ($v && !$did) echo 'discord: no card due' . ($W === false ? '' : ($W === null ? '; warnings: feed not readable' : '; warnings in force: ' . count($W))) . ($LT === false ? '' : ($LT === null ? '; no lightning log' : '; last strike within ' . DC_LT_KM . ' km: ' . ($LT['last'] ? date('H:i', $LT['last']) : 'none in the last hour'))) . "\n";
 }

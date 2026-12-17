@@ -29,6 +29,10 @@
     }));
     document.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
     layout(); langs(); look(); conChip(); notice(); station(); setup(); menu();
+    // Discord page: the Custom boxes show only while Custom is chosen (without script they are always shown, and only used with Custom)
+    document.querySelectorAll('.dcform').forEach(f => { const c = f.querySelector('.dccustom'); if (!c) return;
+      const up = () => { c.hidden = !f.querySelector('[name=preset][value=custom]').checked; };
+      f.querySelectorAll('[name=preset]').forEach(r => r.addEventListener('change', up)); up(); });
     // Visitors page: country codes → names, when the server has no PHP intl (the browser knows every country's name)
     document.querySelectorAll('.vexp').forEach(b => b.addEventListener('click', () => {   // Visitors table: a week / month opens to its days
       const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(open));

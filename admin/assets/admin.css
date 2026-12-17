@@ -530,3 +530,13 @@ html:not(.js) .jsonly{display:none}
 .dcimg{display:block;width:100%;max-width:550px;height:auto;border-radius:14px}
 .stf select{font:inherit;font-size:.95rem;width:100%;min-height:2.5rem;padding:.45rem .7rem;color:var(--fg);background:var(--card);border:1px solid var(--line2);border-radius:var(--r1)}
 .dcon{margin:.7rem 0 .2rem}
+.dcform h3{font-size:1rem;margin:1.1rem 0 .5rem}
+.dcpre{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:.5rem}
+.dcpre .aopt{flex-direction:row;align-items:flex-start}.dcpre .aopt input{margin-top:.25rem;flex:none}.dcpre .ahint{display:block;margin:.15rem 0 0}
+.dccustom{border:1px solid var(--line);border-radius:var(--r2);padding:.5rem .8rem .7rem;margin:.6rem 0}
+.dccustom legend{font-size:.85rem;font-weight:600;padding:0 .3rem}
+.dcform .aopts{margin:.4rem 0}
+.dcform .aopt .ahint{margin-left:.25rem}
+.dctimes{grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr))}
+.dcq{grid-template-columns:repeat(2,minmax(0,10rem));gap:.9rem}
+.stf input.dcrole{max-width:16rem}
