@@ -12,7 +12,14 @@
        from xw_cache/dc_<id>.png (kept DC_APP_KEEP, newest DC_APP_FILES; Discord fetches it again now and then, so it can't be dropped soon)
    Language and units: each person's own Discord language (the request's `locale`: one of the site's ten, else English) unless the admin
    chose one language; units from the option, else from the locale like the page (en-US °F, en-GB °C + mph, others °C + km/h).
-   After 18:00 station time "now" is the evening card (tomorrow's forecast). Limits: DC_APP_MIN answers a minute in all, DC_APP_USER a person.
+   After 18:00 (the place's time) "now" is the evening card (tomorrow's forecast). Limits: DC_APP_MIN answers a minute in all, DC_APP_USER a person.
+   Other places (owner's request 2026-12-17, admin switch `places`, on by default): the option `place` with Discord autocomplete. While
+   someone types, Discord sends type-4 requests; they are answered (type 8) from Open-Meteo's place search only (OpenStreetMap
+   Nominatim's rules forbid search-as-you-type), with up to 10 places, each value "lat,lon|name" (≤ 100 characters), or one entry
+   "Search for “…”" when Open-Meteo knows nothing (e.g. 東京): then the text itself is searched once when the command is sent, with
+   Nominatim as the fallback like place.php (same cache key geo:s:…, so the page and Discord share the answers). Within 8 km of the
+   station = the station's own card. A place's card is lib/discord.php dc_place(): Open-Meteo only, marked "Estimated". The last
+   7 days stay station-only. All Discord forecasts are Open-Meteo's (owner's choice 2026-12-17).
    Files: admin_data/discord.json `app` {id, pub, on, lang 'user'|code} (the public key isn't secret); the Client Secret in keys.json
    `discord_app` (only to register the command: Discord's client-credentials login with scope applications.commands.update); state
    admin_data/discord-app.json {ping (Discord checked the address), n {date: answers}, last, how (fin|link), reg {h, at, err, try}, rl}.
@@ -28,7 +35,7 @@ const DC_APP_LOC = ['ja' => ['ja'], 'es' => ['es-ES', 'es-419'], 'fr' => ['fr'],
 function dc_app(): array {
   $a = (array)(dc_read('discord.json')['app'] ?? []); $l = (string)($a['lang'] ?? 'user');
   return ['id' => preg_match('/^\d{15,22}$/', (string)($a['id'] ?? '')) ? (string)$a['id'] : '', 'pub' => preg_match('/^[0-9a-f]{64}$/', (string)($a['pub'] ?? '')) ? (string)$a['pub'] : '',
-    'on' => (bool)($a['on'] ?? true), 'lang' => $l === 'user' || lang_code_ok($l) ? $l : 'user'];
+    'on' => (bool)($a['on'] ?? true), 'places' => (bool)($a['places'] ?? true), 'lang' => $l === 'user' || lang_code_ok($l) ? $l : 'user'];
 }
 function dc_app_save(?array $a): bool {                                // null = remove
   $j = dc_read('discord.json'); if ($a === null) unset($j['app']); else $j['app'] = $a;
@@ -58,10 +65,11 @@ function dc_app_cmds(): array {
   $u = []; foreach (DC_UNITS as $k => $n) $u[] = ['name' => $n, 'value' => $k];
   return [['name' => 'weather', 'type' => 1, 'description' => mb_substr(dc_tl($d, ['p' => $p]), 0, 100), 'description_localizations' => dc_app_tr($d, ['p' => $p]),
     'integration_types' => [0, 1], 'contexts' => [0, 1, 2],                 // added to a server or to someone's own account; servers, DMs, group DMs
-    'options' => [
+    'options' => array_merge(dc_app()['places'] ? [['type' => 3, 'name' => 'place', 'description' => mb_substr(dc_tl('A town or city (empty = {p})', ['p' => $p]), 0, 100),
+        'description_localizations' => dc_app_tr('A town or city (empty = {p})', ['p' => $p]), 'required' => false, 'autocomplete' => true, 'max_length' => 100]] : [], [
       ['type' => 3, 'name' => 'view', 'description' => 'Which card', 'description_localizations' => dc_app_tr('Which card'), 'required' => false, 'choices' => $ch],
       ['type' => 3, 'name' => 'units', 'description' => 'Units', 'description_localizations' => dc_app_tr('Units'), 'required' => false, 'choices' => $u],
-      ['type' => 5, 'name' => 'private', 'description' => 'Only you see the answer', 'description_localizations' => dc_app_tr('Only you see the answer'), 'required' => false]]]];
+      ['type' => 5, 'name' => 'private', 'description' => 'Only you see the answer', 'description_localizations' => dc_app_tr('Only you see the answer'), 'required' => false]])]];
 }
 
 // ---- registering it with Discord ----
@@ -95,18 +103,82 @@ function dc_app_loc(string $loc): array {                             // Discord
   $l = strtolower($loc); $p = explode('-', $l)[0];
   return [lang_code_ok($p) ? $p : 'en', $l === 'en-us' ? 'us' : ($l === 'en-gb' ? 'uk' : 'metric')];
 }
-function dc_app_count(string $uid): bool {                            // under the limits → counted
+function dc_app_count(string $uid, bool $ac = false): bool {         // under the limits → counted; $ac = a place suggestion while typing
   $ok = false; $k = substr(hash('sha256', 'pws-dc|' . $uid), 0, 16); $m = intdiv(time(), 60); $day = (new DateTime('now', dc_tz()))->format('Y-m-d');
-  dc_app_note(function ($s) use (&$ok, $k, $m, $day) {
-    $rl = (array)($s['rl'] ?? []); if ((int)($rl['m'] ?? 0) !== $m) $rl = ['m' => $m, 'n' => 0, 'u' => []];   // per person only for this minute
-    if ($rl['n'] >= DC_APP_MIN || (int)($rl['u'][$k] ?? 0) >= DC_APP_USER) { $s['rl'] = $rl; return $s; }
-    $rl['n']++; $rl['u'][$k] = (int)($rl['u'][$k] ?? 0) + 1; $s['rl'] = $rl; $ok = true;
+  $rk = $ac ? 'ra' : 'rl'; [$all, $one] = $ac ? [300, 60] : [DC_APP_MIN, DC_APP_USER];
+  dc_app_note(function ($s) use (&$ok, $k, $m, $day, $rk, $all, $one, $ac) {
+    $rl = (array)($s[$rk] ?? []); if ((int)($rl['m'] ?? 0) !== $m) $rl = ['m' => $m, 'n' => 0, 'u' => []];   // per person only for this minute
+    if ($rl['n'] >= $all || (int)($rl['u'][$k] ?? 0) >= $one) { $s[$rk] = $rl; return $s; }
+    $rl['n']++; $rl['u'][$k] = (int)($rl['u'][$k] ?? 0) + 1; $s[$rk] = $rl; $ok = true; if ($ac) return $s;
     $n = (array)($s['n'] ?? []); $n[$day] = (int)($n[$day] ?? 0) + 1; ksort($n); $s['n'] = array_slice($n, -31, null, true); $s['last'] = time();
     return $s; });
   return $ok;
 }
-function dc_app_build(string $view, string $u): array {               // [text, png, alt] in the language set by dc_lang()
+// ---- places ----
+function dc_app_geo(string $q, string $lang, bool $full): array {     // [{name, region, country, cc, lat, lon, tz}…]; $full = with Nominatim (not while typing)
+  require_once __DIR__ . '/cache.php';
+  $q = trim(preg_replace('/\s+/u', ' ', $q) ?? ''); if (!preg_match('/^[\p{L}\p{M}\p{N} .,\'’()\-]{2,60}$/u', $q)) return [];
+  if (preg_match('/[\x{3040}-\x{30FF}]/u', $q) || ($lang === 'en' && preg_match('/\p{Han}/u', $q))) $lang = 'ja';   // kana = Japanese (as place.php)
+  $get = function ($url) { $r = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => $GLOBALS['DC_GEO_T'] ?? 6, 'header' => PWS_UA]])); $j = is_string($r) ? json_decode($r, true) : null; return is_array($j) ? $j : null; };
+  $key = ($full ? 'geo:s:' : 'geo:a:') . ($lang === 'zh' ? 'zht' : $lang) . ':' . md5(mb_strtolower($q, 'UTF-8'));
+  $got = cache_remember($key, 'openmeteo', function () use ($get, $q, $lang, $full) {
+    $j = $get('https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language=' . $lang . '&name=' . rawurlencode($q)); if (!$j) return null; $r = [];
+    foreach (($j['results'] ?? []) as $x) if (isset($x['latitude'], $x['longitude'], $x['name']) && !empty($x['timezone']))
+      $r[] = ['name' => (string)$x['name'], 'region' => (string)($x['admin1'] ?? ''), 'country' => (string)($x['country'] ?? ''), 'cc' => strtoupper((string)($x['country_code'] ?? '')),
+        'lat' => round((float)$x['latitude'], 4), 'lon' => round((float)$x['longitude'], 4), 'tz' => (string)$x['timezone']];
+    if (!$r && $full && cache_budget_ok('nominatim', false)) {         // as place.php: OpenStreetMap when Open-Meteo knows nothing (東京, 藤里)
+      cache_count('nominatim');
+      $n = $get('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&featureType=settlement&accept-language=' . rawurlencode($lang === 'zh' ? 'zh-Hant,zh-TW,zh' : $lang) . '&q=' . rawurlencode($q));
+      foreach ((is_array($n) ? $n : []) as $x) {
+        if (!isset($x['lat'], $x['lon'])) continue; $a = (array)($x['address'] ?? []);
+        $p = ['name' => (string)($x['name'] ?? '') ?: (string)($a['city'] ?? $a['town'] ?? $a['village'] ?? $a['municipality'] ?? $q), 'region' => (string)($a['state'] ?? $a['province'] ?? $a['region'] ?? ''),
+          'country' => (string)($a['country'] ?? ''), 'cc' => strtoupper((string)($a['country_code'] ?? ''))];
+        if ($p['region'] === $p['name']) $p['region'] = '';
+        $r[] = $p + ['lat' => round((float)$x['lat'], 4), 'lon' => round((float)$x['lon'], 4), 'tz' => null];
+      }
+    }
+    return [json_encode(['ok' => true, 'r' => $r], JSON_UNESCAPED_UNICODE), 30 * 86400];
+  }, []);
+  $j = $got ? json_decode((string)$got['body'], true) : null; return array_values(array_filter((array)($j['r'] ?? []), 'is_array'));
+}
+function dc_app_pname(array $p, bool $long): string {                 // "Osaka, Osaka, Japan" (long, for the list) / "Osaka, Osaka" (the card)
+  $a = [(string)$p['name']]; if (($p['region'] ?? '') !== '' && $p['region'] !== $p['name']) $a[] = (string)$p['region']; if ($long && ($p['country'] ?? '') !== '') $a[] = (string)$p['country'];
+  return preg_replace('/[\x00-\x1F<>|`*_~]+/u', '', implode(', ', $a));
+}
+function dc_app_pval(array $p): string {                                // the choice's value: "lat,lon|name", ≤ 100 characters
+  $ll = round((float)$p['lat'], 4) . ',' . round((float)$p['lon'], 4) . '|'; return $ll . mb_substr(dc_app_pname($p, false), 0, 100 - mb_strlen($ll));
+}
+function dc_app_home(float $lat, float $lon): bool {                  // within 8 km of the station counts as the station (as the page does)
+  $r = M_PI / 180; $a = sin(($lat - STATION_LAT) * $r / 2) ** 2 + cos($lat * $r) * cos(STATION_LAT * $r) * sin(($lon - STATION_LON) * $r / 2) ** 2;
+  return 12742 * asin(min(1, sqrt($a))) < 8;
+}
+function dc_app_suggest(string $q, string $lang): array {             // autocomplete choices
+  $q = trim($q); if (mb_strlen($q) < 2) return [];
+  $o = []; foreach (array_slice(dc_app_geo($q, $lang, false), 0, 10) as $p) $o[] = ['name' => mb_substr(dc_app_pname($p, true), 0, 100), 'value' => dc_app_pval($p)];
+  if (!$o && preg_match('/^[\p{L}\p{M}\p{N} .,\'’()\-]{2,60}$/u', $q)) $o[] = ['name' => mb_substr(dc_tl('Search for “{q}”', ['q' => $q]), 0, 100), 'value' => mb_substr($q, 0, 100)];
+  return $o;
+}
+function dc_app_place(string $v, string $lang): array {               // the option's value → ['home'] | ['at', lat, lon, name, short] | ['none', text]
+  $v = trim($v); if ($v === '') return ['home'];
+  if (preg_match('/^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)\|(.{1,90})$/u', $v, $m) && abs((float)$m[1]) <= 90 && abs((float)$m[2]) <= 180) {
+    $nm = preg_replace('/[\x00-\x1F<>|`*_~]+/u', '', $m[3]); $lat = (float)$m[1]; $lon = (float)$m[2];
+  } else {
+    $r = dc_app_geo($v, $lang, true)[0] ?? null; if (!$r) return ['none', mb_substr(preg_replace('/[\x00-\x1F<>|`*_~@]+/u', '', $v), 0, 60)];
+    $nm = dc_app_pname($r, false); $lat = (float)$r['lat']; $lon = (float)$r['lon'];
+  }
+  if (dc_app_home($lat, $lon)) return ['home'];
+  return ['at', $lat, $lon, $nm, trim(explode(',', $nm)[0])];
+}
+function dc_app_build(string $view, string $u, string $pv = '', string $lang = 'en'): array {   // [text, png, alt] in the language set by dc_lang()
   try {
+    $pl = $pv !== '' && dc_app()['places'] ? dc_app_place($pv, $lang) : ['home'];
+    if ($pl[0] === 'none') return [dc_tl('No place found for “{q}”.', ['q' => $pl[1]]), '', ''];
+    if ($pl[0] === 'at') {
+      if ($view === 'week') return [dc_tl('The last 7 days are only for {p}.', ['p' => seo_station()['name']]), '', ''];
+      $d = dc_place($pl[1], $pl[2], $pl[3], $pl[4]); if (!$d) return [dc_tl('Sorry, the weather could not be made right now.'), '', ''];
+      if ((int)(new DateTime('now', dc_dtz($d)))->format('G') >= 18 && count($d['fc']) > 1) $d = dc_eve($d);
+      return [dc_text($d, $u), dc_card($d, $u), dc_alt($d, $u)];
+    }
     if ($view === 'week') {
       if (!dc_week_avail()) return [dc_tl('The weekly summary needs the station\'s history database.'), '', ''];
       $wk = dc_week(); if (!$wk) return [dc_tl('No weekly summary yet: the history database needs at least 4 of the last 7 days.'), '', ''];
@@ -140,9 +212,15 @@ function dc_app_endpoint(): void {                                     // discor
   $i = json_decode($body, true); if (!is_array($i)) { http_response_code(400); return; }
   $t = (int)($i['type'] ?? 0);
   if ($t === 1) { dc_app_note(function ($s) { $s['ping'] = time(); return $s; }); dc_app_out(['type' => 1]); return; }   // Discord checking the address
+  if ($t === 4) {                                                      // place suggestions while someone types (Open-Meteo only, cached)
+    $q = ''; foreach ((array)($i['data']['options'] ?? []) as $x) if (is_array($x) && !empty($x['focused']) && ($x['name'] ?? '') === 'place') $q = (string)($x['value'] ?? '');
+    [$lang] = dc_app_loc((string)($i['locale'] ?? '')); dc_lang($a['lang'] === 'user' ? $lang : $a['lang']); $GLOBALS['DC_GEO_T'] = 2;   // Discord waits 3 s
+    $ok = $a['on'] && $a['places'] && (string)($i['application_id'] ?? '') === $a['id'] && dc_app_count((string)($i['member']['user']['id'] ?? $i['user']['id'] ?? ''), true);
+    dc_app_out(['type' => 8, 'data' => ['choices' => $ok ? dc_app_suggest(mb_substr($q, 0, 100), dc_lang()) : []]]); return;
+  }
   $o = []; foreach ((array)($i['data']['options'] ?? []) as $x) if (is_array($x) && isset($x['name'])) $o[(string)$x['name']] = $x['value'] ?? null;
   [$lang, $u0] = dc_app_loc((string)($i['locale'] ?? '')); dc_lang($a['lang'] === 'user' ? $lang : $a['lang']);
-  $u = is_string($o['units'] ?? null) && isset(DC_UNITS[$o['units']]) ? $o['units'] : $u0; $view = ($o['view'] ?? '') === 'week' ? 'week' : 'now';
+  $u = is_string($o['units'] ?? null) && isset(DC_UNITS[$o['units']]) ? $o['units'] : $u0; $view = ($o['view'] ?? '') === 'week' ? 'week' : 'now'; $pv = is_string($o['place'] ?? null) ? mb_substr($o['place'], 0, 100) : '';
   $flags = !empty($o['private']) ? 64 : 0; $say = fn(string $s) => dc_app_out(['type' => 4, 'data' => ['content' => $s, 'flags' => 64, 'allowed_mentions' => ['parse' => []]]]);
   if ($t !== 2 || ($i['data']['name'] ?? '') !== 'weather' || (string)($i['application_id'] ?? '') !== $a['id']) { $say('?'); return; }
   if (!$a['on']) { $say(dc_tl('The /weather command is switched off on this site.')); return; }
@@ -151,12 +229,13 @@ function dc_app_endpoint(): void {                                     // discor
   if (dc_app_fin()) {                                                  // "thinking…" now, the card a moment later in the same answer
     dc_app_out(['type' => 5, 'data' => ['flags' => $flags]]); ignore_user_abort(true); @set_time_limit(60);
     function_exists('fastcgi_finish_request') ? fastcgi_finish_request() : litespeed_finish_request();
-    [$txt, $png, $alt] = dc_app_build($view, $u); [$ty, $mp] = dc_mp($txt, $png, $alt);
+    [$txt, $png, $alt] = dc_app_build($view, $u, $pv, dc_lang()); [$ty, $mp] = dc_mp($txt, $png, $alt);
     [$st] = dc_http('PATCH', DC_API . '/webhooks/' . $a['id'] . "/$tok/messages/@original", $ty, $mp);
     dc_app_note(function ($s) use ($st) { $s['how'] = 'fin'; $s['err'] = $st >= 200 && $st < 300 ? '' : "Discord refused the answer ($st)."; return $s; });
     return;
   }
-  [$txt, $png, $alt] = dc_app_build($view, $u); $img = $png !== '' ? dc_app_store($png) : '';
+  $GLOBALS['DC_GEO_T'] = 1.5;                                          // everything within Discord's 3 seconds: a slow place search gives up early
+  [$txt, $png, $alt] = dc_app_build($view, $u, $pv, dc_lang()); $img = $png !== '' ? dc_app_store($png) : '';
   $base = seo_base(seo_site()['seo'], (string)($_SERVER['SCRIPT_NAME'] ?? '/discord-command.php'));   // the admin's Search address, else the one Discord used
   dc_app_out(['type' => 4, 'data' => ['content' => $txt, 'flags' => $flags, 'allowed_mentions' => ['parse' => []],
     'embeds' => $img !== '' ? [['image' => ['url' => $base . 'discord-command.php?img=' . $img], 'color' => 0x1E293B]] : []]]);

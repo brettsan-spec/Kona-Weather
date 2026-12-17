@@ -347,4 +347,17 @@ foreach ([
     'Δεν υπάρχει ακόμη εβδομαδιαία σύνοψη: η βάση δεδομένων χρειάζεται τουλάχιστον 4 από τις τελευταίες 7 ημέρες.', 'Λυπούμαστε, ο καιρός δεν μπόρεσε να δημιουργηθεί αυτή τη στιγμή.'],
 ] as $l => $t) $L[$l] += array_combine($K, $t);
 $L['fr']['Now'] = 'Maintenant';                                  // the page's pack says "Instant" (a chart label)
+// Places in /weather (2026-12-17)
+$K = ['A town or city (empty = {p})', 'Search for “{q}”', 'No place found for “{q}”.', 'The last 7 days are only for {p}.'];
+foreach ([
+  'ja' => ['町や都市（空欄＝{p}）', '「{q}」を検索', '「{q}」に当てはまる場所が見つかりません。', '過去7日間は{p}のみです。'],
+  'es' => ['Una ciudad o pueblo (vacío = {p})', 'Buscar «{q}»', 'No se encontró ningún lugar para «{q}».', 'Los últimos 7 días solo están disponibles para {p}.'],
+  'fr' => ['Une ville ou un village (vide = {p})', 'Rechercher « {q} »', 'Aucun lieu trouvé pour « {q} ».', 'Les 7 derniers jours ne sont disponibles que pour {p}.'],
+  'de' => ['Eine Stadt oder ein Ort (leer = {p})', 'Nach „{q}“ suchen', 'Kein Ort für „{q}“ gefunden.', 'Die letzten 7 Tage gibt es nur für {p}.'],
+  'it' => ['Una città o un paese (vuoto = {p})', 'Cerca «{q}»', 'Nessun luogo trovato per «{q}».', 'Gli ultimi 7 giorni sono disponibili solo per {p}.'],
+  'nl' => ['Een stad of dorp (leeg = {p})', 'Zoeken naar ‘{q}’', 'Geen plaats gevonden voor ‘{q}’.', 'De afgelopen 7 dagen zijn er alleen voor {p}.'],
+  'zh' => ['城鎮或城市（空白＝{p}）', '搜尋「{q}」', '找不到符合「{q}」的地點。', '過去7天僅提供{p}的資料。'],
+  'ko' => ['도시 또는 마을 (비워 두면 {p})', '“{q}” 검색', '“{q}”에 해당하는 장소를 찾을 수 없습니다.', '최근 7일은 {p}만 볼 수 있습니다.'],
+  'el' => ['Πόλη ή χωριό (κενό = {p})', 'Αναζήτηση «{q}»', 'Δεν βρέθηκε τόπος για «{q}».', 'Οι τελευταίες 7 ημέρες είναι διαθέσιμες μόνο για {p}.'],
+] as $l => $t) $L[$l] += array_combine($K, $t);
 return $L;

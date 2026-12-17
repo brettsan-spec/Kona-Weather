@@ -17,8 +17,9 @@
      dc_link($id)                   the secret link of one channel ('' = none)
      dc_link_ok($u)                 is it a Discord webhook link (discord.com, discordapp.com, ptb., canary.) → normalised link or ''
      dc_probe($u)                   asks Discord about the link (GET, posts nothing) → [ok, webhook name or the reason]
-     dc_data()                      what the card shows: CumulusMX's live file, the forecast (Xweather daily, the page's own saved copy;
-                                    else Open-Meteo), the last 24 hours and yesterday from the history database. Every part may be missing.
+     dc_data()                      what the card shows: CumulusMX's live file, the forecast (Open-Meteo, since 2026-12-17 for every
+                                    Discord card), the last 24 hours and yesterday from the history database. Every part may be missing.
+     dc_place($lat, $lon, …)        the same for any other place (the /weather command's place option): Open-Meteo only, live.est
      dc_card($d, $units)            the picture, PNG bytes (PHP GD with FreeType; Manrope TTF + Lucide icons as PNG in lib/discord/), or ''
      dc_text($d, $units, $test)     the message: the main facts in words too, so they read without the picture (and in notifications)
      dc_alt($d, $units)             the picture's description (Discord shows it to screen readers; ≤ 1024 characters)
@@ -150,19 +151,9 @@ function dc_data(): array {
       'w' => $wk(dc_num($j['wspeed'] ?? null), $wu), 'g' => $wk(dc_num($j['wgust'] ?? null), $wu), 'rain' => ($r = dc_num($j['rfall'] ?? null)) === null ? null : ($ru === 'in' ? $r * 25.4 : $r),
       'fresh' => time() - (int)@filemtime($f) < 900, 'fc' => trim((string)($j['forecast'] ?? '')), 'tu' => $tu];
   }
-  // the forecast: Xweather daily exactly as the page's tiles (same saved copy as aeris.php; refreshed only when over 3 hours old), else Open-Meteo
-  $xc = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(require "$root/xweather_config.php") : []);
-  if (secrets_xw_set()) {
-    require_once __DIR__ . '/fclog.php';
-    $b = fc_xw_body('day', 14, 10800, $xc); $x = $b ? json_decode($b, true) : null;
-    foreach ((array)($x['response'][0]['periods'] ?? []) as $p) {
-      $day = substr((string)($p['dateTimeISO'] ?? ''), 0, 10); if ($day < $now->format('Y-m-d')) continue;
-      $d['fc'][] = ['d' => $day, 'hi' => dc_num($p['maxTempC'] ?? null), 'lo' => dc_num($p['minTempC'] ?? null), 'pop' => dc_num($p['pop'] ?? null),
-        'mm' => dc_num($p['precipMM'] ?? null), 'cm' => dc_num($p['snowCM'] ?? null), 'w' => (string)($p['weatherPrimary'] ?? ''), 'c' => (string)($p['weatherPrimaryCoded'] ?? '')];
-    }
-    if ($d['fc']) $d['fcsrc'] = 'Xweather';
-  }
-  if (!$d['fc']) { $d['fc'] = dc_openmeteo(); if ($d['fc']) $d['fcsrc'] = 'Open-Meteo'; }
+  // the forecast: Open-Meteo for everything Discord shows (owner's choice 2026-12-17: free, CC BY 4.0 with the credit in the message,
+  // so cards may go to other people's servers; Xweather's terms were uncertain there). The page's own tiles still use Xweather.
+  $d['fc'] = dc_openmeteo(); if ($d['fc']) $d['fcsrc'] = 'Open-Meteo';
   // the last 24 hours and yesterday, from CumulusMX's history database (only with a station)
   if (STATION_LIVE && ($c = db_cfg('stats'))) {
     try {
@@ -183,8 +174,44 @@ function dc_data(): array {
   if (preg_match('~^https?://[^\s<>"]+$~', $u)) $d['url'] = rtrim($u, '/') . '/';      // the admin Search page's public address, when set
   return $d;
 }
+// Any other place (the /weather command's place option): one Open-Meteo request (current, the last 24 hours, 7 days) for the point
+// rounded to 0.05°, saved 30 minutes, from the visitors' share. Same shape as dc_data(), live = the model's estimate (live.est).
+function dc_place(float $lat, float $lon, string $name, string $short): ?array {
+  require_once __DIR__ . '/cache.php';
+  $la = round($lat * 20) / 20; $lo = round($lon * 20) / 20;
+  $url = "https://api.open-meteo.com/v1/forecast?latitude=$la&longitude=$lo&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m,is_day"
+    . '&hourly=temperature_2m,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max&timezone=auto&past_days=1&forecast_days=7';
+  $got = cache_remember("om:discord:p:$la,$lo", 'openmeteo', function () use ($url) {
+    $r = @file_get_contents($url, false, stream_context_create(['http' => ['timeout' => 8, 'header' => PWS_UA]]));
+    return is_string($r) && strpos($r, '"daily"') !== false && strpos($r, '"current"') !== false ? [$r, 1800] : null;
+  }, []);
+  $j = $got ? json_decode((string)$got['body'], true) : null; if (!is_array($j) || !isset($j['current'], $j['daily'], $j['hourly'])) return null;
+  try { $tz = new DateTimeZone((string)($j['timezone'] ?? 'UTC')); } catch (Throwable $e) { $tz = new DateTimeZone('UTC'); }
+  $now = new DateTime('now', $tz); $today = $now->format('Y-m-d'); $yd = (clone $now)->modify('-1 day')->format('Y-m-d'); $c = $j['current']; $hr = $j['hourly'];
+  $d = ['place' => $name, 'short' => $short, 'model' => '', 'now' => $now->getTimestamp(), 'tz' => $tz->getName(), 'night' => (int)($c['is_day'] ?? 1) === 0,
+    'fc' => [], 'fcsrc' => 'Open-Meteo', 'day24' => [], 'yday' => null, 'url' => '', 'est' => true];
+  $hi = $lo = dc_num($c['temperature_2m'] ?? null); $rain = 0.0; $y = ['hi' => null, 'lo' => null, 'rain' => 0.0, 'n' => 0];
+  foreach ((array)($hr['time'] ?? []) as $i => $t) {                  // local times "2026-12-17T14:00"
+    $ts = (new DateTime((string)$t, $tz))->getTimestamp(); $v = dc_num($hr['temperature_2m'][$i] ?? null); $p = (float)($hr['precipitation'][$i] ?? 0); $day = substr((string)$t, 0, 10);
+    if ($ts > $d['now'] || $v === null) continue;
+    if ($ts >= $d['now'] - 86400) $d['day24'][] = [$ts, $v];
+    if ($day === $today) { $hi = max($hi ?? $v, $v); $lo = min($lo ?? $v, $v); $rain += $p; }
+    if ($day === $yd) { $y['hi'] = max($y['hi'] ?? $v, $v); $y['lo'] = min($y['lo'] ?? $v, $v); $y['rain'] += $p; $y['n']++; }
+  }
+  $d['live'] = ['t' => dc_num($c['temperature_2m'] ?? null), 'hi' => $hi, 'lo' => $lo, 'w' => dc_num($c['wind_speed_10m'] ?? null), 'g' => dc_num($c['wind_gusts_10m'] ?? null),
+    'rain' => $rain, 'fresh' => true, 'fc' => '', 'tu' => 'C', 'est' => true];
+  if ($y['n'] >= 20) $d['yday'] = ['hi' => $y['hi'], 'lo' => $y['lo'], 'rain' => $y['rain'], 'sun' => null];
+  $dl = $j['daily'];
+  foreach ((array)($dl['time'] ?? []) as $i => $day) if ((string)$day >= $today) $d['fc'][] = ['d' => (string)$day, 'hi' => dc_num($dl['temperature_2m_max'][$i] ?? null), 'lo' => dc_num($dl['temperature_2m_min'][$i] ?? null),
+    'pop' => dc_num($dl['precipitation_probability_max'][$i] ?? null), 'mm' => dc_num($dl['precipitation_sum'][$i] ?? null), 'cm' => dc_num($dl['snowfall_sum'][$i] ?? null),
+    'w' => dc_wmo((int)($dl['weather_code'][$i] ?? 0)), 'c' => dc_wmo_c((int)($dl['weather_code'][$i] ?? 0))];
+  if ($d['live']['t'] === null || !$d['fc']) return null;
+  $seo = (array)(dc_read('site.json')['seo'] ?? []); $u = (string)($seo['url'] ?? ''); if (preg_match('~^https?://[^\s<>"]+$~', $u)) $d['url'] = rtrim($u, '/') . '/';
+  return $d;
+}
+function dc_dtz(array $d): DateTimeZone { try { return isset($d['tz']) ? new DateTimeZone((string)$d['tz']) : dc_tz(); } catch (Throwable $e) { return dc_tz(); } }   // the card's own place's zone
 function dc_eve(array $d): array { $d['eve'] = true; $d['night'] = false; $d['fc'] = array_slice($d['fc'], 1); return $d; }   // the evening card: forecast from tomorrow
-// Open-Meteo daily (no key): when there is no Xweather key. Saved for an hour in the shared cache.
+// Open-Meteo daily (no key): the forecast of every Discord card for the station. Saved for an hour in the shared cache.
 function dc_openmeteo(): array {
   require_once __DIR__ . '/cache.php';
   $url = 'https://api.open-meteo.com/v1/forecast?latitude=' . STATION_LAT . '&longitude=' . STATION_LON . '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,precipitation_probability_max&timezone=' . rawurlencode(STATION_TZ) . '&forecast_days=7';
@@ -276,7 +303,7 @@ function dc_hm(?float $h): string { if ($h === null) return ''; $m = (int)round(
 
 // ---- the message and the picture's description ----
 function dc_text(array $d, string $u, bool $test = false): string {
-  $h = (int)(new DateTime('@' . $d['now']))->setTimezone(dc_tz())->format('G'); $eve = !empty($d['eve']);
+  $h = (int)(new DateTime('@' . $d['now']))->setTimezone(dc_dtz($d))->format('G'); $eve = !empty($d['eve']);
   $l = ['**' . dc_tl($eve || $h >= 18 ? 'Good evening from {p}.' : ($h < 12 ? 'Good morning from {p}.' : 'Good afternoon from {p}.'), ['p' => $d['short']]) . '**'];
   if ($f = $d['fc'][0] ?? null) {
     $w = dc_wx($f); $v = ['w' => $w, 'hi' => dc_t($f['hi'], $u, 0), 'lo' => dc_t($f['lo'], $u, 0)];
@@ -293,13 +320,14 @@ function dc_text(array $d, string $u, bool $test = false): string {
     return dc_tl('{s}.', ['s' => $s]); };
   if ($eve && ($L = $d['live'])) $l[] = $day('Today: high {hi}°, low {lo}°', $L['hi'], $L['lo'], $L['rain'], null);
   elseif ($y = $d['yday']) $l[] = $day('Yesterday: high {hi}°, low {lo}°', $y['hi'], $y['lo'], $y['rain'], $y['sun']);
-  $src = array_filter([$d['fcsrc'] !== '' ? dc_tl('Forecast: {s}', ['s' => $d['fcsrc']]) : '', $d['live'] ? dc_tl('Station: {s}', ['s' => $d['model'] !== '' ? $d['model'] . ' (CumulusMX)' : 'CumulusMX']) : '', $d['url'] !== '' ? '<' . $d['url'] . '>' : '']);
+  if (!empty($d['est'])) $l[] = '-# ' . dc_tl('Estimated from computer weather models (Open-Meteo) for this area, not measured by a weather station.');
+  $src = array_filter([$d['fcsrc'] !== '' ? dc_tl('Forecast: {s}', ['s' => $d['fcsrc']]) : '', $d['live'] && empty($d['est']) ? dc_tl('Station: {s}', ['s' => $d['model'] !== '' ? $d['model'] . ' (CumulusMX)' : 'CumulusMX']) : '', $d['url'] !== '' ? '<' . $d['url'] . '>' : '']);
   if ($src) $l[] = '-# ' . implode(' · ', $src);
   if ($test) $l[] = '-# ' . dc_tl('A test, sent from the weather page\'s admin area.');
   return dc_dots(implode("\n", $l));
 }
 function dc_alt(array $d, string $u): string {
-  $x = (new DateTime('@' . $d['now']))->setTimezone(dc_tz());
+  $x = (new DateTime('@' . $d['now']))->setTimezone(dc_dtz($d));
   $s = dc_tl('Weather card for {p}, {when}.', ['p' => $d['place'], 'when' => dc_when($x)]);
   if ($L = $d['live']) $s .= ' ' . dc_tl('Now {t} {u}, today so far between {lo}° and {hi}°, wind {w}.', ['t' => dc_t($L['t'], $u), 'u' => dc_tu($u), 'lo' => dc_t($L['lo'], $u), 'hi' => dc_t($L['hi'], $u), 'w' => dc_w($L['w'], $u)]);
   if ($d['day24']) { $v = array_column($d['day24'], 1); $s .= ' ' . dc_tl('Last 24 hours between {lo}° and {hi}°.', ['lo' => dc_t(min($v), $u), 'hi' => dc_t(max($v), $u)]); }
@@ -359,11 +387,11 @@ function dc_gd(): ?array {
   return compact('K', 'W', 'H', 'tz', 'im', 'col', 'rr', 'tw', 'tx', 'fit', 'ic', 'fin', 'fg', 'mut', 'blue', 'chipC', 'tileC');
 }
 function dc_card(array $d, string $u): string {
-  $g = dc_gd(); if (!$g) return ''; extract($g);
+  $g = dc_gd(); if (!$g) return ''; extract($g); $tz = dc_dtz($d);
   $L = $d['live']; $f0 = $d['fc'][0] ?? null; $eve = !empty($d['eve']); $now = (new DateTime('@' . $d['now']))->setTimezone($tz);
 
   // header: place, date and time, Live / Offline
-  $chip = $L ? ($L['fresh'] ? [dc_tl('Live'), '#34d399'] : [dc_tl('Offline'), '#fbbf24']) : null; $lw = $chip ? $tw(24, 700, $chip[0]) + 62 : 0;
+  $chip = $L ? (!empty($L['est']) ? [dc_tl('Estimated'), '#94a3b8'] : ($L['fresh'] ? [dc_tl('Live'), '#34d399'] : [dc_tl('Offline'), '#fbbf24'])) : null; $lw = $chip ? $tw(24, 700, $chip[0]) + 62 : 0;
   $ic('map-pin', 40, 34, 34);
   [$pn, $pp] = $fit($d['place'], 38, 28, 800, $W - 84 - 40 - $lw - 24); $tx($pp, 800, 84, 66, $pn, $fg);
   $tx(24, 500, 86, 104, dc_when($now), $mut);

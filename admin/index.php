@@ -164,9 +164,11 @@ if ($p === 'discord') {
     }
     if (!dc_app_ready()) go($to);
     if ($do === 'appset') {
-      $l = (string)($_POST['alang'] ?? 'user'); $n = ['on' => !empty($_POST['aon']), 'lang' => $l === 'user' || lang_code_ok($l) ? $l : 'user'] + $AP;
+      $l = (string)($_POST['alang'] ?? 'user'); $n = ['on' => !empty($_POST['aon']), 'places' => !empty($_POST['aplaces']), 'lang' => $l === 'user' || lang_code_ok($l) ? $l : 'user'] + $AP;
       if ($n === $AP) { flash('Nothing was changed.'); go($to); }
-      dc_app_save($n); admin_log('Discord: changed the /weather settings'); flash($n['on'] ? 'Saved.' : 'Saved. /weather now answers that it is switched off.'); go($to);
+      dc_app_save($n); admin_log('Discord: changed the /weather settings');
+      $rm = ''; if ($n['places'] !== $AP['places']) { [$ok, $m] = dc_app_sync(true); $rm = $ok ? ' Discord was told about the ' . ($n['places'] ? 'new place box' : 'removed place box') . '; it may take a minute to show.' : ' ' . $m; }
+      flash(($n['on'] ? 'Saved.' : 'Saved. /weather now answers that it is switched off.') . $rm); go($to);
     }
     if ($do === 'appreg') {
       if (!key_throttle()) { flash('Too many tries in a short time; try again in a few minutes.'); go($to); }
@@ -341,7 +343,7 @@ if ($p === 'discord') {
   $add = fn(int $t) => 'https://discord.com/oauth2/authorize?client_id=' . $AP['id'] . '&amp;scope=applications.commands&amp;integration_type=' . $t;
   $html .= '<section class="acard" id="dcapp"><h2>The /weather command</h2>'
     . '<p class="wzres"><span class="ast ast-' . $abadge[0] . '">' . h($abadge[1]) . '</span> <span>' . ($aok ? ($AP['on'] ? 'Anyone where your app is added can type <b>/weather</b>.' : 'Switched off: /weather answers only that it is off.') : 'Set up once, then anyone in a server where your app is added can type <b>/weather</b>.') . '</span></p>'
-    . '<p class="amuted">The answer is the weather card (or the weekly summary), in each person\'s own Discord language and units unless you choose one language below. After 18:00 it looks at tomorrow, like the evening card. People can choose "only you see the answer". At most ' . DC_APP_USER . ' answers a minute per person and ' . DC_APP_MIN . ' in all.</p>';
+    . '<p class="amuted">The answer is the weather card (or the weekly summary), for ' . h($place) . ' or, when you allow it, any other town or city, in each person\'s own Discord language and units unless you choose one language below. Every forecast in Discord comes from Open-Meteo. After 18:00 it looks at tomorrow, like the evening card. People can choose "only you see the answer". At most ' . DC_APP_USER . ' answers a minute per person and ' . DC_APP_MIN . ' in all.</p>';
   if (!dc_app_sodium()) $html .= '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>The server\'s PHP can\'t check Discord\'s signatures.</b> It needs the <b>sodium</b> extension.</p>'
     . '<p>Synology: Web Station → Script Language Settings → your PHP profile → Edit → Extensions: tick <b>sodium</b>. Rented web space (cPanel): <b>Select PHP Version → Extensions</b>: tick <b>sodium</b>.</p></div></div>';
   if (!preg_match('~^https://~', $eurl) || $pubu === '') $html .= '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>Discord needs your site\'s public https:// address.</b> '
@@ -357,7 +359,8 @@ if ($p === 'discord') {
     $alo = '<option value="user"' . ($AP['lang'] === 'user' ? ' selected' : '') . '>Each person\'s own Discord language</option>';
     foreach (LANG_ALL as $k => $x) $alo .= '<option value="' . $k . '" lang="' . $k . '"' . ($AP['lang'] === $k ? ' selected' : '') . '>' . h($x['name']) . ($k !== 'en' ? ' (' . h($x['en']) . ')' : '') . '</option>';
     $html .= '<form method="post" action="./?p=discord#dcapp" class="akform dcform">' . csrf_field()
-      . '<div class="aopts"><label class="aopt"><input type="checkbox" name="aon" value="1"' . ($AP['on'] ? ' checked' : '') . '> <span>Answer /weather</span></label></div>'
+      . '<div class="aopts"><label class="aopt"><input type="checkbox" name="aon" value="1"' . ($AP['on'] ? ' checked' : '') . '> <span>Answer /weather</span></label>'
+      . '<label class="aopt"><input type="checkbox" name="aplaces" value="1"' . ($AP['places'] ? ' checked' : '') . '> <span>Allow other places <span class="ahint">a place box in /weather: any town or city, estimated from weather models (Open-Meteo); empty = ' . h($place) . '</span></span></label></div>'
       . '<div class="stgrid"><div class="stf"><label for="dcalang">Language of the answers</label><select id="dcalang" name="alang">' . $alo . '</select></div></div>'
       . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="appset">Save</button>'
       . '<button class="abtn" type="submit" name="do" value="appreg"' . ($asec ? '' : ' disabled') . '>Register again</button>'
