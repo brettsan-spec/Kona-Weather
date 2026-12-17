@@ -180,6 +180,7 @@ One small program does everything that has to happen while nobody has the page o
 | Draws the **coast and towns** for the strike map | once, and again if you move |
 | Looks for **problems** (no live data, a service not answering) for the admin area | every minute |
 | Saves the forecasts for the admin area's **Forecast check** (with a station) | once a day |
+| Sends the weather card to your **Discord** channels, if you add any | once a day per channel, at its time |
 
 **The site works without it.** You then miss the parts in this table, and the airport list stays as old as your download.
 
@@ -296,7 +297,7 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 
 ## The admin area
 
-The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). Its pages are listed in a menu on the left, in three groups: **Monitor** (Status, Visitors, Feedback, Forecast check), **Site** (Station, Layout, Look, Notice, Languages, Search) and **System** (Database, Keys, Updates). On a phone or tablet the list is folded behind the **Menu** button at the top. A number beside **Feedback** counts new messages; a red dot beside **Updates** means a newer version is out. The pages:
+The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). Its pages are listed in a menu on the left, in three groups: **Monitor** (Status, Visitors, Feedback, Forecast check), **Site** (Station, Layout, Look, Notice, Languages, Search, Discord) and **System** (Database, Keys, Updates). On a phone or tablet the list is folded behind the **Menu** button at the top. A number beside **Feedback** counts new messages; a red dot beside **Updates** means a newer version is out. The pages:
 
 <img src="images/admin-status.webp" alt="The admin Status page on a new install: the page menu on the left, 3 problems and 3 to check, with rows for the live file, history database and Xweather key" width="720">
 
@@ -328,6 +329,14 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
 
   <img src="images/admin-look.webp" alt="The admin Look page: theme for new visitors, the Offer Auto tick box, and accent colour cards with previews" width="720">
 - **Search:** how the site appears in search engines and in link previews (chat apps, social media). The page's front door `index.php` writes the station's name, a one-line description, the address of every language version and a share picture into the page before it is sent, in each visitor's language, so search engines see "Fujisato Weather" (your town) rather than "Weather". Here you can switch listing off (every page then says "noindex"), set the **public address** when the server can't see it itself (some proxies change it; leave it empty otherwise), see the address visitors from the internet actually use (noted from their visits in `admin_data/seo-seen.json`, counted once an hour; the previews use it, because the admin area itself is opened by the home address), preview the search result in every language, and see the lines for robots.txt. Pages for a visitor's chosen place and preview links are never listed. The place names come from the Station page and their translations from the language files; the description can be reworded on the Languages page (search for "Live weather from"). The tips at the bottom explain Google Search Console and Bing Webmaster Tools.
+- **Discord:** a weather card posted every day in Discord channels: in your own server, and in friends' servers that give you a link. The card is a picture (the place, the temperature now with today's high, low and wind, the last 24 hours as a line, and the next five days) with a short message under the channel's name that says the main facts in words, the station's own forecast sentence and yesterday's high, low, rain and sunshine. Nobody is pinged. In English for now.
+  - **Adding a channel:** in Discord, **Server Settings → Integrations → Webhooks → New Webhook**, choose the channel, **Copy Webhook URL**. Paste it on the page with a name only you see and your authenticator code. The page checks the link with Discord first (nothing is posted). For a friend's server, they make the webhook and send you the link privately: anyone with the link can post in that channel. The link is kept in `admin_data/keys.json` and never shown again, like the keys.
+  - **Each channel** has its own time (in your station's time zone, 07:00 to start with), units (°C with km/h and mm, °F with mph and inches, or °C with mph and mm) and a **Send the card every day** tick box to pause it. **Send a test now** posts the card at once. **Remove** stops it; also delete the webhook in Discord to be safe.
+  - **What it looks like** shows the card and message as they would go out now, in each kind of units.
+  - It needs the [scheduled task](#the-scheduled-task). If the server was off at the time, the card still goes out within 2 hours; a failed try is repeated every 10 minutes. When Discord says a link no longer works (the webhook was deleted), the channel is marked **Link no longer works** and nothing more is tried.
+  - **Drawing the picture needs PHP's GD extension.** Without it the message goes out as text only, and the page says so. Synology: Web Station → Script Language Settings → your PHP profile → Edit → Extensions: tick **gd**. Rented web space (cPanel): **Select PHP Version → Extensions**: tick **gd**.
+  - The forecast is Xweather's (no extra requests on most days: the page's saved copy is used), or Open-Meteo's without an Xweather key; the last 24 hours and yesterday come from the history database. Before sending to servers that aren't yours, check that your forecast provider's terms allow sharing its forecast there.
+  - Files: `admin_data/discord.json` (the channels' settings) and `admin_data/discord-state.json` (what was sent). The fonts and icons for the picture are in `lib/discord/` (Manrope, SIL Open Font License; Lucide icons, ISC).
 - **Database:** the two databases the site can use, each with its state: **Connected**, **Check**, **Problem**, **Not set up**, **Not used** (the optional one) or **Not needed** (the history database of a site without a station). The page really connects each time you open it. To add or change a login, open **Add the login** or **Change the login**, and type it with your authenticator code. It is only saved when it works, and a saved password is never shown.
 
   <img src="images/admin-database.webp" alt="The admin Database page: the history database is connected, with its name, user and server; the optional cache database is not used" width="720">
@@ -467,6 +476,7 @@ New tables in the cache database are made by the site itself. Should a release n
 | What you see | Likely cause and fix |
 |---|---|
 | **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. The setup guide's **Connect** step (Station page → **Go through the setup guide again**) says whether it arrives. Check CumulusMX's file copy or upload settings. |
+| **The Discord card arrives as text only** | PHP's GD extension is off. Tick **gd** in your PHP settings (see **Discord** in [The admin area](#the-admin-area)). On a NAS, the every-minute task's PHP needs it too: run the task's command by hand with ` -v` and see what it says after `discord:`. |
 | **History shows demo values** | The history database isn't connected. The admin **Database** page shows what is wrong. Type the login there and press **Test and save**. |
 | **The forecast comes from Open-Meteo although you have an Xweather key** | Check the Xweather keys (admin area: **Keys → Test the key in use**). Open `aeris.php` in a browser: `"success":true` means it works. |
 | **Outside data never loads; every proxy answers `{"ok":false}`** | PHP can't make HTTPS calls. Turn on the **OpenSSL** extension and `allow_url_fopen` in your PHP settings. |

@@ -30,6 +30,9 @@ Included third-party files keep their own licences:
   modern-assets/fonts/nunito-*.woff2      Nunito by The Nunito Project Authors, SIL Open Font License 1.1
   modern-assets/fonts/roboto-slab-*.woff2 Roboto Slab by Christian Robertson / Google, Apache License 2.0
                                           (each font's licence text: modern-assets/fonts/OFL-*.txt, LICENSE-RobotoSlab.txt)
+  lib/discord/manrope-*.ttf               Manrope (as above), fixed weights made from the variable font for the Discord card;
+                                          licence text lib/discord/OFL-Manrope.txt
+  lib/discord/icons/*.png                 Lucide icons (as above, ISC) drawn as pictures for the Discord card
   admin/lib/common-passwords.txt          From SecLists by Daniel Miessler (c) 2018, MIT License (https://github.com/danielmiessler/SecLists)
 
 The weather data shown by the dashboard comes from outside services, each with its own terms

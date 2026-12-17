@@ -12,7 +12,7 @@
 //     console loses contact / reports a low battery. Runs also without an Xweather key or lightning tables.
 //  2. Snow log (lib/jmasnow.php, 2026-12-05; Japan only): JMA's hourly snow depth / new snow / rain gauge into pws_cache.snow_hour.
 //  2b. Forecast check (lib/fclog.php, 2026-12-13): this morning's forecasts from several sources and, after each day, the real values.
-//  3. At the very end, so they never delay the rest: the strike map background (lib/ltmap.php), built once when lightning_data/map.json
+//  3. At the very end, so they never delay the rest: the Discord weather cards (lib/discord.php, 2026-12-17), the strike map background (lib/ltmap.php), built once when lightning_data/map.json
 //     is missing or the station moved; the airport list, once a month, and Windy's station list, once a day with a Windy key
 //     (lib/lists.php, 2026-12-16; they used to need their own monthly and daily tasks).
 //  4. Lightning log (owner's request 2026-12-03): keeps it complete while nobody has the page open. Xweather's standard plan only shows
@@ -40,6 +40,9 @@ try { require_once "$root/lib/jmasnow.php"; $sn = snow_data(); if ($v) echo 'sno
 // next 7 days; after each day, the station's real high / low / rain. Read by the admin area's Forecast check page. No Xweather call
 // most days (the page's saved copies), one Open-Meteo request a day.
 try { require_once "$root/lib/fclog.php"; fc_run($v); } catch (Throwable $e) { if ($v) echo 'forecast check: ' . $e->getMessage() . "\n"; }
+// Discord (2026-12-17, lib/discord.php): each switched-on channel gets the weather card once a day at its time. At the end of the run
+// (registered first, so before the map and the lists): a slow answer from Discord never delays this minute's lightning check.
+register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/discord.php"; dc_run($v); } catch (Throwable $e) { if ($v) echo 'discord: ' . $e->getMessage() . "\n"; } });
 // The strike map's background (lib/ltmap.php, 2026-12-05): built by itself when it is missing or the station moved; a failed try is repeated after 10 min, 1 h, 3 h, then daily.
 // Runs at the very end (also after the early exits below), so a slow answer from the map service never delays this minute's lightning check.
 register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/ltmap.php"; ltmap_auto($v); } catch (Throwable $e) { if ($v) echo 'map background: ' . $e->getMessage() . "\n"; } });

@@ -19,7 +19,7 @@ require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 require_once dirname(__DIR__, 2) . '/lib/release.php';      // the Updates page, and the version in the admin bar
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261217b');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261217c');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -207,8 +207,8 @@ function ago_txt(int $ts): string {
 // ---- page frame: admin bar (indigo accent and the word "Admin" so it never looks like the public site), then the content ----
 // admin pages: key => [label, address]; $GLOBALS['ADMIN_CUR'] marks the open one. Shown in a sidebar in three groups (owner's choice 2026-12-14:
 // eleven tabs in one row ran off the screen); phones/tablets get the same list behind a "Menu" button (admin.js; without script it is simply shown)
-const ADMIN_PAGES = ['status' => ['Status', './'], 'visits' => ['Visitors', './?p=visits'], 'feedback' => ['Feedback', './?p=feedback'], 'fccheck' => ['Forecast check', './?p=fccheck'], 'station' => ['Station', './?p=station'], 'layout' => ['Layout', './?p=layout'], 'look' => ['Look', './?p=look'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'seo' => ['Search', './?p=seo'], 'db' => ['Database', './?p=db'], 'keys' => ['Keys', './?p=keys'], 'update' => ['Updates', './?p=update']];
-const ADMIN_GROUPS = ['Monitor' => ['status', 'visits', 'feedback', 'fccheck'], 'Site' => ['station', 'layout', 'look', 'notice', 'lang', 'seo'], 'System' => ['db', 'keys', 'update']];
+const ADMIN_PAGES = ['status' => ['Status', './'], 'visits' => ['Visitors', './?p=visits'], 'feedback' => ['Feedback', './?p=feedback'], 'fccheck' => ['Forecast check', './?p=fccheck'], 'station' => ['Station', './?p=station'], 'layout' => ['Layout', './?p=layout'], 'look' => ['Look', './?p=look'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'seo' => ['Search', './?p=seo'], 'discord' => ['Discord', './?p=discord'], 'db' => ['Database', './?p=db'], 'keys' => ['Keys', './?p=keys'], 'update' => ['Updates', './?p=update']];
+const ADMIN_GROUPS = ['Monitor' => ['status', 'visits', 'feedback', 'fccheck'], 'Site' => ['station', 'layout', 'look', 'notice', 'lang', 'seo', 'discord'], 'System' => ['db', 'keys', 'update']];
 // the sidebar: group name, then its pages; Feedback shows how many messages are new, Updates a dot when the saved GitHub answer
 // (admin_data/rel-latest.json, read only: no request from here) names a newer version than the installed one
 function admin_nav(): string {

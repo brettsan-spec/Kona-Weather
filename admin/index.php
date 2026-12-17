@@ -11,6 +11,8 @@
                        ?p=db the two databases: state, login, what each is for (2026-12-17; they were on the Keys page)
                        (step 5: POST do=save|remove need the authenticator code again, do=test makes one real request); ?p=update signed updates from GitHub
                        (lib/release.php; POST do=check|prepare|cancel|install|rollback|clearnew, install/rollback need the code again); POST ?p=logout logs out
+                       ?p=discord the daily weather card in Discord channels (2026-12-17, lib/discord.php; &img=metric|us|uk = the picture,
+                       &u= units of the preview; POST do=add (needs the authenticator code) |save|test|remove)
    ============================================================================= */
 require __DIR__ . '/lib/admin.php';
 admin_headers();
@@ -122,6 +124,105 @@ if (!admin_authed()) {
     . '<label>6-digit code from your authenticator app <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>'
     . '<button class="abtn aprimary" type="submit"' . ($wait ? ' disabled' : '') . '>Log in</button></form>'
     . ($wait ? '<p class="amsg">Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.</p>' : ''));
+}
+
+// ---------------- Discord: a weather card in Discord channels every morning (owner's request 2026-12-17, part 1; lib/discord.php) ----------------
+// Each channel = one webhook link (a secret: kept in keys.json, never shown again, adding one asks for the authenticator code) + its own
+// name, time and units. "Send a test" posts the card at once. ?p=discord&img=metric|us|uk = the preview picture.
+if ($p === 'discord') {
+  require_once __DIR__ . '/lib/keys.php'; require_once dirname(__DIR__) . '/lib/discord.php';
+  $GLOBALS['ADMIN_CUR'] = 'discord'; $HK = dc_hooks();
+  if (!$post && isset($_GET['img'])) {
+    $png = dc_card(dc_data(), isset(DC_UNITS[$_GET['img']]) ? (string)$_GET['img'] : 'metric'); if ($png === '') { http_response_code(404); exit; }
+    header('Content-Type: image/png'); header('Cache-Control: no-store'); echo $png; exit;
+  }
+  $do = $post ? (string)($_POST['do'] ?? '') : ''; $id = (string)($_POST['id'] ?? ''); $to = './?p=discord#dc-' . $id;
+  if ($do !== '' && $do !== 'add' && !isset($HK[$id])) go('./?p=discord');
+  if ($do === 'add') {
+    $link = dc_link_ok((string)($_POST['link'] ?? '')); $_SESSION['dcadd'] = mb_substr((string)($_POST['name'] ?? ''), 0, 40);
+    if (count($HK) >= DC_MAX) { flash('You already have ' . DC_MAX . ' channels. Remove one first.'); go('./?p=discord#dcadd'); }
+    if ($link === '') { flash('That doesn\'t look like a Discord webhook link. It starts with https://discord.com/api/webhooks/ and is copied from the channel\'s Integrations settings.'); go('./?p=discord#dcadd'); }
+    foreach (array_keys($HK) as $o) if (dc_link($o) === $link) { flash('That channel is already in the list.'); go('./?p=discord#dc-' . $o); }
+    key_otp('./?p=discord#dcadd', 'Discord');
+    [$ok, $m] = dc_probe($link); if (!$ok) { flash($m); go('./?p=discord#dcadd'); }
+    $id = bin2hex(random_bytes(4)); $all = secrets_admin(true); $all['discord'] = array_merge((array)($all['discord'] ?? []), [$id => $link]);
+    if (!ad_write('keys.json', $all)) { flash('Could not save: is admin_data/ writable?'); go('./?p=discord'); }
+    $cc = strtoupper((string)(station_saved()['cc'] ?? ''));
+    $HK[$id] = ['name' => dc_clean_name((string)($_POST['name'] ?? '')) ?: ($m !== '' ? dc_clean_name($m) : 'Discord'), 'time' => '07:00', 'units' => $cc === 'US' ? 'us' : ($cc === 'GB' ? 'uk' : 'metric'), 'on' => true, 'added' => time()];
+    dc_hooks_save($HK); unset($_SESSION['dcadd']); admin_log('Discord: added the channel "' . $HK[$id]['name'] . '"');
+    flash('Added. It gets the card every day at ' . $HK[$id]['time'] . '. Press "Send a test now" to see it in your channel.'); go('./?p=discord#dc-' . $id);
+  }
+  if ($do === 'save') {
+    $n = dc_clean_name((string)($_POST['name'] ?? '')); $t = (string)($_POST['time'] ?? ''); $u = (string)($_POST['units'] ?? '');
+    if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t)) { flash('Type the time as hours and minutes, for example 07:00.'); go($to); }
+    $new = ['name' => $n ?: $HK[$id]['name'], 'time' => $t, 'units' => isset(DC_UNITS[$u]) ? $u : $HK[$id]['units'], 'on' => !empty($_POST['on'])] + $HK[$id];
+    if ($new === $HK[$id]) { flash('Nothing was changed.'); go($to); }
+    $HK[$id] = $new; if (!dc_hooks_save($HK)) { flash('Could not save: is admin_data/ writable?'); go($to); }
+    admin_log('Discord: changed the settings of "' . $new['name'] . '"'); flash('Saved.'); go($to);
+  }
+  if ($do === 'test') {
+    if (!key_throttle()) { flash('Too many tests in a short time; try again in a few minutes.'); go($to); }
+    [$ok, $m] = dc_send($id, true); admin_log('Discord: test card to "' . $HK[$id]['name'] . '" (' . ($ok ? 'sent' : 'failed') . ')');
+    flash($ok ? 'Sent. Have a look in the channel.' . ($m !== 'Sent.' ? ' ' . $m : '') : $m); go($to);
+  }
+  if ($do === 'remove') {
+    $nm = $HK[$id]['name']; unset($HK[$id]); $all = secrets_admin(true); unset($all['discord'][$id]); if (empty($all['discord'])) unset($all['discord']);
+    if (!ad_write('keys.json', $all) || !dc_hooks_save($HK)) { flash('Could not save: is admin_data/ writable?'); go('./?p=discord'); }
+    admin_log('Discord: removed the channel "' . $nm . '"'); flash('Removed. The site no longer posts there. To be safe, also delete the webhook in Discord (Integrations → Webhooks).'); go('./?p=discord');
+  }
+
+  $st = dc_state(); $d = dc_data(); $cc = strtoupper((string)(station_saved()['cc'] ?? '')); $pu = isset(DC_UNITS[$_GET['u'] ?? '']) ? (string)$_GET['u'] : ($cc === 'US' ? 'us' : ($cc === 'GB' ? 'uk' : 'metric'));
+  $place = seo_station()['name']; $tz = new DateTimeZone(STATION_TZ);
+  $when = function (int $t) use ($tz) { $x = (new DateTime('@' . $t))->setTimezone($tz); $day = $x->format('Y-m-d');
+    return ($day === (new DateTime('now', $tz))->format('Y-m-d') ? 'today' : ($day === (new DateTime('yesterday', $tz))->format('Y-m-d') ? 'yesterday' : $x->format('j M'))) . ' at ' . $x->format('H:i'); };
+  $msg = function (string $s) { return implode('', array_map(fn($l) => str_starts_with($l, '-# ') ? '<small>' . preg_replace('/&lt;(https?:[^&]+)&gt;/', '$1', h(substr($l, 3))) . '</small>'
+    : '<span>' . preg_replace('/\*\*(.+?)\*\*/', '<b>$1</b>', h($l)) . '</span>', explode("\n", $s))); };
+  $html = '<p class="amuted">Your weather card in Discord: in your own server, and in friends\' servers that give you a link. Every channel gets the card below once a day, at its own time. '
+    . 'Nobody is pinged: the card never mentions @everyone or anyone else. In English for now.</p>';
+  if (!function_exists('imagettftext')) $html .= '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>The server can\'t draw the picture.</b> PHP\'s <b>GD</b> extension is switched off, so the cards go out as text only.</p>'
+    . '<p>Synology: Web Station → Script Language Settings → your PHP profile → Edit → Extensions: tick <b>gd</b>. Rented web space (cPanel): Select PHP Version → Extensions: tick <b>gd</b>.</p></div></div>';
+  // the preview: the same picture and message a channel gets
+  $seg = ''; foreach (DC_UNITS as $k => $n) $seg .= '<a class="abtn" href="./?p=discord&amp;u=' . $k . '#dcpv"' . ($k === $pu ? ' aria-current="true"' : '') . '>' . h($n) . '</a>';
+  $html .= '<section class="acard" id="dcpv"><h2>What it looks like</h2><div class="actls"><div class="actl"><span class="actll">Units in the preview</span><div class="aseg ajoin">' . $seg . '</div></div></div>'
+    . '<div class="dcmsg"><p class="dctext">' . $msg(dc_text($d, $pu)) . '</p>'
+    . (function_exists('imagettftext') ? '<img class="dcimg" src="./?p=discord&amp;img=' . $pu . '" width="550" height="370" alt="' . h(dc_alt($d, $pu)) . '">' : '') . '</div>'
+    . '<p class="ahint">Made now from the latest readings' . ($d['fcsrc'] !== '' ? ' and the ' . h($d['fcsrc']) . ' forecast' : '') . '. Discord shows the picture about this size; tapping it opens it larger.</p></section>';
+  // the channels
+  foreach ($HK as $hid => $hk) {
+    $s = (array)($st[$hid] ?? []); $link = dc_link($hid);
+    $badge = !empty($s['gone']) ? ['bad', 'Link no longer works'] : ($hk['on'] ? ['ok', 'Every day at ' . $hk['time']] : ['info', 'Paused']);
+    $last = !empty($s['at']) ? 'Last card: ' . $when((int)$s['at']) . '.' : 'No daily card sent yet.';
+    if (isset($s['ok']) && !$s['ok'] && !empty($s['try'])) $last .= ' Last try ' . $when((int)$s['try']) . ' failed: ' . $s['err'];
+    $tst = (array)($s['test'] ?? []);
+    $uo = ''; foreach (DC_UNITS as $k => $n) $uo .= '<option value="' . $k . '"' . ($hk['units'] === $k ? ' selected' : '') . '>' . h($n) . '</option>';
+    $html .= '<section class="acard" id="dc-' . $hid . '"><h2>' . h($hk['name']) . '</h2>'
+      . '<p class="wzres"><span class="ast ast-' . $badge[0] . '">' . h($badge[1]) . '</span> <span>' . h($last) . '</span></p>'
+      . ($tst ? '<p class="amuted">Test ' . $when((int)$tst['at']) . ': ' . ($tst['ok'] ? 'sent' . (!empty($tst['err']) ? ' (' . h($tst['err']) . ')' : '') : h($tst['err'])) . '</p>' : '')
+      . '<form method="post" action="./?p=discord#dc-' . $hid . '" class="akform">' . csrf_field() . '<input type="hidden" name="id" value="' . $hid . '">'
+      . '<div class="stgrid"><div class="stf"><label for="dcn-' . $hid . '">Name (only you see it)</label><input id="dcn-' . $hid . '" name="name" maxlength="40" value="' . h($hk['name']) . '"></div>'
+      . '<div class="stf"><label for="dct-' . $hid . '">Send at (' . h($place) . ' time)</label><input id="dct-' . $hid . '" class="stshort" type="time" name="time" required value="' . h($hk['time']) . '"></div>'
+      . '<div class="stf"><label for="dcu-' . $hid . '">Units</label><select id="dcu-' . $hid . '" name="units">' . $uo . '</select></div></div>'
+      . '<div class="aopts dcon"><label class="aopt"><input type="checkbox" name="on" value="1"' . ($hk['on'] ? ' checked' : '') . '> <span>Send the card every day</span></label></div>'
+      . '<p class="ahint">Webhook link: <code class="akmask" aria-label="ends in ' . h(substr($link, -4)) . '">•••• ' . h(substr($link, -4)) . '</code></p>'
+      . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="save">Save</button>'
+      . '<button class="abtn" type="submit" name="do" value="test" formnovalidate>Send a test now</button>'
+      . '<button class="abtn" type="submit" name="do" value="remove" formnovalidate data-confirm="Stop posting to ' . h($hk['name']) . '? The link is deleted from this site.">Remove</button></div></form></section>';
+  }
+  // adding a channel
+  $nm = (string)($_SESSION['dcadd'] ?? ''); unset($_SESSION['dcadd']);
+  $html .= '<section class="acard" id="dcadd"><h2>' . ($HK ? 'Add another channel' : 'Add a channel') . '</h2>'
+    . (count($HK) >= DC_MAX ? '<p>You have ' . DC_MAX . ' channels, the most this page keeps. Remove one to add another.</p>' : '<details class="adet amethod"' . ($HK ? '' : ' open') . '><summary>How to get a webhook link</summary><ol class="asteps">'
+      . '<li>In Discord, open the server, then <b>Server Settings → Integrations → Webhooks → New Webhook</b>. You need the <b>Manage Webhooks</b> permission.</li>'
+      . '<li>Give it a name (for example "' . h($place) . ' Weather"), an avatar if you like, and choose the channel.</li>'
+      . '<li>Press <b>Copy Webhook URL</b> and paste it below.</li>'
+      . '<li>For a friend\'s server: they make the webhook and send you the link in a private message. Anyone with the link can post in that channel, so it should never be shared in public.</li></ol></details>'
+      . '<form method="post" action="./?p=discord#dcadd" class="akform">' . csrf_field() . '<input type="hidden" name="do" value="add">'
+      . '<div class="stgrid"><div class="stf"><label for="dcan">Name (only you see it)</label><input id="dcan" name="name" maxlength="40" placeholder="Empty = the webhook\'s own name" value="' . h($nm) . '"></div>'
+      . '<div class="stf"><label for="dcal">Webhook link</label><input id="dcal" type="password" name="link" required autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="300" placeholder="https://discord.com/api/webhooks/…"></div></div>'
+      . '<div class="akfoot"><label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required placeholder="6 digits"></label>'
+      . '<button class="abtn aprimary" type="submit">Add the channel</button></div></form>'
+      . '<p class="ahint">The link is checked with Discord first (nothing is posted). It is kept in <code>admin_data/keys.json</code>, which the web can\'t open, and is never shown again.</p>') . '</section>';
+  page('Discord', $html);
 }
 
 // ---------------- updates: install a newer signed release from GitHub (owner's request 2026-12-12, for people who download the project) ----------------

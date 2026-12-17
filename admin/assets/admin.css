@@ -523,3 +523,10 @@ html:not(.js) .jsonly{display:none}
   .wzfoot .abtn{flex:1 1 auto}.wzfoot>span:empty{display:none}.wzend{flex:1 1 100%;order:-1}.wzend .aprimary{order:-1}.wzcmd{flex-wrap:wrap}.wzcmd code{flex-basis:100%}}
 .wzleave{margin:1.2rem 0 0;font-size:.9rem;text-align:center}
 .acall[hidden]{display:none}   /* .acall sets display, which would beat the hidden attribute (the .htaccess warning showed on every server) */
+/* Discord page (2026-12-17): the preview reads like the message in a channel; the picture keeps Discord's own size (about 550 px) */
+.dcmsg{background:var(--card2);border:1px solid var(--line);border-radius:var(--r2);padding:.9rem 1rem;margin:.6rem 0;max-width:37rem}
+.dctext{margin:0 0 .7rem;display:flex;flex-direction:column;gap:.3rem;overflow-wrap:anywhere}
+.dctext small{color:var(--muted);font-size:.8rem}
+.dcimg{display:block;width:100%;max-width:550px;height:auto;border-radius:14px}
+.stf select{font:inherit;font-size:.95rem;width:100%;min-height:2.5rem;padding:.45rem .7rem;color:var(--fg);background:var(--card);border:1px solid var(--line2);border-radius:var(--r1)}
+.dcon{margin:.7rem 0 .2rem}
