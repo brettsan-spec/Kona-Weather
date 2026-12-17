@@ -8,7 +8,7 @@
 $days = fn(...$n) => array_combine(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], $n);
 $mons = fn(...$n) => array_combine(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], $n);
 $num = fn($s) => array_combine(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], array_map(fn($i) => $i . $s, range(1, 12)));
-return [
+$L = [
 'ja' => $days('月', '火', '水', '木', '金', '土', '日') + $num('月') + [
   'Good morning from {p}.' => '{p}からおはようございます。', 'Good afternoon from {p}.' => '{p}からこんにちは。', 'Good evening from {p}.' => '{p}からこんばんは。',
   '{w} today, high {hi}°, low {lo}°' => '今日は{w}、最高{hi}°、最低{lo}°', '{w} tomorrow, high {hi}°, low {lo}°' => '明日は{w}、最高{hi}°、最低{lo}°',
@@ -316,3 +316,35 @@ return [
   '**Test, not a real warning.**' => '**Δοκιμή, όχι πραγματική προειδοποίηση.**', '**Test, not real lightning.**' => '**Δοκιμή, όχι πραγματικοί κεραυνοί.**',
 ],
 ];
+// The /weather command (2026-12-17): Discord shows the command's descriptions in each person's language; the answers when it can't send the card.
+$K = ['The weather card from {p}', 'Which card', 'Units', 'Only you see the answer', 'The /weather command is switched off on this site.',
+  'Too many requests right now. Try again in a minute.', 'The weekly summary needs the station\'s history database.',
+  'No weekly summary yet: the history database needs at least 4 of the last 7 days.', 'Sorry, the weather could not be made right now.'];
+foreach ([
+  'ja' => ['{p}の天気カード', '表示するカード', '単位', '自分だけに表示', 'このサイトでは /weather コマンドがオフになっています。', 'リクエストが多すぎます。1分後にもう一度お試しください。',
+    '週間まとめには観測所の履歴データベースが必要です。', '週間まとめはまだありません：過去7日のうち少なくとも4日分の履歴が必要です。', '申し訳ありません。今は天気を作成できませんでした。'],
+  'es' => ['La tarjeta del tiempo de {p}', 'Qué tarjeta', 'Unidades', 'Solo tú ves la respuesta', 'El comando /weather está desactivado en este sitio.',
+    'Demasiadas solicitudes ahora mismo. Inténtalo de nuevo en un minuto.', 'El resumen semanal necesita la base de datos histórica de la estación.',
+    'Aún no hay resumen semanal: la base de datos necesita al menos 4 de los últimos 7 días.', 'Lo sentimos, ahora no se pudo preparar el tiempo.'],
+  'fr' => ['La carte météo de {p}', 'Quelle carte', 'Unités', 'Vous seul voyez la réponse', 'La commande /weather est désactivée sur ce site.',
+    'Trop de demandes en ce moment. Réessayez dans une minute.', 'Le résumé hebdomadaire nécessite la base de données historique de la station.',
+    'Pas encore de résumé hebdomadaire : la base de données doit contenir au moins 4 des 7 derniers jours.', 'Désolé, la météo n’a pas pu être préparée pour le moment.'],
+  'de' => ['Die Wetterkarte aus {p}', 'Welche Karte', 'Einheiten', 'Nur du siehst die Antwort', 'Der Befehl /weather ist auf dieser Seite ausgeschaltet.',
+    'Gerade zu viele Anfragen. Versuche es in einer Minute noch einmal.', 'Die Wochenübersicht braucht die Verlaufsdatenbank der Station.',
+    'Noch keine Wochenübersicht: Die Datenbank braucht mindestens 4 der letzten 7 Tage.', 'Das Wetter konnte gerade leider nicht erstellt werden.'],
+  'it' => ['La scheda meteo di {p}', 'Quale scheda', 'Unità', 'Solo tu vedi la risposta', 'Il comando /weather è disattivato su questo sito.',
+    'Troppe richieste in questo momento. Riprova tra un minuto.', 'Il riepilogo settimanale richiede il database storico della stazione.',
+    'Nessun riepilogo settimanale per ora: il database deve avere almeno 4 degli ultimi 7 giorni.', 'Spiacenti, al momento non è stato possibile preparare il meteo.'],
+  'nl' => ['De weerkaart van {p}', 'Welke kaart', 'Eenheden', 'Alleen jij ziet het antwoord', 'De opdracht /weather staat uit op deze site.',
+    'Te veel verzoeken op dit moment. Probeer het over een minuut opnieuw.', 'Het weekoverzicht heeft de historische database van het station nodig.',
+    'Nog geen weekoverzicht: de database heeft minstens 4 van de laatste 7 dagen nodig.', 'Sorry, het weer kon nu niet worden gemaakt.'],
+  'zh' => ['{p}的天氣卡片', '要顯示的卡片', '單位', '只有你看得到回覆', '本網站已關閉 /weather 指令。', '目前請求太多，請一分鐘後再試。', '每週摘要需要測站的歷史資料庫。',
+    '尚無每週摘要：資料庫至少需要最近7天中的4天。', '抱歉，目前無法產生天氣資訊。'],
+  'ko' => ['{p}의 날씨 카드', '표시할 카드', '단위', '나만 보기', '이 사이트에서는 /weather 명령이 꺼져 있습니다.', '요청이 너무 많습니다. 1분 후에 다시 시도하세요.',
+    '주간 요약에는 관측소의 기록 데이터베이스가 필요합니다.', '아직 주간 요약이 없습니다: 데이터베이스에 최근 7일 중 최소 4일이 필요합니다.', '죄송합니다. 지금은 날씨를 만들 수 없습니다.'],
+  'el' => ['Η κάρτα καιρού από {p}', 'Ποια κάρτα', 'Μονάδες', 'Μόνο εσύ βλέπεις την απάντηση', 'Η εντολή /weather είναι απενεργοποιημένη σε αυτόν τον ιστότοπο.',
+    'Πάρα πολλά αιτήματα αυτή τη στιγμή. Δοκίμασε ξανά σε ένα λεπτό.', 'Η εβδομαδιαία σύνοψη χρειάζεται τη βάση δεδομένων ιστορικού του σταθμού.',
+    'Δεν υπάρχει ακόμη εβδομαδιαία σύνοψη: η βάση δεδομένων χρειάζεται τουλάχιστον 4 από τις τελευταίες 7 ημέρες.', 'Λυπούμαστε, ο καιρός δεν μπόρεσε να δημιουργηθεί αυτή τη στιγμή.'],
+] as $l => $t) $L[$l] += array_combine($K, $t);
+$L['fr']['Now'] = 'Maintenant';                                  // the page's pack says "Instant" (a chart label)
+return $L;

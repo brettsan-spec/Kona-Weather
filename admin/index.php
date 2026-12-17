@@ -143,6 +143,41 @@ if ($p === 'discord') {
     header('Content-Type: image/png'); header('Cache-Control: no-store'); echo $png; exit;
   }
   $do = $post ? (string)($_POST['do'] ?? '') : ''; $id = (string)($_POST['id'] ?? ''); $to = './?p=discord#dc-' . $id;
+  // The /weather command (lib/dcapp.php): one Discord application for the whole site
+  require_once dirname(__DIR__) . '/lib/dcapp.php'; $AP = dc_app();
+  if (in_array($do, ['app', 'appset', 'appreg', 'appdel'], true)) {
+    $to = './?p=discord#dcapp';
+    if ($do === 'app') {
+      $aid = preg_replace('/\s+/', '', (string)($_POST['appid'] ?? '')); $pub = strtolower(preg_replace('/\s+/', '', (string)($_POST['pub'] ?? ''))); $sec = trim((string)($_POST['secret'] ?? ''));
+      if (!preg_match('/^\d{15,22}$/', $aid)) { flash('The Application ID is a long number (15 to 22 digits), on the Developer Portal\'s General Information page. Nothing was changed.'); go($to); }
+      if (!preg_match('/^[0-9a-f]{64}$/', $pub)) { flash('The Public Key is 64 characters (digits and the letters a to f), on the same page. Nothing was changed.'); go($to); }
+      if ($sec === '' && (dc_app_secret() === '' || $aid !== $AP['id'])) { flash('Type the Client Secret too (OAuth2 page → Reset Secret). Nothing was changed.'); go($to); }
+      if ($sec !== '' && !preg_match('/^[A-Za-z0-9_-]{16,128}$/', $sec)) { flash('That doesn\'t look like a Client Secret. Copy it again from the OAuth2 page. Nothing was changed.'); go($to); }
+      key_otp($to, 'Discord /weather'); $use = $sec !== '' ? $sec : dc_app_secret();
+      [$ok, $m] = dc_app_register($aid, $use);                        // proves that the ID and the secret belong together
+      if (!$ok) { flash($m . ' Nothing was saved.'); go($to); }
+      $all = secrets_admin(true); $all['discord_app'] = $use;
+      if (!ad_write('keys.json', $all) || !dc_app_save(['id' => $aid, 'pub' => $pub, 'on' => $AP['on'], 'lang' => $AP['lang']])) { flash('Could not save: is admin_data/ writable?'); go($to); }
+      dc_app_note(function ($s) { $s['reg'] = ['h' => dc_app_hash(), 'at' => time(), 'err' => '', 'try' => time()]; return $s; });
+      admin_log('Discord: set up the /weather command');
+      flash('Saved, and /weather is registered with Discord. Next: paste the address below into the Developer Portal (step 4).'); go($to);
+    }
+    if (!dc_app_ready()) go($to);
+    if ($do === 'appset') {
+      $l = (string)($_POST['alang'] ?? 'user'); $n = ['on' => !empty($_POST['aon']), 'lang' => $l === 'user' || lang_code_ok($l) ? $l : 'user'] + $AP;
+      if ($n === $AP) { flash('Nothing was changed.'); go($to); }
+      dc_app_save($n); admin_log('Discord: changed the /weather settings'); flash($n['on'] ? 'Saved.' : 'Saved. /weather now answers that it is switched off.'); go($to);
+    }
+    if ($do === 'appreg') {
+      if (!key_throttle()) { flash('Too many tries in a short time; try again in a few minutes.'); go($to); }
+      [$ok, $m] = dc_app_sync(true); flash($ok ? 'Registered with Discord again. Discord may take a minute to show the change.' : ($m ?: 'The Client Secret is missing: type the app\'s details again.')); go($to);
+    }
+    if ($do === 'appdel') {
+      $sec = dc_app_secret(); if ($sec !== '') dc_app_register($AP['id'], $sec, []);   // an empty list takes /weather out of Discord
+      $all = secrets_admin(true); unset($all['discord_app']); ad_write('keys.json', $all); dc_app_save(null); @unlink(dc_dir() . '/discord-app.json');
+      admin_log('Discord: removed the /weather command'); flash('Removed. Discord stops offering /weather within a minute or so. You can also delete the app in the Developer Portal.'); go($to);
+    }
+  }
   if ($do !== '' && $do !== 'add' && !isset($HK[$id])) go('./?p=discord');
   if ($do === 'add') {
     $link = dc_link_ok((string)($_POST['link'] ?? '')); $_SESSION['dcadd'] = mb_substr((string)($_POST['name'] ?? ''), 0, 40);
@@ -297,6 +332,51 @@ if ($p === 'discord') {
       . '<div class="akfoot"><label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required placeholder="6 digits"></label>'
       . '<button class="abtn aprimary" type="submit">Add the channel</button></div></form>'
       . '<p class="ahint">The link is checked with Discord first (nothing is posted). It is kept in <code>admin_data/keys.json</code>, which the web can\'t open, and is never shown again.</p>') . '</section>';
+  // the /weather command
+  $AS = dc_app_state(); $ar = (array)($AS['reg'] ?? []); $aok = dc_app_ready(); $asec = dc_app_secret() !== '';
+  $seo = site_read()['seo']; $pubu = $seo['url'] !== '' ? $seo['url'] : (string)(seo_seen()['url'] ?? '');
+  $eurl = ($pubu !== '' ? rtrim($pubu, '/') . '/' : 'https://your-site-address/') . 'discord-command.php';
+  $abadge = !dc_app_sodium() ? ['bad', 'Needs PHP sodium'] : (!$aok ? ['info', 'Not set up'] : (!empty($ar['err']) ? ['bad', 'Check'] : (!$AP['on'] ? ['info', 'Off'] : (empty($AS['ping']) ? ['warn', 'Waiting for Discord'] : ['ok', 'Ready']))));
+  $n30 = array_sum((array)($AS['n'] ?? [])); $ntd = (int)(($AS['n'] ?? [])[(new DateTime('now', $tz))->format('Y-m-d')] ?? 0);
+  $add = fn(int $t) => 'https://discord.com/oauth2/authorize?client_id=' . $AP['id'] . '&amp;scope=applications.commands&amp;integration_type=' . $t;
+  $html .= '<section class="acard" id="dcapp"><h2>The /weather command</h2>'
+    . '<p class="wzres"><span class="ast ast-' . $abadge[0] . '">' . h($abadge[1]) . '</span> <span>' . ($aok ? ($AP['on'] ? 'Anyone where your app is added can type <b>/weather</b>.' : 'Switched off: /weather answers only that it is off.') : 'Set up once, then anyone in a server where your app is added can type <b>/weather</b>.') . '</span></p>'
+    . '<p class="amuted">The answer is the weather card (or the weekly summary), in each person\'s own Discord language and units unless you choose one language below. After 18:00 it looks at tomorrow, like the evening card. People can choose "only you see the answer". At most ' . DC_APP_USER . ' answers a minute per person and ' . DC_APP_MIN . ' in all.</p>';
+  if (!dc_app_sodium()) $html .= '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>The server\'s PHP can\'t check Discord\'s signatures.</b> It needs the <b>sodium</b> extension.</p>'
+    . '<p>Synology: Web Station → Script Language Settings → your PHP profile → Edit → Extensions: tick <b>sodium</b>. Rented web space (cPanel): <b>Select PHP Version → Extensions</b>: tick <b>sodium</b>.</p></div></div>';
+  if (!preg_match('~^https://~', $eurl) || $pubu === '') $html .= '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>Discord needs your site\'s public https:// address.</b> '
+    . ($pubu === '' ? 'This page doesn\'t know it yet: type it on the <a href="./?p=seo">Search</a> page.' : 'The address this page knows starts with http://; set the https:// one on the <a href="./?p=seo">Search</a> page.') . '</p></div></div>';
+  if ($aok) {
+    $html .= '<dl class="akv"><dt>Command</dt><dd>' . (!empty($ar['err']) ? h($ar['err']) : (!empty($ar['at']) ? 'Registered with Discord ' . $when((int)$ar['at']) : 'Not registered yet')) . '</dd>'
+      . '<dt>Address for Discord</dt><dd><code id="dcurl">' . h($eurl) . '</code> <button type="button" class="abtn asmall" data-copy="dcurl">Copy</button></dd>'
+      . '<dt>Address checked</dt><dd>' . (!empty($AS['ping']) ? 'Discord checked it ' . $when((int)$AS['ping']) : 'Not yet: paste the address into the Developer Portal (step 4 below)') . '</dd>'
+      . '<dt>Used</dt><dd>' . $ntd . ' today, ' . $n30 . ' in the last 30 days' . (!empty($AS['last']) ? ', last ' . $when((int)$AS['last']) : '') . (!empty($AS['err']) ? '. ' . h($AS['err']) : '') . '</dd>'
+      . '<dt>Picture</dt><dd>' . (dc_app_fin() ? 'Attached, like the cards' : 'Sent as a link to this site (this server\'s PHP can\'t answer first and draw afterwards); it still shows in Discord') . '</dd></dl>'
+      . '<p class="dcapl"><a class="abtn aprimary" href="' . $add(0) . '" target="_blank" rel="noopener">Add to a server</a> <a class="abtn" href="' . $add(1) . '" target="_blank" rel="noopener">Add to your own account</a></p>'
+      . '<p class="ahint">"Add to a server" needs the Manage Server permission in that server; send the link to a friend for theirs. "Add to your own account" lets you use /weather anywhere, also in direct messages.</p>';
+    $alo = '<option value="user"' . ($AP['lang'] === 'user' ? ' selected' : '') . '>Each person\'s own Discord language</option>';
+    foreach (LANG_ALL as $k => $x) $alo .= '<option value="' . $k . '" lang="' . $k . '"' . ($AP['lang'] === $k ? ' selected' : '') . '>' . h($x['name']) . ($k !== 'en' ? ' (' . h($x['en']) . ')' : '') . '</option>';
+    $html .= '<form method="post" action="./?p=discord#dcapp" class="akform dcform">' . csrf_field()
+      . '<div class="aopts"><label class="aopt"><input type="checkbox" name="aon" value="1"' . ($AP['on'] ? ' checked' : '') . '> <span>Answer /weather</span></label></div>'
+      . '<div class="stgrid"><div class="stf"><label for="dcalang">Language of the answers</label><select id="dcalang" name="alang">' . $alo . '</select></div></div>'
+      . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="appset">Save</button>'
+      . '<button class="abtn" type="submit" name="do" value="appreg"' . ($asec ? '' : ' disabled') . '>Register again</button>'
+      . '<button class="abtn" type="submit" name="do" value="appdel" data-confirm="Remove /weather? Discord stops offering it, and the app\'s details are deleted from this site.">Remove</button></div></form>';
+  }
+  $html .= '<details class="adet amethod"' . ($aok && !empty($AS['ping']) ? '' : ' open') . '><summary>' . ($aok ? 'How it is set up' : 'How to set it up') . '</summary><ol class="asteps">'
+    . '<li>Open the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Discord Developer Portal</a> and press <b>New Application</b>. Its name is what people see, for example "' . h($place) . ' Weather".</li>'
+    . '<li>On <b>General Information</b>, copy the <b>Application ID</b> and the <b>Public Key</b> into the boxes below.</li>'
+    . '<li>On <b>OAuth2</b>, press <b>Reset Secret</b> and copy the <b>Client Secret</b> into the box below. Type your authenticator code and press <b>Save</b>: this page registers /weather with Discord.</li>'
+    . '<li>Back on <b>General Information</b>, paste <code>' . h($eurl) . '</code> into <b>Interactions Endpoint URL</b> and press <b>Save Changes</b>. Discord checks it at once; this page then says "Discord checked it".</li>'
+    . '<li>On <b>Installation</b>, tick <b>Guild Install</b> (and <b>User Install</b> to let people add it to their own account), choose the <b>Discord Provided Link</b>, and under Default Install Settings choose the scope <b>applications.commands</b>. No bot is needed.</li>'
+    . '<li>Use <b>Add to a server</b> above. Before adding it to friends\' servers, check that your forecast provider\'s terms allow sharing its forecast there.</li></ol></details>';
+  $html .= ($aok ? '<details class="adet"><summary>Change the app\'s details</summary>' : '') . '<form method="post" action="./?p=discord#dcapp" class="akform">' . csrf_field() . '<input type="hidden" name="do" value="app">'
+    . '<div class="stgrid"><div class="stf"><label for="dcaid">Application ID</label><input id="dcaid" name="appid" inputmode="numeric" required maxlength="30" autocomplete="off" spellcheck="false" value="' . h($AP['id']) . '"></div>'
+    . '<div class="stf"><label for="dcapk">Public Key</label><input id="dcapk" name="pub" required maxlength="80" autocomplete="off" spellcheck="false" autocapitalize="off" value="' . h($AP['pub']) . '"></div>'
+    . '<div class="stf"><label for="dcasc">Client Secret</label><input id="dcasc" type="password" name="secret" maxlength="130" autocomplete="off" spellcheck="false" autocapitalize="off"' . ($asec ? ' placeholder="Saved: empty = keep it"' : ' required') . '></div></div>'
+    . '<div class="akfoot"><label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required placeholder="6 digits"></label>'
+    . '<button class="abtn aprimary" type="submit">Save</button></div></form>'
+    . '<p class="ahint">The Public Key isn\'t secret. The Client Secret is kept in <code>admin_data/keys.json</code>, never shown again, and only used to register the command.</p>' . ($aok ? '</details>' : '') . '</section>';
   page('Discord', $html);
 }
 

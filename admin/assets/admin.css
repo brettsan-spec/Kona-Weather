@@ -539,5 +539,7 @@ html:not(.js) .jsonly{display:none}
 .dcform .aopt .ahint{margin-left:.25rem}
 .dctimes{grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr))}
 .dcplr{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}.dcplr select{max-width:100%;min-height:var(--hit)}
+.dcapl{display:flex;flex-wrap:wrap;gap:.5rem;margin:.9rem 0 .3rem}#dcurl{overflow-wrap:anywhere}
+#dcapp form.dcform .stgrid{grid-template-columns:minmax(0,24rem)}
 .dcq{grid-template-columns:repeat(2,minmax(0,10rem));gap:.9rem}
 .stf input.dcrole{max-width:16rem}

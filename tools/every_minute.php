@@ -42,7 +42,8 @@ try { require_once "$root/lib/jmasnow.php"; $sn = snow_data(); if ($v) echo 'sno
 try { require_once "$root/lib/fclog.php"; fc_run($v); } catch (Throwable $e) { if ($v) echo 'forecast check: ' . $e->getMessage() . "\n"; }
 // Discord (2026-12-17, lib/discord.php): each switched-on channel gets the weather card once a day at its time. At the end of the run
 // (registered first, so before the map and the lists): a slow answer from Discord never delays this minute's lightning check.
-register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/discord.php"; dc_run($v); } catch (Throwable $e) { if ($v) echo 'discord: ' . $e->getMessage() . "\n"; } });
+register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/discord.php"; dc_run($v); } catch (Throwable $e) { if ($v) echo 'discord: ' . $e->getMessage() . "\n"; }
+  try { require_once "$root/lib/dcapp.php"; dc_app_sync(false, $v); } catch (Throwable $e) { if ($v) echo 'discord /weather: ' . $e->getMessage() . "\n"; } });   // the /weather command, registered again when it changed
 // The strike map's background (lib/ltmap.php, 2026-12-05): built by itself when it is missing or the station moved; a failed try is repeated after 10 min, 1 h, 3 h, then daily.
 // Runs at the very end (also after the early exits below), so a slow answer from the map service never delays this minute's lightning check.
 register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/ltmap.php"; ltmap_auto($v); } catch (Throwable $e) { if ($v) echo 'map background: ' . $e->getMessage() . "\n"; } });

@@ -82,7 +82,7 @@ function dc_quiet(array $h, int $min): bool {                       // inside th
   if (!$h['quiet']) return false; $f = dc_min($h['qf']); $t = dc_min($h['qt']);
   return $f === $t ? false : ($f < $t ? $min >= $f && $min < $t : $min >= $f || $min < $t);
 }
-function dc_hooks_save(array $h): bool { return dc_write('discord.json', ['v' => 1, 'hooks' => $h]); }
+function dc_hooks_save(array $h): bool { return dc_write('discord.json', ['v' => 1, 'hooks' => $h] + array_intersect_key(dc_read('discord.json'), ['app' => 1])); }   // keeps the /weather settings (lib/dcapp.php)
 function dc_clean_name(string $s): string { return mb_substr(trim(preg_replace('/[\x00-\x1F<>&"`]+/u', '', $s) ?? ''), 0, 40); }
 function dc_state(): array { return dc_read('discord-state.json'); }
 function dc_state_put(string $id, array $v): void { $s = dc_state(); $s[$id] = array_merge((array)($s[$id] ?? []), $v); $s = array_intersect_key($s, dc_hooks() + [$id => 1]); dc_write('discord-state.json', $s, 0644); }
@@ -94,8 +94,8 @@ function dc_link_ok(string $u): string {
 function dc_tz(): DateTimeZone { return new DateTimeZone(STATION_TZ); }
 
 // ---- talking to Discord ----
-function dc_http(string $method, string $url, string $type = '', string $body = ''): array {   // [status, decoded answer|null, Retry-After]
-  $h = ($type !== '' ? "Content-Type: $type\r\n" : '') . PWS_UA;
+function dc_http(string $method, string $url, string $type = '', string $body = '', string $auth = ''): array {   // [status, decoded answer|null, Retry-After]
+  $h = ($type !== '' ? "Content-Type: $type\r\n" : '') . ($auth !== '' ? "Authorization: $auth\r\n" : '') . PWS_UA;
   $r = @file_get_contents($url, false, stream_context_create(['http' => ['method' => $method, 'timeout' => 20, 'ignore_errors' => true, 'header' => $h, 'content' => $body]]));
   $st = (int)preg_replace('/^\S+\s+(\d+).*$/s', '$1', (string)($http_response_header[0] ?? '')); $ra = 0;
   foreach ($http_response_header ?? [] as $x) if (stripos($x, 'Retry-After:') === 0) $ra = (int)ceil((float)trim(substr($x, 12)));
@@ -115,13 +115,16 @@ function dc_probe(string $u): array {
   if ($st === 200 && is_array($j) && isset($j['id'])) return [true, mb_substr(preg_replace('/[\x00-\x1F<>&"`]+/u', '', (string)($j['name'] ?? '')), 0, 60)];
   return [false, dc_why($st, $j, $ra)];
 }
-function dc_post(string $u, string $content, string $png, string $alt): array {   // [ok, message]
+function dc_mp(string $content, string $png, string $alt): array {   // [Content-Type, body]: a message with the picture attached
   $p = ['content' => $content, 'allowed_mentions' => ['parse' => []]];   // never pings anyone (no @everyone, no roles)
   if ($png !== '') $p['attachments'] = [['id' => 0, 'filename' => 'weather.png', 'description' => mb_substr($alt, 0, 1024)]];
   $b = '----pwsweather' . bin2hex(random_bytes(8));
-  $body = "--$b\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n" . json_encode($p, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\r\n"
-    . ($png !== '' ? "--$b\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"weather.png\"\r\nContent-Type: image/png\r\n\r\n$png\r\n" : '') . "--$b--\r\n";
-  [$st, $j, $ra] = dc_http('POST', $u . '?wait=true', "multipart/form-data; boundary=$b", $body);
+  return ["multipart/form-data; boundary=$b", "--$b\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n" . json_encode($p, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\r\n"
+    . ($png !== '' ? "--$b\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"weather.png\"\r\nContent-Type: image/png\r\n\r\n$png\r\n" : '') . "--$b--\r\n"];
+}
+function dc_post(string $u, string $content, string $png, string $alt): array {   // [ok, message]
+  [$ty, $body] = dc_mp($content, $png, $alt);
+  [$st, $j, $ra] = dc_http('POST', $u . '?wait=true', $ty, $body);
   return $st >= 200 && $st < 300 ? [true, ''] : [false, dc_why($st, $j, $ra)];
 }
 function dc_json(string $method, string $u, array $p): array {      // [ok, message id | reason]; $u = the link, or the link + /messages/<id> to edit
@@ -209,7 +212,7 @@ $GLOBALS['DC_L'] = 'en';
 function dc_lang(?string $l = null): string { if ($l !== null) $GLOBALS['DC_L'] = lang_code_ok($l) ? $l : 'en'; return $GLOBALS['DC_L']; }
 function dc_tl(string $s, array $v = []): string {
   static $own = null; $l = $GLOBALS['DC_L'];
-  if ($l !== 'en') { $own ??= (array)(require __DIR__ . '/discord/lang.php'); $t = (string)($own[$l][$s] ?? (seo_pack($l)[$s] ?? '')); if ($t !== '') $s = $t; }
+  if ($l !== 'en') { $own ??= (function () { return (array)(require __DIR__ . '/discord/lang.php'); })(); $t = (string)($own[$l][$s] ?? (seo_pack($l)[$s] ?? '')); if ($t !== '') $s = $t; }   // the file in its own scope: its loop variables must not touch $l
   foreach ($v as $k => $x) $s = str_replace('{' . $k . '}', (string)$x, $s);
   return $s;
 }
