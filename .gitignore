@@ -63,6 +63,7 @@ CLAUDE.md
 .claude/docs-checked
 .claude/settings.local.json
 windy_data/
+meteoalarm_data/
 
 # strike map background, built per station by tools/build_lightning_map.php
 lightning_data/

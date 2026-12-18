@@ -39,7 +39,7 @@ define('REL_WORK', REL_DATA . '/update');
 define('REL_NEWDIR', REL_DATA . '/update-new');
 define('REL_BACKUPS', REL_DATA . '/backups');
 define('REL_KEEP', ['station_config.php', 'modern-assets/js/config.js', '.htaccess', 'admin/.htaccess']);   // files downloaders edit themselves
-define('REL_NEVER', '#^(admin_data|data|xw_cache|airport_cache|airport_data|stats_cache|windy_data|lightning_data)/|(^|/)(stats|cache|airport|xweather|windy)_config\.php$|^\.git/#');
+define('REL_NEVER', '#^(admin_data|data|xw_cache|airport_cache|airport_data|stats_cache|windy_data|lightning_data|meteoalarm_data)/|(^|/)(stats|cache|airport|xweather|windy)_config\.php$|^\.git/#');
 define('REL_ZIP_MAX', 30 * 1048576);           // the release zip (about 3 MB today)
 define('REL_UNZIP_MAX', 120 * 1048576);        // everything in it, unpacked
 define('REL_KEEP_BACKUPS', 3);

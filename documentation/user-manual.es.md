@@ -189,6 +189,7 @@ Los avisos y advertencias meteorológicos oficiales aparecen como una franja baj
 - **Estación principal:** los avisos proceden de la Agencia Meteorológica de Japón (JMA). (Una estación instalada fuera de Japón usa Xweather.)
 - **Otro lugar:** los avisos proceden de Xweather, en los países que cubre. Donde no hay servicio, la franja dice «No hay servicio de avisos para este país».
 - **EE. UU.:** para una estación o un lugar en EE. UU. o sus territorios, los avisos vienen directamente del Servicio Meteorológico Nacional de EE. UU. y se comprueban cada minuto. Xweather es la reserva.
+- **Europa:** si el sitio no tiene clave de Xweather, o si Xweather no responde, los avisos vienen de MeteoAlarm, el servicio común de 39 servicios meteorológicos europeos, y se comprueban cada pocos minutos. Amarillo, naranja y rojo son sus tres niveles. El texto oficial se muestra sin cambios: en tu idioma si el servicio lo ofrece; si no, en inglés o en el idioma del país.
 
 Señala la franja para ver un resumen rápido. Haz clic en su botón para ver todos los detalles. Haz clic fuera o pulsa Esc para cerrarlos.
 
@@ -204,7 +205,7 @@ Cuando hay un aviso con peligro para la vida en el lugar mostrado, aparece un ba
 
 - **Japón (estación principal):** avisos de nivel 4 y 5.
 - **EE. UU.:** avisos de tornado, viento extremo, tsunami, huracán (tifón) y marejada ciclónica, y órdenes de evacuación; inundaciones repentinas y tormentas severas solo si el Servicio Meteorológico Nacional las marca como especialmente peligrosas.
-- **Otros países:** avisos marcados como «extremo» o de emergencia.
+- **Otros países:** avisos marcados como «extremo» o de emergencia. En Europa son los avisos rojos. A menudo llegan un día antes: hasta que empieza el aviso, el banner aconseja prepararse.
 
 Si el banner se vuelve marrón, el aviso no se ha podido confirmar desde hace unos minutos: considérelo aún en vigor y consulte los medios locales. **Esta página solo ayuda mientras está abierta y no puede despertarle, así que no dependa solo de ella:** mantenga activadas las alertas de emergencia del teléfono.
 
@@ -495,6 +496,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
   - la estación Davis y CumulusMX
   - Xweather y Open-Meteo (si el dueño del sitio ha elegido un modelo concreto para el pronóstico de la estación, como JMA o ECMWF, el pie de página lo nombra)
   - JMA (avisos; en la estación principal en Japón también el espesor de nieve de AMeDAS y el pluviómetro con calefacción, procesados por este sitio) y USGS
+  - EUMETNET – MeteoAlarm: avisos en Europa
   - Centro Nacional Interagencial de Incendios de EE. UU.: incendios forestales en EE. UU.
   - aviationweather.gov y OurAirports
   - NOAA SWPC, Windy.com y OpenStreetMap
@@ -516,7 +518,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
 | Viento «Ahora» cada 2 segundos | Sí (brújula Simple) | No |
 | Historial y récords | Registros propios de la estación | Datos históricos de un modelo (ERA5), más suaves que las mediciones reales |
 | Horas de sol | Sí | No se muestran (los modelos las sobrestiman) |
-| Avisos | Agencia Meteorológica de Japón | Xweather, donde esté disponible; en EE. UU., el Servicio Meteorológico Nacional |
+| Avisos | Agencia Meteorológica de Japón | Xweather, donde esté disponible; en EE. UU., el Servicio Meteorológico Nacional; en Europa, MeteoAlarm como reserva |
 | Temperatura y humedad de la tarjeta Ahora | Medidas por la estación | De una estación meteorológica pública cercana si hay una lo bastante cerca (sección 3); si no, estimadas |
 | Chip de estado | **En directo** | **En directo** con una estación cercana; si no, **Estimado** |
 

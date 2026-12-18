@@ -17,7 +17,7 @@ require_once dirname(__DIR__, 2) . '/lib/cache.php';
 function key_services(): array {
   return [
     'xweather' => ['name' => 'Xweather', 'file' => 'xweather_config.php', 'guard' => 'XWEATHER_API',
-      'what' => 'Forecasts, air quality, lightning, rain in the next hour, and warnings outside Japan and the USA.',
+      'what' => 'Forecasts, air quality, lightning, rain in the next hour, and warnings outside Japan, the USA and Europe (there it is the first source, MeteoAlarm the backup).',
       'get' => 'Your Xweather account → Apps: the Client ID and Client secret of your app. No account yet? See the plans; station owners who share their data on PWSweather may qualify for a free contributor plan.',
       'links' => [['Xweather plans and sign-up', 'https://www.xweather.com/pricing'], ['Your Xweather account (apps and keys)', 'https://account.xweather.com/'], ['PWSweather', 'https://www.pwsweather.com/']],
       'fields' => ['client_id' => 'Client ID', 'client_secret' => 'Client secret']],

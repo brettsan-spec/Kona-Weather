@@ -189,6 +189,7 @@ Officiële weerwaarschuwingen en adviezen verschijnen als een strook onder de te
 - **Eigen station:** de waarschuwingen komen van de Japanse Meteorologische Dienst (JMA). (Een station buiten Japan gebruikt in plaats daarvan Xweather.)
 - **Andere plaats:** de waarschuwingen komen van Xweather, voor de landen die het dekt. Waar geen bron is, zegt de strook "Geen waarschuwingsbron voor dit land".
 - **VS:** voor een station of plaats in de VS of hun gebieden komen de waarschuwingen rechtstreeks van de Amerikaanse National Weather Service en worden ze elke minuut gecontroleerd. Xweather is de reserve.
+- **Europa:** als de site geen Xweather-sleutel heeft, of als Xweather niet antwoordt, komen de waarschuwingen van MeteoAlarm, de gezamenlijke dienst van 39 Europese weerdiensten, en worden ze om de paar minuten gecontroleerd. Geel, oranje en rood zijn de drie niveaus. De officiële tekst wordt ongewijzigd getoond: in uw taal als de dienst die aanbiedt, anders in het Engels of de taal van het land.
 
 Wijs de strook aan voor een korte samenvatting. Klik op de knop erop voor alle details. Klik ernaast of druk op Esc om ze te sluiten.
 
@@ -204,7 +205,7 @@ Geldt er op de getoonde plaats een levensbedreigende waarschuwing, dan verschijn
 
 - **Japan (eigen station):** waarschuwingen van niveau 4 en 5.
 - **VS:** waarschuwingen voor tornado's, extreme wind, tsunami's, orkanen (tyfoons) en stormvloed, en evacuatiebevelen; plotselinge overstromingen en zwaar onweer alleen als de National Weather Service ze als bijzonder gevaarlijk aanmerkt.
-- **Elders:** waarschuwingen die als 'extreem' of als noodsituatie zijn aangemerkt.
+- **Elders:** waarschuwingen die als 'extreem' of als noodsituatie zijn aangemerkt. In Europa zijn dat de rode waarschuwingen. Ze komen vaak een dag vooraf: tot de waarschuwing ingaat, raadt de banner aan u voor te bereiden.
 
 Wordt de banner bruin, dan kon de waarschuwing enkele minuten niet worden bevestigd: ga ervan uit dat ze nog geldt en volg lokale media. **Deze pagina helpt alleen zolang ze open is en kan u niet wekken, dus vertrouw er niet alleen op:** laat de noodmeldingen van uw telefoon aan staan.
 
@@ -495,6 +496,7 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
   - het Davis-station en CumulusMX
   - Xweather en Open-Meteo (heeft de eigenaar voor de verwachting van het station één weermodel gekozen, zoals JMA of ECMWF, dan noemt de voettekst het)
   - JMA (waarschuwingen; bij het eigen station in Japan ook de AMeDAS-sneeuwhoogte en de verwarmde regenmeter, verwerkt door deze site) en USGS
+  - EUMETNET – MeteoAlarm: waarschuwingen in Europa
   - National Interagency Fire Center (VS): natuurbranden in de VS
   - aviationweather.gov en OurAirports
   - NOAA SWPC, Windy.com en OpenStreetMap
@@ -516,7 +518,7 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
 | Wind "Nu" per 2 seconden | Ja (kompas Eenvoudig) | Nee |
 | Geschiedenis en records | Eigen gegevens van het station | Historische modelgegevens (ERA5), gladder dan echte metingen |
 | Zonuren | Ja | Niet getoond (modellen overschatten ze) |
-| Waarschuwingen | Japanse Meteorologische Dienst | Xweather, waar beschikbaar; in de VS de National Weather Service |
+| Waarschuwingen | Japanse Meteorologische Dienst | Xweather, waar beschikbaar; in de VS de National Weather Service; in Europa MeteoAlarm als reserve |
 | Temperatuur en luchtvochtigheid in de kaart Nu | Gemeten door het station | Van een openbaar weerstation in de buurt als dat dichtbij genoeg is (hoofdstuk 3), anders geschat |
 | Statuschip | **Live** | **Live** met een station in de buurt, anders **Geschat** |
 

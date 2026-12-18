@@ -189,6 +189,7 @@ Amtliche Unwetterwarnungen und Hinweise erscheinen als Streifen unter der Temper
 - **Eigene Station:** Die Warnungen stammen vom Japanischen Wetterdienst (JMA). (Eine außerhalb Japans installierte Station verwendet stattdessen Xweather.)
 - **Anderer Ort:** Die Warnungen stammen von Xweather, für die Länder, die es abdeckt. Wo es keinen Dienst gibt, steht im Streifen „Für dieses Land gibt es keinen Warndienst“.
 - **USA:** Für eine Station oder einen Ort in den USA oder ihren Außengebieten kommen die Warnungen direkt vom US-Wetterdienst (NWS) und werden jede Minute geprüft. Xweather dient als Reserve.
+- **Europa:** Hat die Website keinen Xweather-Schlüssel oder antwortet Xweather nicht, kommen die Warnungen von MeteoAlarm, dem gemeinsamen Dienst von 39 europäischen Wetterdiensten, und werden alle paar Minuten geprüft. Gelb, Orange und Rot sind die drei Stufen. Der amtliche Text wird unverändert gezeigt: in Ihrer Sprache, wenn der Dienst sie anbietet, sonst auf Englisch oder in der Landessprache.
 
 Zeigen Sie auf den Streifen für eine kurze Zusammenfassung. Klicken Sie auf seine Schaltfläche für alle Einzelheiten. Klicken Sie daneben oder drücken Sie Esc, um sie zu schließen.
 
@@ -204,7 +205,7 @@ Gilt am gezeigten Ort eine lebensbedrohliche Warnung, erscheint über den Karten
 
 - **Japan (eigene Station):** Warnungen der Stufen 4 und 5.
 - **USA:** Warnungen vor Tornado, extremem Wind, Tsunami, Hurrikan (Taifun) und Sturmflut sowie Evakuierungsanordnungen; Sturzfluten und schwere Gewitter nur, wenn der US-Wetterdienst sie als besonders gefährlich kennzeichnet.
-- **Anderswo:** Warnungen, die als „extrem“ oder als Notfall gekennzeichnet sind.
+- **Anderswo:** Warnungen, die als „extrem“ oder als Notfall gekennzeichnet sind. In Europa sind das die roten Warnungen. Sie kommen oft einen Tag im Voraus: Bis die Warnung beginnt, rät das Banner, sich vorzubereiten.
 
 Wird das Banner braun, konnte die Warnung seit einigen Minuten nicht bestätigt werden: Gehen Sie davon aus, dass sie noch gilt, und prüfen Sie lokale Medien. **Diese Seite hilft nur, solange sie geöffnet ist, und kann Sie nicht wecken. Verlassen Sie sich nicht allein darauf:** Lassen Sie die Notfallwarnungen Ihres Telefons eingeschaltet.
 
@@ -495,6 +496,7 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
   - die Davis-Station und CumulusMX
   - Xweather und Open-Meteo (hat der Betreiber für die Vorhersage der Station ein bestimmtes Wettermodell gewählt, etwa JMA oder ECMWF, nennt die Fußzeile es)
   - JMA (Warnungen; bei der eigenen Station in Japan auch die AMeDAS-Schneehöhe und der beheizte Regenmesser, von dieser Seite verarbeitet) und USGS
+  - EUMETNET – MeteoAlarm: Warnungen in Europa
   - National Interagency Fire Center (USA): Waldbrände in den USA
   - aviationweather.gov und OurAirports
   - NOAA SWPC, Windy.com und OpenStreetMap
@@ -516,7 +518,7 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
 | „Jetzt“-Wind im 2-Sekunden-Takt | Ja (Kompass Einfach) | Nein |
 | Verlauf und Rekorde | Eigene Aufzeichnungen der Station | Historische Modelldaten (ERA5), glatter als echte Messungen |
 | Sonnenstunden | Ja | Nicht angezeigt (Modelle überschätzen sie) |
-| Warnungen | Japanischer Wetterdienst | Xweather, wo verfügbar; in den USA der US-Wetterdienst (NWS) |
+| Warnungen | Japanischer Wetterdienst | Xweather, wo verfügbar; in den USA der US-Wetterdienst (NWS); in Europa MeteoAlarm als Reserve |
 | Temperatur und Luftfeuchte der Jetzt-Karte | Von der Station gemessen | Von einer nahen öffentlichen Wetterstation, wenn eine nah genug ist (Abschnitt 3), sonst geschätzt |
 | Status-Chip | **Live** | **Live** mit einer nahen Station, sonst **Geschätzt** |
 

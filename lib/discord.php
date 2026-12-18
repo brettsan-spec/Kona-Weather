@@ -600,10 +600,16 @@ function dc_send_week(string $id, bool $test = false, ?array $wk = null): array 
 // Where the station's warnings come from: JMA for a station in Japan (station settings jma_feed + jma_area), else Xweather's official
 // alerts (needs a key; Xweather carries some 50 countries and answers "no alerts" the same for the others).
 // 'nws' = a station in the USA or a US territory: the National Weather Service itself (2026-12-18), no key needed
-function dc_warn_src(): string { require_once __DIR__ . '/nws.php'; return JMA_FEED !== '' && JMA_AREA !== '' ? 'jma' : (nws_cc(seo_station()['cc']) ? 'nws' : (secrets_xw_set() ? 'xw' : '')); }
+// 'ma' = Europe without an Xweather key: MeteoAlarm (no switching between the two here: their warnings have different numbers, so everything would be posted twice)
+function dc_warn_src(): string { require_once __DIR__ . '/nws.php'; require_once __DIR__ . '/meteoalarm.php'; return JMA_FEED !== '' && JMA_AREA !== '' ? 'jma' : (nws_cc(seo_station()['cc']) ? 'nws' : (secrets_xw_set() ? 'xw' : (ma_cc(seo_station()['cc']) ? 'ma' : ''))); }
 function dc_warnings(): ?array {
   $src = dc_warn_src(); if ($src === 'jma') { require_once __DIR__ . '/jmawarn.php'; return jma_warn_now(); }
   if ($src === '') return null;
+  if ($src === 'ma') {
+    $j = ma_alerts(STATION_LAT, STATION_LON, seo_station()['cc'], true); if (!$j['ok'] || time() - $j['at'] > 600) return null;   // nothing certain: the messages stay as they are
+    $out = []; foreach ($j['items'] as $a) $out[$a['id']] = ['lv' => $a['lv'], 'name' => '', 'jp' => '', 'note' => '', 'until' => $a['ends'], 'now' => $a['now'], 'ma' => $a];   // name and text in each channel's language: dc_wname(), dc_warn_embeds()
+    return $out;
+  }
   if ($src === 'nws') {
     $j = nws_alerts(STATION_LAT, STATION_LON, true); $fresh = $j && time() - (int)$j['at'] <= 600;   // a short gap: go on with the last answer
     if (!$fresh && !secrets_xw_set()) return null;                                                  // nothing certain: the messages stay as they are
@@ -634,13 +640,24 @@ function dc_warnings(): ?array {
   return $out;
 }
 const DC_LV = [2 => ['Advisory', 0xFACC15], 3 => ['Warning', 0xEF4444], 4 => ['Dangerous warning', 0xA855F7], 5 => ['Emergency warning', 0xF0ABFC]];
-function dc_wname(array $w): string { return dc_lang() === 'ja' && $w['jp'] !== '' ? $w['jp'] : dc_tl($w['name']); }   // like the page's wName(): Japanese names on a Japanese page
+function dc_wname(array $w): string {
+  if (isset($w['ma'])) { $k = 'wt|' . $w['ma']['t']; $t = dc_tl($k); return dc_tl(MA_NAME[$w['lv']], ['t' => $t === $k ? $w['ma']['t'] : $t]); }
+  return dc_lang() === 'ja' && $w['jp'] !== '' ? $w['jp'] : dc_tl($w['name']);   // like the page's wName(): Japanese names on a Japanese page
+}
 function dc_warn_embeds(array $cur, string $src): array {
   uasort($cur, fn($a, $b) => $b['lv'] <=> $a['lv']); $e = [];
   foreach (array_slice($cur, 0, 10, true) as $w) { $nm = dc_wname($w);
+    if (isset($w['ma'])) {                                           // the service's own title and text, unchanged; a very long one ends with the link (Discord allows 6,000 letters a message)
+      $m = ma_pick($w['ma'], dc_lang()); $max = intdiv(4200, min(10, count($cur))); $x = trim($m['body'] . "\n" . $m['todo']); if (mb_strlen($x) > $max) $x = mb_substr($x, 0, $max) . '… https://www.meteoalarm.org';
+      $e[] = ['title' => mb_substr($nm, 0, 250), 'color' => [2 => 0xFACC15, 3 => 0xFB923C, 4 => 0xEF4444][$w['lv']] ?? 0xFACC15, 'url' => 'https://www.meteoalarm.org/',
+        'description' => trim(($m['own'] !== '' ? '**' . $m['own'] . "**\n" : '') . $x . ($m['begins'] > time() ? "\n" . dc_tl('From {a} until {b}', ['a' => "<t:{$m['begins']}:f>", 'b' => "<t:{$m['ends']}:f>"]) : ($m['ends'] ? "\n" . dc_tl('Until {t}', ['t' => "<t:{$m['ends']}:f>"]) : '')) . ($m['sent'] ? dc_tl(' · issued {t}', ['t' => "<t:{$m['sent']}:f>"]) : '')),
+        'footer' => ['text' => dc_tl('Source: {s} via MeteoAlarm', ['s' => $m['by'] ?: 'EUMETNET'])]];
+      continue;
+    }
     $e[] = ['title' => mb_substr($nm, 0, 250), 'color' => DC_LV[$w['lv']][1] ?? 0xFACC15,
       'description' => mb_substr(trim(dc_tl($w['note']) . ($w['until'] ? "\n" . dc_tl('Until {t}', ['t' => "<t:{$w['until']}:f>"]) : '')), 0, 1000) ?: null,
-      'footer' => ['text' => dc_tl(DC_LV[$w['lv']][0] ?? 'Alert') . ($w['jp'] !== '' && $w['jp'] !== $nm ? ' · ' . $w['jp'] : '') . ' · ' . dc_tl($src === 'jma' ? 'Japan Meteorological Agency' : ($src === 'nws' ? 'US National Weather Service' : 'Official alert via Xweather'))]]; }
+      'footer' => ['text' => dc_tl(DC_LV[$w['lv']][0] ?? 'Alert') . ($w['jp'] !== '' && $w['jp'] !== $nm ? ' · ' . $w['jp'] : '') . ' · ' . dc_tl($src === 'jma' ? 'Japan Meteorological Agency' : ($src === 'nws' ? 'US National Weather Service' : ($src === 'ma' ? 'MeteoAlarm' : 'Official alert via Xweather')))]]; }
+  if ($src === 'ma' && $e) $e[count($e) - 1]['footer']['text'] .= "\n" . dc_tl(MA_DELAY);   // their terms
   foreach ($e as &$x) if ($x['description'] === null) unset($x['description']);
   return $e;
 }
@@ -668,7 +685,7 @@ function dc_warn_step(string $id, array $h, array $s, ?array $cur, string $place
     $sent[] = time(); dc_state_put($id, ['sent' => $sent, 'warn' => ['id' => $mid, 'set' => $set, 'unt' => $unt, 'names' => array_map('dc_wname', $cur), 'at' => time()]]);
     return;
   }
-  if (array_keys($prev) == array_keys($set) && ($src !== 'nws' || ($w['unt'] ?? $unt) == $unt)) return;   // nothing ended, no new end time (the NWS extends warnings under the same number) (a weaker level of the same warning is not news)
+  if (array_keys($prev) == array_keys($set) && (!in_array($src, ['nws', 'ma'], true) || ($w['unt'] ?? $unt) == $unt)) return;   // nothing ended, no new end time (the NWS extends warnings under the same number) (a weaker level of the same warning is not news)
   $gone = array_diff_key((array)($w['names'] ?? []), $cur); $mid = (string)($w['id'] ?? '');
   if ($mid !== '') {
     $tv = ['p' => $place, 't' => '<t:' . time() . ':t>', 'names' => implode(dc_tl(', '), $gone)];

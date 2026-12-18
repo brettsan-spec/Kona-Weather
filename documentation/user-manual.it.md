@@ -189,6 +189,7 @@ Le allerte e gli avvisi meteo ufficiali compaiono come una striscia sotto la tem
 - **Stazione di casa:** le allerte vengono dall'Agenzia Meteorologica Giapponese (JMA). (Una stazione fuori dal Giappone usa invece Xweather.)
 - **Altro luogo:** le allerte vengono da Xweather, per i paesi che copre. Dove non c'è una fonte, la striscia dice "Nessun servizio di allerte per questo paese".
 - **USA:** per una stazione o un luogo negli Stati Uniti o nei loro territori, le allerte vengono direttamente dal National Weather Service e sono controllate ogni minuto. Xweather è la riserva.
+- **Europa:** se il sito non ha una chiave Xweather, o se Xweather non risponde, le allerte vengono da MeteoAlarm, il servizio comune di 39 servizi meteorologici europei, e sono controllate ogni pochi minuti. Giallo, arancione e rosso sono i suoi tre livelli. Il testo ufficiale è mostrato senza modifiche: nella tua lingua se il servizio la offre, altrimenti in inglese o nella lingua del paese.
 
 Passa sopra la striscia per un breve riassunto. Fai clic sul pulsante sulla striscia per tutti i dettagli. Fai clic fuori o premi Esc per chiuderli.
 
@@ -204,7 +205,7 @@ Quando nel luogo mostrato è in vigore un'allerta con pericolo di vita, sopra le
 
 - **Giappone (stazione di casa):** allerte di livello 4 e 5.
 - **USA:** allerte per tornado, vento estremo, tsunami, uragano (tifone) e mareggiata, e ordini di evacuazione; alluvioni lampo e temporali violenti solo se il National Weather Service li segnala come particolarmente pericolosi.
-- **Altrove:** allerte indicate come «estreme» o di emergenza.
+- **Altrove:** allerte indicate come «estreme» o di emergenza. In Europa sono le allerte rosse. Spesso arrivano un giorno prima: finché l'allerta non inizia, il banner consiglia di prepararsi.
 
 Se il banner diventa marrone, l'allerta non è stata confermata da alcuni minuti: consideratela ancora in vigore e consultate i media locali. **Questa pagina aiuta solo mentre è aperta e non può svegliarvi, quindi non affidatevi solo a essa:** tenete attivi gli avvisi di emergenza del telefono.
 
@@ -495,6 +496,7 @@ Tre pannelli che riassumono i dati a lungo termine. Il titolo dice "Totali e rec
   - la stazione Davis e CumulusMX
   - Xweather e Open-Meteo (se il proprietario del sito ha scelto un modello preciso per le previsioni della stazione, come JMA o ECMWF, il piè di pagina lo indica)
   - JMA (allerte; per la stazione di casa in Giappone anche l'altezza della neve AMeDAS e il pluviometro riscaldato, elaborati da questo sito) e USGS
+  - EUMETNET – MeteoAlarm: allerte in Europa
   - National Interagency Fire Center (USA): incendi boschivi negli USA
   - aviationweather.gov e OurAirports
   - NOAA SWPC, Windy.com e OpenStreetMap
@@ -516,7 +518,7 @@ Tre pannelli che riassumono i dati a lungo termine. Il titolo dice "Totali e rec
 | Vento "Ora" ogni 2 secondi | Sì (bussola Semplice) | No |
 | Storico e record | Dati della stazione stessa | Dati storici di modello (ERA5), più regolari delle misure reali |
 | Ore di sole | Sì | Non mostrate (i modelli le sovrastimano) |
-| Allerte | Agenzia Meteorologica Giapponese | Xweather, dove disponibile; negli USA il National Weather Service |
+| Allerte | Agenzia Meteorologica Giapponese | Xweather, dove disponibile; negli USA il National Weather Service; in Europa MeteoAlarm come riserva |
 | Temperatura e umidità nel riquadro Ora | Misurate dalla stazione | Da una stazione meteo pubblica vicina se è abbastanza vicina (capitolo 3), altrimenti stimate |
 | Chip di stato | **Live** | **Live** con una stazione vicina, altrimenti **Stimato** |
 

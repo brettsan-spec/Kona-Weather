@@ -189,6 +189,7 @@ Les alertes et avis météorologiques officiels apparaissent dans une bande sous
 - **Station principale :** les alertes viennent de l'Agence météorologique du Japon (JMA). (Une station installée hors du Japon utilise Xweather à la place.)
 - **Autre lieu :** les alertes viennent de Xweather, pour les pays qu'il couvre. Là où il n'y a pas de flux, la bande indique « Pas de flux d'alertes pour ce pays ».
 - **États-Unis :** pour une station ou un lieu aux États-Unis ou dans leurs territoires, les alertes viennent directement du National Weather Service et sont vérifiées chaque minute. Xweather sert de secours.
+- **Europe :** si le site n'a pas de clé Xweather, ou si Xweather ne répond pas, les alertes viennent de MeteoAlarm, le service commun de 39 services météorologiques européens, et sont vérifiées toutes les quelques minutes. Jaune, orange et rouge sont ses trois niveaux. Le texte officiel est affiché sans modification : dans votre langue si le service la propose, sinon en anglais ou dans la langue du pays.
 
 Survolez la bande pour un résumé rapide. Cliquez sur son bouton pour tous les détails. Cliquez à l'extérieur ou appuyez sur Échap pour les fermer.
 
@@ -204,7 +205,7 @@ Quand une alerte mettant la vie en danger est en vigueur au lieu affiché, une b
 
 - **Japon (station principale) :** alertes de niveau 4 et 5.
 - **États-Unis :** alertes à la tornade, aux vents extrêmes, au tsunami, à l'ouragan (typhon) et à la submersion marine, et ordres d'évacuation ; crues soudaines et orages violents seulement si le National Weather Service les signale comme particulièrement dangereux.
-- **Ailleurs :** alertes marquées « extrême » ou d'urgence.
+- **Ailleurs :** alertes marquées « extrême » ou d'urgence. En Europe, ce sont les alertes rouges. Elles arrivent souvent un jour à l'avance : jusqu'au début de l'alerte, le bandeau conseille de se préparer.
 
 Si la bannière devient brune, l'alerte n'a pas pu être confirmée depuis quelques minutes : considérez-la comme toujours en vigueur et consultez les médias locaux. **Cette page n'aide que lorsqu'elle est ouverte et ne peut pas vous réveiller ; ne comptez pas uniquement sur elle :** gardez les alertes d'urgence de votre téléphone activées.
 
@@ -495,6 +496,7 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
   - la station Davis et CumulusMX
   - Xweather et Open-Meteo (si le propriétaire du site a choisi un modèle précis pour les prévisions de la station, comme JMA ou ECMWF, le pied de page le nomme)
   - JMA (alertes ; à la station principale au Japon, aussi la hauteur de neige AMeDAS et le pluviomètre chauffé, traités par ce site) et USGS
+  - EUMETNET – MeteoAlarm : alertes en Europe
   - National Interagency Fire Center (États-Unis) : feux de forêt aux États-Unis
   - aviationweather.gov et OurAirports
   - NOAA SWPC, Windy.com et OpenStreetMap
@@ -516,7 +518,7 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
 | Vent « Instant » toutes les 2 secondes | Oui (boussole Simple) | Non |
 | Historique et records | Relevés propres de la station | Données historiques de modèle (ERA5), plus lisses que les vraies mesures |
 | Heures d'ensoleillement | Oui | Non affichées (les modèles les surestiment) |
-| Alertes | Agence météorologique du Japon | Xweather, là où c'est disponible ; National Weather Service aux États-Unis |
+| Alertes | Agence météorologique du Japon | Xweather, là où c'est disponible ; National Weather Service aux États-Unis ; MeteoAlarm en secours en Europe |
 | Température et humidité de la carte Instant | Mesurées par la station | D'une station météo publique proche s'il y en a une assez près (section 3), sinon estimées |
 | Puce d'état | **En direct** | **En direct** avec une station proche, sinon **Estimé** |
 

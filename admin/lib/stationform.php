@@ -43,7 +43,7 @@ function station_parts(array $cur, array $bad = [], bool $wiz = false): array {
     . '<div class="stcum"><p class="ahint">CumulusMX must send its live file and history to this site: ' . ($wiz ? 'the next step shows how, and whether they arrive.' : 'the <a href="./?p=setup&amp;s=connect">setup guide</a> shows how, and whether they arrive.') . '</p></div>'
     . '<div class="stnone"><p>This works at once, without any key: current weather, forecast and history are estimates from computer models (Open-Meteo), and the page says "Estimated". Two optional keys add more:</p>'
     . '<ul class="stkeys"><li>' . $wst($wset) . ' <span><b>Windy</b> (free): temperature and humidity measured by a personal weather station near you, when there is one within 5 km.</span></li>'
-    . '<li>' . $wst(secrets_xw_set()) . ' <span><b>Xweather</b>: its own forecast, rain in the next hour, lightning, official warnings outside Japan and the USA, and the air-quality map.</span></li></ul>'
+    . '<li>' . $wst(secrets_xw_set()) . ' <span><b>Xweather</b>: its own forecast, rain in the next hour, lightning, official warnings outside Japan, the USA and Europe, and the air-quality map.</span></li></ul>'
     . ($wiz ? '<p>You can add them in a later step.</p>' : '<p><a href="./?p=keys">Add keys on the Keys page</a>. Save this page first.</p>')
     . '<p class="ahint">Left out without a station: the sunshine counter, the wind reading every two seconds and the forecast check.</p></div>';
   $P['location'] = ''

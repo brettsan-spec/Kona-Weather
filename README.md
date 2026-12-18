@@ -12,7 +12,7 @@ It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for a
 - **Astronomy:** sunrise and sunset, a sun-and-moon sky chart, moon phase, aurora outlook and meteor showers.
 - **History:** a zoomable last-24-hours chart, history and comparison charts (click a day to see it hour by hour next to the same day last year), a wind rose, records and the "average year".
 - **Snow (stations in Japan):** in winter, snow on the ground and new snow from the nearest JMA station, its heated rain gauge's total (and a hint when snow seems to block your own gauge), a Snow tab in the 24-hour chart, this winter's snowfall and deepest snow, and snowy ground in the sky animation.
-- **Warnings and alerts:** from the Japan Meteorological Agency (stations in Japan), the US National Weather Service (USA) or Xweather (elsewhere), with a red banner for life-threatening ones.
+- **Warnings and alerts:** from the Japan Meteorological Agency (stations in Japan), the US National Weather Service (USA), MeteoAlarm (Europe) or Xweather (elsewhere, and first choice in Europe with a key), with a red banner for life-threatening ones.
 - **Extras:** an earthquake chip, a wildfire chip (places in the USA) and a local airport card, with METAR and TAF reports, a delay outlook and a runway estimate.
 - **Other places:** visitors can pick any town. The page then uses free model data, plus real readings from a nearby public weather station (Windy Open data) when there is one.
 - **Discord:** weather cards every morning (and evening), a weekly summary, official warnings and lightning messages in your Discord channels, in ten languages, and a `/weather` command for any town or city. Optional, set up in the admin area.
@@ -23,7 +23,7 @@ It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for a
 
 - A web server with **PHP 8**. A Synology NAS with Web Station works well.
 - For your own station's readings: a weather station with **CumulusMX** (version 4 or 5) and **MySQL or MariaDB**. Without a station you need neither.
-- Recommended: an **Xweather** account. It is free ("PWS contributor" plan) when you share your station's data with Xweather. Without a key the forecast comes from Open-Meteo, and lightning, next-hour rain and warnings outside Japan and the USA are left out.
+- Recommended: an **Xweather** account. It is free ("PWS contributor" plan) when you share your station's data with Xweather. Without a key the forecast comes from Open-Meteo, and lightning, next-hour rain and warnings outside Japan, the USA and Europe are left out.
 - Optional: a **Windy Stations** API key, for readings from nearby stations.
 
 There is no build step: the dashboard is plain HTML, JavaScript and PHP files.
@@ -52,6 +52,7 @@ The code is under the MIT licence, but the data is not: each service has its own
 | [Japan Meteorological Agency](https://www.jma.go.jp/) | Warnings for stations in Japan; snow depth and a heated rain gauge (AMeDAS) for winter; tide tables for visitor places in Japan | Public data under JMA's terms: credit the source and say the data is processed ("processed by this site" in the footer) |
 | [GSI Japan](https://maps.gsi.go.jp/) (reverse geocoder) | Finds the municipality of a station in Japan, only while its owner picks a place on the admin Station page | Free, no key |
 | [USGS](https://earthquake.usgs.gov/) | Earthquakes | Public domain |
+| [EUMETNET – MeteoAlarm](https://www.meteoalarm.org/) | Warnings for stations and places in Europe, without an Xweather key or when Xweather doesn't answer | CC BY 4.0 with extra terms: name the national weather service, show the time of issue, link to meteoalarm.org, show their sentence about time delays, stay under 10 minutes behind. The page does all of this |
 | [US National Interagency Fire Center](https://data-nifc.opendata.arcgis.com/) | Wildfires near stations and places in the USA | Open data, no key |
 | [aviationweather.gov](https://aviationweather.gov/) and [OurAirports](https://ourairports.com/) | Airport reports and the airport list | Public data; aviationweather.gov asks for a custom User-Agent |
 | [NOAA SWPC](https://www.swpc.noaa.gov/) | Aurora (Kp index) | Public domain |

@@ -91,7 +91,7 @@ function status_sections(): array {
   require_once "$root/lib/secrets.php";                                    // keys from the admin area's Keys page win over the files
   $xc = secrets_apply('xweather', st_cfg('xweather_config.php', 'XWEATHER_API', []) ?? []);
   $S[] = st_filled($xc['client_id'] ?? '') && st_filled($xc['client_secret'] ?? '') ? st_item('Xweather key', 'ok', 'set')
-       : st_item('Xweather key', STATION_LIVE ? 'warn' : 'info', 'not set: the forecast comes from Open-Meteo', 'Optional. It adds rain in the next hour, lightning, official warnings (outside Japan and the USA) and the air-quality map: add it on the Keys page.');
+       : st_item('Xweather key', STATION_LIVE ? 'warn' : 'info', 'not set: the forecast comes from Open-Meteo', 'Optional. It adds rain in the next hour, lightning, official warnings (outside Japan, the USA and Europe) and the air-quality map: add it on the Keys page.');
   $tal = $db ? null : cache_tally(fn(&$T) => $T);                         // without a database the counters are in xw_cache/_budget.json
   if (!$db && !is_array($tal)) $S[] = st_item('Requests today', 'warn', 'not counted: no database, and xw_cache/ is not writable', 'See "Cache database" and the folders below.');
   else {
@@ -103,7 +103,7 @@ function status_sections(): array {
       $resetIn = (int)ceil((strtotime('tomorrow 00:00 UTC') - time()) / 3600);
       foreach (CACHE_LIMITS as $src => $lim) {
         $u = $use[$src] ?? 0; if ($src === 'xweather' && $left !== null) $u = max($u, $lim['day'] - $left);
-        $pct = $lim['day'] ? $u / $lim['day'] : 0; $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides', 'nws' => 'US National Weather Service', 'nifc' => 'US wildfire list (NIFC)'][$src] ?? $src;
+        $pct = $lim['day'] ? $u / $lim['day'] : 0; $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides', 'nws' => 'US National Weather Service', 'nifc' => 'US wildfire list (NIFC)', 'meteoalarm' => 'MeteoAlarm (European warnings)'][$src] ?? $src;
         $S[] = st_item("$nm requests today", $pct < .7 ? 'ok' : ($pct < .9 ? 'warn' : 'bad'), number_format($u) . ' of ' . number_format($lim['day']) . ' (' . round($pct * 100) . ' %)'
           . ($src === 'xweather' && $left !== null ? ' · Xweather says ' . number_format($left) . ' left' : ''), $pct < .7 ? '' : "The day's count starts again in about $resetIn h (00:00 UTC).");
       }
@@ -137,6 +137,11 @@ function status_sections(): array {
     $T[] = st_item('Windy station list (renewed daily)', $wa, is_file($wl) ? 'made ' . ago_txt(filemtime($wl)) : 'not made yet',
       $wa === 'ok' ? '' : $fail($ws) . 'The every-minute task makes it by itself, within a few minutes of the key being set, then once a day.');
   }
+  // Europe's warning areas (lib/meteoalarm.php)
+  require_once "$root/lib/meteoalarm.php";
+  if (ma_areas_wanted()) { $mb = ma_areas_built(); $ms = lists_state(ma_dir());
+    $T[] = st_item('Map of Europe\'s warning areas (MeteoAlarm)', $mb ? 'ok' : ($ms['err'] ? 'warn' : 'info'), $mb ? 'checked ' . ago_txt($mb) : 'not made yet',
+      time() - $mb < MA_EVERY + 5 * 86400 ? '' : $fail($ms) . ($mb ? 'The every-minute task looks for a newer one by itself; the old one still works.' : 'The every-minute task makes it by itself. Until then warnings for some European countries show as unavailable (only used without an Xweather key, or when Xweather doesn\'t answer).')); }
   // Strike map background (lib/ltmap.php): made once by the every-minute task, or by hand
   require_once "$root/lib/ltmap.php"; $mi = ltmap_info();
   $T[] = ltmap_fits($mi) ? st_item('Strike map background', 'ok', 'built ' . ago_txt((int)$mi['built']) . ' (' . $mi['places'] . ' towns)')

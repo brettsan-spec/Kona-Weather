@@ -187,4 +187,6 @@ function lists_keep(string $name, string $dir, int $built, int $every, int $retr
 function lists_auto(bool $v = false): void {
   lists_keep('airport list', airports_dir(), airports_src()['built'] ?? 0, AIRPORTS_EVERY, 86400, fn() => airports_build(), $v);
   if (windy_key() !== '') lists_keep('Windy station list', dirname(windy_file()), is_file(windy_file()) ? (int)filemtime(windy_file()) : 0, WINDY_EVERY, 3 * 3600, fn() => windy_build(), $v);
+  require_once __DIR__ . '/meteoalarm.php';                                  // which warning area is where in Europe (31 MB fetched only when MeteoAlarm has a newer list)
+  if (ma_areas_wanted()) lists_keep('MeteoAlarm area map', ma_dir(), ma_areas_built(), MA_EVERY, 3 * 3600, fn() => ma_areas_build(), $v);
 }
