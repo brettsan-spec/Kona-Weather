@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (32): aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, HV, HS, PTYPES, PSHADE, PSNOW, flake, snowFlakes, ptype, pint, pdefs, loadAeris, wmo, loadHourly, aClosedH, DAVIS_FC, fcTranslate, renderForecastText, wxShow, renderAeris, fc14, fcHourly, hvPanel
+   DECLARES (33): fcSrc, aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, HV, HS, PTYPES, PSHADE, PSNOW, flake, snowFlakes, ptype, pint, pdefs, loadAeris, wmo, loadHourly, aClosedH, DAVIS_FC, fcTranslate, renderForecastText, wxShow, renderAeris, fc14, fcHourly, hvPanel
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
@@ -15,7 +15,8 @@
       shared/weather-icon.js: icon
       widgets/astronomy.js: astro
       widgets/wind-rose.js: DIRN (direction names in the Hourly view readout)
-   DOM IDs TOUCHED: aeris, aerish, fchead, fcrow, fcsw, forecast, radarwrap
+   ALSO: site-settings.php SITE.fc, forecast.php (the home forecast's source, admin Forecast check page)
+   DOM IDs TOUCHED: aeris, aerish, ftfc, fchead, fcrow, fcsw, forecast, radarwrap
    ============================================================================= */
 /* ================= AERISWEATHER 5-DAY FORECAST + HOURLY BREAKDOWN =================
    The first three day cards (today and the next two days) are buttons: click one to open its hours, click again to close.
@@ -27,6 +28,7 @@ const AH = 3;
    14 days for the same single request). The page always opens on 5 days and the choice is NOT remembered (owner's choice). */
 let FCLEN = 'd5';
 store.set('fclen', '');   // forget the choice older versions saved
+const fcSrc = () => typeof SITE === 'object' && SITE && SITE.fc || '';   // 'jma' | 'ecmwf' | 'gfs' when the owner picked one (site-settings.php), else '' = as always
 async function loadAeris() {
   const el = $('aeris');
   if (!CFG.aeris) { el.className = 'm text-xs'; el.textContent = 'Aeris forecast: set CFG.aeris to your proxy URL.'; return; }
@@ -35,11 +37,15 @@ async function loadAeris() {
     // Xweather (a visitor's place uses the visitors' share of the allowance); without a key, or when it is refused or down, Open-Meteo's free
     // daily forecast (since 2026-12-16 at home as well)
     let u = isHome() ? CFG.aeris : `${CFG.aeris}?${placeQs().slice(1)}`, j = {};
-    if (xwOn()) try { j = await (await fetch(u)).json(); } catch (e) { j = {}; }
+    // The owner picked one model for the home page (admin Forecast check, 2026-12-18): forecast.php first; it knows the source itself, m= only keeps browser copies apart
+    const own = isHome() && fcSrc();
+    if (own) try { const v = `forecast.php?a=daily&m=${own}`; j = await (await fetch(v)).json(); if (j.success) u = v; } catch (e) { j = {}; }
+    if (!j.success && xwOn()) try { j = await (await fetch(u)).json(); } catch (e) { j = {}; }
     if (!j.success) { u = `${CFG.wx}?a=daily${posQs()}`; j = await (await fetch(u)).json(); }
     if (key !== placeKey()) return;                                   // the place changed meanwhile
     if (!j.success) throw 0;
     aerisData = j.response[0].periods; aStamp++;
+    if (isHome()) $('ftfc').textContent = j.model ? '· ' + tl('Forecast: {m} through Open-Meteo, with gaps filled from its best match.', { m:j.model }) : '';   // footer, .hereonly
     // Diagnostics: open the browser console (F12) to compare these raw values with what the cards show
     console.info('[Forecast] raw daily values from ' + u, aerisData.map(p => ({ date:p.dateTimeISO, pop:p.pop, weather:p.weatherPrimary, precipIN:p.precipIN, snowIN:p.snowIN })));
     if (aerisData.length > 1 && aerisData.every(p => +p.pop === 100)) console.warn('[Forecast] every day reports pop = 100 in the data returned by ' + u + '. Open that URL directly: if the JSON shows 100 there, the request made by aeris.php is the cause, not this page.');
@@ -50,7 +56,13 @@ async function loadAeris() {
 const wmo = c => c === 0 ? 'Clear' : c <= 2 ? 'Partly cloudy' : c === 3 ? 'Overcast' : c <= 48 ? 'Fog' : c === 56 || c === 57 ? 'Freezing drizzle' : c <= 55 ? 'Drizzle' : c === 66 || c === 67 ? 'Freezing rain' : c <= 65 ? 'Rain' : c <= 77 ? 'Snow' : c <= 82 ? 'Rain showers' : c <= 86 ? 'Snow showers' : c === 96 || c === 99 ? 'Thunderstorm with hail' : 'Thunderstorm';
 async function loadHourly() {
   let rows = null, src = ''; const key = placeKey();
-  if (CFG.aeris && xwOn()) {
+  const om = (oj, name) => {   // Open-Meteo's hourly JSON → rows; its times are local wall clock without a zone
+    const h = oj.hourly, oOff = (oj.utc_offset_seconds || 0) * 1000;
+    rows = h.time.map((t, i) => ({ ts:Date.parse(t + ':00Z') - oOff, date:t.slice(0, 10), h:+t.slice(11, 13), tF:h.temperature_2m[i], pop:h.precipitation_probability ? h.precipitation_probability[i] : null, txt:wmo(h.weather_code[i]), mph:h.wind_speed_10m[i], gust:h.wind_gusts_10m ? h.wind_gusts_10m[i] : null, dir:h.wind_direction_10m ? h.wind_direction_10m[i] : null, rainIn:h.precipitation[i] }));
+    src = name;
+  };
+  if (isHome() && fcSrc()) try { const oj = await (await fetch(`forecast.php?a=hourly&m=${fcSrc()}`)).json(); om(oj, `${oj.model} · Open-Meteo`); } catch (e) { rows = null; }   // the model the owner picked
+  if (!rows && CFG.aeris && xwOn()) {
     try {
       const u = CFG.aeris + (CFG.aeris.includes('?') ? '&' : '?') + 'filter=1hr&limit=96' + placeQs();
       const j = await (await fetch(u)).json(), ps = j.success && j.response && j.response[0] && j.response[0].periods;
@@ -63,9 +75,7 @@ async function loadHourly() {
   if (!rows) {
     try {
       const u = isHome() ? CFG.ext + '?a=hourly' : `${CFG.wx}?a=hourly${placeQs()}`;   // Open-Meteo (extdata.php for the station, wx.php for a place)
-      const oj = await (await fetch(u)).json(), h = oj.hourly, oOff = (oj.utc_offset_seconds || 0) * 1000;   // its times are local wall clock without a zone
-      rows = h.time.map((t, i) => ({ ts:Date.parse(t + ':00Z') - oOff, date:t.slice(0, 10), h:+t.slice(11, 13), tF:h.temperature_2m[i], pop:h.precipitation_probability ? h.precipitation_probability[i] : null, txt:wmo(h.weather_code[i]), mph:h.wind_speed_10m[i], gust:h.wind_gusts_10m ? h.wind_gusts_10m[i] : null, dir:h.wind_direction_10m ? h.wind_direction_10m[i] : null, rainIn:h.precipitation[i] }));
-      src = 'Open-Meteo';
+      om(await (await fetch(u)).json(), 'Open-Meteo');
     } catch (e) { rows = []; src = 'unavailable'; }
   }
   if (key !== placeKey()) return;

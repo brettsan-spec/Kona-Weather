@@ -7,6 +7,7 @@
    "lang" (step 3) is cleaned by lang.php site_clean_lang(); the owner's own translations live in admin_data/lang-xx.json.
    "look" (step 4: default theme, accent, font) is cleaned by look.php site_clean_look().
    "seo" (2026-12-13: { "index": true, "url": "" }, admin Search page) is cleaned by lib/seo.php site_clean_seo().
+   "fc" (2026-12-18: { "src": "", "quiet": "" }, the home forecast's source) is cleaned by lib/fcsource.php site_clean_fc().
    "notice" (2026-12-05): a short note under the page header, e.g. "Site maintenance on Sunday from 10:00".
      { "on": true, "text": "…", "kind": "info"|"warn", "from": "2026-12-07T10:00"|"", "to": "…"|"" }   (times in the station's zone)
      The text is stored as typed; **bold**, *italic* and __underline__ marks are turned into formatting by notice_html(), after
@@ -15,6 +16,7 @@
 require_once __DIR__ . '/lang.php';
 require_once __DIR__ . '/look.php';
 require_once dirname(__DIR__, 2) . '/lib/seo.php';   // site_clean_seo(): "seo" { index, url } (admin Search page, 2026-12-13)
+require_once dirname(__DIR__, 2) . '/lib/fcsource.php';   // site_clean_fc(): "fc" { src, quiet } (admin Forecast check page, 2026-12-18)
 
 // The dashboard's cards in their original order (= index.html). Each card's <section> carries data-card="<id>".
 //   name, wide = columns on a wide screen (of 4; tablets have 2, phones 1), keep = can't be hidden, note = what hiding it changes
@@ -43,7 +45,7 @@ const SITE_EXTRAS = [
 function site_read(): array {
   $s = ad_read('site.json'); if (!is_array($s)) $s = [];
   $s['cards'] = site_clean_cards($s['cards'] ?? []); $s['lang'] = site_clean_lang($s['lang'] ?? []); $s['look'] = site_clean_look($s['look'] ?? []);
-  $s['notice'] = site_clean_notice($s['notice'] ?? []); $s['seo'] = site_clean_seo($s['seo'] ?? []);
+  $s['notice'] = site_clean_notice($s['notice'] ?? []); $s['seo'] = site_clean_seo($s['seo'] ?? []); $s['fc'] = site_clean_fc($s['fc'] ?? []);
   return $s;
 }
 // Keep only known ids: the order lists every card once (unknown ones dropped; cards a newer version adds go in their default place),
@@ -120,6 +122,7 @@ function site_public(array $s, string $dataDir): array {
   $l['custom'] = array_values(array_filter($l['on'], fn($c) => is_file($dataDir . '/lang-' . $c . '.json')));
   $o = ['cards' => site_clean_cards($s['cards'] ?? []), 'lang' => $l, 'look' => look_public($s['look'] ?? [])];
   if ($nt = notice_public($s['notice'] ?? [])) $o['notice'] = $nt;
+  if ($fc = site_clean_fc($s['fc'] ?? [])['src']) $o['fc'] = $fc;        // the home forecast comes from forecast.php (one Open-Meteo model) instead of aeris.php
   // The station saved on the admin Station page (admin_data/station.json); core.js siteStation() puts it over config.js. Nothing secret: it is all shown on the page.
   if ($st = station_saved()) $o['station'] = array_intersect_key($st, array_flip(['name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport']))
     + ($st['source'] === 'none' ? ['none' => 1] : []) + ['warnJma' => $st['jma_feed'], 'warnArea' => $st['jma_area'], 'snow' => $st['jma_snow'] !== '' || $st['jma_precip'] !== ''];

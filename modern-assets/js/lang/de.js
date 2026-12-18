@@ -1164,4 +1164,5 @@ Object.assign(I18N, {
   "Undo": "Rückgängig",
   "You can save up to {n} places. Remove one to make room for {p}.": "Du kannst bis zu {n} Orte speichern. Entferne einen, um Platz für {p} zu schaffen.",
   "To save this place, press the star beside its name.": "Um diesen Ort zu speichern, drücke auf den Stern neben seinem Namen.",
+  "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "Vorhersage: {m} über Open-Meteo; Lücken füllt dessen bestes Modell.",
 });

@@ -475,7 +475,7 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
 - **Feedback sturen:** opent een klein formulier om de eigenaar van de site iets te laten weten dat niet klopt, een idee, of een vertaling die beter kan. Kies waar het over gaat, schrijf je bericht (tot 1.000 tekens) en, alleen als je een antwoord wilt, je e-mailadres, en druk op **Versturen**. Het bericht gaat alleen naar de eigenaar van de site, die het in het beheergedeelte van de site leest; het wordt niet naar een ander bedrijf gestuurd. Meegestuurd worden de taal van de pagina, de getoonde plaats en de naam van je browser, verder niets. Je kunt een paar berichten per dag sturen. Sluit het formulier met ✕, Esc of een klik ernaast: wat je hebt getypt, blijft staan tot het verstuurd is. (De eigenaar kan het formulier uitzetten; de link is dan weg.)
 - **Bronnen:** links naar elke gegevensbron die de pagina gebruikt:
   - het Davis-station en CumulusMX
-  - Xweather en Open-Meteo
+  - Xweather en Open-Meteo (heeft de eigenaar voor de verwachting van het station één weermodel gekozen, zoals JMA of ECMWF, dan noemt de voettekst het)
   - JMA (waarschuwingen; bij het eigen station in Japan ook de AMeDAS-sneeuwhoogte en de verwarmde regenmeter, verwerkt door deze site) en USGS
   - aviationweather.gov en OurAirports
   - NOAA SWPC, Windy.com en OpenStreetMap

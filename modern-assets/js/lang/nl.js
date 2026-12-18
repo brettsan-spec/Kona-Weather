@@ -1164,4 +1164,5 @@ Object.assign(I18N, {
   "Undo": "Ongedaan maken",
   "You can save up to {n} places. Remove one to make room for {p}.": "Je kunt maximaal {n} plaatsen opslaan. Verwijder er een om ruimte te maken voor {p}.",
   "To save this place, press the star beside its name.": "Druk op de ster naast de naam om deze plaats op te slaan.",
+  "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "Verwachting: {m} via Open-Meteo; ontbrekende waarden komen uit het beste model daarvan.",
 });

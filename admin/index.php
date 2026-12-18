@@ -824,6 +824,19 @@ if ($p === 'db') {
 if ($p === 'fccheck') {
   require_once dirname(__DIR__) . '/lib/fclog.php';
   $GLOBALS['ADMIN_CUR'] = 'fccheck';
+  if ($post) {                                                             // the source the home page shows, or "Not now" on the notice (2026-12-18; lib/fcsource.php)
+    require_once __DIR__ . '/lib/site.php'; $s = site_read(); $do = $_POST['do'] ?? ''; $was = fcs_current(); $until = fc_today(FCS_QUIET_DAYS);
+    if ($do === 'later') { $s['fc']['quiet'] = $until; $ok = site_save($s); if ($ok) admin_log('Forecast check: not now (no notice before ' . $until . ')'); flash($ok ? 'All right: no new recommendation for ' . FCS_QUIET_DAYS . ' days.' : 'Could not save: is admin_data/ writable?'); }
+    elseif ($do === 'src') {
+      $new = (string)($_POST['src'] ?? ''); if (!isset(FCS_MODELS[$new]) && $new !== fcs_default()) { flash('Please pick one of the sources in the list.'); go('./?p=fccheck'); }
+      if ($new === $was) { flash('Nothing was changed.'); go('./?p=fccheck'); }
+      $s['fc'] = ['src' => isset(FCS_MODELS[$new]) ? $new : '', 'quiet' => $until];   // quiet: a fresh choice gets 30 days before anything else is recommended
+      if (!site_save($s)) { flash('Could not save: is admin_data/ writable?'); go('./?p=fccheck'); }
+      admin_log('Forecast check: the page\'s forecast comes from ' . FCS_NAMES[$new] . ' now (was ' . FCS_NAMES[$was] . ')');
+      flash('Saved. Your page shows the ' . FCS_NAMES[$new] . ' forecast the next time it is loaded.');
+    }
+    go('./?p=fccheck');
+  }
   $n = (int)($_GET['d'] ?? 30); if (!in_array($n, [14, 30, 90, 365], true)) $n = 30;
   $lead = (int)($_GET['l'] ?? 1); if (!in_array($lead, [0, 1, 2, 3, 5], true)) $lead = 1;
   $F = ($_GET['u'] ?? '') === 'f';                                               // °F / in instead of °C / mm
@@ -840,6 +853,27 @@ if ($p === 'fccheck') {
 
   $html = '<p class="amuted">Which forecast comes closest at your station, measured instead of going by impression.</p>'
     . '<details class="adet amethod"><summary>How the check works</summary><p>Every morning at ' . FC_HOUR . ':00 the every-minute task saves what each forecast says for the next 7 days. After each day it compares them with what your station really measured.</p><p>Differences are <b>forecast minus real</b>: a positive high means the forecast was too warm.</p></details>';
+  // the source on the page, and how the comparison stands (2026-12-18)
+  $ad = fc_advice(); $cur = $ad['cur']; $nm = fn($s) => h(FCS_NAMES[$s]); $html .= admin_fc_notice($F);
+  $why = ['xw' => 'The usual source. Its days run from 7 am to 7 am.', 'om' => 'The usual source without an Xweather key: Open-Meteo picks a model for your area.',
+    'jma' => 'Japan Meteorological Agency: detailed in Japan, coarse elsewhere. It has no chance of rain, no gusts and only about 10 days.', 'ecmwf' => 'The European centre\'s global model.', 'gfs' => 'The US weather service\'s global model.'];
+  $opt = ''; foreach ([fcs_default(), ...array_keys(FCS_MODELS)] as $k) $opt .= '<label class="aopt"><input type="radio" name="src" value="' . $k . '"' . ($k === $cur ? ' checked' : '') . '><span><b>' . $nm($k) . '</b>' . ($k === $cur ? ' <span class="fcnow">on your page now</span>' : '') . '<span class="ahint">' . h($why[$k]) . '</span></span></label>';
+  $prog = '';
+  if (STATION_LIVE) {
+    $l = $ad['lead']; $cmp = $l ? $nm($l) . ': off by ' . $deg($ad['l']['t']) . ' on average, ' . $nm($cur) . ': ' . $deg($ad['c']['t']) : ''; $ahead = $l && $ad['c']['t'] - $ad['l']['t'] >= .05;
+    if (!$l) $prog = 'Nothing to compare yet: it needs forecasts saved by the every-minute task and the real days that follow them.';
+    elseif ($ad['n'] < FC_ADV_DAYS) $prog = '<b>' . $ad['n'] . ' of ' . FC_ADV_DAYS . ' days compared.</b> ' . ($ahead ? $nm($l) . ' is ahead so far (' . $cmp . '), but it is too early to say.' : 'No other source is closer so far (' . $cmp . ').');
+    elseif ($ad['ready']) $prog = $ad['quiet'] !== '' ? '<b>' . $nm($l) . ' is clearly closer</b> (' . $cmp . ').' : '';
+    elseif ($ad['run']) $prog = '<b>' . $nm($l) . ' is clearly closer</b> (' . $cmp . '). Recommended once that holds for ' . FC_ADV_RUN . ' daily checks in a row: ' . $ad['run'] . ' so far.';
+    else $prog = '<b>No change recommended.</b> ' . ($ahead ? $nm($l) . ' is the closest other source (' . $cmp . '), but not clearly better.' : 'No other source is closer (' . $cmp . ').');
+    if ($ad['quiet'] !== '') $prog .= ' No recommendation is shown before ' . h(DateTime::createFromFormat('!Y-m-d', $ad['quiet'])->format('j M Y')) . ', because you changed the source or chose Not now.';
+  }
+  $html .= '<section class="acard"><h2>Forecast on your page</h2><p>Used for the 5-day, 2-week and hourly forecasts of your own place. Places visitors look up keep the usual source.</p>'
+    . '<form method="post" action="./?p=fccheck">' . csrf_field() . '<div class="aopts dcpre" role="radiogroup" aria-label="Forecast source">' . $opt . '</div>'
+    . '<div class="aactions fcsave"><button class="abtn aprimary" type="submit" name="do" value="src">Save source</button></div></form>' . ($prog !== '' ? '<p>' . $prog . '</p>' : '')
+    . '<details class="adet amethod"><summary>When another source is recommended, and what happens when one fails</summary>'
+    . (STATION_LIVE ? '<p>Every day the site compares the forecasts made 1 to 3 days ahead with your station\'s real highs and lows, over the last ' . FC_ADV_DAYS . ' days that both sources have. It recommends a switch when another source was at least ' . ($F ? '0.9 °F' : '0.5 °C') . ' and 15 % closer, no worse at "rain or no rain", and all of that for ' . FC_ADV_RUN . ' days in a row. Nothing changes until you press Switch.</p>' : '')
+    . '<p>Values a model doesn\'t give (such as JMA\'s chance of rain, or days it doesn\'t reach) come from Open-Meteo\'s best match. If your choice can\'t be reached, the page shows the usual source until it answers again. JMA, ECMWF and GFS come through Open-Meteo, free and without a key.</p></details></section>';
   // state of the log
   $first = $S['first'] ?? null; $made = $S['made'] ?? null;
   if (!STATION_LIVE) $html .= '<section class="acard"><p><span class="ast ast-info">Off</span> This check compares forecasts with your own station\'s readings, and this site runs without a station (Station page).' . ($made ? ' Days checked earlier are still shown below.' : '') . '</p></section>';
@@ -863,7 +897,7 @@ if ($p === 'fccheck') {
   else {
     uasort($ok, fn($a, $b) => ($a['hiMae'] + $a['loMae']) <=> ($b['hiMae'] + $b['loMae'])); $best = array_key_first($ok); $b = $ok[$best];
     $html .= '<p class="fcverd">Closest so far: <b>' . h(FC_SRC[$best]) . '</b>. Its highs were typically ' . $deg($b['hiMae']) . ' off and its lows ' . $deg($b['loMae']) . ' (' . $b['n'] . ' days).';
-    foreach (['xw'] as $s) if ($s !== $best && isset($ok[$s])) $html .= ' ' . h(FC_SRC[$s]) . ': ' . $deg($ok[$s]['hiMae']) . ' and ' . $deg($ok[$s]['loMae']) . '.';
+    foreach ([$cur] as $s) if ($s !== $best && isset($ok[$s])) $html .= ' ' . h(FC_SRC[$s]) . ': ' . $deg($ok[$s]['hiMae']) . ' and ' . $deg($ok[$s]['loMae']) . '.';
     $html .= '</p>';
     if (isset($ok['xw'], $ok['xwh']) && $ok['xw']['loMae'] - $ok['xwh']['loMae'] >= .5)
       $html .= '<div class="acall" role="note"><span class="acic" aria-hidden="true">i</span><div><b>Part of Xweather\'s low miss is how the day is cut</b><p>Xweather\'s forecast days run from 7 am to 7 am, so the low on its tiles is usually the next morning\'s. Counted midnight to midnight like your station, the same forecast\'s lows were ' . $deg($ok['xwh']['loMae']) . ' off instead of ' . $deg($ok['xw']['loMae']) . '.</p></div></div>';
@@ -877,8 +911,9 @@ if ($p === 'fccheck') {
   $bm = fn($c, $v) => $isb($c, $v) ? '<span class="fcbm" aria-hidden="true">✓</span><span class="asr"> (best)</span>' : '';   // not by colour alone
   $html .= '<div class="fcscroll"><table class="fctbl fcsc"><thead><tr><th scope="col">Source</th><th scope="col" class="vr">Days</th><th scope="col">High: typical miss</th><th scope="col">Low: typical miss</th><th scope="col">Rain or not: right</th><th scope="col">Rain amount: typical miss</th></tr></thead><tbody>';
   foreach (FC_SRC as $s => $name) {
-    $x = $st[$s]; if ($s === 'xwh' && !in_array($lead, [1, 2], true)) continue;   // the 96 hourly values only cover tomorrow and the day after whole
-    $html .= '<tr><th scope="row"><span class="fck fc-' . $s . '" aria-hidden="true"></span>' . h($name) . '</th><td class="vr fcn" data-l="Days">' . $x['n'] . '</td>'
+    $x = $st[$s]; if (!$x['n'] && in_array($s, ['xw', 'xwh', 'om'], true) && $s !== $cur) continue;   // Xweather without a key, best match with one: never saved
+    if ($s === 'xwh' && !in_array($lead, [1, 2], true)) continue;   // the 96 hourly values only cover tomorrow and the day after whole
+    $html .= '<tr><th scope="row"><span class="fck fc-' . $s . '" aria-hidden="true"></span>' . h($name) . ($s === $cur ? '<span class="fcnow">on your page now</span>' : '') . '</th><td class="vr fcn" data-l="Days">' . $x['n'] . '</td>'
       . '<td data-l="High"' . $mark('hiMae', $x['hiMae']) . '>' . $deg($x['hiMae']) . $bm('hiMae', $x['hiMae']) . '<span class="ahint">' . h($bias($x['hiBias'])) . ($x['hiW2'] !== null ? ' · ' . $pct($x['hiW2']) . ' within ' . ($F ? '4°' : '2°') : '') . '</span></td>'
       . '<td data-l="Low"' . $mark('loMae', $x['loMae']) . '>' . $deg($x['loMae']) . $bm('loMae', $x['loMae']) . '<span class="ahint">' . h($bias($x['loBias'])) . ($x['loW2'] !== null ? ' · ' . $pct($x['loW2']) . ' within ' . ($F ? '4°' : '2°') : '') . '</span></td>'
       . '<td data-l="Rain or not"' . $mark('rHit', $x['rHit']) . '>' . $pct($x['rHit']) . $bm('rHit', $x['rHit']) . '</td><td data-l="Rain amount"' . $mark('rMae', $x['rMae']) . '>' . $mm($x['rMae']) . $bm('rMae', $x['rMae']) . '</td></tr>';
@@ -912,12 +947,13 @@ if ($p === 'fccheck') {
   }
   // every day in numbers
   if ($rows) {
+    $cs = array_values(array_filter(array_keys(FC_SRC), fn($s) => $st[$s]['n'] || isset(FCS_MODELS[$s])));
     $html .= '<details class="acard adet"><summary><b>Every day in numbers</b> <span class="amuted">(newest first)</span></summary><div class="fcscroll"><table class="fctbl fcdays"><thead><tr><th scope="col">Day</th><th scope="col">Real</th>'
-      . implode('', array_map(fn($s) => '<th scope="col"><span class="fck fc-' . $s . '" aria-hidden="true"></span>' . h(FC_SRC[$s]) . '</th>', array_keys(FC_SRC))) . '</tr></thead><tbody>';
+      . implode('', array_map(fn($s) => '<th scope="col"><span class="fck fc-' . $s . '" aria-hidden="true"></span>' . h(FC_SRC[$s]) . '</th>', $cs)) . '</tr></thead><tbody>';
     foreach (array_reverse($rows, true) as $d => $r) {
       $a = $r['act']; $ra = $a[3] ?? null;
       $html .= '<tr><th scope="row">' . h(DateTime::createFromFormat('!Y-m-d', $d)->format('D j M')) . '</th><td><b>' . $tmp($a[0]) . ' / ' . $tmp($a[1]) . '</b><span class="ahint">' . $mm($ra ?? $a[2]) . ($ra !== null && $a[2] !== null && abs($ra - $a[2]) >= 1 ? ' (JMA gauge; station ' . $mm($a[2]) . ')' : '') . '</span></td>';
-      foreach (array_keys(FC_SRC) as $s) { $v = $r[$s] ?? null; $html .= '<td>' . ($v ? $tmp($v[0]) . ' / ' . $tmp($v[1]) . '<span class="ahint">' . $mm($v[2]) . ($v[3] !== null ? ' · ' . $v[3] . ' %' : '') . '</span>' : '–') . '</td>'; }
+      foreach ($cs as $s) { $v = $r[$s] ?? null; $html .= '<td>' . ($v ? $tmp($v[0]) . ' / ' . $tmp($v[1]) . '<span class="ahint">' . $mm($v[2]) . ($v[3] !== null ? ' · ' . $v[3] . ' %' : '') . '</span>' : '–') . '</td>'; }
       $html .= '</tr>';
     }
     $html .= '</tbody></table></div><p class="ahint">High / low, and rain under it (with the chance of rain the forecast gave). Forecasts as saved ' . h($LW[$lead]) . ($lead ? ' at ' . FC_HOUR . ':00' : ', at ' . FC_HOUR . ':00 the same morning') . '.</p></details>';
@@ -1455,6 +1491,7 @@ if ($con) {
 else $chip = '<details class="acon" id="acon"><summary class="ast ast-info">Console: no details yet</summary><div class="aconpop"><p>Battery and reception details appear here once CumulusMX sends the small extra file <code>data/console.txt</code>. '
     . 'The template is <code>tools/cumulusmx/console.txt</code>; the installation guide ("Console details for the admin area") shows the few settings in CumulusMX.</p></div></details>';
 $wz = ad_read('setup.json');                                                // started, not finished: offer to go on
+$html = admin_fc_notice() . $html;                                          // another forecast is clearly closer (2026-12-18)
 if (!empty($wz['open'])) $html = '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><b>Setup isn\'t finished</b><p>Pick up where you left off. <a href="./?p=setup">Continue the setup guide</a></p></div></div>' . $html;
 $html = '<div class="asumrow"><p class="asum ast-' . ($counts['bad'] ? 'bad' : ($counts['warn'] ? 'warn' : 'ok')) . '">' . h($sum) . '</p>' . $chip . '</div>' . $html;
 

@@ -28,6 +28,7 @@ if (!in_array($a, ['now', 'live', 'period', 'rose', 'aq', 'hourly', 'daily', 'da
 $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_var($_GET['lon'] ?? null, FILTER_VALIDATE_FLOAT);
 if ($lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180) $out(['ok' => false, 'reason' => 'bad request'], 400);
 require __DIR__ . '/lib/cache.php';
+require __DIR__ . '/lib/wmo.php';   // wmo_text()
 // A site without a station shows its own home page from here: counted as the home page's requests, and at the exact position (0.01°) so the
 // model's height correction fits the place. One day's history (a=day) keeps the per-visitor limit: its dates come from the request.
 define('WX_HOME', place_is_home($lat, $lon)); const WX_OPT = WX_HOME ? ['home' => true] : ['ipLimit' => true];
@@ -105,15 +106,6 @@ function hours(array $R): array {
     $o[] = $row;
   }
   return $o;
-}
-function wmo_text(?int $c): string {
-  if ($c === null) return '';
-  $m = [0 => 'Clear sky', 1 => 'Mainly clear', 2 => 'Partly cloudy', 3 => 'Overcast', 45 => 'Fog', 48 => 'Freezing fog', 51 => 'Light drizzle', 53 => 'Drizzle',
-        55 => 'Heavy drizzle', 56 => 'Light freezing drizzle', 57 => 'Freezing drizzle', 61 => 'Light rain', 63 => 'Rain', 65 => 'Heavy rain',
-        66 => 'Light freezing rain', 67 => 'Freezing rain', 71 => 'Light snow', 73 => 'Snow', 75 => 'Heavy snow', 77 => 'Snow grains',
-        80 => 'Light rain showers', 81 => 'Rain showers', 82 => 'Heavy rain showers', 85 => 'Snow showers', 86 => 'Heavy snow showers',
-        95 => 'Thunderstorm', 96 => 'Thunderstorm with hail', 99 => 'Thunderstorm with heavy hail'];
-  return $m[$c] ?? '';
 }
 // Clear-sky sunshine (W/m²) for the moment, Haurwitz model: stands in for CumulusMX's "CurrentSolarMax" (the sky logic compares against it)
 function clear_sky(float $lat, float $lon, int $ts): float {

@@ -1165,4 +1165,5 @@ Object.assign(I18N, {
   "Undo": "復原",
   "You can save up to {n} places. Remove one to make room for {p}.": "最多可儲存{n}個地點。請先移除一個，才能加入{p}。",
   "To save this place, press the star beside its name.": "若要儲存此地點，請點選名稱旁的星號。",
+  "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "預報：{m}（經由 Open-Meteo，缺少的數值以其最佳模型補足）。",
 });

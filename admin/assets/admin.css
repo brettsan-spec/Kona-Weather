@@ -366,6 +366,7 @@ html.dark .vline{stroke:#fbbf24}html.dark .vdot{fill:#fbbf24}
 .fc-jma{color:#be123c;stroke:#be123c}.fcd.fc-jma{fill:#be123c}
 .fc-ecmwf{color:#1d4ed8;stroke:#1d4ed8}.fcd.fc-ecmwf{fill:#1d4ed8}
 .fc-gfs{color:#047857;stroke:#047857}.fcd.fc-gfs{fill:#047857}
+.fc-om{color:#7c3aed;stroke:#7c3aed}.fcd.fc-om{fill:#7c3aed}html.dark .fc-om{color:#c4b5fd;stroke:#c4b5fd}html.dark .fcd.fc-om{fill:#c4b5fd}
 html.dark .fc-xw,html.dark .fc-xwh{color:#fbbf24;stroke:#fbbf24}html.dark .fcd.fc-xw,html.dark .fcd.fc-xwh{fill:#fbbf24}
 html.dark .fc-jma{color:#fb7185;stroke:#fb7185}html.dark .fcd.fc-jma{fill:#fb7185}
 html.dark .fc-ecmwf{color:#60a5fa;stroke:#60a5fa}html.dark .fcd.fc-ecmwf{fill:#60a5fa}
@@ -571,3 +572,9 @@ html:not(.js) .jsonly{display:none}
 .dclfoot{border-top:0;padding-top:.8rem}.dclfoot form{margin:0}
 @media (prefers-reduced-motion:reduce){.dcset>summary::before{transition:none}}
 @media (max-width:640px){.dcra{width:100%}.dcra form{flex:1}.dcra .abtn{flex:1}.dcsetb{padding:.3rem .7rem .8rem}}
+/* Forecast source + recommendation (2026-12-18): the menu dot in the accent colour (advice, not a problem), the source on the page marked in words */
+.anrec{background:var(--acc)}
+.fcnow{display:inline-block;margin-left:.35rem;padding:0 .5rem;border-radius:999px;border:1px solid var(--acc);font-size:.75rem;font-weight:600;line-height:1.35rem;white-space:nowrap}
+.fcsc .fcnow,.dcpre .fcnow{display:table;margin:.2rem 0 0}
+.fcrecb{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.6rem}.fcrecb .ahint{margin:0}
+.fcsave{margin:.7rem 0}

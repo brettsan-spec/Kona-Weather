@@ -12,6 +12,9 @@
 //   gfs   Open-Meteo gfs_seamless: NOAA's GFS (US global model; Open-Meteo's "best match" was left out: in Japan it is the JMA model).
 //   jma   Open-Meteo jma_seamless: the Japan Meteorological Agency's own models (MSM 5 km for the first days, then GSM).
 //   ecmwf Open-Meteo ecmwf_ifs025: the European centre's global model.
+//   om    Open-Meteo best_match: only on a site without an Xweather key, where it is what the page shows (xw and xwh are then left out).
+// fc_advice() (2026-12-18): is another source clearly closer than the one on the page (lib/fcsource.php)? Shown on the admin area; nothing
+// is ever changed by itself.
 // Xweather costs nothing extra: the page's own saved copies are used (same cache keys as aeris.php), refreshed here only when old (at
 // most 2 accesses a day). Open-Meteo: one request a day (3 models in one call; JMA gives no chance of rain).
 // After each day ends, the station's own high, low and rain come from the CumulusMX Dayfile (stats_config.php), plus, when the station
@@ -21,10 +24,11 @@
 //   actual.json      {date: [hi, lo, rain station, rain JMA gauge or null]}
 //   state.json       {made, try, err, miss, act}
 require_once __DIR__ . '/station.php';
+require_once __DIR__ . '/fcsource.php';
 const FC_HOUR = 6;
 const FC_DAYS = 7;                 // today + 6 days
 const FC_KEEP_MONTHS = 14;         // snapshot files kept
-const FC_SRC = ['xw' => 'Xweather (as on the page)', 'xwh' => 'Xweather, midnight to midnight', 'jma' => 'JMA models', 'ecmwf' => 'ECMWF', 'gfs' => 'GFS (NOAA)'];
+const FC_SRC = ['xw' => 'Xweather (as on its tiles)', 'xwh' => 'Xweather, midnight to midnight', 'om' => 'Open-Meteo best match', 'jma' => 'JMA models', 'ecmwf' => 'ECMWF', 'gfs' => 'GFS (NOAA)'];
 
 function fc_dir(): string { return dirname(__DIR__) . '/admin_data/fclog'; }
 function fc_tz(): DateTimeZone { return new DateTimeZone(STATION_TZ); }
@@ -64,24 +68,25 @@ function fc_snapshot(array $days): array {
   $r1 = $GLOBALS['FC_R1']; $out = []; $miss = [];
   require_once __DIR__ . '/secrets.php';
   $root = dirname(__DIR__); $cfg = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(require "$root/xweather_config.php") : []);
+  $xw = secrets_xw_set();                                                   // without a key: no Xweather rows (and no "missing" every morning), Open-Meteo's best match instead
   // Xweather daily: the period whose start date is the day (7 am to 7 am)
-  $b = fc_xw_body('day', 14, 3 * 3600, $cfg); $j = $b ? json_decode($b, true) : null;
+  $b = $xw ? fc_xw_body('day', 14, 3 * 3600, $cfg) : null; $j = $b ? json_decode($b, true) : null;
   foreach (($j['response'][0]['periods'] ?? $j['response']['periods'] ?? []) as $p) {
     $d = substr((string)($p['dateTimeISO'] ?? ''), 0, 10);
     if (in_array($d, $days, true)) $out['xw'][$d] = [$r1($p['maxTempC'] ?? null), $r1($p['minTempC'] ?? null), $r1($p['precipMM'] ?? null), isset($p['pop']) ? (int)$p['pop'] : null];
   }
-  if (empty($out['xw'])) $miss[] = 'xw';
+  if ($xw && empty($out['xw'])) $miss[] = 'xw';
   // Xweather hourly → midnight-to-midnight days, only when all 24 hours are there
-  $b = fc_xw_body('1hr', 96, 3600, $cfg); $j = $b ? json_decode($b, true) : null; $h = [];
+  $b = $xw ? fc_xw_body('1hr', 96, 3600, $cfg) : null; $j = $b ? json_decode($b, true) : null; $h = [];
   foreach (($j['response'][0]['periods'] ?? $j['response']['periods'] ?? []) as $p) {
     $d = substr((string)($p['dateTimeISO'] ?? ''), 0, 10); if (!in_array($d, $days, true) || !isset($p['tempC'])) continue;
     $h[$d]['t'][] = (float)$p['tempC']; $h[$d]['r'] = ($h[$d]['r'] ?? 0) + (float)($p['precipMM'] ?? 0); $h[$d]['p'] = max($h[$d]['p'] ?? 0, (int)($p['pop'] ?? 0));
   }
   foreach ($h as $d => $x) if (count($x['t']) >= 24) $out['xwh'][$d] = [$r1(max($x['t'])), $r1(min($x['t'])), $r1($x['r']), $x['p']];
-  if (empty($out['xwh'])) $miss[] = 'xwh';
+  if ($xw && empty($out['xwh'])) $miss[] = 'xwh';
   // Open-Meteo: three models in one request (midnight-to-midnight days in the station's zone)
   require_once __DIR__ . '/cache.php';
-  $M = ['jma' => 'jma_seamless', 'ecmwf' => 'ecmwf_ifs025', 'gfs' => 'gfs_seamless'];   // not best_match: in Japan it IS jma_seamless (checked 2026-12-13)
+  $M = array_map(fn($m) => $m[0], FCS_MODELS) + ($xw ? [] : ['om' => 'best_match']);   // best_match only where the page shows it: in Japan it IS jma_seamless for the first days (checked 2026-12-13)
   $url = 'https://api.open-meteo.com/v1/forecast?latitude=' . STATION_LAT . '&longitude=' . STATION_LON . '&timezone=' . urlencode(STATION_TZ) . '&forecast_days=' . FC_DAYS
        . '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&models=' . implode(',', $M);
   $got = cache_remember('om:fclog:' . $days[0], 'openmeteo', function () use ($url) {
@@ -195,4 +200,64 @@ function fc_compare(int $n, int $lead): array {
       'rMae' => $mae($e['rd']), 'rHit' => $e['rn'] ? $e['rhit'] / $e['rn'] : null, 'rN' => $e['rn']];
   }
   return [$rows, $st];
+}
+
+// ---- is another source clearly closer than the one on the page? (owner's request 2026-12-18) ----
+// Worked out afresh from the saved files each time, so there is no state that can go wrong. Rules agreed with the owner:
+//   the last FC_ADV_DAYS days on which both sources have a forecast and the station a real high and low, forecasts made 1 to 3 days ahead
+//   (a day's score = the mean miss of its highs and lows, every day counts the same; they must lie within FC_ADV_SPAN calendar days);
+//   at least 0.5 °C AND 15 % closer, and "rain or not" not clearly worse (3 points, about one day in thirty);
+//   true for FC_ADV_RUN daily checks in a row (= the same sum with the window ending 0, 1 … 6 days earlier).
+const FC_ADV_DAYS = 30, FC_ADV_SPAN = 45, FC_ADV_RUN = 7, FC_ADV_MIN = .5, FC_ADV_PCT = .15, FC_ADV_RAIN = .03, FC_ADV_LEADS = [1, 2, 3];
+function fc_dadd(string $d, int $n): string { return gmdate('Y-m-d', strtotime("$d UTC") + 86400 * $n); }
+// Mean misses of each source in $srcs over the last FC_ADV_DAYS days up to $end that ALL of them have: ['n' => days, src => ['t' => °C, 'r' => share right|null]]
+function fc_pair(array $snap, array $A, array $srcs, string $end, array $leads = FC_ADV_LEADS): array {
+  $day = array_fill_keys($srcs, []); $hit = array_fill_keys($srcs, 0); $rn = 0;
+  for ($i = 0; $i < FC_ADV_SPAN && count($day[$srcs[0]]) < FC_ADV_DAYS; $i++) {
+    $t = fc_dadd($end, -$i); $a = $A[$t] ?? null; if (!$a || $a[0] === null || $a[1] === null) continue;
+    $e = array_fill_keys($srcs, []);
+    foreach ($leads as $l) {
+      $f = []; foreach ($srcs as $s) { $v = $snap[fc_dadd($t, -$l)][$s][$t] ?? null; if (!$v || $v[0] === null || $v[1] === null) continue 2; $f[$s] = $v; }
+      foreach ($f as $s => $v) $e[$s][] = (abs($v[0] - $a[0]) + abs($v[1] - $a[1])) / 2;
+      $ra = $a[3] ?? $a[2]; if ($ra === null || array_filter($f, fn($v) => $v[2] === null)) continue;
+      $rn++; foreach ($f as $s => $v) if (($v[2] >= 1) === ($ra >= 1)) $hit[$s]++;
+    }
+    if ($e[$srcs[0]]) foreach ($srcs as $s) $day[$s][] = array_sum($e[$s]) / count($e[$s]);
+  }
+  $n = count($day[$srcs[0]]); $o = ['n' => $n];
+  foreach ($srcs as $s) $o[$s] = ['t' => $n ? array_sum($day[$s]) / $n : null, 'r' => $rn ? $hit[$s] / $rn : null];
+  return $o;
+}
+function fc_better(array $p, string $cur, string $c): bool {
+  if ($p['n'] < FC_ADV_DAYS) return false;
+  $a = $p[$cur]; $b = $p[$c];
+  return $a['t'] - $b['t'] >= FC_ADV_MIN - 1e-9 && $b['t'] <= $a['t'] * (1 - FC_ADV_PCT) + 1e-9 && ($a['r'] === null || $b['r'] >= $a['r'] - FC_ADV_RAIN - 1e-9);
+}
+// ['cur', 'n' (days compared so far, up to 30), 'lead' => the closest other source or null, 'c' / 'l' => scores of current / lead, 'run' => checks in a row,
+//  'ready' => recommend 'lead', 'quiet' => 'Y-m-d' or '' (notice held back), 'show' => ready and not quiet, 'cut' => the 7 am day explains most of it]
+function fc_advice(): array {
+  static $memo = null; if ($memo !== null) return $memo;
+  $cfg = fcs_saved(); $cur = $cfg['src'] ?: fcs_default(); $today = fc_today();
+  $o = ['cur' => $cur, 'n' => 0, 'lead' => null, 'c' => null, 'l' => null, 'run' => 0, 'ready' => false, 'quiet' => $cfg['quiet'] > $today ? $cfg['quiet'] : '', 'show' => false, 'cut' => false];
+  if (!STATION_LIVE) return $memo = $o;
+  $A = array_filter(fc_read('actual.json'), 'is_array'); ksort($A); $end = array_key_last($A);
+  if ($end === null || $end < fc_dadd($today, -7)) return $memo = $o;        // the log stopped: no advice from old days
+  $from = fc_dadd($end, -(FC_ADV_SPAN + FC_ADV_RUN + 5)); $snap = [];
+  foreach (glob(fc_dir() . '/fc-*.json') ?: [] as $f) if (basename($f, '.json') >= 'fc-' . substr($from, 0, 7)) $snap += fc_read(basename($f));
+  $best = null;
+  foreach (array_keys(FCS_MODELS + [fcs_default() => 1]) as $c) {
+    if ($c === $cur) continue;
+    $p = fc_pair($snap, $A, [$cur, $c], $end); if (!$p['n']) continue;
+    $run = 0; while ($run < FC_ADV_RUN && fc_better($run ? fc_pair($snap, $A, [$cur, $c], fc_dadd($end, -$run)) : $p, $cur, $c)) $run++;
+    $x = ['s' => $c, 'n' => $p['n'], 'c' => $p[$cur], 'l' => $p[$c], 'run' => $run, 'ready' => $run >= FC_ADV_RUN, 'gain' => $p[$cur]['t'] - $p[$c]['t']];
+    if (!$best || [$x['ready'], $x['gain']] > [$best['ready'], $best['gain']]) $best = $x;
+  }
+  if (!$best) return $memo = $o;
+  $o = ['n' => $best['n'], 'lead' => $best['s'], 'c' => $best['c'], 'l' => $best['l'], 'run' => $best['run'], 'ready' => $best['ready']] + $o;
+  $o['show'] = $o['ready'] && $o['quiet'] === '';
+  if ($cur === 'xw' && $o['ready']) {                                         // how much is only Xweather's 7 am to 7 am day? (its hourly copy covers 1 and 2 days ahead)
+    $p = fc_pair($snap, $A, ['xw', 'xwh', $best['s']], $end, [1, 2]);
+    if ($p['n'] >= 14) { $g = $p['xw']['t'] - $p[$best['s']]['t']; $s7 = $p['xw']['t'] - $p['xwh']['t']; $o['cut'] = $s7 >= .25 && $s7 >= $g / 2; }
+  }
+  return $memo = $o;
 }

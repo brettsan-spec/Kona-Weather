@@ -457,7 +457,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
 - **Send feedback:** opens a small form to tell the site owner about something that doesn't look right, an idea, or a translation that could be better. Choose what it is about, write your message (up to 1,000 characters) and, only if you would like a reply, your email address, then press **Send**. The message goes only to the site owner, who reads it in the site's admin area; it is not sent to any other company. With it go the page's language, the place shown and your browser's name, nothing else. You can send a few messages a day. Close the form with ✕, Esc or a click outside it: what you typed stays until it has been sent. (The owner can switch the form off; the link is then gone.)
 - **Data credits:** links to every data source used by the page:
   - the Davis station and CumulusMX
-  - Xweather and Open-Meteo
+  - Xweather and Open-Meteo (when the site owner has chosen one weather model for the home forecast, such as JMA or ECMWF, the footer names it)
   - JMA (warnings; at the home station in Japan also the AMeDAS snow depth and heated rain gauge, processed by this site) and USGS
   - aviationweather.gov and OurAirports
   - NOAA SWPC, Windy.com and OpenStreetMap

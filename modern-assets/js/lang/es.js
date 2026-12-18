@@ -1164,4 +1164,5 @@ Object.assign(I18N, {
   "Undo": "Deshacer",
   "You can save up to {n} places. Remove one to make room for {p}.": "Puedes guardar hasta {n} lugares. Quita uno para hacer sitio a {p}.",
   "To save this place, press the star beside its name.": "Para guardar este lugar, pulsa la estrella junto a su nombre.",
+  "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "Pronóstico: {m} a través de Open-Meteo; lo que falta se completa con su mejor modelo.",
 });

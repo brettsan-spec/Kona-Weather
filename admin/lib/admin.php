@@ -19,7 +19,7 @@ require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 require_once dirname(__DIR__, 2) . '/lib/release.php';      // the Updates page, and the version in the admin bar
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261217i');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261218a');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -219,6 +219,7 @@ function admin_nav(): string {
     foreach ($keys as $k) { $v = ADMIN_PAGES[$k];
       $o .= '<li><a href="' . $v[1] . '"' . ($cur === $k ? ' aria-current="page"' : '') . '><span>' . h($v[0]) . '</span>'
         . ($k === 'feedback' && ($fn = admin_fb_unread()) ? '<span class="atabn">' . $fn . '<span class="asr"> new</span></span>' : '')
+        . ($k === 'fccheck' && admin_fc_advice()['show'] ? '<span class="anupd anrec" aria-hidden="true"></span><span class="asr"> (a closer forecast is recommended)</span>' : '')
         . ($k === 'update' && $upd ? '<span class="anupd" aria-hidden="true"></span><span class="asr"> (a new version is available)</span>' : '') . '</a></li>'; }
     $o .= '</ul></div>';
   }
@@ -228,6 +229,19 @@ function admin_nav(): string {
 }
 // New visitor messages, shown as a number on the Feedback tab (lib/feedback.php; 0 when the file can't be read)
 function admin_fb_unread(): int { try { require_once dirname(__DIR__, 2) . '/lib/feedback.php'; return fb_unread(); } catch (Throwable $e) { return 0; } }
+// Is another forecast source clearly closer than the one on the page? (lib/fclog.php fc_advice(), 2026-12-18): a dot in the menu and a notice
+// on the Status and Forecast check pages, with Switch and Not now. Never switches by itself.
+function admin_fc_advice(): array { try { require_once dirname(__DIR__, 2) . '/lib/fclog.php'; return fc_advice(); } catch (Throwable $e) { return ['show' => false]; } }
+function admin_fc_notice(bool $F = false): string {
+  $a = admin_fc_advice(); if (!$a['show']) return '';
+  $n = FCS_NAMES[$a['lead']]; $c = FCS_NAMES[$a['cur']]; $deg = fn($x) => number_format($F ? $x * 1.8 : $x, 1) . '°' . ($F ? 'F' : 'C'); $pc = fn($x) => round($x * 100) . ' %';
+  return '<div class="acall fcrec" role="note"><span class="acic" aria-hidden="true">i</span><div><b>Recommended: switch the forecast to ' . h($n) . '</b>'
+    . '<p>Over the last ' . FC_ADV_DAYS . ' days compared, ' . h($n) . '\'s highs and lows were off by ' . $deg($a['l']['t']) . ' on average, against ' . $deg($a['c']['t']) . ' for ' . h($c) . ', which your page shows now (forecasts made 1 to 3 days ahead).'
+    . ($a['c']['r'] !== null ? ' Rain or no rain: ' . $pc($a['l']['r']) . ' right, against ' . $pc($a['c']['r']) . '.' : '') . '</p>'
+    . ($a['cut'] ? '<p>At least half of the difference is how the day is cut: Xweather\'s forecast days run from 7 am to 7 am, so the low on a tile is usually the next morning\'s.</p>' : '')
+    . '<form method="post" action="./?p=fccheck" class="fcrecb">' . csrf_field() . '<input type="hidden" name="src" value="' . h($a['lead']) . '"><button class="abtn aprimary" type="submit" name="do" value="src">Switch to ' . h($n) . '</button>'
+    . '<button class="abtn" type="submit" name="do" value="later">Not now</button><span class="ahint">Not now hides this for ' . FCS_QUIET_DAYS . ' days.</span></form></div></div>';
+}
 // Tab icon: the site's seasonal icon with a wrench badge (owner's request 2026-12-05). Same rule as modern-assets/js/season-icon.js,
 // worked out here for the station (no inline scripts allowed by the admin's security policy): month in the station's zone, flipped south of the equator
 function admin_icon(): string {

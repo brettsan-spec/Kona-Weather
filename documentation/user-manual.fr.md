@@ -475,7 +475,7 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
 - **Envoyer un avis :** ouvre un petit formulaire pour signaler au responsable du site quelque chose qui ne semble pas correct, une idée ou une traduction qui pourrait être meilleure. Choisissez de quoi il s'agit, écrivez votre message (jusqu'à 1 000 caractères) et, seulement si vous souhaitez une réponse, votre adresse e-mail, puis appuyez sur **Envoyer**. Le message ne parvient qu'au responsable du site, qui le lit dans l'espace d'administration ; il n'est envoyé à aucune autre entreprise. Il est accompagné de la langue de la page, du lieu affiché et du nom de votre navigateur, rien d'autre. Vous pouvez envoyer quelques messages par jour. Fermez le formulaire avec ✕, Échap ou un clic à l'extérieur : ce que vous avez tapé reste jusqu'à l'envoi. (Le responsable peut désactiver le formulaire ; le lien disparaît alors.)
 - **Crédits des données :** des liens vers toutes les sources de données utilisées par la page :
   - la station Davis et CumulusMX
-  - Xweather et Open-Meteo
+  - Xweather et Open-Meteo (si le propriétaire du site a choisi un modèle précis pour les prévisions de la station, comme JMA ou ECMWF, le pied de page le nomme)
   - JMA (alertes ; à la station principale au Japon, aussi la hauteur de neige AMeDAS et le pluviomètre chauffé, traités par ce site) et USGS
   - aviationweather.gov et OurAirports
   - NOAA SWPC, Windy.com et OpenStreetMap

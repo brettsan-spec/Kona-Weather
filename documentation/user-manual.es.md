@@ -475,7 +475,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
 - **Enviar comentarios:** abre un pequeño formulario para avisar al responsable del sitio de algo que no parece correcto, una idea o una traducción que podría mejorar. Elige de qué se trata, escribe tu mensaje (hasta 1.000 caracteres) y, solo si quieres una respuesta, tu correo electrónico, y pulsa **Enviar**. El mensaje solo llega al responsable del sitio, que lo lee en el área de administración; no se envía a ninguna otra empresa. Con él van el idioma de la página, el lugar mostrado y el nombre de tu navegador, nada más. Puedes enviar unos pocos mensajes al día. Cierra el formulario con ✕, Esc o un clic fuera: lo que escribiste se conserva hasta que se envíe. (El responsable puede desactivar el formulario; entonces el enlace desaparece.)
 - **Créditos de datos:** enlaces a todas las fuentes de datos que usa la página:
   - la estación Davis y CumulusMX
-  - Xweather y Open-Meteo
+  - Xweather y Open-Meteo (si el dueño del sitio ha elegido un modelo concreto para el pronóstico de la estación, como JMA o ECMWF, el pie de página lo nombra)
   - JMA (avisos; en la estación principal en Japón también el espesor de nieve de AMeDAS y el pluviómetro con calefacción, procesados por este sitio) y USGS
   - aviationweather.gov y OurAirports
   - NOAA SWPC, Windy.com y OpenStreetMap

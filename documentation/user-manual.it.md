@@ -475,7 +475,7 @@ Tre pannelli che riassumono i dati a lungo termine. Il titolo dice "Totali e rec
 - **Invia un commento:** apre un piccolo modulo per far sapere al proprietario del sito qualcosa che non va, un'idea, o una traduzione da migliorare. Scegli l'argomento, scrivi il messaggio (fino a 1.000 caratteri) e, solo se vuoi una risposta, il tuo indirizzo e-mail, e premi **Invia**. Il messaggio va solo al proprietario del sito, che lo legge nell'area di amministrazione del sito; non viene inviato a nessun'altra azienda. Insieme vengono inviati la lingua della pagina, il luogo mostrato e il nome del tuo browser, nient'altro. Puoi inviare alcuni messaggi al giorno. Chiudi il modulo con ✕, Esc o un clic fuori: quello che hai scritto resta finché non viene inviato. (Il proprietario può disattivare il modulo; il link allora sparisce.)
 - **Fonti:** link a ogni fonte di dati che la pagina usa:
   - la stazione Davis e CumulusMX
-  - Xweather e Open-Meteo
+  - Xweather e Open-Meteo (se il proprietario del sito ha scelto un modello preciso per le previsioni della stazione, come JMA o ECMWF, il piè di pagina lo indica)
   - JMA (allerte; per la stazione di casa in Giappone anche l'altezza della neve AMeDAS e il pluviometro riscaldato, elaborati da questo sito) e USGS
   - aviationweather.gov e OurAirports
   - NOAA SWPC, Windy.com e OpenStreetMap

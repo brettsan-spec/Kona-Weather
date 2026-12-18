@@ -475,7 +475,7 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
 - **Feedback senden:** öffnet ein kleines Formular, um dem Betreiber der Seite etwas mitzuteilen, das nicht richtig aussieht, eine Idee oder eine Übersetzung, die besser sein könnte. Wählen Sie, worum es geht, schreiben Sie Ihre Nachricht (bis zu 1.000 Zeichen) und, nur wenn Sie eine Antwort möchten, Ihre E-Mail-Adresse, dann drücken Sie **Senden**. Die Nachricht geht nur an den Betreiber der Seite, der sie im Admin-Bereich liest; sie wird an kein anderes Unternehmen gesendet. Mitgesendet werden die Sprache der Seite, der angezeigte Ort und der Name Ihres Browsers, sonst nichts. Sie können einige Nachrichten pro Tag senden. Schließen Sie das Formular mit ✕, Esc oder einem Klick daneben: Was Sie getippt haben, bleibt erhalten, bis es gesendet ist. (Der Betreiber kann das Formular ausschalten; der Link verschwindet dann.)
 - **Datenquellen:** Links zu allen Datenquellen, die die Seite verwendet:
   - die Davis-Station und CumulusMX
-  - Xweather und Open-Meteo
+  - Xweather und Open-Meteo (hat der Betreiber für die Vorhersage der Station ein bestimmtes Wettermodell gewählt, etwa JMA oder ECMWF, nennt die Fußzeile es)
   - JMA (Warnungen; bei der eigenen Station in Japan auch die AMeDAS-Schneehöhe und der beheizte Regenmesser, von dieser Seite verarbeitet) und USGS
   - aviationweather.gov und OurAirports
   - NOAA SWPC, Windy.com und OpenStreetMap

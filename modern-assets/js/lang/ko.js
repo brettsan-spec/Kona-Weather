@@ -1164,4 +1164,5 @@ Object.assign(I18N, {
   "Undo": "실행 취소",
   "You can save up to {n} places. Remove one to make room for {p}.": "장소는 최대 {n}곳까지 저장할 수 있습니다. 추가하려면 하나를 삭제하세요: {p}.",
   "To save this place, press the star beside its name.": "이 장소를 저장하려면 이름 옆의 별을 누르세요.",
+  "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "예보: {m}(Open-Meteo 제공, 빠진 값은 Open-Meteo의 최적 모델로 보완).",
 });

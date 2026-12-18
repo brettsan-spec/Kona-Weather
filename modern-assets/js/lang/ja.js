@@ -799,4 +799,5 @@ Object.assign(I18N, {
   "Undo": "元に戻す",
   "You can save up to {n} places. Remove one to make room for {p}.": "保存できる場所は{n}か所までです。{p}を保存するには、どれかを削除してください。",
   "To save this place, press the star beside its name.": "この場所を保存するには、名前の横の星を押してください。",
+  "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "予報：{m}（Open-Meteo経由、欠けている値はOpen-Meteoの最適モデルで補完）。",
 });

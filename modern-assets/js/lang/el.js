@@ -1164,4 +1164,5 @@ Object.assign(I18N, {
   "Undo": "Αναίρεση",
   "You can save up to {n} places. Remove one to make room for {p}.": "Μπορείτε να αποθηκεύσετε έως {n} τοποθεσίες. Αφαιρέστε μία για να προστεθεί: {p}.",
   "To save this place, press the star beside its name.": "Για να αποθηκεύσετε αυτή την τοποθεσία, πατήστε το αστέρι δίπλα στο όνομά της.",
+  "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "Πρόγνωση: {m} μέσω Open-Meteo· ό,τι λείπει συμπληρώνεται από το καλύτερο μοντέλο του.",
 });
