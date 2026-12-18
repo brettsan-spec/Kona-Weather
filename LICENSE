@@ -33,7 +33,7 @@ Included third-party files keep their own licences:
   lib/discord/manrope-*.ttf               Manrope (as above), fixed weights made from the variable font for the Discord card;
                                           licence text lib/discord/OFL-Manrope.txt
   lib/discord/inter-greek-*.ttf           Inter (as above), Greek letters only, fixed weights for the Discord card; lib/discord/OFL-Inter.txt
-  lib/discord/noto-*.ttf                  Noto Sans JP / TC / KR by Google, SIL Open Font License 1.1, common characters only, fixed
+  lib/discord/noto-*.ttf (optional add-on) Noto Sans JP / TC / KR by Google, SIL Open Font License 1.1, common characters only, fixed
                                           weights for the Discord card; licence text lib/discord/OFL-NotoSans.txt
   lib/discord/icons/*.png                 Lucide icons (as above, ISC) drawn as pictures for the Discord card
   admin/lib/common-passwords.txt          From SecLists by Daniel Miessler (c) 2018, MIT License (https://github.com/danielmiessler/SecLists)

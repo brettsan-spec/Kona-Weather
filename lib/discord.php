@@ -39,10 +39,12 @@
                   closest strike and the counts, and ended with "All clear" after 30 minutes without a strike. Times are Discord time
                   tags (<t:…>), so "3 minutes ago" stays right and everyone reads their own clock.
    Part 4 (same day): a language per channel (the site's ten). Pictures: Manrope, Inter (Greek), Noto Sans JP / TC / KR in two weights,
-   common characters only (owner's choice: ~13 MB); lib/discord/lang.php has the sentences, the page's packs the shared words.
+   common characters only (owner's choice: ~14 MB, an add-on since 2026-12-18: lib/dcfonts.php; without it those pictures are in English);
+   lib/discord/lang.php has the sentences, the page's packs the shared words.
    ============================================================================= */
 require_once __DIR__ . '/station.php';
 require_once __DIR__ . '/secrets.php';
+require_once __DIR__ . '/dcfonts.php';                               // dc_font(): the Japanese / Korean / Chinese fonts, an add-on
 require_once __DIR__ . '/seo.php';                                   // seo_station(): the place's name, region and station model
 if (!defined('DC_API')) define('DC_API', 'https://discord.com/api');   // tests point it at a stand-in (like REL_API in lib/release.php)
 const DC_MAX = 10;                                                   // channels
@@ -367,8 +369,8 @@ function dc_gd(): ?array {
   $FF = function (int $o, int $w) use ($dir, $F, $cj) {
     if (($o >= 0x370 && $o < 0x400) || ($o >= 0x1F00 && $o < 0x2000)) return "$dir/inter-greek-$w.ttf";
     $b = $w >= 700 ? 800 : 500;
-    if (($o >= 0x1100 && $o < 0x1200) || ($o >= 0x3130 && $o < 0x3190) || ($o >= 0xAC00 && $o < 0xD7B0)) return "$dir/noto-ko-$b.ttf";
-    if (($o >= 0x2E80 && $o < 0xA000) || ($o >= 0xF900 && $o < 0xFB00) || ($o >= 0xFF00 && $o < 0xFFF0)) return "$dir/noto-" . ($cj === 'ko' && $o >= 0x3400 ? 'ja' : $cj) . "-$b.ttf";
+    if (($o >= 0x1100 && $o < 0x1200) || ($o >= 0x3130 && $o < 0x3190) || ($o >= 0xAC00 && $o < 0xD7B0)) return dc_font("noto-ko-$b.ttf") ?: $F($w);
+    if (($o >= 0x2E80 && $o < 0xA000) || ($o >= 0xF900 && $o < 0xFB00) || ($o >= 0xFF00 && $o < 0xFFF0)) return dc_font('noto-' . ($cj === 'ko' && $o >= 0x3400 ? 'ja' : $cj) . "-$b.ttf") ?: $F($w);
     return $F($w); };
   $runs = function (string $s, int $w) use ($FF) { $r = [];
     foreach (preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $ch) { $f = $FF(dc_ord($ch), $w); if ($r && $r[count($r) - 1][0] === $f) $r[count($r) - 1][1] .= $ch; else $r[] = [$f, $ch]; }
@@ -388,7 +390,16 @@ function dc_gd(): ?array {
     ob_start(); imagepng($out, null, 9); return (string)ob_get_clean(); };
   return compact('K', 'W', 'H', 'tz', 'im', 'col', 'rr', 'tw', 'tx', 'fit', 'ic', 'fin', 'fg', 'mut', 'blue', 'chipC', 'tileC');
 }
+// Without the font add-on (lib/dcfonts.php) a Japanese, Korean or Chinese picture is drawn in English (the message itself stays in the
+// channel's language), and a place whose own name needs those letters gets no picture instead of one full of empty boxes.
+function dc_nofont(string $place, callable $draw): ?string {         // null = draw as usual
+  if (dc_fonts_ok()) return null;
+  if (dc_cjk($place)) return '';
+  $l = dc_lang(); if (!in_array($l, DC_CJK, true)) return null;
+  dc_lang('en'); try { return $draw(); } finally { dc_lang($l); }
+}
 function dc_card(array $d, string $u): string {
+  $x = dc_nofont((string)$d['place'], fn() => dc_card($d, $u)); if ($x !== null) return $x;
   $g = dc_gd(); if (!$g) return ''; extract($g); $tz = dc_dtz($d);
   $L = $d['live']; $f0 = $d['fc'][0] ?? null; $eve = !empty($d['eve']); $now = (new DateTime('@' . $d['now']))->setTimezone($tz);
 
@@ -531,6 +542,7 @@ function dc_week_alt(array $wk, string $u): string {
 }
 // The weekly picture: header, four tiles (warmest, coldest, rain, sunshine or strongest gust), then each day's low→high bar on one scale.
 function dc_week_card(array $wk, string $u): string {
+  $x = dc_nofont(seo_station()['name'], fn() => dc_week_card($wk, $u)); if ($x !== null) return $x;
   $g = dc_gd(); if (!$g) return ''; extract($g);
   $s = dc_wsum($wk['days']); $p = dc_wsum($wk['prev']); $cv = fn($c) => $u === 'us' ? $c * 9 / 5 + 32 : $c;
   // header

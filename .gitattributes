@@ -6,3 +6,5 @@
 .gitattributes  export-ignore
 .vscode/        export-ignore
 tools/make_release.php export-ignore
+# The Japanese / Korean / Chinese fonts of the Discord pictures (14 MB): an add-on the admin Discord page installs (lib/dcfonts.php).
+lib/discord/noto-*.ttf export-ignore

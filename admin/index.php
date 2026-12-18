@@ -12,7 +12,7 @@
                        (step 5: POST do=save|remove need the authenticator code again, do=test makes one real request); ?p=update signed updates from GitHub
                        (lib/release.php; POST do=check|prepare|cancel|install|rollback|clearnew, install/rollback need the code again); POST ?p=logout logs out
                        ?p=discord the daily weather card in Discord channels (2026-12-17, lib/discord.php; &img=metric|us|uk = the picture,
-                       &u= units of the preview; &open=<id> = that channel's settings unfolded; POST do=add|relink (need the authenticator code) |save|test|samples|pause|remove|checkall)
+                       &u= units of the preview; &open=<id> = that channel's settings unfolded; POST do=add|relink (need the authenticator code) |save|test|samples|pause|remove|checkall|fonts)
    ============================================================================= */
 require __DIR__ . '/lib/admin.php';
 admin_headers();
@@ -146,7 +146,7 @@ if ($p === 'discord') {
   // The /weather command (lib/dcapp.php): one Discord application for the whole site
   require_once dirname(__DIR__) . '/lib/dcapp.php'; $AP = dc_app();
   // where the next message is shown (2026-12-17): beside what was pressed, not at the top of a long page (dcat = a channel id, dclist, dcadd or dcapp)
-  if ($do !== '') $_SESSION['dcat'] = in_array($do, ['app', 'appset', 'appreg', 'appdel'], true) ? 'dcapp' : ($do === 'add' ? 'dcadd' : (in_array($do, ['checkall', 'remove'], true) ? 'dclist' : $id));
+  if ($do !== '') $_SESSION['dcat'] = in_array($do, ['app', 'appset', 'appreg', 'appdel'], true) ? 'dcapp' : ($do === 'add' ? 'dcadd' : (in_array($do, ['checkall', 'remove'], true) ? 'dclist' : ($do === 'fonts' ? 'dcfont' : $id)));
   if (in_array($do, ['app', 'appset', 'appreg', 'appdel'], true)) {
     $to = './?p=discord#dcapp';
     if ($do === 'app') {
@@ -181,6 +181,9 @@ if ($p === 'discord') {
       $all = secrets_admin(true); unset($all['discord_app']); ad_write('keys.json', $all); dc_app_save(null); @unlink(dc_dir() . '/discord-app.json');
       admin_log('Discord: removed the /weather command'); flash('Removed. Discord stops offering /weather within a minute or so. You can also delete the app in the Developer Portal.'); go($to);
     }
+  }
+  if ($do === 'fonts') {                                               // the Japanese / Korean / Chinese fonts (lib/dcfonts.php); hash-checked, so no authenticator code
+    [$ok, $m] = dc_fonts_install(); if ($ok) admin_log('Discord: installed the Japanese, Korean and Chinese fonts'); flash($m); go('./?p=discord#dcfont');
   }
   if ($do === 'checkall') {                                            // asks Discord about every link (GET: posts nothing); marks dead ones, fills the "Open in Discord" numbers
     if (!key_throttle()) { flash('Too many checks in a short time; try again in a few minutes.'); go('./?p=discord#dclist'); }
@@ -286,10 +289,15 @@ if ($p === 'discord') {
     . 'Nobody is pinged unless you choose a role for warnings; @everyone is never used. Each channel can have its own language.</p>';
   if (!function_exists('imagettftext')) $html .= '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>The server can\'t draw the picture.</b> PHP\'s <b>GD</b> extension is switched off, so the cards go out as text only.</p>'
     . '<p>Synology: Web Station → Script Language Settings → your PHP profile → Edit → Extensions: tick <b>gd</b>. Rented web space (cPanel): Select PHP Version → Extensions: tick <b>gd</b>.</p></div></div>';
+  // the font add-on: which channels (or /weather, or the station's own name) need it
+  $fok = dc_fonts_ok(); $fwho = array_column(array_filter($HK, fn($x) => in_array($x['lang'], DC_CJK, true)), 'name');
+  if ($AP['on'] && dc_app_ready() && in_array($AP['lang'], DC_CJK, true)) $fwho[] = '/weather';
+  if (!$fok && ($fwho || dc_cjk($place)) && function_exists('imagettftext')) $html .= '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>The fonts for Japanese, Korean and Chinese are not installed.</b> '
+    . (dc_cjk($place) ? 'Your station\'s name needs them, so messages go out without a picture.' : 'Until they are, the pictures for ' . h(implode(', ', $fwho)) . ' are in English; the messages themselves are not affected.') . ' <a href="#dcfont">Install the fonts</a></p></div></div>';
   $wsrc = dc_warn_src(); $ltok = dc_lt_avail();
   // the next message, shown where the action was (dcat; the page's own top message otherwise)
   $dat = (string)($_SESSION['dcat'] ?? ''); unset($_SESSION['dcat']); $dm = '';
-  if ($dat !== '' && (isset($HK[$dat]) || in_array($dat, ['dclist', 'dcadd', 'dcapp'], true)) && isset($_SESSION['msg'])) { $dm = (string)$_SESSION['msg']; unset($_SESSION['msg']); }
+  if ($dat !== '' && (isset($HK[$dat]) || in_array($dat, ['dclist', 'dcadd', 'dcapp', 'dcfont'], true)) && isset($_SESSION['msg'])) { $dm = (string)$_SESSION['msg']; unset($_SESSION['msg']); }
   $note = fn(string $k) => $dat === $k && $dm !== '' ? '<p class="amsg" role="status">' . h($dm) . '</p>' : '';
   $open = (string)($_GET['open'] ?? '');
   // the channels: one list (2026-12-17, owner's report: the page of long cards was confusing). Each row = name, state, what it gets, last
@@ -424,6 +432,13 @@ if ($p === 'discord') {
     . '<div class="akfoot"><label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required placeholder="6 digits"></label>'
     . '<button class="abtn aprimary" type="submit">Save</button></div></form>'
     . '<p class="ahint">The Public Key isn\'t secret. The Client Secret is kept in <code>admin_data/keys.json</code>, never shown again, and only used to register the command.</p>' . ($aok ? '</details>' : '') . '</section>';
+  // the font add-on (2026-12-18)
+  $html .= '<section class="acard" id="dcfont"><h2>Fonts for Japanese, Korean and Chinese</h2>' . $note('dcfont')
+    . '<p class="wzres"><span class="ast ast-' . ($fok ? 'ok' : 'info') . '">' . ($fok ? 'Installed' : 'Not installed') . '</span> <span>' . ($fok ? 'Pictures can be drawn in all ten languages.' : 'Only needed for pictures in these three languages, or for places whose names are written in their letters.') . '</span></p>';
+  if (!$fok) $html .= '<p>They are about 14 MB, so they don\'t come with the site. Without them everything still works: messages are in the chosen language, and the picture is in English. With <b>/weather</b>, people whose Discord is in one of these languages get that too, and a place with a Japanese, Korean or Chinese name comes without a picture.</p>'
+    . '<form method="post" action="./?p=discord#dcfont" class="akform">' . csrf_field() . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="fonts">Install the fonts (14 MB)</button></div></form>'
+    . '<p class="ahint">Downloaded once from this project\'s page on GitHub, checked, and kept in <code>admin_data/discord-fonts/</code>. This can take a minute. If it doesn\'t work, you can copy the six files there yourself (see the installation guide).</p>';
+  $html .= '</section>';
   // the preview: the same picture and message a channel gets
   $seg = ''; foreach (DC_UNITS as $k => $n) $seg .= '<a class="abtn" href="./?p=discord&amp;u=' . $k . '&amp;l=' . $pl . '#dcpv"' . ($k === $pu ? ' aria-current="true"' : '') . '>' . h($n) . '</a>';
   $lo = ''; foreach (LANG_ALL as $k => $x) $lo .= '<option value="' . $k . '" lang="' . $k . '"' . ($k === $pl ? ' selected' : '') . '>' . h($x['name']) . ($k !== 'en' ? ' (' . h($x['en']) . ')' : '') . '</option>';

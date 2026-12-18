@@ -12,6 +12,10 @@
                                                   builds pws-weather-<v>.zip = `git archive --worktree-attributes HEAD` + release.json
                                                   {v, date, php_min, files: {path: sha256}, keep, sql?}, signs it (.sig), checks the signature,
                                                   then `gh release create v<v> … --target <HEAD>`. --dry-run stops before publishing.
+     php tools/make_release.php --fonts [--dry-run]
+                                                  once (and again only when lib/dcfonts.php gets new fonts): publishes the optional
+                                                  Japanese / Korean / Chinese fonts as their own GitHub pre-release (DC_FONT_TAG). A site
+                                                  release refuses to publish while they are missing there.
    The signed message is "pws-weather release\n<v>\n<sha512 of the zip>" (lib/release.php checks the same), so an old release can't be
    passed off as a new one. Local test: PHP on the owner's PC needs -d extension_dir=C:/php8.4/ext -d extension=sodium -d extension=zip.
    PWS_RELEASE_KEY (environment) = another key file, for tests.
@@ -40,6 +44,20 @@ if (!empty($opt['keygen'])) {
   exit(0);
 }
 
+// ---------------- the font add-on of the Discord pictures (lib/dcfonts.php) ----------------
+require_once "$root/lib/dcfonts.php";
+if (!empty($opt['fonts'])) {
+  $fs = [];
+  foreach (DC_FONT_FILES as $n => [$size, $sha]) { $f = "$root/lib/discord/$n"; if (!is_file($f) || filesize($f) !== $size || hash_file('sha256', $f) !== $sha) $die("lib/discord/$n is missing or not the file lib/dcfonts.php names."); $fs[] = escapeshellarg($f); }
+  $fs[] = escapeshellarg("$root/lib/discord/OFL-NotoSans.txt");        // the licence goes with the fonts
+  echo 'All ' . count(DC_FONT_FILES) . ' fonts match lib/dcfonts.php (' . round(array_sum(array_column(DC_FONT_FILES, 0)) / 1048576, 1) . " MB).\n";
+  if (!empty($opt['dry-run'])) { echo "Dry run: nothing published.\n"; exit(0); }
+  $up = trim((string)shell_exec('git rev-parse @{u} 2>&1'));            // the tag needs a commit GitHub already has
+  echo $run('gh release create ' . DC_FONT_TAG . ' ' . implode(' ', $fs) . ' --target ' . escapeshellarg($up) . ' --prerelease --latest=false --title ' . escapeshellarg('Fonts for Discord pictures (Japanese, Korean, Chinese)')
+    . ' --notes ' . escapeshellarg('Not a version of the site. The admin area downloads these files by itself: Discord page, Install the fonts. Noto Sans JP / TC / KR by Google, SIL Open Font License 1.1, common characters only.')), "\n";
+  exit(0);
+}
+
 // ---------------- a release ----------------
 $v = $pos[0] ?? ''; if (!preg_match('/^\d{1,4}\.\d{1,4}\.\d{1,4}$/', $v)) $die('give the version as three numbers, e.g. php tools/make_release.php 1.0.0');
 if (!is_file($keyFile)) $die("no signing key at $keyFile. Run --keygen once first.");
@@ -56,6 +74,7 @@ foreach ($tags as $t) if (version_compare(substr($t, 1), $v, '>=')) $die("versio
 if (empty($opt['dry-run'])) {
   $run('git fetch --quiet origin');
   $up = trim((string)shell_exec('git rev-parse @{u} 2>&1'));
+  exec('gh release view ' . DC_FONT_TAG . ' 2>&1', $o0, $rc0); if ($rc0 !== 0) $die('the Discord fonts (' . DC_FONT_TAG . ') are not on GitHub, so the button in this version would fail. Run --fonts first.');
   if ($up !== $head) $die('this commit is not on GitHub yet (or GitHub has newer commits). Push first, then run this again.');
 }
 $out = is_string($opt['out'] ?? null) ? rtrim($opt['out'], '/\\') : sys_get_temp_dir() . '/pws-release-' . $v;
