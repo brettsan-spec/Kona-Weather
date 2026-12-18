@@ -42,11 +42,11 @@ function seo_site(): array {
 }
 // The station's names: the admin Station page's (admin_data/station.json), else from config.js (LOC_HOME) without running it; station_config.php's name if config.js can't be read
 function seo_station(): array {
-  if ($s = station_saved()) return ['name' => $s['name'], 'region' => $s['region'], 'country' => $s['country'], 'model' => $s['model'], 'lat' => $s['lat'], 'lon' => $s['lon']];   // admin Station page
+  if ($s = station_saved()) return ['name' => $s['name'], 'region' => $s['region'], 'country' => $s['country'], 'model' => $s['model'], 'lat' => $s['lat'], 'lon' => $s['lon'], 'cc' => (string)($s['cc'] ?? '')];   // admin Station page
   $js = (string)@file_get_contents(seo_root() . '/modern-assets/js/config.js');
-  $o = ['name' => '', 'region' => '', 'country' => '', 'model' => ''];
+  $o = ['name' => '', 'region' => '', 'country' => '', 'model' => '', 'cc' => ''];
   if (preg_match('/const\s+LOC_HOME\s*=\s*\{(.*?)\};/s', $js, $m))
-    foreach (['name', 'region', 'country'] as $k) if (preg_match('/\b' . $k . "\s*:\s*'((?:[^'\\\\]|\\\\.)*)'/", $m[1], $v)) $o[$k] = stripcslashes($v[1]);
+    foreach (['name', 'region', 'country', 'cc'] as $k) if (preg_match('/\b' . $k . "\s*:\s*'((?:[^'\\\\]|\\\\.)*)'/", $m[1], $v)) $o[$k] = stripcslashes($v[1]);
   if (preg_match("/stationModel\s*:\s*'((?:[^'\\\\]|\\\\.)*)'/", $js, $v)) $o['model'] = stripcslashes($v[1]);
   if ($o['name'] === '') $o['name'] = STATION_NAME;
   $o['lat'] = STATION_LAT; $o['lon'] = STATION_LON;

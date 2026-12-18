@@ -188,8 +188,25 @@ De grote kaart linksboven toont het weer op dit moment.
 Officiële weerwaarschuwingen en adviezen verschijnen als een strook onder de temperatuur:
 - **Eigen station:** de waarschuwingen komen van de Japanse Meteorologische Dienst (JMA). (Een station buiten Japan gebruikt in plaats daarvan Xweather.)
 - **Andere plaats:** de waarschuwingen komen van Xweather, voor de landen die het dekt. Waar geen bron is, zegt de strook "Geen waarschuwingsbron voor dit land".
+- **VS:** voor een station of plaats in de VS of hun gebieden komen de waarschuwingen rechtstreeks van de Amerikaanse National Weather Service en worden ze elke minuut gecontroleerd. Xweather is de reserve.
 
 Wijs de strook aan voor een korte samenvatting. Klik op de knop erop voor alle details. Klik ernaast of druk op Esc om ze te sluiten.
+
+Als de waarschuwingsdienst niet meer antwoordt, zegt de strook sinds wanneer de waarschuwingen niet zijn bevestigd. Een oud 'geen waarschuwingen' wordt nooit als actueel getoond.
+
+#### Dringende waarschuwingen
+
+Geldt er op de getoonde plaats een levensbedreigende waarschuwing, dan verschijnt er een rode banner boven de kaarten. Die zegt wat het gevaar is, hoe lang het duurt en wat u nu moet doen. **Wat te doen** opent meer advies; **Officiële pagina** opent de pagina van de dienst. Met de pijl in de hoek klapt u de banner in tot één regel, maar sluiten kan niet zolang de waarschuwing geldt. Bij een nieuwe of zwaardere waarschuwing gaat hij weer open.
+
+<img src="images/urgent-banner.webp" alt="De rode banner voor een tornadowaarschuwing, met de resterende tijd en het advies dekking te zoeken" width="600">
+
+*De dringende banner (een voorbeeld, geen echte waarschuwing).*
+
+- **Japan (eigen station):** waarschuwingen van niveau 4 en 5.
+- **VS:** waarschuwingen voor tornado's, extreme wind, tsunami's, orkanen (tyfoons) en stormvloed; plotselinge overstromingen en zwaar onweer alleen als de National Weather Service ze als bijzonder gevaarlijk aanmerkt.
+- **Elders:** waarschuwingen die als 'extreem' of als noodsituatie zijn aangemerkt.
+
+Wordt de banner bruin, dan kon de waarschuwing enkele minuten niet worden bevestigd: ga ervan uit dat ze nog geldt en volg lokale media. **Deze pagina helpt alleen zolang ze open is en kan u niet wekken, dus vertrouw er niet alleen op:** laat de noodmeldingen van uw telefoon aan staan.
 
 ### Vooruitzichtchips
 
@@ -497,7 +514,7 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
 | Wind "Nu" per 2 seconden | Ja (kompas Eenvoudig) | Nee |
 | Geschiedenis en records | Eigen gegevens van het station | Historische modelgegevens (ERA5), gladder dan echte metingen |
 | Zonuren | Ja | Niet getoond (modellen overschatten ze) |
-| Waarschuwingen | Japanse Meteorologische Dienst | Xweather, waar beschikbaar |
+| Waarschuwingen | Japanse Meteorologische Dienst | Xweather, waar beschikbaar; in de VS de National Weather Service |
 | Temperatuur en luchtvochtigheid in de kaart Nu | Gemeten door het station | Van een openbaar weerstation in de buurt als dat dichtbij genoeg is (hoofdstuk 3), anders geschat |
 | Statuschip | **Live** | **Live** met een station in de buurt, anders **Geschat** |
 

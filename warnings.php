@@ -7,9 +7,11 @@ $CACHE = __DIR__ . '/jma_warn_cache.json';
 $TTL   = 120;
 
 header('Content-Type: application/json');
-header('Cache-Control: public, max-age=60');
+header('Cache-Control: no-store');
 
-if (is_file($CACHE) && time() - filemtime($CACHE) < $TTL) { readfile($CACHE); exit; }
+// When JMA last really answered (the saved copy's time): the page says so when its warnings are no longer confirmed
+$seen = function () use ($CACHE) { clearstatcache(); header('X-Checked-At: ' . (is_file($CACHE) ? filemtime($CACHE) : time())); };
+if (is_file($CACHE) && time() - filemtime($CACHE) < $TTL) { $seen(); readfile($CACHE); exit; }
 
 $res = @file_get_contents($URL, false, stream_context_create(['http' => [
   'timeout' => 8,
@@ -17,8 +19,8 @@ $res = @file_get_contents($URL, false, stream_context_create(['http' => [
 ]]));
 
 if ($res === false || $res === '' || json_decode($res) === null) {
-  if (is_file($CACHE)) { readfile($CACHE); exit; }   // serve the last good copy if JMA is unreachable
+  if (is_file($CACHE)) { $seen(); readfile($CACHE); exit; }   // serve the last good copy if JMA is unreachable
   http_response_code(502); echo '[]'; exit;
 }
-file_put_contents($CACHE, $res, LOCK_EX);
+file_put_contents($CACHE, $res, LOCK_EX); header('X-Checked-At: ' . time());
 echo $res;

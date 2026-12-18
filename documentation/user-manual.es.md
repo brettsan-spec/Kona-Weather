@@ -188,8 +188,25 @@ La tarjeta grande de arriba a la izquierda muestra el tiempo que hace ahora.
 Los avisos y advertencias meteorológicos oficiales aparecen como una franja bajo la temperatura:
 - **Estación principal:** los avisos proceden de la Agencia Meteorológica de Japón (JMA). (Una estación instalada fuera de Japón usa Xweather.)
 - **Otro lugar:** los avisos proceden de Xweather, en los países que cubre. Donde no hay servicio, la franja dice «No hay servicio de avisos para este país».
+- **EE. UU.:** para una estación o un lugar en EE. UU. o sus territorios, los avisos vienen directamente del Servicio Meteorológico Nacional de EE. UU. y se comprueban cada minuto. Xweather es la reserva.
 
 Señala la franja para ver un resumen rápido. Haz clic en su botón para ver todos los detalles. Haz clic fuera o pulsa Esc para cerrarlos.
+
+Si el servicio de avisos deja de responder, la franja dice desde cuándo no se han confirmado. Nunca muestra un antiguo «sin avisos» como si fuera actual.
+
+#### Avisos urgentes
+
+Cuando hay un aviso con peligro para la vida en el lugar mostrado, aparece un banner rojo encima de las tarjetas. Dice cuál es el peligro, cuánto dura y qué hacer ahora. **Qué hacer** abre más consejos; **Página oficial** abre la página del organismo. La flecha de la esquina reduce el banner a una línea, pero no se puede cerrar mientras el aviso esté en vigor. Vuelve a abrirse con un aviso nuevo o más grave.
+
+<img src="images/urgent-banner.webp" alt="El banner rojo urgente de un aviso de tornado, con el tiempo restante y el consejo de ponerse a cubierto" width="600">
+
+*El banner urgente (vista previa, no es un aviso real).*
+
+- **Japón (estación principal):** avisos de nivel 4 y 5.
+- **EE. UU.:** avisos de tornado, viento extremo, tsunami, huracán (tifón) y marejada ciclónica; inundaciones repentinas y tormentas severas solo si el Servicio Meteorológico Nacional las marca como especialmente peligrosas.
+- **Otros países:** avisos marcados como «extremo» o de emergencia.
+
+Si el banner se vuelve marrón, el aviso no se ha podido confirmar desde hace unos minutos: considérelo aún en vigor y consulte los medios locales. **Esta página solo ayuda mientras está abierta y no puede despertarle, así que no dependa solo de ella:** mantenga activadas las alertas de emergencia del teléfono.
 
 ### Chips de previsión
 
@@ -497,7 +514,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
 | Viento «Ahora» cada 2 segundos | Sí (brújula Simple) | No |
 | Historial y récords | Registros propios de la estación | Datos históricos de un modelo (ERA5), más suaves que las mediciones reales |
 | Horas de sol | Sí | No se muestran (los modelos las sobrestiman) |
-| Avisos | Agencia Meteorológica de Japón | Xweather, donde esté disponible |
+| Avisos | Agencia Meteorológica de Japón | Xweather, donde esté disponible; en EE. UU., el Servicio Meteorológico Nacional |
 | Temperatura y humedad de la tarjeta Ahora | Medidas por la estación | De una estación meteorológica pública cercana si hay una lo bastante cerca (sección 3); si no, estimadas |
 | Chip de estado | **En directo** | **En directo** con una estación cercana; si no, **Estimado** |
 

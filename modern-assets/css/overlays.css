@@ -685,3 +685,21 @@ html .ttabs .btn[aria-pressed="true"]:hover{background:var(--accbh)!important}
   #hero{font-variant-numeric:tabular-nums}   /* the big temperature too since 2026-12-16 (owner): "11.1" was 72 px narrower than "88.8", so the °F jumped sideways */
   #pv,#wbtn,#outlook .chip{min-height:36px}
   #outlook+div{margin-top:auto}
+
+  /* Urgent warning banner (2026-12-18, widgets/urgent-banner.js). The same in both themes: white on red 6.5:1, white on brown (source not
+     answering) 9:1, dark red on white 10:1. No endless animation: it only fades in once. */
+  .ub{display:flex;gap:.9rem;padding:.9rem 1rem;border-radius:1rem;color:#fff;background:#b91c1c;border:1px solid #fca5a5;box-shadow:0 8px 24px -8px rgba(127,29,29,.7);animation:ubin .5s ease-out;line-height:1.45;overflow-wrap:anywhere}
+  .ub[hidden]{display:none} .ub.ubst{background:#78350f;border-color:#fcd34d;box-shadow:none} @keyframes ubin{from{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.ub{animation:none}}
+  .ubic{width:2.4rem;height:2.4rem;flex:none} .ubin{flex:1 1 auto;min-width:0} .ubtop{display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start}
+  .ubtags{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.3rem} .ubtag{background:#fff;color:#7f1d1d;border-radius:.4rem;font-size:.75rem;font-weight:800;padding:.1rem .5rem}
+  .ubt{font-size:1.25rem;font-weight:800;line-height:1.25} .ubw{font-size:.95rem;font-weight:600;margin-top:.15rem;font-variant-numeric:tabular-nums} .uba{font-size:1.15rem;font-weight:700;margin-top:.6rem}
+  .ubd{margin-top:.6rem} .ubd summary{display:inline-flex;align-items:center;min-height:40px;padding:.2rem .9rem;border-radius:.65rem;background:#fff;color:#7f1d1d;font-weight:700;font-size:.9rem;cursor:pointer;list-style:none} .ubd summary::-webkit-details-marker{display:none}
+  .ubd p{margin-top:.6rem;font-size:.95rem;max-width:75ch} .ubd .ubh{font-weight:700;font-size:.85rem;margin-bottom:-.5rem}
+  .ubf{display:flex;flex-wrap:wrap;gap:.1rem .9rem;margin-top:.6rem;font-size:.82rem} .ubf a{text-decoration:underline}
+  .ubfold{flex:none;width:40px;height:40px;margin:-.35rem -.4rem 0 0;display:inline-flex;align-items:center;justify-content:center;border-radius:.65rem} .ubfold:hover{background:rgba(255,255,255,.16)}
+  .ubchev{width:1.25rem;height:1.25rem;flex:none} .ub.ubslim{padding:0} .ubline{display:flex;align-items:center;gap:.7rem;width:100%;min-height:44px;padding:.45rem 1rem;text-align:left;border-radius:1rem;font-size:.95rem} .ubline>span{flex:1 1 auto;min-width:0} .ubline .ubic{width:1.4rem;height:1.4rem}
+  .ub :focus-visible{outline:3px solid #fff;outline-offset:2px}
+  .ubsr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .wsold{white-space:normal;border-radius:.9rem;padding:.5rem .8rem}
+  @media (max-width:479px){.ub{gap:.65rem;padding:.8rem} .ubic{width:1.8rem;height:1.8rem} .ubt{font-size:1.12rem}}

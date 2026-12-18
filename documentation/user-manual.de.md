@@ -188,8 +188,25 @@ Die große Karte oben links zeigt das Wetter in diesem Moment.
 Amtliche Unwetterwarnungen und Hinweise erscheinen als Streifen unter der Temperatur:
 - **Eigene Station:** Die Warnungen stammen vom Japanischen Wetterdienst (JMA). (Eine außerhalb Japans installierte Station verwendet stattdessen Xweather.)
 - **Anderer Ort:** Die Warnungen stammen von Xweather, für die Länder, die es abdeckt. Wo es keinen Dienst gibt, steht im Streifen „Für dieses Land gibt es keinen Warndienst“.
+- **USA:** Für eine Station oder einen Ort in den USA oder ihren Außengebieten kommen die Warnungen direkt vom US-Wetterdienst (NWS) und werden jede Minute geprüft. Xweather dient als Reserve.
 
 Zeigen Sie auf den Streifen für eine kurze Zusammenfassung. Klicken Sie auf seine Schaltfläche für alle Einzelheiten. Klicken Sie daneben oder drücken Sie Esc, um sie zu schließen.
+
+Wenn der Warndienst nicht mehr antwortet, sagt die Leiste, seit wann die Warnungen nicht bestätigt sind. Ein altes „Keine Warnungen“ wird nie als aktuell angezeigt.
+
+#### Dringende Warnungen
+
+Gilt am gezeigten Ort eine lebensbedrohliche Warnung, erscheint über den Karten ein rotes Banner. Es nennt die Gefahr, ihre Dauer und was jetzt zu tun ist. **Was zu tun ist** öffnet weitere Hinweise, **Amtliche Seite** die Seite der Behörde. Der Pfeil in der Ecke klappt das Banner auf eine Zeile ein, schließen lässt es sich aber nicht, solange die Warnung gilt. Bei einer neuen oder stärkeren Warnung öffnet es sich wieder.
+
+<img src="images/urgent-banner.webp" alt="Das rote Banner einer Tornadowarnung mit der verbleibenden Zeit und dem Hinweis, sofort Schutz zu suchen" width="600">
+
+*Das dringende Banner (eine Vorschau, keine echte Warnung).*
+
+- **Japan (eigene Station):** Warnungen der Stufen 4 und 5.
+- **USA:** Warnungen vor Tornado, extremem Wind, Tsunami, Hurrikan (Taifun) und Sturmflut; Sturzfluten und schwere Gewitter nur, wenn der US-Wetterdienst sie als besonders gefährlich kennzeichnet.
+- **Anderswo:** Warnungen, die als „extrem“ oder als Notfall gekennzeichnet sind.
+
+Wird das Banner braun, konnte die Warnung seit einigen Minuten nicht bestätigt werden: Gehen Sie davon aus, dass sie noch gilt, und prüfen Sie lokale Medien. **Diese Seite hilft nur, solange sie geöffnet ist, und kann Sie nicht wecken. Verlassen Sie sich nicht allein darauf:** Lassen Sie die Notfallwarnungen Ihres Telefons eingeschaltet.
 
 ### Ausblick-Chips
 
@@ -497,7 +514,7 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
 | „Jetzt“-Wind im 2-Sekunden-Takt | Ja (Kompass Einfach) | Nein |
 | Verlauf und Rekorde | Eigene Aufzeichnungen der Station | Historische Modelldaten (ERA5), glatter als echte Messungen |
 | Sonnenstunden | Ja | Nicht angezeigt (Modelle überschätzen sie) |
-| Warnungen | Japanischer Wetterdienst | Xweather, wo verfügbar |
+| Warnungen | Japanischer Wetterdienst | Xweather, wo verfügbar; in den USA der US-Wetterdienst (NWS) |
 | Temperatur und Luftfeuchte der Jetzt-Karte | Von der Station gemessen | Von einer nahen öffentlichen Wetterstation, wenn eine nah genug ist (Abschnitt 3), sonst geschätzt |
 | Status-Chip | **Live** | **Live** mit einer nahen Station, sonst **Geschätzt** |
 

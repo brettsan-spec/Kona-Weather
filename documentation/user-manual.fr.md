@@ -188,8 +188,25 @@ La grande carte en haut à gauche montre le temps qu'il fait maintenant.
 Les alertes et avis météorologiques officiels apparaissent dans une bande sous la température :
 - **Station principale :** les alertes viennent de l'Agence météorologique du Japon (JMA). (Une station installée hors du Japon utilise Xweather à la place.)
 - **Autre lieu :** les alertes viennent de Xweather, pour les pays qu'il couvre. Là où il n'y a pas de flux, la bande indique « Pas de flux d'alertes pour ce pays ».
+- **États-Unis :** pour une station ou un lieu aux États-Unis ou dans leurs territoires, les alertes viennent directement du National Weather Service et sont vérifiées chaque minute. Xweather sert de secours.
 
 Survolez la bande pour un résumé rapide. Cliquez sur son bouton pour tous les détails. Cliquez à l'extérieur ou appuyez sur Échap pour les fermer.
+
+Si le service d'alertes ne répond plus, la bande indique depuis quand les alertes ne sont pas confirmées. Elle n'affiche jamais un ancien « aucune alerte » comme s'il était actuel.
+
+#### Alertes urgentes
+
+Quand une alerte mettant la vie en danger est en vigueur au lieu affiché, une bannière rouge apparaît au-dessus des cartes. Elle indique le danger, sa durée et ce qu'il faut faire tout de suite. **Que faire** ouvre d'autres conseils ; **Page officielle** ouvre la page de l'organisme. La flèche dans le coin réduit la bannière à une ligne, mais on ne peut pas la fermer tant que l'alerte est en vigueur. Elle s'ouvre de nouveau pour une alerte nouvelle ou plus grave.
+
+<img src="images/urgent-banner.webp" alt="La bannière rouge d'une alerte à la tornade, avec le temps restant et le conseil de se mettre à l'abri" width="600">
+
+*La bannière urgente (un aperçu, pas une vraie alerte).*
+
+- **Japon (station principale) :** alertes de niveau 4 et 5.
+- **États-Unis :** alertes à la tornade, aux vents extrêmes, au tsunami, à l'ouragan (typhon) et à la submersion marine ; crues soudaines et orages violents seulement si le National Weather Service les signale comme particulièrement dangereux.
+- **Ailleurs :** alertes marquées « extrême » ou d'urgence.
+
+Si la bannière devient brune, l'alerte n'a pas pu être confirmée depuis quelques minutes : considérez-la comme toujours en vigueur et consultez les médias locaux. **Cette page n'aide que lorsqu'elle est ouverte et ne peut pas vous réveiller ; ne comptez pas uniquement sur elle :** gardez les alertes d'urgence de votre téléphone activées.
 
 ### Puces de tendance
 
@@ -497,7 +514,7 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
 | Vent « Instant » toutes les 2 secondes | Oui (boussole Simple) | Non |
 | Historique et records | Relevés propres de la station | Données historiques de modèle (ERA5), plus lisses que les vraies mesures |
 | Heures d'ensoleillement | Oui | Non affichées (les modèles les surestiment) |
-| Alertes | Agence météorologique du Japon | Xweather, là où c'est disponible |
+| Alertes | Agence météorologique du Japon | Xweather, là où c'est disponible ; National Weather Service aux États-Unis |
 | Température et humidité de la carte Instant | Mesurées par la station | D'une station météo publique proche s'il y en a une assez près (section 3), sinon estimées |
 | Puce d'état | **En direct** | **En direct** avec une station proche, sinon **Estimé** |
 

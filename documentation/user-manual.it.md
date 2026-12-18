@@ -188,8 +188,25 @@ Il grande riquadro in alto a sinistra mostra il meteo di questo momento.
 Le allerte e gli avvisi meteo ufficiali compaiono come una striscia sotto la temperatura:
 - **Stazione di casa:** le allerte vengono dall'Agenzia Meteorologica Giapponese (JMA). (Una stazione fuori dal Giappone usa invece Xweather.)
 - **Altro luogo:** le allerte vengono da Xweather, per i paesi che copre. Dove non c'è una fonte, la striscia dice "Nessun servizio di allerte per questo paese".
+- **USA:** per una stazione o un luogo negli Stati Uniti o nei loro territori, le allerte vengono direttamente dal National Weather Service e sono controllate ogni minuto. Xweather è la riserva.
 
 Passa sopra la striscia per un breve riassunto. Fai clic sul pulsante sulla striscia per tutti i dettagli. Fai clic fuori o premi Esc per chiuderli.
+
+Se il servizio di allerta smette di rispondere, la striscia dice da quando le allerte non sono confermate. Non mostra mai un vecchio «nessuna allerta» come se fosse attuale.
+
+#### Allerte urgenti
+
+Quando nel luogo mostrato è in vigore un'allerta con pericolo di vita, sopra le schede appare un banner rosso. Dice qual è il pericolo, quanto dura e cosa fare subito. **Cosa fare** apre altri consigli; **Pagina ufficiale** apre la pagina dell'ente. La freccia nell'angolo riduce il banner a una riga, ma non si può chiudere finché l'allerta è in vigore. Si riapre con un'allerta nuova o più grave.
+
+<img src="images/urgent-banner.webp" alt="Il banner rosso di un'allerta tornado, con il tempo rimasto e il consiglio di mettersi al riparo" width="600">
+
+*Il banner urgente (un'anteprima, non una vera allerta).*
+
+- **Giappone (stazione di casa):** allerte di livello 4 e 5.
+- **USA:** allerte per tornado, vento estremo, tsunami, uragano (tifone) e mareggiata; alluvioni lampo e temporali violenti solo se il National Weather Service li segnala come particolarmente pericolosi.
+- **Altrove:** allerte indicate come «estreme» o di emergenza.
+
+Se il banner diventa marrone, l'allerta non è stata confermata da alcuni minuti: consideratela ancora in vigore e consultate i media locali. **Questa pagina aiuta solo mentre è aperta e non può svegliarvi, quindi non affidatevi solo a essa:** tenete attivi gli avvisi di emergenza del telefono.
 
 ### Chip di tendenza
 
@@ -497,7 +514,7 @@ Tre pannelli che riassumono i dati a lungo termine. Il titolo dice "Totali e rec
 | Vento "Ora" ogni 2 secondi | Sì (bussola Semplice) | No |
 | Storico e record | Dati della stazione stessa | Dati storici di modello (ERA5), più regolari delle misure reali |
 | Ore di sole | Sì | Non mostrate (i modelli le sovrastimano) |
-| Allerte | Agenzia Meteorologica Giapponese | Xweather, dove disponibile |
+| Allerte | Agenzia Meteorologica Giapponese | Xweather, dove disponibile; negli USA il National Weather Service |
 | Temperatura e umidità nel riquadro Ora | Misurate dalla stazione | Da una stazione meteo pubblica vicina se è abbastanza vicina (capitolo 3), altrimenti stimate |
 | Chip di stato | **Live** | **Live** con una stazione vicina, altrimenti **Stimato** |
 

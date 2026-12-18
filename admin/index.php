@@ -353,7 +353,7 @@ if ($p === 'discord') {
         . '<h3>Quiet hours</h3><div class="aopts">' . $cb('quiet', $hk['quiet'], 'No new alerts at night') . '</div>'
         . '<div class="stgrid dcq"><div class="stf"><label for="' . $f('qf') . '">From</label><input id="' . $f('qf') . '" class="stshort" type="time" name="qf" required value="' . h($hk['qf']) . '"></div>'
         . '<div class="stf"><label for="' . $f('qt') . '">Until</label><input id="' . $f('qt') . '" class="stshort" type="time" name="qt" required value="' . h($hk['qt']) . '"></div></div>'
-        . '<p class="ahint">A warning issued in the quiet hours is posted when they end, if it is still in force; an emergency warning is posted at once. A lightning message isn\'t started. The cards still go out at their own times. At most ' . DC_PER_HOUR . ' new alert messages an hour.</p>'
+        . '<p class="ahint">A warning issued in the quiet hours is posted when they end, if it is still in force; an emergency warning is posted at once' . ($wsrc === 'nws' ? ', and so are warnings that mean "act now", such as a tornado warning' : '') . '. A lightning message isn\'t started. The cards still go out at their own times. At most ' . DC_PER_HOUR . ' new alert messages an hour.</p>'
         . '<h3>Ping a role for warnings <span class="amuted wzopt">optional</span></h3><div class="stgrid"><div class="stf"><label for="' . $f('r') . '">Role ID</label><input id="' . $f('r') . '" class="dcrole" name="role" inputmode="numeric" maxlength="30" value="' . h($hk['role']) . '" placeholder="Empty = nobody is pinged"></div></div>'
         . '<p class="ahint">Members with that role get a notification for warnings (not advisories, cards or lightning). In Discord: User Settings → Advanced → <b>Developer Mode</b> on, then Server Settings → Roles → right-click the role → <b>Copy Role ID</b>. The role must allow being mentioned.</p>'
         . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="save">Save</button>'
@@ -454,10 +454,10 @@ if ($p === 'discord') {
     . '<p class="ahint">The last 7 finished days from the history database, compared with the 7 before. On the chosen day it covers the 7 days before that day.</p>';
   $html .= '</details></section>';
   // what this site can send at all
-  $wwhy = $wsrc === 'jma' ? 'from the Japan Meteorological Agency, for your station\'s town' : ($wsrc === 'xw' ? 'Xweather\'s official alerts for your station (about 50 countries; one Xweather access every 10 minutes while a channel wants them)' : '');
+  $wwhy = $wsrc === 'jma' ? 'from the Japan Meteorological Agency, for your station\'s town' : ($wsrc === 'nws' ? 'from the US National Weather Service, for your station\'s position' : ($wsrc === 'xw' ? 'Xweather\'s official alerts for your station (about 50 countries; one Xweather access every 10 minutes while a channel wants them)' : ''));
   $lwhy = $ltok ? 'from the site\'s lightning log (strikes closer than ' . DC_LT_KM . ' km)' : '';
   $html .= '<section class="acard"><h2>What this site can send</h2><dl class="akv"><dt>Weather card</dt><dd>Yes' . (function_exists('imagettftext') ? '' : ' (as text only, see above)') . '</dd>'
-    . '<dt>Warnings</dt><dd>' . ($wwhy !== '' ? 'Yes, ' . h($wwhy) : 'No: needs an Xweather key (<a href="./?p=keys">Keys</a>), or a station in Japan') . '</dd>'
+    . '<dt>Warnings</dt><dd>' . ($wwhy !== '' ? 'Yes, ' . h($wwhy) : 'No: needs an Xweather key (<a href="./?p=keys">Keys</a>), or a station in Japan or the USA') . '</dd>'
     . '<dt>Weekly summary</dt><dd>' . (dc_week_avail() ? 'Yes, from your station\'s history database' : 'No: needs your own station and its history database (<a href="./?p=db">Database</a>)') . '</dd>'
     . '<dt>Lightning</dt><dd>' . ($lwhy !== '' ? 'Yes, ' . h($lwhy) : 'No: needs your own station, an Xweather key and the cache database with its lightning tables (<a href="./?p=db">Database</a>)') . '</dd></dl></section>';
   page('Discord', $html);
@@ -1114,7 +1114,7 @@ if ($p === 'visits') {
       foreach (CACHE_LIMITS as $src => $lim) {
         if (empty($use[$src])) continue; $any = true;
         $rows = []; for ($i = 29; $i >= 0; $i--) { $d = gmdate('Ymd', time() - $i * 86400); $rows[substr($d, 0, 4) . '-' . substr($d, 4, 2) . '-' . substr($d, 6)] = ['n' => $use[$src][$d] ?? 0]; }
-        $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations'][$src] ?? $src;
+        $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides', 'nws' => 'US National Weather Service'][$src] ?? $src;
         $mx = max(array_column($rows, 'n'));
         $html .= '<h3>' . h($nm) . ' <span class="amuted vsub">busiest day ' . $nf($mx) . ' of ' . $nf($lim['day']) . ' (' . round($mx / max(1, $lim['day']) * 100) . ' %)</span></h3>'
           . $chart($rows, "$nm requests per day, last 30 days", 'n', '', $mx > $lim['day'] * .25 ? (float)$lim['day'] : null);

@@ -2,6 +2,20 @@
 // lib/xwreduce.php — xw_reduce(), moved out of xweather.php on 2026-12-17 so lib/discord.php can read the station's Xweather alerts
 // with the same saved copy (cache key "xw:alerts:<place>") and the same shape as the page. Web-blocked by lib/.htaccess.
 // Turns Xweather's answer into the small JSON the page reads, plus how long to keep it (errors are kept briefly).
+// Does this alert get the page's urgent banner, and which advice? '' = no. (Owner's choice 2026-12-18; also used by lib/nws.php.)
+// By name: tornado, extreme wind, tsunami, hurricane/typhoon and storm surge warnings; flash floods and thunderstorms only with the NWS's
+// own damage tag ($dmg). Anything else only when its issuer marks it as an emergency or "Extreme" (EX). Kept short on purpose: a banner seen
+// every week is ignored. The answer is a key of UB_DO in widgets/urgent-banner.js.
+function warn_urgent(string $name, string $sev, bool $emergency, string $dmg = ''): string {
+  $n = strtolower($name);
+  foreach (['tornado' => '/^tornado (warning|emergency)/', 'wind' => '/^extreme wind warning/', 'tsunami' => '/^tsunami warning/', 'cyclone' => '/^(hurricane|typhoon) warning/', 'surge' => '/^storm surge warning/'] as $k => $re) if (preg_match($re, $n)) return $k;
+  if (preg_match('/^flash flood (warning|emergency)/', $n) && in_array($dmg, ['CONSIDERABLE', 'CATASTROPHIC'], true)) return 'flood';
+  if (preg_match('/^severe thunderstorm warning/', $n) && $dmg === 'DESTRUCTIVE') return 'storm';
+  if (!$emergency && $sev !== 'EX') return '';
+  foreach (['tornado' => '/tornado/', 'tsunami' => '/tsunami/', 'cyclone' => '/hurricane|typhoon|cyclone|tropical/', 'surge' => '/surge|coast|wave|tide/', 'slide' => '/slide|avalanche|debris/', 'storm' => '/thunder|lightning|hail/',
+    'snow' => '/snow|blizzard|winter|\bice|icing|freez/', 'flood' => '/flood|rain/', 'fire' => '/fire/', 'heat' => '/heat|high.?temp/', 'cold' => '/cold|low.?temp|frost|chill/', 'wind' => '/wind|gale|storm|squall/'] as $k => $re) if (preg_match($re, $n)) return $k;
+  return 'other';
+}
 function xw_reduce(string $a, array $j): array {
 $err = $j['error'] ?? null; $code = is_array($err) ? (string)($err['code'] ?? '') : '';
 $r = $j['response'] ?? [];
@@ -28,7 +42,8 @@ if ($a === 'alerts') {
     $items[] = ['type' => $type, 'sev' => preg_match('/\.([A-Z]{1,2})$/', $type, $m) ? $m[1] : '', 'name' => mb_substr((string)($d['name'] ?? 'Weather alert'), 0, 120),
       'color' => preg_match('/^[0-9A-Fa-f]{6}$/', (string)($d['color'] ?? '')) ? strtoupper($d['color']) : '', 'emergency' => !empty($d['emergency']),
       'prio' => (float)($d['priority'] ?? 999), 'cat' => (string)($d['cat'] ?? ''), 'issued' => $t['issuedISO'] ?? null, 'begins' => $t['beginsISO'] ?? null,
-      'expires' => $t['expiresISO'] ?? null, 'body' => mb_substr(preg_replace('/\s+/u', ' ', $body), 0, 900), 'local' => $loc, 'src' => (string)($x['dataSource'] ?? '')];
+      'expires' => $t['expiresISO'] ?? null, 'body' => mb_substr(preg_replace('/\s+/u', ' ', $body), 0, 900), 'local' => $loc, 'src' => (string)($x['dataSource'] ?? ''),
+      'urg' => warn_urgent((string)($d['name'] ?? '') . (preg_match('/\.EX$/', $type) ? ' ' . ($d['cat'] ?? '') : ''), $m[1] ?? '', !empty($d['emergency']))];
   }
   usort($items, fn($p, $q) => $p['prio'] <=> $q['prio']);
   return [['ok' => true, 'at' => time(), 'items' => $items], 600];

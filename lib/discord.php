@@ -599,10 +599,21 @@ function dc_send_week(string $id, bool $test = false, ?array $wk = null): array 
 // ---- warnings ----
 // Where the station's warnings come from: JMA for a station in Japan (station settings jma_feed + jma_area), else Xweather's official
 // alerts (needs a key; Xweather carries some 50 countries and answers "no alerts" the same for the others).
-function dc_warn_src(): string { return JMA_FEED !== '' && JMA_AREA !== '' ? 'jma' : (secrets_xw_set() ? 'xw' : ''); }
+// 'nws' = a station in the USA or a US territory: the National Weather Service itself (2026-12-18), no key needed
+function dc_warn_src(): string { require_once __DIR__ . '/nws.php'; return JMA_FEED !== '' && JMA_AREA !== '' ? 'jma' : (nws_cc(seo_station()['cc']) ? 'nws' : (secrets_xw_set() ? 'xw' : '')); }
 function dc_warnings(): ?array {
   $src = dc_warn_src(); if ($src === 'jma') { require_once __DIR__ . '/jmawarn.php'; return jma_warn_now(); }
   if ($src === '') return null;
+  if ($src === 'nws') {
+    $j = nws_alerts(STATION_LAT, STATION_LON, true); $fresh = $j && time() - (int)$j['at'] <= 600;   // a short gap: go on with the last answer
+    if (!$fresh && !secrets_xw_set()) return null;                                                  // nothing certain: the messages stay as they are
+    if ($fresh) {
+      $out = [];
+      foreach ($j['items'] as $a) { $end = strtotime((string)$a['ends']) ?: 0; if ($end && $end < time()) continue;
+        $out[$a['id']] = ['lv' => $a['lv'], 'name' => $a['name'], 'jp' => '', 'note' => mb_substr($a['urg'] !== '' && $a['todo'] !== '' ? $a['todo'] : $a['body'], 0, 600), 'until' => $end, 'now' => $a['now']]; }
+      return $out;
+    }                                                                                                // else Xweather below, as the backup
+  }
   // the station's Xweather alerts: same request, saved copy and shape as xweather.php?a=alerts (10 minutes; 1 access)
   require_once __DIR__ . '/cache.php'; require_once __DIR__ . '/xwreduce.php';
   $root = dirname(__DIR__); $cfg = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(require "$root/xweather_config.php") : []);
@@ -629,7 +640,7 @@ function dc_warn_embeds(array $cur, string $src): array {
   foreach (array_slice($cur, 0, 10, true) as $w) { $nm = dc_wname($w);
     $e[] = ['title' => mb_substr($nm, 0, 250), 'color' => DC_LV[$w['lv']][1] ?? 0xFACC15,
       'description' => mb_substr(trim(dc_tl($w['note']) . ($w['until'] ? "\n" . dc_tl('Until {t}', ['t' => "<t:{$w['until']}:f>"]) : '')), 0, 1000) ?: null,
-      'footer' => ['text' => dc_tl(DC_LV[$w['lv']][0] ?? 'Alert') . ($w['jp'] !== '' && $w['jp'] !== $nm ? ' · ' . $w['jp'] : '') . ' · ' . dc_tl($src === 'jma' ? 'Japan Meteorological Agency' : 'Official alert via Xweather')]]; }
+      'footer' => ['text' => dc_tl(DC_LV[$w['lv']][0] ?? 'Alert') . ($w['jp'] !== '' && $w['jp'] !== $nm ? ' · ' . $w['jp'] : '') . ' · ' . dc_tl($src === 'jma' ? 'Japan Meteorological Agency' : ($src === 'nws' ? 'US National Weather Service' : 'Official alert via Xweather'))]]; }
   foreach ($e as &$x) if ($x['description'] === null) unset($x['description']);
   return $e;
 }
@@ -639,12 +650,13 @@ function dc_warn_step(string $id, array $h, array $s, ?array $cur, string $place
   if (!$h['adv']) $cur = array_filter($cur, fn($w) => $w['lv'] >= 3);
   $w = (array)($s['warn'] ?? []); $prev = (array)($w['set'] ?? []); $link = dc_link($id); if ($link === '') return;
   $new = array_filter($cur, fn($x, $k) => !isset($prev[$k]) || $x['lv'] > $prev[$k], ARRAY_FILTER_USE_BOTH);
-  $set = array_map(fn($x) => $x['lv'], $cur); $src = dc_warn_src();
+  $set = array_map(fn($x) => $x['lv'], $cur); $unt = array_map(fn($x) => (int)($x['until'] ?? 0), $cur); $src = dc_warn_src();
   if ($new) {
     $top = max(array_column($new, 'lv'));
-    if (dc_quiet($h, $min) && $top < 5) return;                      // waits for the end of the quiet hours (still in force → posted then)
+    $pass = $top >= 5 || array_filter($new, fn($x) => !empty($x['now']));   // emergencies, and US warnings that mean "act now" (a tornado at 3 am), never wait
+    if (dc_quiet($h, $min) && !$pass) return;                      // waits for the end of the quiet hours (still in force → posted then)
     $sent = array_values(array_filter((array)($s['sent'] ?? []), fn($t) => $t > time() - 3600));
-    if (count($sent) >= DC_PER_HOUR && $top < 5) return;              // too many alert messages this hour: tried again next minute
+    if (count($sent) >= DC_PER_HOUR && !$pass) return;              // too many alert messages this hour: tried again next minute
     $ping = $h['role'] !== '' && $top >= 3;
     $nm = array_values(array_map('dc_wname', $new)); $upd = dc_tl('This message is updated when a warning ends.');
     $txt = ($top >= 3 ? '⚠️' : 'ℹ️') . ' ' . (count($nm) > 1 ? dc_tl('**New for {p}:** {names}', ['p' => $place, 'names' => implode(dc_tl(', '), $nm)]) : dc_tl('**{name}** for {p}', ['name' => $nm[0], 'p' => $place])) . ($ping ? ' <@&' . $h['role'] . '>' : '');
@@ -653,10 +665,10 @@ function dc_warn_step(string $id, array $h, array $s, ?array $cur, string $place
     if ($v) echo "discord: {$h['name']}: warning message " . ($ok ? 'posted' : $mid) . "\n";
     if (!$ok) { dc_state_put($id, ['err' => $mid] + (str_contains($mid, 'doesn\'t exist') ? ['gone' => true] : [])); return; }
     if (!empty($w['id'])) dc_json('PATCH', "$link/messages/{$w['id']}", ['content' => '-# ' . dc_tl('Replaced by a newer warnings message below.'), 'embeds' => [], 'allowed_mentions' => ['parse' => []]]);   // never leave an old list standing
-    $sent[] = time(); dc_state_put($id, ['sent' => $sent, 'warn' => ['id' => $mid, 'set' => $set, 'names' => array_map('dc_wname', $cur), 'at' => time()]]);
+    $sent[] = time(); dc_state_put($id, ['sent' => $sent, 'warn' => ['id' => $mid, 'set' => $set, 'unt' => $unt, 'names' => array_map('dc_wname', $cur), 'at' => time()]]);
     return;
   }
-  if (array_keys($prev) == array_keys($set)) return;                  // nothing ended (a weaker level of the same warning is not news)
+  if (array_keys($prev) == array_keys($set) && ($src !== 'nws' || ($w['unt'] ?? $unt) == $unt)) return;   // nothing ended, no new end time (the NWS extends warnings under the same number) (a weaker level of the same warning is not news)
   $gone = array_diff_key((array)($w['names'] ?? []), $cur); $mid = (string)($w['id'] ?? '');
   if ($mid !== '') {
     $tv = ['p' => $place, 't' => '<t:' . time() . ':t>', 'names' => implode(dc_tl(', '), $gone)];
@@ -665,7 +677,7 @@ function dc_warn_step(string $id, array $h, array $s, ?array $cur, string $place
     [$ok, $m] = dc_json('PATCH', "$link/messages/$mid", $p + ['allowed_mentions' => ['parse' => []]]);
     if ($v) echo "discord: {$h['name']}: warning message " . ($ok ? 'edited' : $m) . "\n";
   }
-  dc_state_put($id, ['warn' => ['id' => $cur ? $mid : '', 'set' => $set, 'names' => array_map('dc_wname', $cur), 'at' => time()]]);
+  dc_state_put($id, ['warn' => ['id' => $cur ? $mid : '', 'set' => $set, 'unt' => $unt, 'names' => array_map('dc_wname', $cur), 'at' => time()]]);
 }
 
 // ---- lightning ----

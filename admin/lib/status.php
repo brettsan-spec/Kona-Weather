@@ -91,7 +91,7 @@ function status_sections(): array {
   require_once "$root/lib/secrets.php";                                    // keys from the admin area's Keys page win over the files
   $xc = secrets_apply('xweather', st_cfg('xweather_config.php', 'XWEATHER_API', []) ?? []);
   $S[] = st_filled($xc['client_id'] ?? '') && st_filled($xc['client_secret'] ?? '') ? st_item('Xweather key', 'ok', 'set')
-       : st_item('Xweather key', STATION_LIVE ? 'warn' : 'info', 'not set: the forecast comes from Open-Meteo', 'Optional. It adds rain in the next hour, lightning, official warnings (outside Japan) and the air-quality map: add it on the Keys page.');
+       : st_item('Xweather key', STATION_LIVE ? 'warn' : 'info', 'not set: the forecast comes from Open-Meteo', 'Optional. It adds rain in the next hour, lightning, official warnings (outside Japan and the USA) and the air-quality map: add it on the Keys page.');
   $tal = $db ? null : cache_tally(fn(&$T) => $T);                         // without a database the counters are in xw_cache/_budget.json
   if (!$db && !is_array($tal)) $S[] = st_item('Requests today', 'warn', 'not counted: no database, and xw_cache/ is not writable', 'See "Cache database" and the folders below.');
   else {
@@ -103,7 +103,7 @@ function status_sections(): array {
       $resetIn = (int)ceil((strtotime('tomorrow 00:00 UTC') - time()) / 3600);
       foreach (CACHE_LIMITS as $src => $lim) {
         $u = $use[$src] ?? 0; if ($src === 'xweather' && $left !== null) $u = max($u, $lim['day'] - $left);
-        $pct = $lim['day'] ? $u / $lim['day'] : 0; $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides'][$src] ?? $src;
+        $pct = $lim['day'] ? $u / $lim['day'] : 0; $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides', 'nws' => 'US National Weather Service'][$src] ?? $src;
         $S[] = st_item("$nm requests today", $pct < .7 ? 'ok' : ($pct < .9 ? 'warn' : 'bad'), number_format($u) . ' of ' . number_format($lim['day']) . ' (' . round($pct * 100) . ' %)'
           . ($src === 'xweather' && $left !== null ? ' · Xweather says ' . number_format($left) . ' left' : ''), $pct < .7 ? '' : "The day's count starts again in about $resetIn h (00:00 UTC).");
       }

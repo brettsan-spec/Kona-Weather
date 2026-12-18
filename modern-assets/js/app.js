@@ -19,7 +19,7 @@
       widgets/forecast.js: loadAeris
       widgets/history-24h.js: loadStats
       widgets/history-period.js: initHist
-      widgets/hero-warnings.js: loadWarn, renderWarn
+      widgets/hero-warnings.js: loadWarn, renderWarn, warnReset, warnTick
       widgets/hero-sky.js: loadAQ
       widgets/wind.js: pollWindNow, wgridFit (same wind card height in both compass styles)
       widgets/wind-rose.js: ROSE_REFRESH
@@ -104,7 +104,7 @@ function reloadForPlace() {
   const fc = loadAeris(), ap = apForPlace().then(async () => { for (let i = 0; cardOn('airport') && AP.busy && i < 80; i++) await new Promise(r => setTimeout(r, 100)); });   // the chosen airport's reports load in a second step
   loadAQ(); loadQuakes(); setRadar(); loadAurora(); loadSnow(); loadTides();   // loadTides: tides for a place near the sea (tides.js); aurora advice depends on the place's latitude; loadSnow: JMA snow, home station only (forgets it for a place)
   setTimeout(xwTick, 3000);
-  Object.assign(WARN, { items:[], codes:new Set(), status:'loading', at:0, rep:'', src:jmaHere() ? 'jma' : 'xw' }); renderWarn(); loadWarn();   // warnings for the new place   // outlook chips for the new place, like at start-up (the hourly forecast is there by then for the rain/thunder checks)
+  warnReset(); renderWarn(); loadWarn();   // warnings for the new place   // outlook chips for the new place, like at start-up (the hourly forecast is there by then for the rain/thunder checks)
   return { now, wind:now, pressure:now, rain:now, uv:now, forecast:fc, day24:st, records:st, history:hist, rose, airport:ap };
 }
 
@@ -275,5 +275,5 @@ $('camclose').addEventListener('click', () => $('camdlg').close());
 if (!isHome()) apForPlace(true);   // a remembered visitor place: its nearest airport is "home" for the airport card
 labels(); render(atHome() ? MOCK : {}); drawAstro(); loadAurora(); loadQuakes(); loadAirport(); loadAeris(); loadStats(); initHist(); renderWarn(); loadWarn(); loadAQ(); loadSnow(); loadTides(); poll();
 setTimeout(siteHit, 3000);   // site-early.js: one anonymous "page viewed" for the admin's Visitors page (after a shared link's place has had time to load)
-setInterval(poll, CFG.interval); setInterval(pollWindNow, CFG.windInterval); setInterval(drawAstro, 60000); setInterval(loadQuakes, 600000); setInterval(loadAirport, 300000); setInterval(loadAurora, 900000); setInterval(loadAeris, 3600000); setInterval(loadWarn, 300000); setInterval(loadAQ, 1800000); setInterval(loadStats, 300000); setInterval(loadSnow, 600000); setInterval(loadTides, 3600000); setInterval(() => { if (ROSE.mode !== 'today') loadRose(); }, ROSE_REFRESH);
+setInterval(poll, CFG.interval); setInterval(pollWindNow, CFG.windInterval); setInterval(drawAstro, 60000); setInterval(loadQuakes, 600000); setInterval(loadAirport, 300000); setInterval(loadAurora, 900000); setInterval(loadAeris, 3600000); setInterval(warnTick, 20000); setInterval(loadAQ, 1800000); setInterval(loadStats, 300000); setInterval(loadSnow, 600000); setInterval(loadTides, 3600000); setInterval(() => { if (ROSE.mode !== 'today') loadRose(); }, ROSE_REFRESH);
 

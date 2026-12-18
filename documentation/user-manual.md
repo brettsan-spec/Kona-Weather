@@ -182,8 +182,25 @@ The large card at the top left shows the weather right now.
 Official weather warnings and advisories appear as a strip under the temperature:
 - **Home station:** warnings come from the Japan Meteorological Agency (JMA). (A station installed outside Japan uses Xweather instead.)
 - **Another place:** warnings come from Xweather, for countries it covers. Where no feed exists, the strip says "No warning feed for this country".
+- **USA:** for a station or a place in the USA or its territories, warnings come straight from the US National Weather Service and are checked every minute. Xweather is the backup.
 
 Hover over the strip for a quick summary. Click the button on it for the full details. Click outside or press Esc to close them.
+
+If the warning service stops answering, the strip says since when the warnings are not confirmed. It never shows an old "No active warnings" as if it were current.
+
+#### Urgent warnings
+
+When a life-threatening warning is in force at the place shown, a red banner appears above the cards. It says what the danger is, how long it lasts and what to do now. **What to do** opens more advice; **Official page** opens the agency's own page. The arrow in the corner folds the banner to one line, but it can't be closed while the warning is in force. It opens again for a new or stronger warning.
+
+<img src="images/urgent-banner.webp" alt="The red urgent banner for a tornado warning, with the time left and the advice Take shelter now" width="600">
+
+*The urgent banner (a preview, not a real warning).*
+
+- **Japan (home station):** level 4 and 5 warnings.
+- **USA:** tornado, extreme wind, tsunami, hurricane (typhoon) and storm surge warnings; flash floods and severe thunderstorms only when the National Weather Service marks them as especially dangerous.
+- **Elsewhere:** warnings marked "Extreme" or as an emergency.
+
+If the banner turns brown, the warning could not be confirmed for some minutes: treat it as still in force and check local media. **This page only helps while it is open and can't wake you up, so don't rely on it alone:** keep your phone's emergency alerts switched on.
 
 ### Outlook chips
 
@@ -478,7 +495,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
 | 2-second "Now" wind | Yes (Simple compass) | No |
 | History and records | Station's own records | Historical model data (ERA5), smoother than real measurements |
 | Sunshine hours | Yes | Not shown (models overestimate it) |
-| Warnings | Japan Meteorological Agency | Xweather, where available |
+| Warnings | Japan Meteorological Agency | Xweather, where available; US National Weather Service in the USA |
 | Now card temperature and humidity | Measured by the station | From a nearby public weather station when one is close enough (section 3), otherwise estimated |
 | Status chip | **Live** | **Live** with a nearby station, otherwise **Estimated** |
 
