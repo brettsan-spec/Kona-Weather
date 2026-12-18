@@ -203,7 +203,7 @@ Gilt am gezeigten Ort eine lebensbedrohliche Warnung, erscheint über den Karten
 *Das dringende Banner (eine Vorschau, keine echte Warnung).*
 
 - **Japan (eigene Station):** Warnungen der Stufen 4 und 5.
-- **USA:** Warnungen vor Tornado, extremem Wind, Tsunami, Hurrikan (Taifun) und Sturmflut; Sturzfluten und schwere Gewitter nur, wenn der US-Wetterdienst sie als besonders gefährlich kennzeichnet.
+- **USA:** Warnungen vor Tornado, extremem Wind, Tsunami, Hurrikan (Taifun) und Sturmflut sowie Evakuierungsanordnungen; Sturzfluten und schwere Gewitter nur, wenn der US-Wetterdienst sie als besonders gefährlich kennzeichnet.
 - **Anderswo:** Warnungen, die als „extrem“ oder als Notfall gekennzeichnet sind.
 
 Wird das Banner braun, konnte die Warnung seit einigen Minuten nicht bestätigt werden: Gehen Sie davon aus, dass sie noch gilt, und prüfen Sie lokale Medien. **Diese Seite hilft nur, solange sie geöffnet ist, und kann Sie nicht wecken. Verlassen Sie sich nicht allein darauf:** Lassen Sie die Notfallwarnungen Ihres Telefons eingeschaltet.

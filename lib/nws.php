@@ -28,8 +28,10 @@ function nws_reduce(array $j): array {
     if ($emg && str_starts_with($low, 'tornado')) $name = 'Tornado Emergency'; elseif ($emg && str_starts_with($low, 'flash flood')) $name = 'Flash Flood Emergency';
     $kind = preg_match('/(warning|emergency|immediate)$/i', $name) ? 'W' : (preg_match('/watch$/i', $name) ? 'A' : (preg_match('/advisory$/i', $name) ? 'Y' : 'S'));
     $id = preg_match('~^/[A-Z]\.[A-Z]{3}\.([A-Z]{4}\.[A-Z]{2}\.[A-Z]\.\d{4})\.~', (string)($P['VTEC'][0] ?? ''), $m) ? $m[1] : $low;
+    $evac = $urg === 'evac'; if ($evac && $id === $low) $id .= '.' . crc32((string)($p['areaDesc'] ?? ''));   // evacuation orders have no VTEC: two orders for different areas are two warnings
     $it = ['id' => $id, 'name' => $name, 'lv' => $emg ? 5 : ($urg !== '' ? 4 : ($kind === 'W' ? 3 : 2)), 'kind' => $kind, 'begins' => $p['onset'] ?? ($p['effective'] ?? null),
-      'ends' => $p['ends'] ?? null, 'exp' => $p['expires'] ?? null, 'sent' => (string)($p['sent'] ?? ''), 'body' => nws_text($p['description'] ?? '', 900), 'todo' => nws_text($p['instruction'] ?? '', 700),
+      'ends' => $p['ends'] ?? null, 'exp' => $p['expires'] ?? null, 'sent' => (string)($p['sent'] ?? ''), 'body' => $evac ? '' : nws_text($p['description'] ?? '', 900),
+      'todo' => $evac ? nws_text(($p['description'] ?? '') . "\n" . ($p['instruction'] ?? ''), 1500) : nws_text($p['instruction'] ?? '', 700),   // an order's streets are in its description, and it often covers only part of the county it is sent for
       'urg' => $urg, 'now' => $urg !== '' && ($p['urgency'] ?? '') === 'Immediate'];
     if (!isset($items[$id]) || strtotime($items[$id]['sent']) < strtotime($it['sent'])) $items[$id] = $it;   // the newest message about one warning
   }

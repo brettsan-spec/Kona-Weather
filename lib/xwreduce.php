@@ -3,12 +3,12 @@
 // with the same saved copy (cache key "xw:alerts:<place>") and the same shape as the page. Web-blocked by lib/.htaccess.
 // Turns Xweather's answer into the small JSON the page reads, plus how long to keep it (errors are kept briefly).
 // Does this alert get the page's urgent banner, and which advice? '' = no. (Owner's choice 2026-12-18; also used by lib/nws.php.)
-// By name: tornado, extreme wind, tsunami, hurricane/typhoon and storm surge warnings; flash floods and thunderstorms only with the NWS's
+// By name: tornado, extreme wind, tsunami, hurricane/typhoon and storm surge warnings, and evacuation orders; flash floods and thunderstorms only with the NWS's
 // own damage tag ($dmg). Anything else only when its issuer marks it as an emergency or "Extreme" (EX). Kept short on purpose: a banner seen
 // every week is ignored. The answer is a key of UB_DO in widgets/urgent-banner.js.
 function warn_urgent(string $name, string $sev, bool $emergency, string $dmg = ''): string {
   $n = strtolower($name);
-  foreach (['tornado' => '/^tornado (warning|emergency)/', 'wind' => '/^extreme wind warning/', 'tsunami' => '/^tsunami warning/', 'cyclone' => '/^(hurricane|typhoon) warning/', 'surge' => '/^storm surge warning/'] as $k => $re) if (preg_match($re, $n)) return $k;
+  foreach (['evac' => '/^evacuation\b.*\bimmediate/', 'tornado' => '/^tornado (warning|emergency)/', 'wind' => '/^extreme wind warning/', 'tsunami' => '/^tsunami warning/', 'cyclone' => '/^(hurricane|typhoon) warning/', 'surge' => '/^storm surge warning/'] as $k => $re) if (preg_match($re, $n)) return $k;
   if (preg_match('/^flash flood (warning|emergency)/', $n) && in_array($dmg, ['CONSIDERABLE', 'CATASTROPHIC'], true)) return 'flood';
   if (preg_match('/^severe thunderstorm warning/', $n) && $dmg === 'DESTRUCTIVE') return 'storm';
   if (!$emergency && $sev !== 'EX') return '';

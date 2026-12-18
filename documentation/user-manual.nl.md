@@ -203,7 +203,7 @@ Geldt er op de getoonde plaats een levensbedreigende waarschuwing, dan verschijn
 *De dringende banner (een voorbeeld, geen echte waarschuwing).*
 
 - **Japan (eigen station):** waarschuwingen van niveau 4 en 5.
-- **VS:** waarschuwingen voor tornado's, extreme wind, tsunami's, orkanen (tyfoons) en stormvloed; plotselinge overstromingen en zwaar onweer alleen als de National Weather Service ze als bijzonder gevaarlijk aanmerkt.
+- **VS:** waarschuwingen voor tornado's, extreme wind, tsunami's, orkanen (tyfoons) en stormvloed, en evacuatiebevelen; plotselinge overstromingen en zwaar onweer alleen als de National Weather Service ze als bijzonder gevaarlijk aanmerkt.
 - **Elders:** waarschuwingen die als 'extreem' of als noodsituatie zijn aangemerkt.
 
 Wordt de banner bruin, dan kon de waarschuwing enkele minuten niet worden bevestigd: ga ervan uit dat ze nog geldt en volg lokale media. **Deze pagina helpt alleen zolang ze open is en kan u niet wekken, dus vertrouw er niet alleen op:** laat de noodmeldingen van uw telefoon aan staan.

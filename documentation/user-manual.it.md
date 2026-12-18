@@ -203,7 +203,7 @@ Quando nel luogo mostrato è in vigore un'allerta con pericolo di vita, sopra le
 *Il banner urgente (un'anteprima, non una vera allerta).*
 
 - **Giappone (stazione di casa):** allerte di livello 4 e 5.
-- **USA:** allerte per tornado, vento estremo, tsunami, uragano (tifone) e mareggiata; alluvioni lampo e temporali violenti solo se il National Weather Service li segnala come particolarmente pericolosi.
+- **USA:** allerte per tornado, vento estremo, tsunami, uragano (tifone) e mareggiata, e ordini di evacuazione; alluvioni lampo e temporali violenti solo se il National Weather Service li segnala come particolarmente pericolosi.
 - **Altrove:** allerte indicate come «estreme» o di emergenza.
 
 Se il banner diventa marrone, l'allerta non è stata confermata da alcuni minuti: consideratela ancora in vigore e consultate i media locali. **Questa pagina aiuta solo mentre è aperta e non può svegliarvi, quindi non affidatevi solo a essa:** tenete attivi gli avvisi di emergenza del telefono.

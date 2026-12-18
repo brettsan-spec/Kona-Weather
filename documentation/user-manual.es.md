@@ -203,7 +203,7 @@ Cuando hay un aviso con peligro para la vida en el lugar mostrado, aparece un ba
 *El banner urgente (vista previa, no es un aviso real).*
 
 - **Japón (estación principal):** avisos de nivel 4 y 5.
-- **EE. UU.:** avisos de tornado, viento extremo, tsunami, huracán (tifón) y marejada ciclónica; inundaciones repentinas y tormentas severas solo si el Servicio Meteorológico Nacional las marca como especialmente peligrosas.
+- **EE. UU.:** avisos de tornado, viento extremo, tsunami, huracán (tifón) y marejada ciclónica, y órdenes de evacuación; inundaciones repentinas y tormentas severas solo si el Servicio Meteorológico Nacional las marca como especialmente peligrosas.
 - **Otros países:** avisos marcados como «extremo» o de emergencia.
 
 Si el banner se vuelve marrón, el aviso no se ha podido confirmar desde hace unos minutos: considérelo aún en vigor y consulte los medios locales. **Esta página solo ayuda mientras está abierta y no puede despertarle, así que no dependa solo de ella:** mantenga activadas las alertas de emergencia del teléfono.

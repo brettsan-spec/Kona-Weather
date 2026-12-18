@@ -262,7 +262,7 @@ Which source the home station's warnings come from depends on your station's cou
 - **In other countries outside Japan:** warnings come from Xweather automatically, for your station's position (`lat` and `lon` in `station_config.php`). Nothing else to set up.
   - Xweather carries official alerts for the US, Canada, Mexico, Brazil, most of Europe (including the UK), South Africa, India, South Korea, Japan and Australia.
   - In other countries the warning strip says "No warning feed for this country".
-- **The red banner for life-threatening warnings** needs no setup. To see what it looks like, add `?warn=tornado` to the page's address (or `emergency`, `flood`, `hurricane`, `jma4`, `jma5`, `stale`): it is marked "Preview, not a real warning", and only you see it.
+- **The red banner for life-threatening warnings** needs no setup. To see what it looks like, add `?warn=tornado` to the page's address (or `emergency`, `flood`, `hurricane`, `evacuation`, `jma4`, `jma5`, `stale`): it is marked "Preview, not a real warning", and only you see it.
 - **In Japan (`cc: 'JP'`):** warnings come straight from the Japan Meteorological Agency, which is more detailed.
   - In `config.js`, set `CFG.warnJma` to your prefecture's feed and `CFG.warnArea` to your municipality's JMA code.
   - Put the same feed address in `station_config.php` (`jma_feed`) and the same municipality code (`jma_area`; the lightning task uses it to see a thunderstorm advisory).

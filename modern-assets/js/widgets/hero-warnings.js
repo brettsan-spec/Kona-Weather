@@ -52,7 +52,7 @@ function xwItem(a) {
   const name = a.name === a.name.toUpperCase() ? a.name.charAt(0) + a.name.slice(1).toLowerCase() : a.name;   // "MODERATE WIND" → "Moderate wind"
   const until = a.expires ? tl('Until {t}', { t:new Date(a.expires).toLocaleString(lc('en-GB'), { timeZone:LOC.tz, weekday:'short', hour:'2-digit', minute:'2-digit' }) + ' ' + tzAb() }) : '';
   return { code:a.type, lv, ic:(XW_IC.find(([re]) => re.test(txt)) || [0, 'triangle-alert'])[1], en:name, jp:a.local ? a.local.name : '', note:a.body || '', jpLang:a.local ? a.local.lang : '',
-           status:until, id:a.type, end:Date.parse(a.expires) || 0, till:Date.parse(a.expires) || 0, from:Date.parse(a.begins) || 0, urg:a.urg || '', top:!!a.emergency, look:{ n:a.emergency ? 'Emergency' : sevN, c, fg:lum > .6 ? '#1f2937' : '#ffffff', ring:a.emergency ? '#f0abfc' : '' } };
+           status:until, id:a.type, end:Date.parse(a.expires) || 0, till:Date.parse(a.expires) || 0, from:Date.parse(a.begins) || 0, urg:a.urg || '', todo:a.urg === 'evac' ? a.body || '' : '', top:!!a.emergency, look:{ n:a.emergency ? 'Emergency' : sevN, c, fg:lum > .6 ? '#1f2937' : '#ffffff', ring:a.emergency ? '#f0abfc' : '' } };
 }
 // One NWS warning (lib/nws.php) → the same item shape. Level tags use the per-theme classes .wl2–.wl4 (cls).
 const NWS_SEV = { W:['Warning', '#ef4444', '#ffffff'], A:['Watch', '#fb923c', '#1f2937'], Y:['Advisory', '#facc15', '#422006'], S:['Statement', '#facc15', '#422006'] };

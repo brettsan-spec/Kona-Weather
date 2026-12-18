@@ -3,10 +3,10 @@
    LOAD ORDER: 20a of 21   (after widgets/hero-warnings.js, before widgets/place-picker.js)
    PURPOSE: The red "take action now" banner above the cards (owner's choice 2026-12-18, mockup approved): only while a life-threatening
             warning is in force at the place shown. Which ones: lib/xwreduce.php warn_urgent() (US: tornado, extreme wind, tsunami, hurricane,
-            storm surge, and flash floods / thunderstorms with the NWS's own damage tag; elsewhere "Extreme" or emergency alerts) and, for a
+            storm surge, evacuation orders, and flash floods / thunderstorms with the NWS's own damage tag; elsewhere "Extreme" or emergency alerts) and, for a
             station in Japan, JMA levels 4 and 5 (JMA_URG). It can be folded to one line but never closed; a new or stronger warning
             unfolds it. When the source stops answering it turns brown and says so instead of disappearing.
-            Preview: ?warn=tornado | emergency | flood | hurricane | jma4 | jma5 | stale (marked "Preview, not a real warning").
+            Preview: ?warn=tornado | emergency | flood | hurricane | evacuation | jma4 | jma5 | stale (marked "Preview, not a real warning").
    DECLARES (9): UB_DO, UB, UB_DEMO, ubList, ubKey, ubTime, ubLeft, ubRender, ubFold
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
@@ -18,6 +18,7 @@
    ============================================================================= */
 // Advice per danger: [what to do now, a little more]. Our own short wording, in every language pack; the agency's own text is added in English.
 const UB_DO = {
+  evac: ['Leave now if your street is in the evacuation area.', 'The order may cover only part of the area: the official text says which. Take people, pets and medicines with you, use the official routes, and do not go back until the authorities allow it.'],   // sent for a whole county, often meant for some streets only
   tornado: ['Take shelter now.', 'Go to an interior room on the lowest floor of a sturdy building, away from windows. If you are outdoors, in a vehicle or in a mobile home, go to the nearest solid building.'],
   wind: ['Take shelter now, away from windows.', 'Stay inside a sturdy building until the wind drops. Keep away from trees, power lines and anything that could blow loose.'],
   tsunami: ['Move to high ground or inland now.', 'Leave the coast and river mouths at once, on foot if you can. More waves can follow for hours: stay away until the authorities say it is safe.'],
@@ -37,13 +38,14 @@ const UB_DEMO = (() => {
   const at = Date.now(), n = (name, urg, lv, min) => nwsItem({ id:'demo', name, lv, kind:'W', begins:new Date(at - 3e5).toISOString(), ends:min ? new Date(at + min * 6e4).toISOString() : null, urg, body:'', todo:'' });
   const j = c => Object.assign(wInfo(c), { id:c, urg:JMA_URG[c], top:wInfo(c).lv === 5 });
   const m = { tornado:() => [n('Tornado Warning', 'tornado', 4, 18)], emergency:() => [n('Tornado Emergency', 'tornado', 5, 25)], flood:() => [n('Flash Flood Warning', 'flood', 4, 170)], hurricane:() => [n('Hurricane Warning', 'cyclone', 4, 0), n('Storm Surge Warning', 'surge', 4, 0)],
+    evacuation:() => [n('Evacuation Immediate', 'evac', 4, 0)],
     jma4:() => [j('49')], jma5:() => [j('33'), j('49')], stale:() => [n('Tornado Warning', 'tornado', 4, 18)] }[q];
   return m ? { make:m, at, jma:q.startsWith('jma'), stale:q === 'stale' } : null;
 })();
 // The urgent warnings in force, the one to act on first at the front
 function ubList() {
   const L = UB_DEMO ? (UB_DEMO.list = UB_DEMO.list || UB_DEMO.make()) : WARN.status === 'ok' ? wLive().filter(w => w.urg) : [];
-  const now = UB_DEMO ? Date.now() : wNow(), r = ['tornado', 'tsunami', 'wind', 'slide', 'flood', 'surge', 'storm'], rk = w => (r.indexOf(w.urg) + 1) || 9;
+  const now = UB_DEMO ? Date.now() : wNow(), r = ['tornado', 'tsunami', 'evac', 'wind', 'slide', 'flood', 'surge', 'storm'], rk = w => (r.indexOf(w.urg) + 1) || 9;
   return [...L].sort((a, b) => b.lv - a.lv || (a.from > now) - (b.from > now) || rk(a) - rk(b));
 }
 const ubKey = w => placeKey() + '|' + w.id;
@@ -77,7 +79,7 @@ function ubRender() {
         + `<button type="button" class="ubfold" id="ubfold" aria-expanded="true" aria-label="${esc(tl('Fold the warning to one line'))}"><i data-lucide="chevron-up" class="ubchev" aria-hidden="true"></i></button></div>`
         + `<p class="ubw" id="ubleft"></p><p class="uba">${esc(tl(doit))}</p>`
         + (L.length > 1 ? `<p class="ubw">${esc(tl('Also in force: {list}', { list:L.slice(1, 5).map(wName).join(', ') }))}</p>` : '')
-        + `<details class="ubd" id="ubmore"${UB.open ? ' open' : ''}><summary>${esc(tl('What to do'))}</summary>${LANG === 'en' && w.todo ? '' : `<p>${esc((doit === UB_DO[w.urg][0] ? '' : tl(UB_DO[w.urg][0]) + ' ') + tl(UB_DO[w.urg][1]))}</p>`}${off}</details>`
+        + `<details class="ubd" id="ubmore"${UB.open ? ' open' : ''}><summary>${esc(tl('What to do'))}</summary>${LANG === 'en' && w.todo && w.urg !== 'evac' ? '' : `<p>${esc((doit === UB_DO[w.urg][0] ? '' : tl(UB_DO[w.urg][0]) + ' ') + tl(UB_DO[w.urg][1]))}</p>`}${off}</details>`
         + `<p class="ubf"><span>${esc(by)}</span><span id="ubchk"></span>${page ? `<a href="${page}" target="_blank" rel="noopener">${esc(tl('Official page'))}</a>` : ''}</p></div>`;
     UB.k = key; lucide.createIcons(); if (had && $(had)) $(had).focus();
     const d = $('ubmore'); if (d) d.addEventListener('toggle', () => { UB.open = d.open; });

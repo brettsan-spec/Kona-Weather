@@ -197,7 +197,7 @@ When a life-threatening warning is in force at the place shown, a red banner app
 *The urgent banner (a preview, not a real warning).*
 
 - **Japan (home station):** level 4 and 5 warnings.
-- **USA:** tornado, extreme wind, tsunami, hurricane (typhoon) and storm surge warnings; flash floods and severe thunderstorms only when the National Weather Service marks them as especially dangerous.
+- **USA:** tornado, extreme wind, tsunami, hurricane (typhoon) and storm surge warnings, and evacuation orders; flash floods and severe thunderstorms only when the National Weather Service marks them as especially dangerous.
 - **Elsewhere:** warnings marked "Extreme" or as an emergency.
 
 If the banner turns brown, the warning could not be confirmed for some minutes: treat it as still in force and check local media. **This page only helps while it is open and can't wake you up, so don't rely on it alone:** keep your phone's emergency alerts switched on.

@@ -203,7 +203,7 @@ Quand une alerte mettant la vie en danger est en vigueur au lieu affiché, une b
 *La bannière urgente (un aperçu, pas une vraie alerte).*
 
 - **Japon (station principale) :** alertes de niveau 4 et 5.
-- **États-Unis :** alertes à la tornade, aux vents extrêmes, au tsunami, à l'ouragan (typhon) et à la submersion marine ; crues soudaines et orages violents seulement si le National Weather Service les signale comme particulièrement dangereux.
+- **États-Unis :** alertes à la tornade, aux vents extrêmes, au tsunami, à l'ouragan (typhon) et à la submersion marine, et ordres d'évacuation ; crues soudaines et orages violents seulement si le National Weather Service les signale comme particulièrement dangereux.
 - **Ailleurs :** alertes marquées « extrême » ou d'urgence.
 
 Si la bannière devient brune, l'alerte n'a pas pu être confirmée depuis quelques minutes : considérez-la comme toujours en vigueur et consultez les médias locaux. **Cette page n'aide que lorsqu'elle est ouverte et ne peut pas vous réveiller ; ne comptez pas uniquement sur elle :** gardez les alertes d'urgence de votre téléphone activées.
