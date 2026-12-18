@@ -120,9 +120,17 @@ function status_sections(): array {
 
   // ---------------- Scheduled tasks (Synology Task Scheduler) ----------------
   $T = [];
-  $ran = (int)($HS['ran'] ?? 0);   // health_run() in tools/every_minute.php, every minute
-  $T[] = $ran ? st_item('Troubleshooting checks (every-minute task)', st_age_state($ran, 300, 1800), 'last run ' . ago_txt($ran), st_age_state($ran, 300, 1800) === 'ok' ? '' : 'The every-minute task (tools/every_minute.php) has stopped: check it in Task Scheduler.')
-              : st_item('Troubleshooting checks (every-minute task)', 'info', 'not running yet', 'Set up the every-minute task tools/every_minute.php (installation guide); it also notices missed uploads and services that stop answering.');
+  $ts = task_state($HS); $ran = $ts['ran']; $ev = $ts['every'];   // health_run() in tools/every_minute.php; the interval is measured
+  $slow = [];                                                       // what a host that runs it rarely costs, only for what this site uses
+  if ($ev > 330) {
+    if (STATION_LIVE && secrets_xw_set() && db_cfg('cache')) $slow[] = 'The lightning log misses strikes while nobody has the page open: each run only sees the last 5 minutes.';
+    require_once "$root/lib/discord.php"; $on = array_filter(dc_hooks(), fn($x) => $x['on']);
+    if ($on) $slow[] = 'Discord cards' . (dc_ma_slow() ? '' : ', warnings') . ' and lightning messages can come up to ' . (int)ceil($ev / 60) . ' minutes late' . (dc_ma_slow() ? '; MeteoAlarm warnings are not sent to Discord at all (its rules allow at most 10 minutes\' delay)' : '') . '.';
+    $slow[] = 'Problems are noticed later. Everything else, and the weather page itself, is not affected. Many shared hosts allow a run only every 5 to 15 minutes, whatever you choose in their control panel.';
+  }
+  $T[] = $ran ? st_item('Scheduled task (tools/every_minute.php)', ['ok' => $ev > 330 ? 'info' : 'ok', 'late' => 'warn', 'stopped' => 'bad'][$ts['state']], 'last run ' . ago_txt($ran) . ($ev ? ' · runs ' . task_every_txt($ev) : ''),
+                  $ts['state'] === 'stopped' ? 'The task has stopped: check it in your host\'s Cron Jobs page or the NAS\'s Task Scheduler.' : ($ts['state'] === 'late' ? 'The last run is later than usual. If it doesn\'t come back by itself, check the task in your host\'s Cron Jobs page or the NAS\'s Task Scheduler.' : implode(' ', $slow)))
+              : st_item('Scheduled task (tools/every_minute.php)', 'info', 'not running yet', 'Set it up as the installation guide shows, every minute or as often as your host allows; it also notices missed uploads and services that stop answering.');
   // Renamed 2026-12-05 (lightning_watch.php → every_minute.php): the old name still works through a stand-in, but say so until the NAS task is changed
   if ($ran && !empty($HS['oldname'])) $T[] = st_item('Every-minute task name', 'warn', 'still started as tools/lightning_watch.php (old name)',
       'It works, but please change the command in Task Scheduler to tools/every_minute.php (same PHP path). Then tools/lightning_watch.php can be deleted.');

@@ -36,7 +36,7 @@
                   when one ends, and says "All clear" when none is left (edits notify nobody). During quiet hours new warnings wait
                   until the quiet hours end (still in force → posted then); emergency warnings (level 5) never wait.
        lightning  ONE message when strikes come within DC_LT_KM (only outside quiet hours), edited at most every 2 minutes with the
-                  closest strike and the counts, and ended with "All clear" after 30 minutes without a strike. Times are Discord time
+                  closest strike and the counts, and ended with "All clear" after 30 minutes without a strike (3 runs of the task when it runs rarely). Times are Discord time
                   tags (<t:…>), so "3 minutes ago" stays right and everyone reads their own clock.
    Part 4 (same day): a language per channel (the site's ten). Pictures: Manrope, Inter (Greek), Noto Sans JP / TC / KR in two weights,
    common characters only (owner's choice: ~14 MB, an add-on since 2026-12-18: lib/dcfonts.php; without it those pictures are in English);
@@ -601,7 +601,9 @@ function dc_send_week(string $id, bool $test = false, ?array $wk = null): array 
 // alerts (needs a key; Xweather carries some 50 countries and answers "no alerts" the same for the others).
 // 'nws' = a station in the USA or a US territory: the National Weather Service itself (2026-12-18), no key needed
 // 'ma' = Europe without an Xweather key: MeteoAlarm (no switching between the two here: their warnings have different numbers, so everything would be posted twice)
-function dc_warn_src(): string { require_once __DIR__ . '/nws.php'; require_once __DIR__ . '/meteoalarm.php'; return JMA_FEED !== '' && JMA_AREA !== '' ? 'jma' : (nws_cc(seo_station()['cc']) ? 'nws' : (secrets_xw_set() ? 'xw' : (ma_cc(seo_station()['cc']) ? 'ma' : ''))); }
+function dc_warn_src(): string { require_once __DIR__ . '/health.php'; require_once __DIR__ . '/nws.php'; require_once __DIR__ . '/meteoalarm.php'; return JMA_FEED !== '' && JMA_AREA !== '' ? 'jma' : (nws_cc(seo_station()['cc']) ? 'nws' : (secrets_xw_set() ? 'xw' : (ma_cc(seo_station()['cc']) && !task_slow() ? 'ma' : ''))); }
+// Europe without an Xweather key on a host that runs the task too rarely: MeteoAlarm's terms allow warnings at most 10 minutes behind, so none are sent
+function dc_ma_slow(): bool { return task_slow() && dc_warn_src() === '' && ma_cc(seo_station()['cc']); }
 function dc_warnings(): ?array {
   $src = dc_warn_src(); if ($src === 'jma') { require_once __DIR__ . '/jmawarn.php'; return jma_warn_now(); }
   if ($src === '') return null;
@@ -741,9 +743,10 @@ function dc_lt_payload(array $h, string $place, ?array $now, array $since, int $
 }
 function dc_lt_step(string $id, array $h, array $s, ?array $now, string $place, int $min, bool $v): void {
   if ($now === null) return; $link = dc_link($id); if ($link === '') return; dc_lang($h['lang']);
+  require_once __DIR__ . '/health.php'; $ev = task_every();          // a host that runs the task every 15 min sees only some of the strikes: wait longer before saying it's over
   $e = (array)($s['lt'] ?? []); $t = time(); $active = !empty($e['id']) && empty($e['done']);
   if (!$active) {
-    if (!$now['last'] || $now['last'] < $t - 600 || $now['last'] <= (int)($e['end'] ?? 0)) return;   // no fresh strike, or still the storm that was called over
+    if (!$now['last'] || $now['last'] < $t - max(600, min(1800, $ev + 60)) || $now['last'] <= (int)($e['end'] ?? 0)) return;   // no fresh strike, or still the storm that was called over
     if (dc_quiet($h, $min)) return;
     $sent = array_values(array_filter((array)($s['sent'] ?? []), fn($x) => $x > $t - 3600)); if (count($sent) >= DC_PER_HOUR) return;
     $start = $t - 900; $since = dc_lt_since($start);
@@ -754,7 +757,7 @@ function dc_lt_step(string $id, array $h, array $s, ?array $now, string $place, 
     return;
   }
   $start = (int)$e['start']; $since = dc_lt_since($start);
-  if (!$now['last'] || $now['last'] < $t - 1800) {                    // 30 minutes without a strike nearby: all clear
+  if (!$now['last'] || $now['last'] < $t - max(1800, min(3300, 3 * $ev))) {   // 30 minutes (or 3 runs, at most 55 min: dc_lt_now() looks back an hour) without a strike nearby: all clear
     $end = $now['last'] ?: $t; [$ok, $m] = dc_json('PATCH', "$link/messages/{$e['id']}", dc_lt_payload($h, $place, $now, $since, $start, true, $end));
     if ($v) echo "discord: {$h['name']}: lightning all clear " . ($ok ? 'edited' : $m) . "\n";
     dc_state_put($id, ['lt' => ['done' => true, 'end' => $end] + $e]); return;

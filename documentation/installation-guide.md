@@ -171,7 +171,7 @@ Choose **No station** in the setup guide or on the Station page. There is nothin
 
 ## The scheduled task
 
-One small program does everything that has to happen while nobody has the page open. Your server runs it **every minute**. The last step of the setup guide shows the command for your server; copy it from there.
+One small program does everything that has to happen while nobody has the page open. Your server runs it **every minute**, or as often as your host allows. The last step of the setup guide shows the command for your server; copy it from there.
 
 | What it does | How often |
 |---|---|
@@ -185,7 +185,7 @@ One small program does everything that has to happen while nobody has the page o
 
 **The site works without it.** You then miss the parts in this table, and the airport list stays as old as your download.
 
-**On rented web space:** open **Cron Jobs** in the control panel and choose **Once per minute**, or the shortest time your host allows (every 5 minutes is fine). The command looks like this:
+**On rented web space:** open **Cron Jobs** in the control panel and choose **Once per minute**, or the shortest time your host allows (see [below](#if-your-host-runs-it-less-often)). The command looks like this:
 
 ```
 /usr/local/bin/php /home/you/public_html/tools/every_minute.php >/dev/null 2>&1
@@ -201,7 +201,22 @@ The end part stops the host from sending you an e-mail every time. Keep the spac
 
 Use Web Station's PHP by its full path: the plain `php` on a NAS usually can't reach the database. `ls /usr/local/bin/ | grep php` lists the ones you have.
 
-**Does it run?** The setup guide's last step and the admin Status page ("Troubleshooting checks") show when it last ran. To see what it does, run the command by hand with ` -v` at the end.
+**Does it run?** The setup guide's last step and the admin Status page ("Scheduled task") show when it last ran and how often it really runs. To see what it does, run the command by hand with ` -v` at the end.
+
+### If your host runs it less often
+
+Most shared hosts limit how often a task may run. 15 minutes is common (for example Bluehost, HostGator and A2 Hosting), others allow 5 or 10. Some accept "once per minute" and then run it every 15 minutes without telling you. The site measures the real interval by itself, so there is nothing to set: after three runs the Status page shows, for example, "runs about every 15 minutes".
+
+| | What changes when it runs every 15 minutes |
+|---|---|
+| **The weather page** | Nothing: readings, forecasts and warnings load when someone opens it |
+| **Lightning log** | Up to two thirds of the strikes are missed while nobody has the page open, because each run only sees the last 5 minutes. The strike map says how complete its log is |
+| **Discord** | Cards, warnings and lightning messages come up to 15 minutes later. "Lightning has passed" waits for 45 minutes without a strike instead of 30 |
+| **Discord warnings from MeteoAlarm** (Europe without an Xweather key) | Not sent when the task runs less than about every 7 minutes: MeteoAlarm's rules allow at most 10 minutes' delay |
+| **Problem checks** | Problems are noticed up to 15 minutes later |
+| **Snow log, forecast check, airport and station lists** | Nothing |
+
+For every minute you need a virtual server (VPS), or a computer at home such as a NAS or Raspberry Pi.
 
 **Set up before December 2026?** The separate tasks for `tools/build_airports.php` and `tools/build_windy.php` are no longer needed; you can delete them. A command that still says `tools/lightning_watch.php` works, but the Status page asks you to change it to `tools/every_minute.php`.
 
@@ -348,8 +363,8 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
   The parts:
   - **The weather card** is a picture (the place, the temperature now with today's high, low and wind, the last 24 hours as a line, and the next five days) with a short message that says the main facts in words, the station's own forecast sentence and yesterday's high, low, rain and sunshine. The evening card shows tomorrow first and today's high, low and rain.
   - **The weekly summary** (once a week, Mondays at 08:00 to start with) is a picture of the last 7 finished days: the warmest and coldest day, the rain total and on how many days, the sunshine (or, without a sunshine sensor, the strongest gust), and a chart with each day's low to high, the 0° line and each day's rain. The message adds how the week compared with the one before (warmer or colder on average, wetter or drier, sunnier or not). It needs your own station and its history database, and at least 4 of the 7 days in it; otherwise nothing is sent that week and the page says why.
-  - **Warnings:** in Japan from the Japan Meteorological Agency for your station's town, in the USA from the National Weather Service (no key), in Europe without an Xweather key from MeteoAlarm, elsewhere Xweather's official alerts (about 50 countries; needs an Xweather key and costs one access every 10 minutes while a channel wants warnings). A new message comes when a warning is issued or gets stronger; when one ends, the same message is changed, and it says **All clear** when none is left (changes notify nobody). When a newer warnings message is posted, the older one says it was replaced. Advisories (the lighter alerts; in Japan 注意報) are left out unless you tick **Advisories too**: in winter there are many.
-  - **Lightning nearby:** one message when strikes come within 25 km (16 mi) of the station, showing the closest strike and the counts. It changes itself every couple of minutes while the storm lasts and ends with **Lightning has passed** after 30 minutes without a strike. It needs your own station, an Xweather key and the [cache database](#cache-database) with its lightning tables (the lightning log).
+  - **Warnings:** in Japan from the Japan Meteorological Agency for your station's town, in the USA from the National Weather Service (no key), in Europe without an Xweather key from MeteoAlarm (only when the [scheduled task](#if-your-host-runs-it-less-often) runs at least about every 7 minutes), elsewhere Xweather's official alerts (about 50 countries; needs an Xweather key and costs one access every 10 minutes while a channel wants warnings). A new message comes when a warning is issued or gets stronger; when one ends, the same message is changed, and it says **All clear** when none is left (changes notify nobody). When a newer warnings message is posted, the older one says it was replaced. Advisories (the lighter alerts; in Japan 注意報) are left out unless you tick **Advisories too**: in winter there are many.
+  - **Lightning nearby:** one message when strikes come within 25 km (16 mi) of the station, showing the closest strike and the counts. It changes itself every couple of minutes while the storm lasts and ends with **Lightning has passed** after 30 minutes without a strike (longer when your host runs the scheduled task rarely). It needs your own station, an Xweather key and the [cache database](#cache-database) with its lightning tables (the lightning log).
   - **What this site can send** on the page says which parts work on your site and, if not, what they need.
 
   **Your channels** (at the top of the page) lists every channel, one row each:

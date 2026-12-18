@@ -2,7 +2,7 @@
 // tools/every_minute.php — the site's every-minute task (renamed from lightning_watch.php on 2026-12-05, when it had grown beyond
 // lightning; tools/lightning_watch.php is now a one-line stand-in that runs this file, so an old Task Scheduler command keeps working).
 // Run it EVERY MINUTE from Synology DSM > Control Panel > Task Scheduler > Create > Scheduled Task > User-defined script (run as root;
-// Schedule: daily, Frequency every minute, Last run time 23:59; every 5 minutes also works, with a little less overlap), e.g.:
+// Schedule: daily, Frequency every minute, Last run time 23:59; every 5 minutes also works, with a little less overlap; shared hosts often allow only every 15, see task_every() in lib/health.php), e.g.:
 //   /usr/local/bin/php82 /volume1/web/pws/tools/every_minute.php
 // It needs a PHP with the MySQL driver (pdo_mysql): on the owner's NAS the plain "php" (/usr/bin/php 8.1, DSM's own) has none, so the
 // task uses Web Station's PHP 8.2 by its full path (found 2026-12-03). -v prints what each job did, and the PHP and the driver when the

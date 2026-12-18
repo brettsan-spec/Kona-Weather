@@ -65,9 +65,9 @@ function wiz_live(): array {
   return ['ok', 'Your station is connected: ' . substr((string)preg_replace('/[^\d.,-]/', '', (string)$j['temp']), 0, 6) . ' ' . $u . ', received ' . ($a < 60 ? 'just now' : ago_txt($t)) . '.'];
 }
 function wiz_task(): array {
-  $t = (int)(health_state()['ran'] ?? 0);
-  if (!$t) return ['wait', 'Waiting for its first run…'];
-  return time() - $t < 900 ? ['ok', 'It works: last run ' . ago_txt($t) . '.'] : ['bad', 'It ran ' . ago_txt($t) . ', but not since.'];
+  $s = task_state(); $t = $s['ran'];
+  if (!$t) return ['wait', 'Waiting for its first run… Some hosts take up to 15 minutes; you can finish meanwhile, the Status page shows it too.'];
+  return $s['state'] === 'ok' ? ['ok', 'It works: last run ' . ago_txt($t) . ($s['every'] ? ', runs ' . task_every_txt($s['every']) : '') . '.'] : ['bad', 'It ran ' . ago_txt($t) . ', but not since.'];
 }
 function wiz_wait(string $w): string {
   [$s, $t] = $w === 'live' ? wiz_live() : wiz_task();
@@ -233,7 +233,7 @@ function wiz_run(bool $post): never {
   wiz_page('finish', 'Almost done', 'One last thing to set up on your server, and your page is ready.',
     '<section class="acard"><h2>The scheduled task</h2><p>Your server should run one small program every minute. It keeps the ' . (STATION_LIVE ? 'lightning log, ' : '') . 'airport and station lists up to date and notices problems. The page works without it, but these parts then stand still.</p>'
     . wiz_wait('task')
-    . '<details class="adet amethod"' . ($syn ? '' : ' open') . '><summary>On rented web space (cPanel or similar)</summary><ol class="asteps"><li>In the control panel, open <b>Cron Jobs</b>.</li><li>Choose <b>Once per minute</b>, or the shortest time your host allows.</li><li>Paste this command and add the job:' . $cmdBox('wzc1', $cmd . ' >/dev/null 2>&1') . '</li></ol></details>'
+    . '<details class="adet amethod"' . ($syn ? '' : ' open') . '><summary>On rented web space (cPanel or similar)</summary><ol class="asteps"><li>In the control panel, open <b>Cron Jobs</b>.</li><li>Choose <b>Once per minute</b>, or the shortest time your host allows.</li><li>Paste this command and add the job:' . $cmdBox('wzc1', $cmd . ' >/dev/null 2>&1') . '</li></ol><p class="ahint">Many shared hosts run it only every 5 to 15 minutes, even when you choose every minute. That is fine: ' . (STATION_LIVE ? 'only the lightning log has gaps, and ' : '') . 'Discord alerts come a little later. The Status page shows how often it really runs.</p></details>'
     . '<details class="adet amethod"' . ($syn ? ' open' : '') . '><summary>On a Synology NAS</summary><ol class="asteps"><li>Open <b>Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script</b>, with user <b>root</b>.</li><li>Schedule: daily, repeating <b>every minute</b>, last run time <b>23:59</b>.</li><li>Paste this command under Task Settings:' . $cmdBox('wzc2', $cmd) . '</li></ol></details></section>'
     . '<section class="acard"><h2>Your setup</h2><ul class="alist">' . $row('ok', 'Home', $n['name'] . ' · ' . $n['tz'], 'home')
     . $row('ok', 'Weather', STATION_LIVE ? 'your own station (CumulusMX)' : 'outside weather services', 'weather')

@@ -6,7 +6,8 @@
      admin_data/health.jsonl       one JSON line per event {t, k: 'down'|'up', src, what}; at 512 KB it moves to health.old.jsonl
                                    (one older file kept, so at most about 1 MB; a year of events is normally a few KB)
      admin_data/health-state.json  what each check found last time, when the task last ran (the Status page shows it), and
-                                   'watch' {date: 5-minute slots the task ran in} (how complete each day's lightning log is)
+                                   'watch' {date: 5-minute slots the task ran in} (how complete each day's lightning log is),
+                                   'runs' the last 7 run times: task_every() works out how often the host REALLY runs the task
    Checks: the CumulusMX live file (missed uploads), new rows in the history database (every 5 min), each outside service's last
    answers (no extra calls: the proxies note every success/failure through cache_note_health() in lib/cache.php), and the console
    details file (data/console.txt, see tools/cumulusmx/console.txt) when CumulusMX sends one: lost contact with the console, low battery.
@@ -14,6 +15,22 @@
    Also read by the admin Status page: console_read() / console_summary() (the console chip) and health_read() (Recent activity).
    ============================================================================= */
 require_once __DIR__ . '/station.php';
+
+// ---- how often the scheduled task really runs (2026-12-18) ----
+// Many shared hosts run a "once per minute" cron job only every 5 to 15 minutes (Bluehost, HostGator and A2 Hosting: 15; found on the
+// owner's Bluehost test), some without saying so. So it is measured, never asked: the usual gap between the last runs.
+const TASK_SLOW = 420;                // over 7 min between runs: MeteoAlarm's 10-minute limit can't be kept in Discord (its copy is up to 3 min old)
+function task_every(?array $S = null): int {                        // seconds; 0 = not known yet (fewer than 3 runs)
+  $r = array_map('intval', (array)(($S ?? health_state())['runs'] ?? [])); $g = []; for ($i = 1; $i < count($r); $i++) $g[] = $r[$i] - $r[$i - 1];
+  if (count($g) < 2) return 0; sort($g); return $g[intdiv(count($g) - 1, 2)];
+}
+function task_slow(): bool { return task_every() > TASK_SLOW; }
+function task_every_txt(int $s): string { $m = max(1, (int)round($s / 60)); return $m === 1 ? 'every minute' : ($m < 90 ? "about every $m minutes" : 'about every ' . (int)round($m / 60) . ' hours'); }
+// ['state' => none | ok | late | stopped, 'ran', 'every']. Late = two runs missed; stopped = four (at least 30 min).
+function task_state(?array $S = null): array {
+  $S = $S ?? health_state(); $ran = (int)($S['ran'] ?? 0); $ev = task_every($S); $age = time() - $ran;
+  return ['state' => !$ran ? 'none' : ($age <= ($ev ? max(300, 2 * $ev + 120) : 1200) ? 'ok' : ($age <= max(1800, 4 * $ev) ? 'late' : 'stopped')), 'ran' => $ran, 'every' => $ev];
+}
 
 const HEALTH_LIVE_STALE = 300;        // live file older than 5 min = uploads stopped (CumulusMX sends it every few seconds)
 const HEALTH_HIST_STALE = 1800;       // no new history row for 30 min (CumulusMX writes one every 5 min here)
@@ -65,6 +82,7 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
   $root = dirname(__DIR__);
   if (!is_dir("$root/admin_data") || !is_writable("$root/admin_data")) { if ($v) echo "health: admin_data/ is missing or not writable for this user: no troubleshooting log\n"; return; }
   $S = health_state(); $now = time(); $S['ran'] = $now; $S['oldname'] = $oldName;
+  if (!$v) { $r = array_map('intval', (array)($S['runs'] ?? [])); if (!$r || $now - end($r) >= 20) { $r[] = $now; $S['runs'] = array_slice($r, -7); } }   // not the runs by hand (-v): they would spoil the interval
   // Which 5-minute slots of each station day the task ran in (2026-12-05): the lightning history uses it to say how complete a day's
   // log is (lib/lightning.php lt_range: slots / 288). Counted once per slot, so a 1- or 5-minute schedule both give a full day; 400 days kept.
   $slot = intdiv($now, 300);
