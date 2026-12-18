@@ -103,7 +103,7 @@ function status_sections(): array {
       $resetIn = (int)ceil((strtotime('tomorrow 00:00 UTC') - time()) / 3600);
       foreach (CACHE_LIMITS as $src => $lim) {
         $u = $use[$src] ?? 0; if ($src === 'xweather' && $left !== null) $u = max($u, $lim['day'] - $left);
-        $pct = $lim['day'] ? $u / $lim['day'] : 0; $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides', 'nws' => 'US National Weather Service'][$src] ?? $src;
+        $pct = $lim['day'] ? $u / $lim['day'] : 0; $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides', 'nws' => 'US National Weather Service', 'nifc' => 'US wildfire list (NIFC)'][$src] ?? $src;
         $S[] = st_item("$nm requests today", $pct < .7 ? 'ok' : ($pct < .9 ? 'warn' : 'bad'), number_format($u) . ' of ' . number_format($lim['day']) . ' (' . round($pct * 100) . ' %)'
           . ($src === 'xweather' && $left !== null ? ' · Xweather says ' . number_format($left) . ' left' : ''), $pct < .7 ? '' : "The day's count starts again in about $resetIn h (00:00 UTC).");
       }

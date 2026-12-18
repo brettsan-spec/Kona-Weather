@@ -29,6 +29,7 @@ const CFG = {
   snowJma: true,                   // snow on the ground + JMA's heated rain gauge (widgets/snow.js, snow.php; stations in station_config.php). Japan only: false elsewhere
   places: true,                    // "See your local weather" picker (place-picker.js); false hides it again (?places=1 still previews it)
   tides: 'tide.php',               // tide times for visitor places near the sea (JMA / NOAA / Open-Meteo; see tide.php)
+  fires: 'fires.php',              // wildfires near a place in the USA (NIFC, one list for the country every 15 min; see lib/fires.php)
   quakes: 'quakes.php',            // USGS earthquake proxy for the header chip (fixed search, cached 10 min; see quakes.php)
   webcam: '',                      // e.g. 'webcam.jpg'  (refreshed each time the viewer opens)
   stationModel: 'Davis Vantage Pro2',   // your weather station's make and model, shown in the header chip and the footer (with "CumulusMX")

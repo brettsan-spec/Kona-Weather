@@ -179,7 +179,7 @@
   .lmplay input{flex:1;min-width:0;accent-color:var(--acc)}
   /* Air-quality map and road timeline popup (#chippop, chip-maps.js, owner's request 2026-12-06). The map's background is shown in grey so
      land and sea don't change the AQI colours; the key repeats each colour at the same strength over the same grey, with words and ranges. */
-  #aqchip,#rdchip{cursor:pointer}
+  #aqchip,#rdchip,#frchip{cursor:pointer}
   .aqnow{display:flex;align-items:center;gap:.45rem;font-weight:600;margin:.1rem 0 .45rem}
   .aqdot{width:.7rem;height:.7rem;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(148,163,184,.6)}
   .aqmap{position:relative;width:100%;max-width:clamp(220px,calc(100dvh - 400px),340px);aspect-ratio:1;margin:0 auto;border-radius:.75rem;overflow:hidden;background:var(--track)}
@@ -703,3 +703,10 @@ html .ttabs .btn[aria-pressed="true"]:hover{background:var(--accbh)!important}
   .ubsr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .wsold{white-space:normal;border-radius:.9rem;padding:.5rem .8rem}
   @media (max-width:479px){.ub{gap:.65rem;padding:.8rem} .ubic{width:1.8rem;height:1.8rem} .ubt{font-size:1.12rem}}
+/* Wildfire list in the chip popup (fire-chip.js, 2026-12-18) */
+.frl{list-style:none;margin:.2rem 0 .5rem;padding:0}
+.frl li{display:flex;gap:.6rem;align-items:flex-start;padding:.5rem 0;border-bottom:1px solid var(--tline)}
+.frl li>span{min-width:0;flex:1;overflow-wrap:anywhere}
+.fric{flex:none;width:1.1rem;height:1.1rem;margin-top:.1rem;color:#fb923c}
+html.light .fric{color:#c2410c}
+#chippop .frl~p{margin:.4rem 0}

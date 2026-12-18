@@ -1,7 +1,7 @@
 /* =============================================================================
    modern-assets/js/widgets/chip-maps.js
    LOAD ORDER: 11d (after widgets/lightning-map.js; added 2026-12-06)
-   PURPOSE: Popups opened from two Now-card chips (owner's request 2026-12-06):
+   PURPOSE: Popups opened from three Now-card chips (owner's request 2026-12-06):
             - Air quality chip (#aqchip) → a map about 240 km across (Xweather Raster Maps via aqmap.php: grey land/sea background, the
               modelled US AQI colours over it at part strength, borders + city names on top), a "you are here" marker with today's AQI,
               a scale bar and a key that explains every colour in words. One picture = 4 accesses; aqmap.php keeps the colours 3 h and
@@ -9,13 +9,15 @@
             - Road chip (#rdchip) → the next 24 hours of the road-surface forecast we already have (XW.rd, no extra request): a strip of
               surface states, the surface temperature with the freezing line, a readout and a key. Xweather has no road map layer for
               Japan (its road layer covers US highways), so a timeline is the honest picture. Station in Japan: link to JMA's snow map.
+            - Wildfire chip (#frchip) → the list of fires nearby (fireHtml() in fire-chip.js, 2026-12-18).
             One popup element #chippop (in <body>, Popover API like #ltpop), placed by placePop, moved up when it would run off-screen.
-   DECLARES: CP, AQ_CATS, RD_C, AQM_Z, AQM_OP, cpLight, rdWord, rdRows, cpKey, cpOpen, cpClose, cpPlace, cpSync, cpRender, aqmHtml, aqmLoad, aqmXY, rdHtml, rdSel
+   DECLARES: CP, CP_CHIP, AQ_CATS, RD_C, AQM_Z, AQM_OP, cpLight, rdWord, rdRows, cpKey, cpOpen, cpClose, cpPlace, cpSync, cpRender, aqmHtml, aqmLoad, aqmXY, rdHtml, rdSel
    NEEDS AT LOAD TIME: core.js ($), quake-chip.js (hasPopover)
-   USES AT RUN TIME: i18n-early.js (LANG), core.js (esc, tl, tlc, lc, T, U, locHM, wall, placePop, isHome, xwOn, placeKey, placeQs), config.js (CFG, LOC, LOC_HOME), outlook.js (XW, XW_AQ, hl, roadChip), lucide
-   DOM IDs TOUCHED: chippop, aqchip, rdchip, cph, cpmap, rdsvg, rdsel, rdread
+   USES AT RUN TIME: i18n-early.js (LANG), core.js (esc, tl, tlc, lc, T, U, locHM, wall, placePop, isHome, xwOn, placeKey, placeQs), config.js (CFG, LOC, LOC_HOME), outlook.js (XW, XW_AQ, hl, roadChip), fire-chip.js (FIRE, fireHtml), lucide
+   DOM IDs TOUCHED: chippop, aqchip, rdchip, frchip, cph, cpmap, rdsvg, rdsel, rdread
    ============================================================================= */
 const CP = { open:false, kind:'', from:'', maps:{}, busy:'', sel:null, pin:false, key:'' };
+const CP_CHIP = { aq:'aqchip', road:'rdchip', fire:'frchip' };   // popup kind → the chip that opens it
 // US AQI categories: Xweather's map colours (EPA), the range and what it means. The key repeats the words, so colour is never the only clue.
 const AQ_CATS = [
   ['Good', '#00e400', '0–50', 'Air is clean; enjoy being outside.'],
@@ -114,15 +116,15 @@ function rdSel() {
 function cpRender() {
   const p = $('chippop'); if (!p || !CP.open) return;
   const st = p.scrollTop, foc = document.activeElement && p.contains(document.activeElement) ? (document.activeElement.id || (document.activeElement.matches('[data-cpclose]') ? 'x' : '')) : '';
-  p.innerHTML = CP.kind === 'aq' ? aqmHtml() : rdHtml(); lucide.createIcons();
+  p.innerHTML = CP.kind === 'aq' ? aqmHtml() : CP.kind === 'fire' ? fireHtml() : rdHtml(); lucide.createIcons();
   CP.key = cpKey(); if (CP.kind === 'road') rdSel();
   const f = foc === 'x' ? p.querySelector('[data-cpclose]') : foc && $(foc); if (f) f.focus();
   p.scrollTop = st; cpPlace();
 }
-const cpKey = () => [CP.kind, placeKey(), cpLight(), U.t, U.w, LANG, CP.kind === 'aq' ? XW.aq && XW.aq.aqi : XW.rd && XW.rd.at].join('|');
+const cpKey = () => [CP.kind, placeKey(), cpLight(), U.t, U.w, LANG, CP.kind === 'aq' ? XW.aq && XW.aq.aqi : CP.kind === 'fire' ? FIRE.d && FIRE.d.at : XW.rd && XW.rd.at].join('|');
 function cpOpen(kind, kbd) {
   if (CP.open) cpClose();
-  Object.assign(CP, { open:true, kind, from:kind === 'aq' ? 'aqchip' : 'rdchip', sel:null, pin:false });
+  Object.assign(CP, { open:true, kind, from:CP_CHIP[kind], sel:null, pin:false });
   const p = $('chippop'); p.hidden = false; p.scrollTop = 0; p.setAttribute('aria-labelledby', 'cph'); if (hasPopover) try { p.showPopover(); } catch (e) {}
   const c = $(CP.from); if (c) c.setAttribute('aria-expanded', 'true');
   cpRender(); if (kind === 'aq') aqmLoad();
@@ -154,8 +156,8 @@ function cpSync() {
 (() => {
   const pop = $('chippop'); if (!pop) return;
   $('outlook').addEventListener('click', e => {
-    const b = e.target.closest('#aqchip, #rdchip'); if (!b) return;
-    const k = b.id === 'aqchip' ? 'aq' : 'road';
+    const b = e.target.closest('#aqchip, #rdchip, #frchip'); if (!b) return;
+    const k = Object.keys(CP_CHIP).find(x => CP_CHIP[x] === b.id);
     if (CP.open && CP.kind === k) cpClose(); else cpOpen(k, e.detail === 0);
   });
   pop.addEventListener('click', e => { if (e.target.closest('[data-cpclose]')) cpClose(true); });

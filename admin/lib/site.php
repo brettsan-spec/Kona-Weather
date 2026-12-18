@@ -37,6 +37,7 @@ const SITE_CARDS = [
 // Extras in the page header that can be switched off (not movable)
 const SITE_EXTRAS = [
   'quakes' => ['name' => 'Earthquake chip',           'note' => 'The latest earthquake nearby, in the header. Hidden: no earthquake data is fetched.'],
+  'fires'  => ['name' => 'Wildfire chip (USA)',        'note' => 'For a station or a visitor’s place in the USA: the nearest reported wildfire, in the Now card. Off: no fire data is fetched.'],
   'tides'  => ['name' => 'Tides for coastal places',  'note' => 'Visitors who pick a place within about 25 km of the sea see the day’s tides in the Astronomy & space card (never your own station). Off: no tide data is fetched.'],
   'places' => ['name' => 'Other places for visitors', 'note' => 'The "See your local weather" button: visitors can pick any town, see estimated weather there and save up to 8 places (kept only in their own browser). Off: only your station is shown.'],
   'feedback' => ['name' => 'Feedback form',          'note' => 'The "Send feedback" link at the bottom of the page: visitors can send you a short message, which you read on the Feedback page here. Off: the link is gone and no messages are accepted.'],

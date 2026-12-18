@@ -24,7 +24,8 @@ const CACHE_LIMITS = ['xweather'  => ['day' => 5000,  'min' => 95,  'visitors' =
                       'nominatim' => ['day' => 3000,  'min' => 30,  'visitors' => 3000],
                       'windy'     => ['day' => 3000,  'min' => 60,  'visitors' => 3000],    // Windy publishes no limit; a modest ceiling for nearby-station readings (pws.php)
                       'noaa'      => ['day' => 3000,  'min' => 60,  'visitors' => 3000],    // NOAA tide predictions (tide.php): no published limit; one call per station per week
-                      'nws'       => ['day' => 30000, 'min' => 100, 'visitors' => 27000]];   // US warnings (lib/nws.php): no published limit; once a minute per place being looked at
+                      'nws'       => ['day' => 30000, 'min' => 100, 'visitors' => 27000],   // US warnings (lib/nws.php): no published limit; once a minute per place being looked at
+                      'nifc'      => ['day' => 300,   'min' => 10,  'visitors' => 300]];    // US wildfires (lib/fires.php): one list for the whole country every 15 min (96 a day)
 
 function cache_db(): ?PDO {
   static $db = false;

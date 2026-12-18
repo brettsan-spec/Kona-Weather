@@ -208,6 +208,7 @@ A row of chips gives short-term outlooks. They only appear when there is somethi
 
 | Chip | What it shows |
 |---|---|
+| **Wildfire** (USA only) | The nearest reported wildfire when one is near the place shown, for example "Wildfire 18 km away · 2,400 acres · 35% contained". It counts fires of 100 acres or more within 50 km, and fires of 10 acres or more, or too new to have a size, within 15 km. Click or tap it for the list, with each fire's direction and last official report, and a link to the official fire and smoke map. Small fires, planned burns, fully contained fires and fires with no official report in the last 7 days are left out. Distances are to where a fire started, so its edge can be closer. The list can be hours behind: always follow your local officials. |
 | **Rain** | Whether it is raining now, and whether rain or snow is expected in the next hour or the next few hours. A minute-by-minute forecast is used when rain is near. |
 | **Air quality** | The current air quality index and its category. Click or tap it for a map of the area around the place shown (about 240 km across), which fits on the screen without scrolling (on wide screens the key sits beside the map; on phones the key is shorter, and only your current category shows its advice): the colours are the modelled US Air Quality Index, and a key underneath explains each colour in words (Good, Moderate … Hazardous), with its number range and what it means for being outside. Your category is highlighted, a dot marks the place, and a scale bar shows 50 km (or 30 miles). The map is a model estimate refreshed every few hours; each colour is an average over a wide area, so the air right next to a busy road or a fire can be worse than shown. For a place other than the home station, the number on the chip comes from Open-Meteo and the map from Xweather, and the popup says so because the two can differ a little. |
 | **Lightning** | The closest lightning strike within 50 km (about 30 miles) in the last 5 minutes. A strike's distance is shown in whole miles or kilometres with its direction, for example "Lightning 13 mi NE"; closer than 1 mile (or 1 km) it says "Lightning under 1 mi" (or "under 1 km"). When there is none, the chip says "No lightning within 50 km", or "within about 30 mi" with miles selected. With a strike it also says how many there were in those 5 minutes, for example "Lightning 13 mi NE · 23 in 5 min" (the tooltip adds how many were cloud-to-ground). It is only checked when thunder is possible. |
@@ -476,6 +477,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
   - the Davis station and CumulusMX
   - Xweather and Open-Meteo (when the site owner has chosen one weather model for the home forecast, such as JMA or ECMWF, the footer names it)
   - JMA (warnings; at the home station in Japan also the AMeDAS snow depth and heated rain gauge, processed by this site) and USGS
+  - US National Interagency Fire Center: wildfires in the USA
   - aviationweather.gov and OurAirports
   - NOAA SWPC, Windy.com and OpenStreetMap
 - **Privacy:**

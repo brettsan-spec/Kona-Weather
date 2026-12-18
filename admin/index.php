@@ -1114,7 +1114,7 @@ if ($p === 'visits') {
       foreach (CACHE_LIMITS as $src => $lim) {
         if (empty($use[$src])) continue; $any = true;
         $rows = []; for ($i = 29; $i >= 0; $i--) { $d = gmdate('Ymd', time() - $i * 86400); $rows[substr($d, 0, 4) . '-' . substr($d, 4, 2) . '-' . substr($d, 6)] = ['n' => $use[$src][$d] ?? 0]; }
-        $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides', 'nws' => 'US National Weather Service'][$src] ?? $src;
+        $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides', 'nws' => 'US National Weather Service', 'nifc' => 'US wildfire list (NIFC)'][$src] ?? $src;
         $mx = max(array_column($rows, 'n'));
         $html .= '<h3>' . h($nm) . ' <span class="amuted vsub">busiest day ' . $nf($mx) . ' of ' . $nf($lim['day']) . ' (' . round($mx / max(1, $lim['day']) * 100) . ' %)</span></h3>'
           . $chart($rows, "$nm requests per day, last 30 days", 'n', '', $mx > $lim['day'] * .25 ? (float)$lim['day'] : null);

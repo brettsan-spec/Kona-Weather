@@ -6,11 +6,11 @@
             come from xweather.php (see that file for costs).
    DECLARES: XW, LT_IDS, XW_AQ, hl, ltSlots, ltText, thunderGate, ncGate, roadGate, roadChip, meteorChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
-   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, isHome, xwOn, placeKey, placeQs, posQs, tl, tlc), i18n-early.js (LANG), config.js (CFG, LOC), astronomy.js (astro, meteorInfo), hero-sky.js (SKY), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last), lightning-map.js (LM, lmPlace, lmRender), chip-maps.js (cpSync)
-   DOM IDs TOUCHED: outlook, ltn5, lthr, ltday, ltchip, aqchip, rdchip
+   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, isHome, xwOn, placeKey, placeQs, posQs, tl, tlc), i18n-early.js (LANG), config.js (CFG, LOC), astronomy.js (astro, meteorInfo), hero-sky.js (SKY), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last), lightning-map.js (LM, lmPlace, lmRender), chip-maps.js (cpSync), fire-chip.js (fireChip)
+   DOM IDs TOUCHED: outlook, ltn5, lthr, ltday, ltchip, aqchip, rdchip, frchip, frac, frpc
    ============================================================================= */
 const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, ty:null, tyAt:0, tyTry:0, html:'' };
-const LT_IDS = ['ltn5', 'lthr', 'ltday'];   // lightning counts inside the chips: written with set() so they flash (kept across chip rebuilds)
+const LT_IDS = ['ltn5', 'lthr', 'ltday', 'frac', 'frpc'];   // lightning counts and a wildfire's size / containment inside the chips: written with set() so they flash (kept across chip rebuilds)
 const XW_AQ = { good:'Good', moderate:'Moderate', usg:'Unhealthy for sensitive groups', unhealthy:'Unhealthy', 'very unhealthy':'Very unhealthy', hazardous:'Hazardous' };
 const hl = h => clock12 ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : String(h).padStart(2, '0') + ':00';
 
@@ -116,7 +116,9 @@ function meteorChip() {
 
 function renderOutlook(d) {
   const el = $('outlook'); if (!el) return;
-  const chips = [], r = rainLine(d || last);
+  const chips = [], vals = {}, r = rainLine(d || last), fr = fireChip();
+  // first in the strip: a wildfire nearby (USA only, fire-chip.js); the list opens in the chip popup
+  if (fr) { chips.push(`<button type="button" class="chip" id="frchip" aria-haspopup="dialog" aria-controls="chippop" title="${esc(tl('Reported wildfires near here. Click or tap for the list.'))}"><i data-lucide="flame" class="w-3.5 h-3.5"></i>${ltText(fr.html)}<i data-lucide="chevron-down" class="w-3 h-3"></i></button>`); Object.assign(vals, fr.vals); }
   if (r) chips.push(`<span class="chip" title="${esc(r.title)}"><i data-lucide="${r.icon}" class="w-3.5 h-3.5"></i>${esc(r.text)}</span>`);
   const mc = meteorChip();
   if (mc) chips.push(`<span class="chip" title="${esc(mc.tip)}"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i>${esc(mc.text)}</span>`);
@@ -129,7 +131,7 @@ function renderOutlook(d) {
     const tip = tl('Air quality (modelled, {s}): AQI {n}', { s:a.src || 'Xweather', n:a.aqi }) + (a.pm25 != null ? `, PM2.5 ${Math.round(a.pm25)} µg/m³` : '') + (a.pm10 != null ? `, PM10 ${Math.round(a.pm10)} µg/m³` : '') + (a.o3 != null ? tl(', ozone {n} ppb', { n:Math.round(a.o3) }) : '');
     chips.push(`<button type="button" class="chip" id="aqchip" aria-haspopup="dialog" aria-controls="chippop" title="${esc(tip + (xwOn() ? ' ' + tl('Click or tap for a map.') : ''))}"><span class="w-2 h-2 rounded-full" style="background:#${esc(a.color || '9ca3af')}"></span><span>${esc(tl('Air quality {n} · {c}', { n:a.aqi, c:cat }))}</span><i data-lucide="chevron-down" class="w-3 h-3"></i></button>`);
   }
-  const L = XW.lt, vals = {}, rTxt = U.w === 'mph' ? tl('about {d}', { d:'30 mi' }) : '50 km';
+  const L = XW.lt, rTxt = U.w === 'mph' ? tl('about {d}', { d:'30 mi' }) : '50 km';
   if (!XW.ltOff && L && L.ok && Date.now() - XW.ltAt < 15 * 60e3) {
     const km = U.w === 'mph' ? 'mi' : 'km';
     if (L.count > 0 && L.nearest) {
