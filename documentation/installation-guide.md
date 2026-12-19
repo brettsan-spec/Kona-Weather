@@ -543,6 +543,7 @@ New tables in the cache database are made by the site itself. Should a release n
 | **History shows demo values** | The history database isn't connected. The admin **Database** page shows what is wrong. Type the login there and press **Test and save**. |
 | **The forecast comes from Open-Meteo although you have an Xweather key** | Check the Xweather keys (admin area: **Keys → Test the key in use**). Open `aeris.php` in a browser: `"success":true` means it works. |
 | **Outside data never loads; every proxy answers `{"ok":false}`** | PHP can't make HTTPS calls. Turn on the **OpenSSL** extension and `allow_url_fopen` in your PHP settings. |
+| **US or European warnings always say "Warnings unavailable"**, or the admin Updates or Discord page stops with an error | PHP's **mbstring** extension may be off (most web space has it on). The admin Status page shows it under the server's details. Tick **mbstring** where you find the other PHP extensions. |
 | **Airport search finds nothing** | The list that came with the site is missing: copy the folder `lib/airports/` from the download again. |
 | **Errors about writing files** | A folder isn't writable by the web server. The admin Status page names it. On a Synology NAS, see [Step 1](#step-1-upload-the-files). |
 | **"Use my location" does nothing** | The site isn't on https://, or the visitor refused permission. |
