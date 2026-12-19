@@ -260,7 +260,7 @@ function setRadar() {
   if (!cardOn('forecast')) return;   // Forecast & radar card hidden in the admin area: don't load the Windy map
   if (!CFG.radar) { $('radar').textContent = 'Radar placeholder: set CFG.radar to your METAR / radar embed URL.'; return; }
   let u = isHome() ? CFG.radar : CFG.radar.replace(/([?&]lat=)[^&]*/, '$1' + LOC.lat.toFixed(2)).replace(/([?&]lon=)[^&]*/, '$1' + LOC.lon.toFixed(2));
-  if (/^https:\/\/embed\.windy\.com\//.test(u) && !/[?&]detailLat=/.test(u)) u += `&detailLat=${LOC.lat.toFixed(2)}&detailLon=${LOC.lon.toFixed(2)}`;   // the marker's own position: without it Windy puts the marker where it guesses the visitor's internet address is (owner's report 2026-12-19)
+  if (/^https:\/\/embed\.windy\.com\//.test(u)) u = u.replace(/([?&]marker=)true/, '$1');   // no Windy marker: its value label ("0 dBZ") doesn't fit our short map and looked like a fault (owner's choice 2026-12-19); done here so a config.js kept by an update gets it too
   if (setRadar.u === u) return; setRadar.u = u;
   $('radar').innerHTML = `<iframe src="${esc(u)}" class="w-full h-full border-0" loading="lazy" title="Radar"></iframe>`;
   if (poll.rendered) { const f = $('radar').firstElementChild; f.classList.add('rdwait'); f.addEventListener('load', () => f.classList.remove('rdwait')); }   // a new place: Windy's map fades in when it has loaded
