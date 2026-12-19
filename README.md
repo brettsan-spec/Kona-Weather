@@ -7,7 +7,7 @@ It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for a
 ## Features
 
 - **Now:** temperature, feels like, dew point, humidity, high/low, the last-hour change, a live description of conditions, and a background that animates the real sky (rain, snow, fog, wind, thunder and more). Chips for rain in the next hour, air quality (with a map of the area and a colour key), lightning (with a strike map and history), meteor showers at night, and on cold days the road surface for the next 24 hours.
-- **Forecast:** 5 days or 2 weeks, with an hour-by-hour view, plus a live radar map.
+- **Forecast:** 5 days or 2 weeks, with an hour-by-hour view, plus a radar map that shows rain, snow and a mix in their own colours and plays the last 2 hours.
 - **Station cards:** wind (two compass styles), barometer, rain and sunshine, UV and solar.
 - **Astronomy:** sunrise and sunset, a sun-and-moon sky chart, moon phase, aurora outlook and meteor showers.
 - **History:** a zoomable last-24-hours chart, history and comparison charts (click a day to see it hour by hour next to the same day last year), a wind rose, records and the "average year".
@@ -23,7 +23,7 @@ It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for a
 
 - A web server with **PHP 8**. A Synology NAS with Web Station works well.
 - For your own station's readings: a weather station with **CumulusMX** (version 4 or 5) and **MySQL or MariaDB**. Without a station you need neither.
-- Recommended: an **Xweather** account. It is free ("PWS contributor" plan) when you share your station's data with Xweather. Without a key the forecast comes from Open-Meteo, and lightning, next-hour rain and warnings outside Japan, the USA and Europe are left out.
+- Recommended: an **Xweather** account. It is free ("PWS contributor" plan) when you share your station's data with Xweather. Without a key the forecast comes from Open-Meteo, the radar map is Windy's, and lightning, next-hour rain and warnings outside Japan, the USA and Europe are left out.
 - Optional: a **Windy Stations** API key, for readings from nearby stations.
 
 There is no build step: the dashboard is plain HTML, JavaScript and PHP files.
@@ -43,7 +43,7 @@ The code is under the MIT licence, but the data is not: each service has its own
 
 | Service | Used for | Terms |
 |---|---|---|
-| [Xweather](https://www.xweather.com/) | Forecasts, air quality and its map, lightning, rain next hour, road surface, alerts | Needs your own account and key |
+| [Xweather](https://www.xweather.com/) | Forecasts, the radar map, air quality and its map, lightning, rain next hour, road surface, alerts | Needs your own account and key |
 | [Open-Meteo](https://open-meteo.com/) | Weather for other places, history, fallback forecasts, tides away from official stations (Marine API) | Free for non-commercial use, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the credit must stay visible |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (Nominatim) | Place search and names | "© OpenStreetMap contributors" credit required; at most 1 request per second |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (Overpass API) | Strike map background (coast, borders, towns), fetched once by `tools/build_lightning_map.php` | ODbL; "Map data © OpenStreetMap contributors" shown under the map |

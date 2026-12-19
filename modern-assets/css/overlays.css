@@ -710,3 +710,27 @@ html .ttabs .btn[aria-pressed="true"]:hover{background:var(--accbh)!important}
 .fric{flex:none;width:1.1rem;height:1.1rem;margin-top:.1rem;color:#fb923c}
 html.light .fric{color:#c2410c}
 #chippop .frl~p{margin:.4rem 0}
+
+/* Our own radar map (widgets/radar.js, 2026-12-19): the map above, a time bar docked under it (over the map it would hide rain) */
+#radar{--rmbg:rgba(15,23,42,.92);--rmbd:rgba(255,255,255,.22);--rmfg:#f1f5f9;--rmmu:#b6c2d4;--rmsea:#1b1b1b;--rmct:#141c2b}
+html.light #radar{--rmbg:rgba(255,255,255,.95);--rmbd:#94a3b8;--rmfg:#0f172a;--rmmu:#475569;--rmsea:#cfcfcf;--rmct:#f8fafc}
+#radar.rmbox{height:100%;display:flex;flex-direction:column;border-radius:1rem;overflow:hidden;border:1px solid var(--rmbd)}
+.rmmap{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--rmsea);color:var(--rmfg);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.rmi{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none} .rmi[hidden]{display:none}
+html.light .rmb{filter:grayscale(1) brightness(1.04)}          /* a blue sea hid the blue of snow */
+.rmpin{position:absolute;visibility:hidden;pointer-events:none} .rmpin i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 0 0 1.5px #0f172a}
+.rmpin b{position:absolute;left:13px;top:-11px;font-size:12px;font-weight:700;line-height:1.2;padding:4px 7px;border-radius:7px;background:var(--rmbg);white-space:nowrap;max-width:8.5rem;overflow:hidden;text-overflow:ellipsis}
+.rmkey,.rmzm,.rmhint{position:absolute;background:var(--rmbg);border:1px solid var(--rmbd);color:var(--rmfg)}
+.rmkey{left:8px;top:8px;max-width:calc(100% - 62px);display:flex;flex-wrap:wrap;gap:.2rem .7rem;padding:6px 10px;border-radius:14px;font-size:12px;font-weight:600;line-height:1.2} .rmkey span{display:flex;align-items:center;gap:5px}
+.rmkey i{width:26px;height:8px;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.45)} .rmr{background:linear-gradient(90deg,#3fc01f,#166c0c,#f5e11c,#e0261b)} .rms{background:linear-gradient(90deg,#22d3ee,#1d4ed8)} .rmm{background:linear-gradient(90deg,#f9a8f0,#c2179c)}
+.rmzm{right:8px;top:8px;border-radius:12px;overflow:hidden} .rmzm button{display:block;width:36px;height:36px;font-size:20px;font-weight:600;line-height:1} .rmzm button+button{border-top:1px solid var(--rmbd)} .rmzm button:disabled{opacity:.4}
+.rmzm button:not(:disabled):hover{background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.rmctl{flex:none;display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 12px 4px 5px;background:var(--rmct);color:var(--rmfg);border-top:1px solid var(--rmbd)}
+#rmplay{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accb);color:#fff} #rmplay:hover{background:var(--accbh)} #rmplay:disabled{opacity:.5}
+#rmbar{flex:1;min-width:0;height:36px;margin:0;accent-color:var(--acc);cursor:pointer}
+.rmtime{flex:none;width:112px;text-align:right;font-size:12px;line-height:1.25;font-variant-numeric:tabular-nums} .rmtime b{display:block;font-size:13px} .rmtime span{color:var(--rmmu)}
+.rmhint{left:50%;bottom:8px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);padding:6px 12px;border-radius:12px;font-size:13px;line-height:1.35;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s} .rmhint.on{opacity:1;pointer-events:auto}
+.rmhint a{color:var(--acc);font-weight:700;text-decoration:underline;text-underline-offset:2px;display:inline-block;padding:4px 0}
+#radar :focus-visible{outline:2px solid var(--acc);outline-offset:1px} .rmzm button:focus-visible{outline-offset:-3px}
+@media (max-width:479px){.rmkey{gap:.15rem .5rem;padding:5px 8px} .rmkey i{width:15px} .rmkey span{gap:4px} .rmtime{width:100px}}   /* long words (de, el) on one line */
+@media (prefers-reduced-motion:reduce){.rmhint{transition:none}}

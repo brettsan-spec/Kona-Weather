@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (18): poll, liveState, liveTip, reloadForPlace, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
+   DECLARES (19): poll, liveState, liveTip, reloadForPlace, RM_WBOX, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
              themeTick, markTheme, thBusy
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
@@ -136,7 +136,7 @@ function sunTimes() {
   store.set('themesun', JSON.stringify(out)); return out;
 }
 const sunLight = () => { const s = sunTimes(), n = Date.now(); return s ? s.some(([a, b]) => n >= a && n < b) : document.documentElement.classList.contains('light'); };
-function setThemeNow(l) { document.documentElement.classList.toggle('light', l); markTheme(); FL.quiet = 1; render(last); FL.quiet = 0; }
+function setThemeNow(l) { document.documentElement.classList.toggle('light', l); markTheme(); FL.quiet = 1; render(last); FL.quiet = 0; rmDraw(); }
 let thAct = 0, thWait = 0;
 ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => { thAct = Date.now(); }, { passive:true, capture:true }));
 const thBusy = () => { if (Date.now() - thAct < 2e4) return true; const a = document.activeElement;
@@ -250,14 +250,18 @@ function tickClock() {
   $('clockap').style.display = clock12 ? '' : 'none';
   $('c12').classList.toggle('bg-sky-500/40', clock12); $('c24').classList.toggle('bg-sky-500/40', !clock12);
 }
-$('c12').addEventListener('click', () => { clock12 = true; store.set('clock12', '1'); tickClock(); });
-$('c24').addEventListener('click', () => { clock12 = false; store.set('clock12', '0'); tickClock(); });
+$('c12').addEventListener('click', () => { clock12 = true; store.set('clock12', '1'); tickClock(); rmDraw(); });
+$('c24').addEventListener('click', () => { clock12 = false; store.set('clock12', '0'); tickClock(); rmDraw(); });
 siteOrder();   // site-early.js: put the cards in the admin area's order in the page itself (Tab order), before the radar iframe exists
 applyI18n(); siteNotice(); initPlace(); showPlace(); tickClock(); setInterval(tickClock, 1000);   // initPlace (place-picker.js) may switch LOC to the visitor's place first
 
-/* Radar: the Windy embed from CFG.radar, centred on the place shown (its lat= / lon= parameters swapped). Rebuilt only when that changes. */
-function setRadar() {
+const RM_WBOX = $('radar').className;   // the box's look for the Windy map (index.html)
+/* Radar: our own map from Xweather pictures (widgets/radar.js, 2026-12-19). Without an Xweather key, or when its first picture can't be had
+   (setRadar(true)): the Windy embed from CFG.radar, centred on the place shown (its lat= / lon= parameters swapped). Rebuilt only when that changes. */
+function setRadar(windy) {
   if (!cardOn('forecast')) return;   // Forecast & radar card hidden in the admin area: don't load the Windy map
+  if (!windy && rmOn()) { setRadar.u = null; const k = placeKey(); if (RM.on && RM.k === k) return; rmStart(() => setRadar(true)); RM.k = k; return; }
+  if (RM.on) rmEnd(); $('radar').className = RM_WBOX; $('ftradar').textContent = 'Windy.com'; $('ftradar').href = 'https://www.windy.com/';
   if (!CFG.radar) { $('radar').textContent = 'Radar placeholder: set CFG.radar to your METAR / radar embed URL.'; return; }
   let u = isHome() ? CFG.radar : CFG.radar.replace(/([?&]lat=)[^&]*/, '$1' + LOC.lat.toFixed(2)).replace(/([?&]lon=)[^&]*/, '$1' + LOC.lon.toFixed(2));
   if (/^https:\/\/embed\.windy\.com\//.test(u)) u = u.replace(/([?&]marker=)true/, '$1');   // no Windy marker: its value label ("0 dBZ") doesn't fit our short map and looked like a fault (owner's choice 2026-12-19); done here so a config.js kept by an update gets it too

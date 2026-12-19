@@ -206,7 +206,7 @@ function wiz_run(bool $post): never {
       $_SESSION['wzkey'] = [$id, $ok, $m]; wiz_go('keys', '#k-' . $id);
     }
     $seen('keys'); [$ri, $rok, $rm] = $_SESSION['wzkey'] ?? ['', false, '']; unset($_SESSION['wzkey']); $jp = (station_saved()['cc'] ?? '') === 'JP';
-    $adds = ['xweather' => ['Xweather', 'Adds rain in the next hour, lightning' . ($jp ? '' : ', official weather warnings (the USA and Europe have them without a key)') . ' and an air-quality map. Station owners who share their data can get a free plan; otherwise it is a paid service.'],
+    $adds = ['xweather' => ['Xweather', 'Adds rain in the next hour, lightning' . ($jp ? '' : ', official weather warnings (the USA and Europe have them without a key)') . ', an air-quality map and a radar map that tells rain from snow. Station owners who share their data can get a free plan; otherwise it is a paid service.'],
              'windy' => ['Windy', STATION_LIVE ? 'Free. When visitors look at another place, the page shows real readings from a station near there, if there is one.' : 'Free. Adds temperature and humidity measured by a personal weather station near you, if there is one within 5 km.']];
     $o = '';
     foreach (STATION_LIVE ? ['xweather', 'windy'] : ['windy', 'xweather'] as $id) {

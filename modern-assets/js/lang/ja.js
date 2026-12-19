@@ -88,8 +88,8 @@ Object.assign(I18N, {
   // ---- footer ----
   'Updated': '更新', 'Data:': 'データ：',
   '; history from Copernicus ERA5': '；過去データ：Copernicus ERA5', '· Radar by': '· レーダー：', '· Place names': '· 地名：',
-  'Privacy: this site sets no cookies and does no tracking. Your settings and any places you choose or save are kept only in your own browser; locations are rounded (to about 1 to 10 km) before any weather service is asked, and to prevent abuse a scrambled form of your internet address is kept for one day. The embedded Windy radar map is a separate service with its own privacy policy.':
-    'プライバシー：このサイトはクッキーを使わず、追跡も行いません。設定と、選んだ場所や保存した場所はお使いのブラウザー内にのみ保存されます。位置は気象サービスに問い合わせる前に約1〜10kmに丸められ、不正利用を防ぐため、IPアドレスを変換した値を1日だけ保存します。埋め込みのWindyレーダー地図は別のサービスで、独自のプライバシーポリシーがあります。',
+  'Privacy: this site sets no cookies and does no tracking. Your settings and any places you choose or save are kept only in your own browser; locations are rounded (to about 1 to 10 km) before any weather service is asked, and to prevent abuse a scrambled form of your internet address is kept for one day. If the radar map comes from Windy, it is a separate service with its own privacy policy.':
+    'プライバシー：このサイトはクッキーを使わず、追跡も行いません。設定と、選んだ場所や保存した場所はお使いのブラウザー内にのみ保存されます。位置は気象サービスに問い合わせる前に約1〜10kmに丸められ、不正利用を防ぐため、IPアドレスを変換した値を1日だけ保存します。レーダー地図がWindyのものである場合、それは別のサービスで、独自のプライバシーポリシーがあります。',
 
   // ---- place picker ----
   'Choose a place': '場所を選ぶ', 'Search for a town or city, or use your location.': '市区町村を検索するか、現在地を使ってください。',
@@ -923,4 +923,17 @@ Object.assign(I18N, {
   "“Contained” is the share of the fire’s edge that crews have closed off. Small fires, planned burns and fully contained fires are not listed.": "「封じ込め」は、消防隊が延焼を食い止めた外周の割合です。小さな火災、計画的な野焼き、完全に封じ込められた火災は表示しません。",
   "Fire and smoke map (AirNow)": "火災と煙の地図（AirNow）",
   "Source: US National Interagency Fire Center. Checked {t}.": "出典：米国国立省庁間消防センター（NIFC）。確認：{t}。",
+  // radar map (widgets/radar.js, 2026-12-19)
+  "Radar map": "レーダー地図",
+  "Mixed": "みぞれ",
+  "Zoom in": "拡大",
+  "Zoom out": "縮小",
+  "Play the last 2 hours": "過去2時間を再生",
+  "Pause": "一時停止",
+  "Latest": "最新",
+  "{n} min earlier": "{n}分前",
+  "This map stays in place.": "この地図は動かせません。",
+  "Explore it in Windy": "Windyで詳しく見る",
+  "Rain and snow radar around {p}, {t}": "{p}周辺の雨雪レーダー、{t}",
+  "Not available": "利用できません",
 });
