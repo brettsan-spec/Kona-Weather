@@ -14,7 +14,8 @@
    DOM IDs TOUCHED: pcv (reads its card's class nite: night sky in the light theme too, drawn as the dark scene)
    ============================================================================= */
 (function () {
-  const cv = $('pcv'), cx = cv.getContext('2d'), box = cv.parentElement, rm = matchMedia('(prefers-reduced-motion: reduce)');
+  let cx = $('pcv').getContext('2d');   // behind() points it at its own layer for a moment
+  const cv = $('pcv'), box = cv.parentElement, rm = matchMedia('(prefers-reduced-motion: reduce)');
   let w = 0, h = 0, ps = [], clouds = [], winds = [], prev = performance.now(), glow = 0, moon = 0, starA = 0, sd = 1, sls = 0, fogA = 0, frzA = 0, banks = [], glints = [], stormA = 0, hazeA = 0, hotA = 0, coldA = 0, icyA = 0, bolt = null, flashT = -1e9, nextFlash = 0;
   const rnd = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
   /* The vista (owner's choice 2026-12-05; redrawn 2026-12-06 after the owner's winter picture, in ONE style: the earlier round-tree hills
@@ -42,6 +43,7 @@
   /* Firs at the lower right (owner's mock-up 2026-12-06). On wide cards they rise into the empty right side; they never reach the card's
      own text: OBS = the text measured every 1.5 s, and a tree is made shorter until its top clears it (any language, font or text size).
      The High / Low chips may stand in front of the trees: they get a solid background while it's snowy (overlays.css #hero.snowy). */
+  let VS = null, masking = false, maskCv = null, maskK = '', layCv = null;   // trees in front of the sun and moon (behind(), below)
   const FIRS = [[.75, .62], [.8, .95], [.85, .72], [.89, 1], [.935, .66]];   // [place across the card, relative height]
   let OBS = [], OBT = [], obsAt = 0, obsSig = '', HILO = 0, TBR = 0;   // HILO = bottom of the High / Low chips (the small broadleaf trees stay under it); TBR = right edge of the big temperature (skyXY)
   const obsUpdate = now => {
@@ -59,7 +61,7 @@
   const freeTop = (x0, x1) => OBS.reduce((m, r) => r[0] < x1 && r[1] > x0 ? Math.max(m, r[2] + 6) : m, 0);
   const fit = (x, base, H, half) => { const room = base - freeTop(x - H * half, x + H * half); return H > room ? Math.max(V * .3, room) : H; };
   const lump = (x, y, rx, ry) => { cx.moveTo(x + rx, y); cx.ellipse(x, y, rx, ry, 0, 0, TAU); };
-  const treeCol = (light, night) => light ? 'rgba(63,94,88,.82)' : night ? 'rgba(6,18,20,.94)' : 'rgba(10,30,32,.9)';
+  const treeCol = (light, night) => masking ? '#000' : light ? 'rgba(63,94,88,.82)' : night ? 'rgba(6,18,20,.94)' : 'rgba(10,30,32,.9)';
   // snow clumps: a slate shadow just under them first, so they have a shape in both themes, then the white
   const clumps = (list, light, sc) => {
     cx.fillStyle = light ? `rgba(100,116,139,${.45 * sc})` : `rgba(15,23,42,${.55 * sc})`; cx.beginPath(); list.forEach(([x, y, rx, ry]) => lump(x, y + Math.max(1, ry * .35), rx, ry)); cx.fill();
@@ -259,6 +261,38 @@
       cx.fillStyle = g; cx.fillRect(f.x - 7, f.y - 7, 14, 14); cx.fillStyle = `rgba(240,255,190,${.95 * b})`; cx.beginPath(); cx.arc(f.x, f.y, 1.2, 0, TAU); cx.fill();
     });
   }
+  // The trees' shapes, shared by vista() and the mask below
+  const mistPath = far => MIST.forEach(m => { if (m.far !== far) return; const x = m.u * w, base = gb - V * (far ? .1 : .03), H0 = V * (.5 + 1.5 * (m.u - .28) / .72) * m.k * (far ? .75 : 1) * (w >= 480 ? 1 : .7); sil(x, base, fit(x, base, H0, .19)); });
+  const decPath = d => { const x = d.u * w, base = gb - V * (d.far ? .1 : .03), H = fit(x, base, V * (.45 + 1.1 * (d.u - .3) / .68) * d.k * (d.far ? .75 : 1) * (w >= 480 ? 1 : .7), .35);
+    lump(x, base - H * .5, H * .3, H * .42); lump(x - H * .26, base - H * .26, H * .26, H * .28); lump(x + H * .27, base - H * .3, H * .27, H * .3); lump(x, base - H * .15, H * .4, H * .16); };
+  function nearTrees({ light, night, sc, sea, big }) {
+    FIRS.forEach(([u, k]) => { const x = u * w; if (x > w - 14) return; fir(x, gb + 2, fit(x, gb + 2, big * k, .25), light, sc, night); });
+    const under = gb + 3 - HILO + 6;   // room between the chips and the ground (crowns may tuck 6 px behind the chips' lower edge)
+    SPECIES.forEach(sp => { const x = sp.u * w; if (x > w - 6) return; const H = Math.max(V * .75, Math.min(big * sp.k, under * sp.k / .55)); tree(sp, sea, x, gb + 3, fit(x, gb + 3, H, sp.t.half), light, sc, night); });   // small broadleaf trees at the firs' feet, in proportion to them
+  }
+  /* Sun and moon BEHIND the trees (owner's report 2026-12-19: the rising sun seemed to stand in front of the background trees). The trees are
+     painted see-through (distant ones 16-26 %), so a bright disc drawn before them shone through. behind(draw, mode) draws a body (disc, rays,
+     halo, eclipse bite) on its own layer, cuts every tree's solid shape out of it (treeMask, redrawn only when the trees change) and puts the rest
+     on the card. The wide soft glows are the sky's own light and are not cut. */
+  function treeMask() {   // solid shapes of all trees; null until vista() has run once
+    if (!VS) return null;
+    const k = [cv.width, cv.height, V, gb.toFixed(1), VS.sea, VS.sc.toFixed(2), VS.big, HILO.toFixed(1), obsSig].join('|');
+    if (k !== maskK) {
+      maskK = k; maskCv = maskCv || document.createElement('canvas'); maskCv.width = cv.width; maskCv.height = cv.height;
+      const main = cx; cx = maskCv.getContext('2d'); cx.setTransform(main.getTransform()); masking = true;
+      try { cx.fillStyle = '#000'; [true, false].forEach(far => { cx.beginPath(); mistPath(far); cx.fill(); }); DEC.forEach(d => { cx.beginPath(); decPath(d); cx.fill(); }); nearTrees(VS); }
+      finally { cx = main; masking = false; }
+    }
+    return maskCv;
+  }
+  function behind(draw, mode = 'source-over') {
+    const M = cv.width && cv.height ? treeMask() : null; if (!M) { cx.save(); cx.globalCompositeOperation = mode; draw(); cx.restore(); return; }
+    layCv = layCv || document.createElement('canvas'); if (layCv.width !== cv.width || layCv.height !== cv.height) { layCv.width = cv.width; layCv.height = cv.height; }
+    const main = cx, L = layCv.getContext('2d'); L.setTransform(1, 0, 0, 1, 0, 0); L.clearRect(0, 0, layCv.width, layCv.height); L.setTransform(main.getTransform());
+    L.save(); cx = L; try { if (mode === 'screen') L.globalCompositeOperation = 'screen'; draw(); } finally { cx = main; L.restore(); }
+    L.save(); L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'destination-out'; L.drawImage(M, 0, 0); L.restore();
+    cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = mode; cx.drawImage(layCv, 0, 0); cx.restore();
+  }
   function vista(light, a, wet, fr, still) {
     const dep = SKY.snowcm || 0, night = SKY.night && !light;
     const t = dep > 0 ? Math.max(2, dep * V / Math.max(100, dep * 1.4)) * a : 0;   // snow thickness: 100 cm (or 1.4 x the depth) = the strip, so ≤ 71 %
@@ -270,12 +304,12 @@
     // 1. the misty forest far away, taller towards the right
     [true, false].forEach(far => {
       cx.beginPath();
-      MIST.forEach(m => { if (m.far !== far) return; const x = m.u * w, base = gb - V * (far ? .1 : .03), H0 = V * (.5 + 1.5 * (m.u - .28) / .72) * m.k * (far ? .75 : 1) * (w >= 480 ? 1 : .7); sil(x, base, fit(x, base, H0, .19)); });
+      mistPath(far);
       cx.fillStyle = `rgba(${P.mist[th]},${light ? (far ? .16 : .26) : night ? (far ? .08 : .13) : (far ? .11 : .18)})`; cx.fill();
       // broadleaf trees among them: bare (winter / snow) = a faint grey haze of the same mist colour, otherwise the season's crowns
-      DEC.forEach(d => { if (d.far !== far) return; const x = d.u * w, base = gb - V * (far ? .1 : .03), H = fit(x, base, V * (.45 + 1.1 * (d.u - .3) / .68) * d.k * (far ? .75 : 1) * (w >= 480 ? 1 : .7), .35);
+      DEC.forEach(d => { if (d.far !== far) return;
         const c = P.dec ? P.dec[th][d.c % P.dec[th].length] : P.mist[th], al = (P.dec ? (light ? .5 : .32) : light ? .14 : .09) * (far ? .7 : 1) * (night ? .6 : 1);
-        cx.fillStyle = `rgba(${c},${al})`; cx.beginPath(); lump(x, base - H * .5, H * .3, H * .42); lump(x - H * .26, base - H * .26, H * .26, H * .28); lump(x + H * .27, base - H * .3, H * .27, H * .3); lump(x, base - H * .15, H * .4, H * .16); cx.fill(); });
+        cx.fillStyle = `rgba(${c},${al})`; cx.beginPath(); decPath(d); cx.fill(); });
     });
     // 2. the ground behind the firs
     const snowG = (y0, y1, k) => { const g = cx.createLinearGradient(0, y0, 0, y1);
@@ -287,9 +321,7 @@
     if (wet > .01) { line(back); cx.strokeStyle = light ? `rgba(30,64,175,${.28 * wet})` : `rgba(147,197,253,${.3 * wet})`; cx.lineWidth = 1.4; cx.stroke(); }
     if (fr > .01 && sc < .5) { line(back); cx.strokeStyle = light ? `rgba(100,116,139,${.55 * fr})` : `rgba(226,232,240,${.45 * fr})`; cx.lineWidth = 1.2; cx.stroke(); }
     // 3. the firs, then the three small broadleaf trees in front of them
-    FIRS.forEach(([u, k]) => { const x = u * w; if (x > w - 14) return; fir(x, gb + 2, fit(x, gb + 2, big * k, .25), light, sc, night); });
-    const under = gb + 3 - HILO + 6;   // room between the chips and the ground (crowns may tuck 6 px behind the chips' lower edge)
-    SPECIES.forEach(sp => { const x = sp.u * w; if (x > w - 6) return; const H = Math.max(V * .75, Math.min(big * sp.k, under * sp.k / .55)); tree(sp, sea, x, gb + 3, fit(x, gb + 3, H, sp.t.half), light, sc, night); });   // small broadleaf trees at the firs' feet, in proportion to them
+    VS = { light, night, sc, sea, big }; nearTrees(VS);
     // 4. the nearer rise of ground covering the trees' feet
     line(front, true); cx.fillStyle = P.gf[th]; cx.fill(); if (night) { cx.fillStyle = 'rgba(2,6,23,.45)'; cx.fill(); }
     if (sea === 'summer' || sea === 'spring') {   // grass tufts along the nearer ground
@@ -465,8 +497,8 @@
       cx.save(); cx.globalCompositeOperation = 'screen';
       let g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * pulse);
       g.addColorStop(0, `rgba(255,210,120,${.42 * gw})`); g.addColorStop(.3, `rgba(255,190,100,${.18 * gw})`); g.addColorStop(1, 'rgba(255,170,80,0)');
-      cx.fillStyle = g; cx.fillRect(0, 0, w, h);
-      skyClip();   // halo, rays and disc only above the ground line (the wide glow above may light the ground, as at a real sunset)
+      cx.fillStyle = g; cx.fillRect(0, 0, w, h); cx.restore();
+      behind(() => { skyClip();   // halo, rays and disc only above the ground line and behind the trees (the wide glow above may light the ground, as at a real sunset)
       g = cx.createRadialGradient(sx, sy, 12, sx, sy, 75 * pulse);
       g.addColorStop(0, `rgba(255,244,210,${.75 * gw})`); g.addColorStop(.35, `rgba(255,226,150,${.3 * gw})`); g.addColorStop(1, 'rgba(255,214,120,0)');
       cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, 75 * pulse, 0, TAU); cx.fill();
@@ -477,28 +509,28 @@
       for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6, L = R0 * (i % 2 ? .45 : .62); cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 22 * ss, sy + Math.sin(a) * 22 * ss); cx.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); cx.stroke(); }   // long and short rays
       cx.fillStyle = `rgba(255,${Math.round(214 - 70 * lowS)},${Math.round(110 - 40 * lowS)},${(.55 + .3 * lowS) * sg})`; cx.beginPath(); cx.arc(sx, sy, 18 * ss, 0, TAU); cx.fill();   // warm rim, orange near the horizon
       cx.fillStyle = `rgba(255,${Math.round(252 - 40 * lowS)},${Math.round(238 - 90 * lowS)},${.97 * sg})`; cx.beginPath(); cx.arc(sx, sy, 15 * ss, 0, TAU); cx.fill();
-      cx.restore();
+      }, 'screen');
     } else if (sg > .01) {
       const g = cx.createRadialGradient(sx, sy, 0, sx, sy, R0 * (1 + .04 * Math.sin(now / 2500)));
       g.addColorStop(0, `rgba(255,214,102,${.5 * sg * ecf})`); g.addColorStop(.3, `rgba(255,190,80,${.2 * sg * ecf})`); g.addColorStop(1, 'rgba(255,170,60,0)');
       cx.fillStyle = g; cx.fillRect(0, 0, w, h);
-      cx.save(); skyClip();   // rays and disc only above the ground line
+      behind(() => { skyClip();   // rays and disc only above the ground line and behind the trees
       cx.strokeStyle = `rgba(234,179,8,${.22 * sg * ecf})`; cx.lineWidth = 2;
       const rot = now / 70000 * TAU;
       for (let i = 0; i < 12; i++) { const a = rot + i * Math.PI / 6; cx.beginPath(); cx.moveTo(sx + Math.cos(a) * 26 * ss, sy + Math.sin(a) * 26 * ss); cx.lineTo(sx + Math.cos(a) * R0 * .6, sy + Math.sin(a) * R0 * .6); cx.stroke(); }
       cx.fillStyle = `rgba(${Math.round(250 - 6 * lowS)},${Math.round(204 - 70 * lowS)},${Math.round(21 + 30 * lowS)},${.9 * sg})`; cx.beginPath(); cx.arc(sx, sy, 17 * ss, 0, TAU); cx.fill();   // light theme: a golden sun, orange near the horizon
-      cx.restore();
+      });
     }
     if (es && sg > .01) {   // sg = the sun's glow, faded while it passes behind a text line (skyVis)
       // The moon in front of the sun: a hole cut through what is drawn so far (the card's own sky shows through), refilled with the darkening
       const R = (light ? 17 : 18) * ss, mx = sx + es.dx * R, my = sy + es.dy * R, tot = es.obs >= .999 && es.kr >= 1;
       if (tot) {   // totality: the pearly corona around the black moon
-        cx.save(); cx.globalCompositeOperation = 'screen'; const g = cx.createRadialGradient(sx, sy, R * .95, sx, sy, R * 3.4);
+        behind(() => { const g = cx.createRadialGradient(sx, sy, R * .95, sx, sy, R * 3.4);
         g.addColorStop(0, `rgba(248,250,255,${.9 * sg})`); g.addColorStop(.22, `rgba(220,228,255,${.38 * sg})`); g.addColorStop(1, 'rgba(200,210,255,0)');
-        cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, R * 3.4, 0, TAU); cx.fill(); cx.restore();
+        cx.fillStyle = g; cx.beginPath(); cx.arc(sx, sy, R * 3.4, 0, TAU); cx.fill(); }, 'screen');
       }
-      cx.save(); cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000'; cx.beginPath(); cx.arc(mx, my, es.kr * R, 0, TAU); cx.fill(); cx.restore();
-      if (!light && es.obs > .75) { cx.fillStyle = `rgba(4,8,20,${tot ? .9 : Math.min(.55, (es.obs - .75) / .25 * .55).toFixed(3)})`; cx.beginPath(); cx.arc(mx, my, es.kr * R, 0, TAU); cx.fill(); }
+      behind(() => { cx.fillStyle = '#000'; cx.beginPath(); cx.arc(mx, my, es.kr * R, 0, TAU); cx.fill(); }, 'destination-out');
+      if (!light && es.obs > .75) behind(() => { cx.fillStyle = `rgba(4,8,20,${tot ? .9 : Math.min(.55, (es.obs - .75) / .25 * .55).toFixed(3)})`; cx.beginPath(); cx.arc(mx, my, es.kr * R, 0, TAU); cx.fill(); });
     }
     let dayMoon = null;
     if (moon > .01) {
@@ -513,7 +545,7 @@
         g.addColorStop(0, `rgba(${hc},${(.1 + .22 * ill) * moon * mv * (1 - day) * (1 - .5 * red)})`); g.addColorStop(1, `rgba(${hc},0)`);
         cx.fillStyle = g; cx.fillRect(0, 0, w, h);
       }
-      cx.save(); skyClip(); cx.translate(mx, my); if (LOC.lat < 0) cx.rotate(Math.PI);   // sets behind the ground line like the sun
+      behind(() => { skyClip(); cx.translate(mx, my); if (LOC.lat < 0) cx.rotate(Math.PI);   // sets behind the ground line and the trees like the sun
       if (!M) { cx.globalAlpha = .75 * moon * fade; cx.fillStyle = 'rgb(236,241,255)'; cx.beginPath(); cx.arc(0, 0, mr, 0, TAU); cx.fill(); }   // until the picture has loaded
       else {
         const D = mr * 100 / 44;
@@ -534,7 +566,7 @@
           litPath(mr, ph); cx.clip(); cx.drawImage(M2, -D / 2, -D / 2, D, D); cx.restore(); }; }
         else if (day > 0) { cx.globalAlpha = moon * fade * day * .55; litPath(mr, ph); cx.clip(); cx.drawImage(M, -D / 2, -D / 2, D, D); }
       }
-      cx.restore();
+      });
     }
     /* Shooting stars (owner's request 2026-12-06): while a meteor shower is active at the place shown (astronomy.js meteorInfo, checked once a
        minute), on clear nights in the dark theme: a brief white streak now and then, more often for stronger showers (every ~6–90 s; real rates
@@ -550,7 +582,7 @@
       }
     } else mets = [];
 
-    if (dayMoon) dayMoon();   // the light theme's daytime moon: behind the clouds, like the sun (owner's request 2026-12-14)
+    if (dayMoon) behind(dayMoon);   // the light theme's daytime moon: behind the clouds, like the sun (owner's request 2026-12-14)
 
     // Drifting clouds (partly = a few, overcast = a blanket)
     const ct = Math.round({ sunny:0, partly:3, overcast:6 }[SKY.kind] * Math.max(.7, sc) * (1 + .5 * stormA));
