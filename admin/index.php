@@ -1417,7 +1417,7 @@ if ($p === 'look') {
 if ($p === 'layout') {
   require __DIR__ . '/lib/site.php';
   $GLOBALS['ADMIN_CUR'] = 'layout';
-  $s = site_read(); $was = $s['cards'];
+  $s = site_read(); $was = $s['cards']; $rwas = $s['radar'];
   if ($post) {
     if (!empty($_POST['reset'])) $new = site_clean_cards([]);
     else {
@@ -1425,6 +1425,7 @@ if ($p === 'layout') {
       $off = array_merge(array_values(array_filter(array_keys(SITE_CARDS), fn($id) => !SITE_CARDS[$id]['keep'] && !in_array($id, $show, true))),
                          array_values(array_filter(array_keys(SITE_EXTRAS), fn($id) => !in_array($id, $extra, true))));
       $new = site_clean_cards(['order' => (array)($_POST['order'] ?? []), 'off' => $off]);
+      $s['radar'] = ['home' => !empty($_POST['rmhome']), 'places' => !empty($_POST['rmplaces'])];   // ("Back to the original layout" leaves these alone: it is about the cards)
     }
     // a short, readable note for the change log: what was hidden / shown, and whether the order changed
     $nm = fn($id) => (SITE_CARDS[$id] ?? SITE_EXTRAS[$id])['name'];
@@ -1432,6 +1433,7 @@ if ($p === 'layout') {
     if ($hid) $what[] = 'hid ' . implode(', ', array_map($nm, $hid));
     if ($sho) $what[] = 'showed ' . implode(', ', array_map($nm, $sho));
     if ($new['order'] !== $was['order']) $what[] = 'changed the order';
+    foreach (['home' => 'your station', 'places' => 'visitors’ places'] as $k => $t) if ($s['radar'][$k] !== $rwas[$k]) $what[] = 'name on the radar map for ' . $t . ($s['radar'][$k] ? ' on' : ' off');
     if (!$what) { flash('Nothing was changed.'); go('./?p=layout'); }
     $s['cards'] = $new;
     if (!site_save($s)) { flash('Could not save: is admin_data/ writable?'); go('./?p=layout'); }
@@ -1449,6 +1451,15 @@ if ($p === 'layout') {
   }
   $ext = '';
   foreach (SITE_EXTRAS as $id => $x) $ext .= '<li class="acrow acfix"><span class="acmain"><label class="acshow"><input type="checkbox" name="extra[]" value="' . h($id) . '"' . (in_array($id, $s['cards']['off'], true) ? '' : ' checked') . '> <span class="acname">' . h($x['name']) . '</span></label><span class="ahint">' . h($x['note']) . '</span></span></li>';
+  // the radar map's name label: what on and off look like, for a city the map names itself and a small town it doesn't (owner's idea 2026-12-19)
+  $opt = fn($n, $on, $t, $note) => '<li class="acrow acfix acopt"><span class="acmain"><label class="acshow"><input type="checkbox" name="' . $n . '" value="1"' . ($on ? ' checked' : '') . '> <span class="acname">' . $t . '</span></label><span class="ahint">' . $note . '</span></span></li>';
+  $fig = fn($f, $cap, $alt) => '<figure><img src="assets/radar-' . $f . '.webp?v=' . ADMIN_V . '" width="260" height="110" loading="lazy" alt="' . $alt . '"><figcaption>' . $cap . '</figcaption></figure>';
+  $rad = '<section class="acard" id="radarname"><h2>Name on the radar map</h2><p class="amuted">A dot always marks the place shown. Here you choose whether its name stands beside the dot.</p><ul class="acards">'
+    . $opt('rmhome', $s['radar']['home'], 'Show the name of your own station', 'On is best for a small place the map doesn’t name. If your town’s name is already printed on the map, switch this off so it isn’t there twice.')
+    . $opt('rmplaces', $s['radar']['places'], 'Show the name of places visitors pick', 'On: every place gets its name, also small towns, but a big city’s name appears twice and the dot covers part of the first one. Off: no doubled names, but a small town is only a dot; its name is still in the page’s heading.')
+    . '</ul><div class="arnx"><div><h3>A big city, which the map names itself</h3><div class="arnp">' . $fig('city-on', '<b>On:</b> the name is there twice', 'Radar map of London with the name on: the map’s own word London is half covered by the dot, with a second London beside it') . $fig('city-off', '<b>Off:</b> only the map’s own name', 'Radar map of London with the name off: the dot lies on the map’s own word London') . '</div></div>'
+    . '<div><h3>A small town, which the map doesn’t name</h3><div class="arnp">' . $fig('town-on', '<b>On:</b> the town is named', 'Radar map of Fujisato with the name on: the word Fujisato beside the dot') . $fig('town-off', '<b>Off:</b> only a dot', 'Radar map of Fujisato with the name off: a dot without a name') . '</div></div></div>'
+    . '<p class="ahint">This is for the site’s own radar map, which needs an Xweather key. The Windy map shown without a key isn’t affected.</p></section>';
   page('Layout', '<p class="amuted">Choose which cards your visitors see, and in what order. Changes apply when you press <b>Save layout</b>.</p>'
     . '<form method="post" action="./?p=layout" class="alay" id="layform">' . csrf_field()
     . '<div class="alaycols"><section class="acard"><h2>Cards</h2><p class="amuted">Untick a card to hide it. Move cards with the arrow buttons, or drag them by the handle on the left. Phones show the cards one under another in this order.</p>'
@@ -1456,7 +1467,7 @@ if ($p === 'layout') {
     . '<section class="acard aprevcard"><h2>Preview</h2><div class="aseg" role="group" aria-label="Screen size"><button type="button" class="abtn" data-cols="4" aria-pressed="true">Wide screen</button><button type="button" class="abtn" data-cols="2" aria-pressed="false">Tablet</button></div>'
     . '<div class="aprev" id="aprev" data-cols="4" aria-hidden="true"></div><p class="amsg" id="agap" hidden></p>'
     . '<noscript><p class="amuted">The preview and the move buttons need JavaScript. Ticking and unticking cards still works.</p></noscript></section></div>'
-    . '<section class="acard"><h2>Header extras</h2><ul class="acards">' . $ext . '</ul></section>'
+    . '<section class="acard"><h2>Header extras</h2><ul class="acards">' . $ext . '</ul></section>' . $rad
     . '<div class="aactions"><button class="abtn aprimary" type="submit">Save layout</button><a class="abtn" href="./?p=layout">Undo changes</a>'
     . '<button class="abtn" type="submit" name="reset" value="1" data-confirm="Put every card back in its original place and show them all again?">Back to the original layout</button></div>'
     . '<p class="asr" id="alive" aria-live="polite"></p></form>');

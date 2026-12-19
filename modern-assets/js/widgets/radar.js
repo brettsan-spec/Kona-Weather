@@ -7,9 +7,9 @@
             only when a visitor presses Play or moves the time bar. The map can't be dragged: someone who tries gets a link to the same area in
             Windy (owner's idea); a keyboard reaches that link with Tab.
             No Xweather key, or the day's share used up: setRadar() (app.js) shows the embedded Windy map as before.
-   DECLARES (19): RM, RM_STEP, RM_BACK, RM_PLAY, RM_STOP, rmOn, rmStart, rmEnd, rmGet, rmQ, rmBack, rmNew, rmAll, rmDraw, rmPin, rmGo, rmStop, rmPlay, rmHint
+   DECLARES (20): RM, RM_STEP, RM_BACK, RM_PLAY, RM_STOP, rmOn, rmNamed, rmStart, rmEnd, rmGet, rmQ, rmBack, rmNew, rmAll, rmDraw, rmPin, rmGo, rmStop, rmPlay, rmHint
    NEEDS AT LOAD TIME: nothing
-   USES AT RUN TIME: core.js ($, esc, tl, lc, xwOn, placeQs), app.js (clock12), config.js (LOC, CFG)
+   USES AT RUN TIME: core.js ($, esc, tl, lc, xwOn, isHome, placeQs), site-early.js (SITE), app.js (clock12), config.js (LOC, CFG)
    CALLED FROM: app.js (setRadar: start-up and a new place; setThemeNow and the clock chip: rmDraw)
    DOM IDs TOUCHED: radar, ftradar; makes rmmap, rmbase, rmrad, rmlab, rmpin, rmin, rmout, rmplay, rmbar, rmtime, rmhint, rmwindy
    ============================================================================= */
@@ -20,11 +20,14 @@ const RM_STEP = 600, RM_BACK = 12;
 const RM_PLAY = '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4 2.2v11.6L13.5 8z"/></svg>';
 const RM_STOP = '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>';
 const rmOn = () => xwOn() && (!CFG.radar || /^https:\/\/embed\.windy\.com\//.test(CFG.radar));   // an owner's own radar embed in config.js stays
+/* The name beside the dot is the admin's choice (Layout page, SITE.radar): on for the station, off for visitors' places unless switched on,
+   because the map prints the names of bigger cities itself and London then stood there twice, the first one half under the dot */
+const rmNamed = () => { const r = SITE.radar || {}; return isHome() ? r.home !== false : r.places === true; };
 function rmStart(fall) {
   rmEnd(); RM.on = 1; RM.fall = fall; const n = RM.n;
   $('radar').className = 'rmbox';
   $('radar').innerHTML = `<div id="rmmap" class="rmmap" role="group" aria-label="${esc(tl('Radar map'))}"><img id="rmbase" class="rmi rmb" alt="" hidden><img id="rmrad" class="rmi" alt="" hidden><img id="rmlab" class="rmi" alt="" hidden>
-    <div id="rmpin" class="rmpin"><i></i><b>${esc(LOC.name || '')}</b></div>
+    <div id="rmpin" class="rmpin"><i></i>${rmNamed() ? `<b>${esc(LOC.name || '')}</b>` : ''}</div>
     <div class="rmkey"><span><i class="rmr"></i>${esc(tl('Rain'))}</span><span><i class="rms"></i>${esc(tl('Snow'))}</span><span><i class="rmm"></i>${esc(tl('Mixed'))}</span></div>
     <div class="rmzm"><button type="button" id="rmin" aria-label="${esc(tl('Zoom in'))}">+</button><button type="button" id="rmout" aria-label="${esc(tl('Zoom out'))}">−</button></div>
     <div id="rmhint" class="rmhint"><span>${esc(tl('This map stays in place.'))}</span> <a id="rmwindy" target="_blank" rel="noopener">${esc(tl('Explore it in Windy'))} ↗</a></div></div>

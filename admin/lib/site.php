@@ -8,6 +8,8 @@
    "look" (step 4: default theme, accent, font) is cleaned by look.php site_clean_look().
    "seo" (2026-12-13: { "index": true, "url": "" }, admin Search page) is cleaned by lib/seo.php site_clean_seo().
    "fc" (2026-12-18: { "src": "", "quiet": "" }, the home forecast's source) is cleaned by lib/fcsource.php site_clean_fc().
+   "radar" (2026-12-19: { "home": true, "places": false }) = show the place's name beside the dot on the site's own radar map, for the
+     station and for places visitors pick (Layout page). Places start off: the map prints big cities' names itself, so London showed twice.
    "notice" (2026-12-05): a short note under the page header, e.g. "Site maintenance on Sunday from 10:00".
      { "on": true, "text": "…", "kind": "info"|"warn", "from": "2026-12-07T10:00"|"", "to": "…"|"" }   (times in the station's zone)
      The text is stored as typed; **bold**, *italic* and __underline__ marks are turned into formatting by notice_html(), after
@@ -47,8 +49,11 @@ function site_read(): array {
   $s = ad_read('site.json'); if (!is_array($s)) $s = [];
   $s['cards'] = site_clean_cards($s['cards'] ?? []); $s['lang'] = site_clean_lang($s['lang'] ?? []); $s['look'] = site_clean_look($s['look'] ?? []);
   $s['notice'] = site_clean_notice($s['notice'] ?? []); $s['seo'] = site_clean_seo($s['seo'] ?? []); $s['fc'] = site_clean_fc($s['fc'] ?? []);
+  $s['radar'] = site_clean_radar($s['radar'] ?? []);
   return $s;
 }
+// The name beside the dot on the radar map: missing values = the defaults (station on, visitors' places off)
+function site_clean_radar($r): array { return ['home' => !is_array($r) || ($r['home'] ?? true) !== false, 'places' => is_array($r) && ($r['places'] ?? false) === true]; }
 // Keep only known ids: the order lists every card once (unknown ones dropped; cards a newer version adds go in their default place),
 // and "off" holds hideable cards and extras only.
 function site_clean_cards($c): array {
@@ -121,7 +126,7 @@ function lang_save(string $l, array $t): bool {
 function site_public(array $s, string $dataDir): array {
   $l = site_clean_lang($s['lang'] ?? []);
   $l['custom'] = array_values(array_filter($l['on'], fn($c) => is_file($dataDir . '/lang-' . $c . '.json')));
-  $o = ['cards' => site_clean_cards($s['cards'] ?? []), 'lang' => $l, 'look' => look_public($s['look'] ?? [])];
+  $o = ['cards' => site_clean_cards($s['cards'] ?? []), 'lang' => $l, 'look' => look_public($s['look'] ?? []), 'radar' => site_clean_radar($s['radar'] ?? [])];
   if ($nt = notice_public($s['notice'] ?? [])) $o['notice'] = $nt;
   if ($fc = site_clean_fc($s['fc'] ?? [])['src']) $o['fc'] = $fc;        // the home forecast comes from forecast.php (one Open-Meteo model) instead of aeris.php
   // The station saved on the admin Station page (admin_data/station.json); core.js siteStation() puts it over config.js. Nothing secret: it is all shown on the page.
