@@ -11,11 +11,27 @@
               Japan (its road layer covers US highways), so a timeline is the honest picture. Station in Japan: link to JMA's snow map.
             - Wildfire chip (#frchip) → the list of fires nearby (fireHtml() in fire-chip.js, 2026-12-18).
             One popup element #chippop (in <body>, Popover API like #ltpop), placed by placePop, moved up when it would run off-screen.
-   DECLARES: CP, CP_CHIP, AQ_CATS, RD_C, AQM_Z, AQM_OP, cpLight, rdWord, rdRows, cpKey, cpOpen, cpClose, cpPlace, cpSync, cpRender, aqmHtml, aqmLoad, aqmXY, rdHtml, rdSel
+   DECLARES: mapOwn, mapTowns, mapFit (town names in the page's language, also used by radar.js), CP, CP_CHIP, AQ_CATS, RD_C, AQM_Z, AQM_OP, cpLight, rdWord, rdRows, cpKey, cpOpen, cpClose, cpPlace, cpSync, cpRender, aqmHtml, aqmLoad, aqmXY, rdHtml, rdSel
    NEEDS AT LOAD TIME: core.js ($), quake-chip.js (hasPopover)
    USES AT RUN TIME: i18n-early.js (LANG), core.js (esc, tl, tlc, lc, T, U, locHM, wall, placePop, isHome, xwOn, placeKey, placeQs), config.js (CFG, LOC, LOC_HOME), outlook.js (XW, XW_AQ, hl, roadChip), fire-chip.js (FIRE, fireHtml), lucide
    DOM IDs TOUCHED: chippop, aqchip, rdchip, frchip, cph, cpmap, rdsvg, rdsel, rdread
    ============================================================================= */
+/* ---- Town names on the maps (owner's report 2026-12-19) ----
+   Xweather writes its town names into the picture, in English only. On a page in another language the maps therefore ask for a picture with
+   borders only (l=lin / a=lin) and write the names themselves: cities.php, the same towns in the page's language. English keeps Xweather's
+   picture, and so does every language when the names can't be had. */
+const mapOwn = () => LANG !== 'en';
+const mapTowns = () => fetchJ(`cities.php?l=${LANG}${posQs()}`).then(a => a.length ? a : null).catch(() => null);   // null = none: use Xweather's names
+// Which names fit: rows = [lat, lon, from zoom, name], most important first; xy(lat, lon) → [x, y]; px = text height; taken = boxes [x0, y0, x1, y1] to stay clear of
+function mapFit(rows, z, xy, w, h, px, taken) {
+  const g = mapFit.g || (mapFit.g = document.createElement('canvas').getContext('2d')), box = [...taken], out = []; g.font = `600 ${px}px ${getComputedStyle(document.body).fontFamily}`;
+  for (const [la, lo, from, t] of rows) {
+    if (from > z) continue; const [x, y] = xy(la, lo), a = g.measureText(t).width / 2 + 2, b = px * .65, r = [x - a, y - b, x + a, y + b];
+    if (r[0] < 2 || r[1] < 2 || r[2] > w - 2 || r[3] > h - 2 || box.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) continue;
+    box.push(r); out.push([x, y, t]);
+  }
+  return out;
+}
 const CP = { open:false, kind:'', from:'', maps:{}, busy:'', sel:null, pin:false, key:'' };
 const CP_CHIP = { aq:'aqchip', road:'rdchip', fire:'frchip' };   // popup kind → the chip that opens it
 // US AQI categories: Xweather's map colours (EPA), the range and what it means. The key repeats the words, so colour is never the only clue.
@@ -45,8 +61,9 @@ async function aqmLoad() {
   CP.busy = k; cpRender();
   const get = async l => { const r = await fetch(`${CFG.aqmap || 'aqmap.php'}?l=${l}&t=${th}${placeQs()}`); if (!r.ok) throw new Error(l);
     return { u:URL.createObjectURL(await r.blob()), v:+r.headers.get('X-Map-Valid') || null, c:(r.headers.get('X-Map-Center') || '').split(',').map(Number) }; };
+  if (mapOwn() && M.towns === undefined) M.towns = await mapTowns(); const own = !!M.towns;
   try {
-    const [b, a, l] = await Promise.all([M.base ? M.base : get('base'), stale ? get('aq') : M.aq, M.lab ? M.lab : get('lab')]);
+    const [b, a, l] = await Promise.all([M.base ? M.base : get('base'), stale ? get('aq') : M.aq, M.lab ? M.lab : own ? get('lin').catch(() => get('lab')) : get('lab')]);
     if (stale && M.aq) URL.revokeObjectURL(M.aq.u);
     Object.assign(M, { base:b, aq:a, lab:l, at:Date.now(), fail:0 });
   } catch (e) { M.fail = Date.now(); }
@@ -55,7 +72,7 @@ async function aqmLoad() {
 function aqmHtml() {
   const th = cpLight() ? 'l' : 'd', M = CP.maps[placeKey() + '|' + th] || {}, a = XW.aq && XW.aq.aqi != null ? XW.aq : null;
   const cat = a ? (XW_AQ[String(a.category).toLowerCase()] || a.category) : '', km = U.w !== 'mph';
-  let h = `<div class="aphd tphd"><b id="cph">${esc(tl('Air quality around {p}', { p:LOC.name }))}</b><button type="button" class="btn !py-0.5" data-cpclose aria-label="${esc(tl('Close the map'))}">✕</button></div>`;
+  let h = `<div class="aphd tphd"><b id="cph">${esc(tl('Air quality around {p}', { p:tl(LOC.name) }))}</b><button type="button" class="btn !py-0.5" data-cpclose aria-label="${esc(tl('Close the map'))}">✕</button></div>`;
   // visitor places get their number from Open-Meteo (wx.php?a=aq) but the map from Xweather: the two models can differ, so say where each comes from
   const other = !!(a && a.src && a.src !== 'Xweather');
   h += '<div class="aqbody"><div>';
@@ -63,9 +80,10 @@ function aqmHtml() {
   if (M.base && M.aq && M.lab && M.aq.c.length === 2) {
     const c = M.aq.c, [x, y] = aqmXY(c, LOC.lat, LOC.lon), mpp = 156543.034 * Math.cos(c[0] * Math.PI / 180) / 2 ** AQM_Z;
     const sb = (km ? 50000 : 48280.3) / mpp, lab = km ? '50 km' : '30 mi', tag = a && !other ? `AQI ${a.aqi}` : '', tw = tag.length * 11.5 + 22;   // SVG units: the 512 px picture is shown about 340 px wide, so text is drawn at 19–17 units
-    h += `<div class="aqmap" id="cpmap" role="img" aria-label="${esc(tl('Map of modelled air quality around {p}. The key below explains the colours.', { p:LOC.name }))}">`
-      + `<img src="${M.base.u}" alt="" class="aqbase"><img src="${M.aq.u}" alt="" style="opacity:${AQM_OP[th]}"><img src="${M.lab.u}" alt="">`
-      + `<svg viewBox="0 0 512 512" aria-hidden="true"><g class="aqme"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" class="aqring"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5"/></g>`
+    const at = t => { const [p, q] = aqmXY(c, t[0], t[1]); return Math.hypot(p - x, q - y) < 20; }, near = (M.towns || []).find(t => t[2] <= AQM_Z && at(t));   // the city shown itself: its name beside the marker, not under it
+    h += `<div class="aqmap" id="cpmap" role="img" aria-label="${esc(tl('Map of modelled air quality around {p}. The key below explains the colours.', { p:tl(LOC.name) }))}">`
+      + `<img src="${M.base.u}" alt="" class="aqbase"><img src="${M.aq.u}" alt="" style="opacity:${AQM_OP[th]}"><img src="${M.lab.u}" alt=""${M.towns ? ' class="mapbd"' : ''}>`
+      + `<svg viewBox="0 0 512 512" aria-hidden="true">${M.towns ? `<g class="aqtn">${near ? `<text x="${(x + 14).toFixed(1)}" y="${(y + 6).toFixed(1)}" style="text-anchor:start">${esc(near[3])}</text>` : ''}${mapFit(M.towns.filter(t => !at(t)), AQM_Z, (p, q) => aqmXY(c, p, q), 512, 512, 18, [[x - 12, y - 12, x + (near ? near[3].length * 18 : 0) + 12, y + 12], [x - tw / 2 - 4, y - 54, x + tw / 2 + 4, y - 16], [0, 450, sb + 48, 512]]).map(([p, q, t]) => `<text x="${p.toFixed(1)}" y="${(q + 6).toFixed(1)}">${esc(t)}</text>`).join('')}</g>` : ''}<g class="aqme"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" class="aqring"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5"/></g>`
       + (tag ? `<g class="aqtag"><rect x="${(x - tw / 2).toFixed(1)}" y="${(y - 50).toFixed(1)}" width="${tw.toFixed(1)}" height="30" rx="15"/><text x="${x.toFixed(1)}" y="${(y - 28.5).toFixed(1)}">${esc(tag)}</text></g>` : '')
       + `<g class="aqsb"><rect x="12" y="458" width="${(sb + 28).toFixed(1)}" height="42" rx="8"/><path d="M26 490v-9h${sb.toFixed(1)}v9"/><text x="${(26 + sb / 2).toFixed(1)}" y="477">${lab}</text></g></svg></div>`;
     h += `<p class="m aqvalid">${other ? esc(tl('The number above is from {s} and the map from Xweather; the two models can differ.', { s:a.src })) + ' ' : ''}${esc(M.aq.v ? tl('Model estimate for {t} (US Air Quality Index, Xweather). Each colour is an average over a wide area, so the air right next to a busy road or a fire can be worse than shown.', { t:locHM(M.aq.v * 1000) }) : tl('Model estimate (US Air Quality Index, Xweather). Each colour is an average over a wide area, so the air right next to a busy road or a fire can be worse than shown.'))}</p>`;

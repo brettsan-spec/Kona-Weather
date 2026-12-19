@@ -2,6 +2,7 @@
 // radar.php — pictures for the page's own radar map (owner's request 2026-12-19; replaced the embedded Windy map, whose blue dot at the
 // visitor's guessed internet-address location can't be switched off). From Xweather Raster Maps; page side: widgets/radar.js.
 //   ?a=r&z=6|7|8[&s=<step>][&lat=&lon=]     → the radar alone (layer radar-global: rain green…red, snow blue, mixed pink), see-through PNG
+//   ?a=lin&z=6|7|8[&lat=&lon=]              → borders without names, for pages not in English: they write the names themselves (cities.php); one picture for both themes
 //        s = a 10-minute step (unix time, divisible by 600) of the last 2 h; left out = the newest one
 //   ?a=base|lab&z=6|7|8&t=d|l[&lat=&lon=]   → land and sea / borders and city names, kept 30 days
 //   Headers: X-Map-Center "lat,lon" (a place is snapped to 0.25°, so neighbours share pictures), X-Map-Slot, X-Map-Valid (unix time the radar is for).
@@ -20,7 +21,7 @@ if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) $f
 const RM_STEP = 600, RM_DELAY = 180, RM_BACK = 12;                  // a picture every 10 min, asked for 3 min after its time (it is there by then), 2 hours back
 const RM_CAP = ['home' => 4300, 'place' => 3000, 'loop' => 2600];   // no new radar pictures once the day's Xweather count reaches this (loop = a place's animation)
 $a = $_GET['a'] ?? ''; $z = $_GET['z'] ?? '7'; $t = ($_GET['t'] ?? 'd') === 'l' ? 'l' : 'd';
-if (!in_array($a, ['r', 'base', 'lab'], true) || !in_array($z, ['6', '7', '8'], true)) $fail(400, 'bad request');
+if (!in_array($a, ['r', 'base', 'lab', 'lin'], true) || !in_array($z, ['6', '7', '8'], true)) $fail(400, 'bad request');
 $z = (int)$z;
 $home = !isset($_GET['lat']) && !isset($_GET['lon']);
 if ($home) { $la = round(STATION_LAT, 2); $lo = round(STATION_LON, 2); }
@@ -40,6 +41,7 @@ require_once __DIR__ . '/lib/cache.php';
 if (!cache_db() && !cache_file('probe')) $fail(500, 'no cache');
 if ($a === 'r') [$layer, $when, $size, $zz, $ttl] = ['radar-global', gmdate('YmdHis', $slot), '640x256', $z, 3 * 3600];
 elseif ($a === 'base') [$layer, $when, $size, $zz, $ttl] = [$t === 'l' ? 'flat' : 'flat-dk', 'current', $home ? '1280x512' : '640x256', $home ? $z + 1 : $z, 30 * 86400];   // the station's coastline twice as sharp (10 accesses a month)
+elseif ($a === 'lin') [$layer, $when, $size, $zz, $ttl] = ['states-outlines', 'current', '640x256', $z, 30 * 86400];
 else [$layer, $when, $size, $zz, $ttl] = [$t === 'l' ? 'admin-cities' : 'admin-cities-dk', 'current', '640x256', $z, 30 * 86400];
 $key = fn(int $s) => "xwrm:$layer:$size:$zz:$c" . ($a === 'r' ? ":$s" : '');
 $url = 'https://maps.api.xweather.com/' . rawurlencode($id) . '_' . rawurlencode($secret) . "/$layer/$size/$c,$zz/$when.png";

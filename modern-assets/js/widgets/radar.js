@@ -7,11 +7,11 @@
             only when a visitor presses Play or moves the time bar. The map can't be dragged: someone who tries gets a link to the same area in
             Windy (owner's idea); a keyboard reaches that link with Tab.
             No Xweather key, or the day's share used up: setRadar() (app.js) shows the embedded Windy map as before.
-   DECLARES (20): RM, RM_STEP, RM_BACK, RM_PLAY, RM_STOP, rmOn, rmNamed, rmStart, rmEnd, rmGet, rmQ, rmBack, rmNew, rmAll, rmDraw, rmPin, rmGo, rmStop, rmPlay, rmHint
+   DECLARES (21): RM, RM_STEP, RM_BACK, RM_PLAY, RM_STOP, rmOn, rmNamed, rmStart, rmEnd, rmGet, rmQ, rmNames, rmBack, rmNew, rmAll, rmDraw, rmPin, rmGo, rmStop, rmPlay, rmHint
    NEEDS AT LOAD TIME: nothing
-   USES AT RUN TIME: core.js ($, esc, tl, lc, xwOn, isHome, placeQs), site-early.js (SITE), app.js (clock12), config.js (LOC, CFG)
+   USES AT RUN TIME: chip-maps.js (mapOwn, mapTowns, mapFit), core.js ($, esc, tl, lc, xwOn, isHome, placeQs), site-early.js (SITE), app.js (clock12), config.js (LOC, CFG)
    CALLED FROM: app.js (setRadar: start-up and a new place; setThemeNow and the clock chip: rmDraw)
-   DOM IDs TOUCHED: radar, ftradar; makes rmmap, rmbase, rmrad, rmlab, rmpin, rmin, rmout, rmplay, rmbar, rmtime, rmhint, rmwindy
+   DOM IDs TOUCHED: radar, ftradar; makes rmmap, rmbase, rmrad, rmlab, rmtown, rmpin, rmin, rmout, rmplay, rmbar, rmtime, rmhint, rmwindy
    ============================================================================= */
 /* n = which map (late answers for an old place are dropped), z = zoom, at = newest step, sel = step shown, c = centre of the pictures, im = pictures
    by address, want = playing or about to, tm = its timer, asked = when the newest was last asked for, bt = failed backgrounds, fall = show Windy instead */
@@ -26,8 +26,8 @@ const rmNamed = () => { const r = SITE.radar || {}; return isHome() ? r.home !==
 function rmStart(fall) {
   rmEnd(); RM.on = 1; RM.fall = fall; const n = RM.n;
   $('radar').className = 'rmbox';
-  $('radar').innerHTML = `<div id="rmmap" class="rmmap" role="group" aria-label="${esc(tl('Radar map'))}"><img id="rmbase" class="rmi rmb" alt="" hidden><img id="rmrad" class="rmi" alt="" hidden><img id="rmlab" class="rmi" alt="" hidden>
-    <div id="rmpin" class="rmpin"><i></i>${rmNamed() ? `<b>${esc(LOC.name || '')}</b>` : ''}</div>
+  $('radar').innerHTML = `<div id="rmmap" class="rmmap" role="group" aria-label="${esc(tl('Radar map'))}"><img id="rmbase" class="rmi rmb" alt="" hidden><img id="rmrad" class="rmi" alt="" hidden><img id="rmlab" class="rmi" alt="" hidden><div id="rmtown" class="rmtown" aria-hidden="true"></div>
+    <div id="rmpin" class="rmpin"><i></i>${rmNamed() ? `<b>${esc(tl(LOC.name || ''))}</b>` : ''}</div>
     <div class="rmkey"><span><i class="rmr"></i>${esc(tl('Rain'))}</span><span><i class="rms"></i>${esc(tl('Snow'))}</span><span><i class="rmm"></i>${esc(tl('Mixed'))}</span></div>
     <div class="rmzm"><button type="button" id="rmin" aria-label="${esc(tl('Zoom in'))}">+</button><button type="button" id="rmout" aria-label="${esc(tl('Zoom out'))}">−</button></div>
     <div id="rmhint" class="rmhint"><span>${esc(tl('This map stays in place.'))}</span> <a id="rmwindy" target="_blank" rel="noopener">${esc(tl('Explore it in Windy'))} ↗</a></div></div>
@@ -44,7 +44,7 @@ function rmStart(fall) {
 function rmEnd() {                                            // also before the Windy map or another place: nothing of the old map stays
   RM.on = 0; rmStop(); RM.n++; clearTimeout(RM.hid); RM.io?.disconnect(); RM.ro?.disconnect();
   for (const k in RM.im) if (RM.im[k].u) URL.revokeObjectURL(RM.im[k].u);
-  Object.assign(RM, { z:7, at:null, sel:null, c:null, im:{}, vis:false, asked:0, all:null, bt:{}, k:null });
+  Object.assign(RM, { z:7, at:null, sel:null, c:null, im:{}, vis:false, asked:0, all:null, bt:{}, k:null, towns:undefined });
 }
 /* One picture, kept for this map under its address: {u: address for <img>, v: time it shows, s: its step, c: centre}; null = not available */
 function rmGet(q) {
@@ -61,8 +61,11 @@ function rmGet(q) {
   im[q] = { p }; return p;
 }
 const rmQ = a => `a=${a}&z=${RM.z}&t=${document.documentElement.classList.contains('light') ? 'l' : 'd'}`;   // a background's address
+const rmNames = () => RM.towns ? `a=lin&z=${RM.z}` : rmQ('lab');   // borders only + our own names (towns, in the page's language), or Xweather's picture with its English ones
 function rmBack() {                                           // land and sea, names: whatever this zoom and theme still need (a failed one again after 2 min)
-  const n = RM.n; for (const q of [rmQ('base'), rmQ('lab')]) {
+  const n = RM.n;
+  if (mapOwn() && RM.towns === undefined) { RM.towns = 0; mapTowns().then(a => { if (n !== RM.n) return; RM.towns = a; rmDraw(); }); }   // 0 = asked, null = none
+  for (const q of RM.towns === 0 ? [rmQ('base')] : [rmQ('base'), rmNames()]) {
     if (RM.im[q] || Date.now() - (RM.bt[q] || 0) < 12e4) continue;
     rmGet(q).then(o => { if (n !== RM.n) return; if (o) RM.c = o.c; else RM.bt[q] = Date.now(); rmDraw(); });
   }
@@ -93,14 +96,14 @@ function rmAll() {
 function rmDraw() {
   if (!RM.on || !$('rmmap')) return; if (RM.vis) rmBack();
   const show = (id, o) => { if (!o?.u) return false; const e = $(id); if (e.src !== o.u) e.src = o.u; e.hidden = false; return true; };
-  show('rmbase', RM.im[rmQ('base')]); show('rmlab', RM.im[rmQ('lab')]);
+  show('rmbase', RM.im[rmQ('base')]); if (RM.towns !== 0 && show('rmlab', RM.im[rmNames()])) $('rmlab').classList.toggle('mapbd', !!RM.towns);
   const o = RM.sel ? RM.im[`r${RM.z}:${RM.sel}`] : null, has = show('rmrad', o); if (!has) $('rmrad').hidden = true;
   const back = RM.sel ? Math.round((RM.at - RM.sel) / 60) : 0, v = has ? o.v : RM.sel, old = !back && v ? Math.round((Date.now() / 1000 - v) / 60) : 0, run = !!RM.want, busy = !v || (run && !RM.tm) || (!has && (!back || RM.all));
   const tm = v ? new Date(v * 1000).toLocaleTimeString(lc('en-GB'), { timeZone:LOC.tz, hour:clock12 ? 'numeric' : '2-digit', minute:'2-digit', hour12:clock12 }) : '--';
   const sub = RM.msg || (busy ? tl('Loading…') : !has ? tl('Not available') : back ? tl('{n} min earlier', { n:back }) : old > 30 ? tl('{n} min ago', { n:old }) : tl('Latest'));
   $('rmtime').innerHTML = `<b>${esc(tm)}</b><span>${esc(sub)}</span>`;
   const bar = $('rmbar'); bar.value = -back / 10; bar.disabled = !RM.at; bar.setAttribute('aria-valuetext', `${tm}, ${sub}`);
-  $('rmrad').alt = tl('Rain and snow radar around {p}, {t}', { p:LOC.name || '', t:tm });
+  $('rmrad').alt = tl('Rain and snow radar around {p}, {t}', { p:tl(LOC.name || ''), t:tm });
   $('rmin').disabled = RM.z >= 8; $('rmout').disabled = RM.z <= 6;
   const pb = $('rmplay'); pb.disabled = !RM.at; pb.setAttribute('aria-label', tl(run ? 'Pause' : 'Play the last 2 hours')); if (pb.dataset.r !== String(run)) { pb.dataset.r = run; pb.innerHTML = run ? RM_STOP : RM_PLAY; }
   $('rmwindy').href = `https://www.windy.com/-Weather-radar-radar?radar,${LOC.lat.toFixed(2)},${LOC.lon.toFixed(2)},${RM.z}`;
@@ -108,9 +111,16 @@ function rmDraw() {
 }
 /* The pin: the pictures' centre is snapped to 0.25° for a place, so the place itself is a little beside it */
 function rmPin() {
-  const m = $('rmmap'); if (!m || !RM.c || !m.clientWidth) return; const n = 256 * 2 ** RM.z, y = a => { const s = Math.sin(a * Math.PI / 180); return (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n; };
-  const k = Math.max(m.clientWidth / 640, m.clientHeight / 256), p = $('rmpin');   // the picture fills the box (object-fit: cover)
-  p.style.left = m.clientWidth / 2 + ((LOC.lon - RM.c[1] + 540) % 360 - 180) / 360 * n * k + 'px'; p.style.top = m.clientHeight / 2 + (y(LOC.lat) - y(RM.c[0])) * k + 'px'; p.style.visibility = 'visible';
+  const m = $('rmmap'); if (!m || !RM.c || !m.clientWidth) return; const n = 256 * 2 ** RM.z, x = l => ((l - RM.c[1] + 540) % 360 - 180) / 360 * n, y = a => { const s = Math.sin(a * Math.PI / 180); return (.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n; };
+  const k = Math.max(m.clientWidth / 640, m.clientHeight / 256), W = m.clientWidth, H = m.clientHeight, xy = (a, b) => [W / 2 + x(b) * k, H / 2 + (y(a) - y(RM.c[0])) * k], [px, py] = xy(LOC.lat, LOC.lon), p = $('rmpin');   // the picture fills the box (object-fit: cover)
+  p.style.left = px + 'px'; p.style.top = py + 'px'; p.style.visibility = 'visible';
+  const g = $('rmtown'), id = RM.towns ? `${RM.z}|${W}|${H}|${RM.c}` : ''; if (g.dataset.k === id) return; g.dataset.k = id;
+  const o = m.getBoundingClientRect(), taken = [...m.querySelectorAll('.rmkey,.rmzm')].map(e => { const r = e.getBoundingClientRect(); return [r.x - o.x, r.y - o.y, r.right - o.x, r.bottom - o.y]; });
+  // the city shown itself: beside the dot (under it a short name such as 東京 can't be read), and left out when the pin has its own name label, so never twice
+  const lab = p.querySelector('b'), at = t => { const [a, b] = xy(t[0], t[1]); return Math.hypot(a - px, b - py) < 14; }, rows = RM.towns || [], own = rows.find(t => t[2] <= RM.z && at(t));
+  g.innerHTML = own && !lab ? `<span class="rmown" style="left:${(px + 12).toFixed(1)}px;top:${py.toFixed(1)}px">${esc(own[3])}</span>` : '';
+  const w = lab ? lab.offsetWidth + 16 : g.firstChild ? g.firstChild.offsetWidth + 14 : 9; taken.push([px - 9, py - 11, px + w, py + 11]);
+  g.insertAdjacentHTML('beforeend', mapFit(rows.filter(t => !at(t)), RM.z, xy, W, H, 12, taken).map(([s, t, v]) => `<span style="left:${s.toFixed(1)}px;top:${t.toFixed(1)}px">${esc(v)}</span>`).join(''));
 }
 function rmGo(d) {
   const z = Math.min(8, Math.max(6, RM.z + d)); if (z === RM.z) return; RM.z = z; RM.sel = RM.at; RM.asked = 0;

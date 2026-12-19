@@ -1,8 +1,9 @@
 <?php
 // aqmap.php — map pictures for the air-quality popup (owner's request 2026-12-06), from Xweather Raster Maps.
-//   ?l=aq|base|lab&t=d|l[&lat=&lon=]  → a 512×512 PNG centred on the station (or the visitor's place, snapped to 0.25°), zoom 8 ≈ 240 km across
+//   ?l=aq|base|lab|lin&t=d|l[&lat=&lon=]  → a 512×512 PNG centred on the station (or the visitor's place, snapped to 0.25°), zoom 8 ≈ 240 km across
 //     aq   = air-quality-index-categories (US AQI colours; Xweather's model, a new hour each hour) kept 3 h
 //     base = flat / flat-dk land and sea, lab = admin-cities / admin-cities-dk borders + city names (never change): kept 30 days
+//     lin  = borders only, for pages not in English: they write the town names themselves (cities.php)
 //   Headers: X-Map-Center "lat,lon", X-Map-Zoom, X-Map-Valid (unix time the air-quality picture is for; aq only).
 // Cost (tested 2026-12-06 with the owner's key): one picture = 4 map tiles = 4 accesses (x-cost-tokens 4), out of the same 5,000/day.
 // So the station costs at most 8 a day for air quality (3-hour copies, only when someone opens the map) + 16 a month for the background.
@@ -18,7 +19,7 @@ if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) $f
 
 const AQM_ZOOM = 8, AQM_SIZE = '512x512';
 $l = $_GET['l'] ?? ''; $t = ($_GET['t'] ?? 'd') === 'l' ? 'l' : 'd';
-$layer = ['aq' => 'air-quality-index-categories', 'base' => $t === 'l' ? 'flat' : 'flat-dk', 'lab' => $t === 'l' ? 'admin-cities' : 'admin-cities-dk'][$l] ?? null;
+$layer = ['aq' => 'air-quality-index-categories', 'base' => $t === 'l' ? 'flat' : 'flat-dk', 'lab' => $t === 'l' ? 'admin-cities' : 'admin-cities-dk', 'lin' => 'states-outlines'][$l] ?? null;
 if (!$layer) $fail(400, 'bad request');
 $home = !isset($_GET['lat']) && !isset($_GET['lon']);
 if ($home) { $la = round(STATION_LAT, 2); $lo = round(STATION_LON, 2); }

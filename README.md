@@ -57,6 +57,7 @@ The code is under the MIT licence, but the data is not: each service has its own
 | [aviationweather.gov](https://aviationweather.gov/) and [OurAirports](https://ourairports.com/) | Airport reports and the airport list | Public data; aviationweather.gov asks for a custom User-Agent |
 | [NOAA SWPC](https://www.swpc.noaa.gov/) | Aurora (Kp index) | Public domain |
 | [NOAA CO-OPS](https://tidesandcurrents.noaa.gov/) | Tide predictions for visitor places in the USA | Public domain |
+| [Natural Earth](https://www.naturalearthdata.com/) | Town names in ten languages on the radar and air-quality maps (built into `lib/cities.json` by `tools/build_cities.php`) | Public domain |
 | [NASA eclipse predictions](https://eclipse.gsfc.nasa.gov/) | Lunar and solar eclipses 2026–2045 (contact times and Besselian elements, built into `modern-assets/js/eclipse-data.js` by `tools/build_eclipses.php`; the local-circumstance maths is this project's own) | Free to use with the credit "Eclipse predictions by Fred Espenak, NASA's GSFC" (in the footer) |
 
 ## Licence
