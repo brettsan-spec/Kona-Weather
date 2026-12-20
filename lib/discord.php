@@ -375,9 +375,13 @@ function dc_gd(): ?array {
   $runs = function (string $s, int $w) use ($FF) { $r = [];
     foreach (preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $ch) { $f = $FF(dc_ord($ch), $w); if ($r && $r[count($r) - 1][0] === $f) $r[count($r) - 1][1] .= $ch; else $r[] = [$f, $ch]; }
     return $r; };
-  $tw = function ($px, $w, $s) use ($runs, $K) { $t = 0; foreach ($runs((string)$s, (int)$w) as [$f, $p]) { $b = imagettfbbox($px * $K * .75, 0, $f, $p); $t += $b[2] - $b[0]; } return $t / $K; };
-  $tx = function ($px, $w, $x, $y, $s, $cl, $al = 'l') use (&$im, $K, $tw, $runs) { $s = (string)$s; if ($al !== 'l') $x -= $tw($px, $w, $s) / ($al === 'c' ? 2 : 1);
-    foreach ($runs($s, (int)$w) as [$f, $p]) { $b = imagettftext($im, $px * $K * .75, 0, (int)round($x * $K), (int)round($y * $K), $cl, $f, $p); $x += ($b[2] - $b[0]) / $K; } };
+  // How far a run moves the pen: its full width with the space around the characters, not only the ink (the ink alone pushed 12月20日(日)
+  // into each other, 2026-12-20). Measured as "run + its own first character" minus that character. The last run still counts as ink.
+  $adv = function ($z, $f, $p) { preg_match("/^./us", $p, $m); $c = $m[0]; return imagettfbbox($z, 0, $f, $p . $c)[2] - imagettfbbox($z, 0, $f, $c)[2]; };
+  $tw = function ($px, $w, $s) use ($runs, $K, $adv) { $t = 0; $z = $px * $K * .75; $R = $runs((string)$s, (int)$w); $n = count($R) - 1;
+    foreach ($R as $i => [$f, $p]) { if ($i < $n) $t += $adv($z, $f, $p); else { $b = imagettfbbox($z, 0, $f, $p); $t += $b[2] - $b[0]; } } return $t / $K; };
+  $tx = function ($px, $w, $x, $y, $s, $cl, $al = 'l') use (&$im, $K, $tw, $runs, $adv) { $s = (string)$s; if ($al !== 'l') $x -= $tw($px, $w, $s) / ($al === 'c' ? 2 : 1);
+    $z = $px * $K * .75; foreach ($runs($s, (int)$w) as [$f, $p]) { imagettftext($im, $z, 0, (int)round($x * $K), (int)round($y * $K), $cl, $f, $p); $x += $adv($z, $f, $p) / $K; } };
   $fit = function ($s, $px, $min, $w, $max) use ($tw) {             // shrink to fit, then cut with an ellipsis
     while ($px > $min && $tw($px, $w, $s) > $max) $px -= 2;
     if ($tw($px, $w, $s) > $max) { while (mb_strlen($s) > 1 && $tw($px, $w, $s . '…') > $max) $s = mb_substr($s, 0, -1); $s = rtrim($s) . '…'; }
