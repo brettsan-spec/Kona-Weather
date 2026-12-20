@@ -25,8 +25,8 @@ Das Dashboard zeigt Live-Wetterdaten einer privaten Wetterstation in Fujisato, P
 5. [Vorhersage und Radar](#5-forecast-and-radar)
 6. [Wind](#6-wind)
 7. [Barometer](#7-barometer)
-8. [Regen und Sonne](#8-rain-and-sunshine)
-9. [UV und Sonnenstrahlung](#9-uv-and-solar)
+8. [Regen und Schnee](#8-rain-and-snow)
+9. [Sonne und UV](#9-sun-and-uv)
 10. [Astronomie und Weltraum](#10-astronomy-and-space)
 11. [Letzte 24 Stunden](#11-last-24-hours)
 12. [Windrose](#12-wind-rose)
@@ -299,37 +299,39 @@ Beide nutzen dasselbe Zifferblatt: einen Ring aus Teilstrichen (alle 5°, länge
 - **12-h-Tief und 12-h-Hoch** unter dem Diagramm.
 - **Was das bedeutet:** Fallender Druck kündigt oft unbeständiges Wetter an, steigender Druck oft Aufklaren.
 
-<a id="8-rain-and-sunshine"></a>
-## 8. Regen und Sonne
+<a id="8-rain-and-snow"></a>
+## 8. Regen und Schnee
 
-<img src="images/rain-sunshine.webp" alt="Die Karte Regen und Sonne: heutiger Regen, Intensität, Monats- und Jahressummen, ein Balken für jeden der letzten 7 Tage und die heutige Sonne" width="300"> <img src="images/rain-snow.webp" alt="Die Karte Regen und Sonne im Winter: ein Hinweis Regenmesser evtl. durch Schnee verstopft und ein Abschnitt Schnee mit Schneehöhe und Neuschnee" width="300">
+<img src="images/rain.webp" alt="Die Karte Regen an einem gewöhnlichen Tag: heutiger Regen, Intensität, Monats- und Jahressummen und ein Balken für jeden der letzten 7 Tage" width="300"> <img src="images/rain-snow.webp" alt="Dieselbe Karte im Winter mit dem Umschalter Regen | Schnee auf Schnee: ein Hinweis Regenmesser evtl. durch Schnee verstopft, Schneehöhe, Neuschnee und ein Balken pro Stunde" width="300">
 
-*Links: ein gewöhnlicher Tag. Rechts: im Winter mit liegendem Schnee (die Vorschau `?snowdemo=1`).*
+*Links: ein gewöhnlicher Tag, an dem die Karte nur „Regen“ heißt. Rechts: im Winter mit liegendem Schnee (die Vorschau `?snowdemo=1`).*
 
 - **Heute:** der Regen seit Mitternacht.
 - **Intensität:** wie stark es gerade regnet, pro Stunde.
 - **Höchste Intensität heute:** die stärkste Intensität des Tages und wann.
 - **Diesen Monat und dieses Jahr:** Regensummen.
 - **Letzte 7 Tage:** ein Balken für jeden der letzten sieben Tage (heute rechts, fett), damit Sie auf einen Blick sehen, ob die Woche nass oder trocken war, mit der Wochensumme darüber. Ein trockener Tag zeigt eine schwache Linie. Zeigen Sie auf einen Balken für Datum und Menge. Auf einem schmalen Bildschirm mit großer Schrift werden die Tagesnamen auf einen Buchstaben gekürzt.
+- **Regen | Schnee:** Solange es Schnee gibt, heißt die Karte „Regen und Schnee“ und hat oben rechts diesen Umschalter, wie die Windkarte. Sie öffnet mit Schnee, solange Schnee liegt, sonst mit Regen. Ihre Wahl wird in diesem Browser gemerkt. Die Karte bleibt auf beiden Seiten gleich hoch.
 - **Regenmesser evtl. durch Schnee verstopft** (eigene Station in Japan): Der Regenmesser einer Station verstopft mit Schnee und misst dann zu wenig. Der nahe Regenmesser der JMA ist beheizt, schmilzt also den Schnee und misst weiter. Hat er heute deutlich mehr gemessen als unserer (mindestens 1 mm, und unserer weniger als die Hälfte), während es schneit oder nahe dem Gefrierpunkt ist, sagt ein bernsteinfarbener Hinweis das und nennt den Wert der JMA. Zeigen Sie darauf oder tippen Sie darauf für beide Zahlen. Er behauptet nie sicher, dass der Messer verstopft ist: Auch ein örtlicher Schauer kann einen Unterschied verursachen.
 - **Schnee** (in Japan, nur im Winter, solange Schnee liegt): von der nächstgelegenen schneemessenden Station der JMA. Für einen anderen Ort in Japan ist es die am besten passende Schneemessstelle der JMA: höchstens 25 km entfernt und höchstens 300 m höher oder tiefer. Liegt sie 50 m oder mehr höher oder tiefer als der Ort, steht das in der kleinen Zeile, denn die Schneehöhe ändert sich schnell mit der Höhe. Ist keine Messstelle nah genug, wird nichts angezeigt. Der Hinweis zum Regenmesser, der JMA-Regenmesser und die Wintersummen gibt es nur bei der eigenen Station.
   - **Schneehöhe:** die aktuelle Schneehöhe und ihre Änderung über 24 Stunden (▲ mehr, ▼ weniger).
   - **Neuschnee, letzte 24 h** und **Höchste heute.**
   - **Normal für heute:** die langjährige mittlere Schneehöhe für dieses Datum und die heutige Schneehöhe in Prozent davon.
-  - **JMA-Regenmesser heute:** der heutige Regen und geschmolzene Schnee am beheizten Regenmesser der JMA.
+  - **JMA-Regenmesser heute:** der heutige Regen und geschmolzene Schnee am beheizten Regenmesser der JMA. Die Zeile entfällt, solange der bernsteinfarbene Hinweis oben denselben Wert schon nennt.
+  - **Neuschnee pro Stunde:** ein Balken für jede der letzten 24 Stunden. Ist kein Neuschnee gefallen, zeigen die Balken stattdessen die Schneehöhe.
   - Die kleine Zeile darunter nennt die Stationen, ihre Entfernung, wann die JMA zuletzt aktualisiert hat, und die größte je gemessene Schneehöhe der Station (bis zum letzten Winter).
-- **Sonne heute:** in Stunden und Minuten (nur eigene Station). Daneben, ob es mehr (▲) oder weniger (▼) Sonne gab als **gestern zur selben Tageszeit**, damit ein Vormittag nie mit dem ganzen gestrigen Tag verglichen wird; innerhalb von 5 Minuten heißt es „Etwa gleich“. Zeigen Sie darauf oder tippen Sie darauf, um die gestrige Summe bis zu dieser Uhrzeit und für den ganzen Tag zu sehen.
 
-<a id="9-uv-and-solar"></a>
-## 9. UV und Sonnenstrahlung
+<a id="9-sun-and-uv"></a>
+## 9. Sonne und UV
 
-<img src="images/uv-solar.webp" alt="Die Karte UV und Sonnenstrahlung: UV-Index mit farbigem Balken und die heutige Sonnenlichtkurve" width="300">
+<img src="images/sun-uv.webp" alt="Die Karte Sonne und UV: UV-Index mit farbigem Balken, die heutige Sonnenlichtkurve und die heutige Sonnenscheindauer" width="300">
 
-*UV-Index, die heutige Sonnenlichtkurve und die Sonnenstrahlung.*
+*UV-Index, die heutige Sonnenlichtkurve, die Sonnenstrahlung und die heutige Sonnenscheindauer.*
 
 - **UV-Index:** mit einem nach Stufe gefärbten Balken (Niedrig grün, Mäßig gelb, Hoch orange, Sehr hoch rot, Extrem lila) und dem Namen der Stufe, dazu der heutige Höchstwert. Der Name der Stufe steht in einem Badge in derselben Farbe.
 - **Sonnenlicht heute:** eine goldene Kurve der heutigen Sonnenstrahlung von Mitternacht bis Mitternacht mit einem Punkt beim jetzigen Moment. Ein glatter Hügel bedeutet einen klaren Tag, ein zackiger oder niedriger einen bewölkten. Zeigen Sie darauf oder tippen Sie darauf für diese Erklärung.
 - **Sonnenstrahlung:** in W/m², mit dem heutigen Höchstwert und dem **theoretischen Maximum**. Das ist die größtmögliche Einstrahlung in diesem Moment an einem völlig klaren Tag. Der Vergleich zeigt, wie viel die Wolken von der Sonne abhalten.
+- **Sonne heute:** in Stunden und Minuten (nur eigene Station). Daneben, ob es mehr (▲) oder weniger (▼) Sonne gab als **gestern zur selben Tageszeit**, damit ein Vormittag nie mit dem ganzen gestrigen Tag verglichen wird; innerhalb von 5 Minuten heißt es „Etwa gleich“. Zeigen Sie darauf oder tippen Sie darauf, um die gestrige Summe bis zu dieser Uhrzeit und für den ganzen Tag zu sehen.
 
 <a id="10-astronomy-and-space"></a>
 ## 10. Astronomie und Weltraum
@@ -542,7 +544,7 @@ Normalerweise lädt Ihr Browser die neue Version beim nächsten Besuch von selbs
 
 **Wie sehe ich, wie die Schneeanzeigen aussehen, wenn kein Schnee liegt?**
 
-Fügen Sie `?snowdemo=1` an das Ende der Seitenadresse an (zum Beispiel `…/pws/?snowdemo=1`) und öffnen Sie sie. Die Seite zeigt dann ausgedachten Schnee: die Schneezeile und den verschneiten Boden in der Jetzt-Karte, den Abschnitt Schnee in Regen und Sonne, den Reiter Schnee in Letzte 24 Stunden und die Winterzeilen in der Rekordkarte. Das funktioniert nur für die eigene Station in Japan. Für niemanden sonst ändert sich etwas, und das Öffnen der Seite ohne `?snowdemo=1` bringt die echten Daten zurück.
+Fügen Sie `?snowdemo=1` an das Ende der Seitenadresse an (zum Beispiel `…/pws/?snowdemo=1`) und öffnen Sie sie. Die Seite zeigt dann ausgedachten Schnee: die Schneezeile und den verschneiten Boden in der Jetzt-Karte, den Abschnitt Schnee in Regen und Schnee, den Reiter Schnee in Letzte 24 Stunden und die Winterzeilen in der Rekordkarte. Das funktioniert nur für die eigene Station in Japan. Für niemanden sonst ändert sich etwas, und das Öffnen der Seite ohne `?snowdemo=1` bringt die echten Daten zurück.
 
 **„Meinen Standort verwenden“ funktioniert nicht.**
 

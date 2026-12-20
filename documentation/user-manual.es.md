@@ -25,8 +25,8 @@ El panel muestra el tiempo en directo de una estación meteorológica doméstica
 5. [Pronóstico y radar](#5-forecast-and-radar)
 6. [Viento](#6-wind)
 7. [Barómetro](#7-barometer)
-8. [Lluvia y sol](#8-rain-and-sunshine)
-9. [UV y radiación solar](#9-uv-and-solar)
+8. [Lluvia y nieve](#8-rain-and-snow)
+9. [Sol y UV](#9-sun-and-uv)
 10. [Astronomía y espacio](#10-astronomy-and-space)
 11. [Últimas 24 horas](#11-last-24-hours)
 12. [Rosa de los vientos](#12-wind-rose)
@@ -299,37 +299,39 @@ Ambos comparten la misma esfera: un anillo de marcas (cada 5°, más largas cada
 - **Mínima y máxima de 12 h** bajo el gráfico.
 - **Qué significa:** una presión que baja suele anunciar tiempo inestable, y una presión que sube suele indicar que mejora.
 
-<a id="8-rain-and-sunshine"></a>
-## 8. Lluvia y sol
+<a id="8-rain-and-snow"></a>
+## 8. Lluvia y nieve
 
-<img src="images/rain-sunshine.webp" alt="La tarjeta Lluvia y sol: lluvia de hoy, intensidad, totales del mes y del año, una barra para cada uno de los últimos 7 días y el sol de hoy" width="300"> <img src="images/rain-snow.webp" alt="La tarjeta Lluvia y sol en invierno: una nota Pluviómetro quizá bloqueado por la nieve y una sección Nieve con el espesor y la nieve nueva" width="300">
+<img src="images/rain.webp" alt="La tarjeta Lluvia en un día normal: lluvia de hoy, intensidad, totales del mes y del año y una barra para cada uno de los últimos 7 días" width="300"> <img src="images/rain-snow.webp" alt="La misma tarjeta en invierno, con el selector Lluvia | Nieve en Nieve: una nota Pluviómetro quizá bloqueado por la nieve, el espesor, la nieve nueva y una barra por hora" width="300">
 
-*Izquierda: un día normal. Derecha: en invierno con nieve en el suelo (la vista previa `?snowdemo=1`).*
+*Izquierda: un día normal, cuando la tarjeta se llama solo «Lluvia». Derecha: en invierno con nieve en el suelo (la vista previa `?snowdemo=1`).*
 
 - **Hoy:** la lluvia desde medianoche.
 - **Intensidad:** con qué fuerza llueve ahora, por hora.
 - **Intensidad máxima hoy:** la intensidad más fuerte de hoy y a qué hora.
 - **Este mes y este año:** totales de lluvia.
 - **Últimos 7 días:** una barra por cada uno de los últimos siete días (hoy a la derecha, en negrita), para ver de un vistazo si ha sido una semana húmeda o seca, con el total de la semana encima. Un día seco muestra una línea tenue. Señala una barra para ver su fecha y cantidad. En una pantalla estrecha con letra grande, los nombres de los días se acortan a una letra.
+- **Lluvia | Nieve:** mientras hay nieve, la tarjeta se llama «Lluvia y nieve» y tiene este selector arriba a la derecha, como el de la tarjeta del viento. Se abre en Nieve mientras hay nieve en el suelo; si no, en Lluvia. Tu elección se recuerda en este navegador. La tarjeta mantiene la misma altura en ambos lados.
 - **Pluviómetro quizá bloqueado por la nieve** (estación principal en Japón): el pluviómetro de una estación se obstruye con la nieve y entonces mide de menos. El pluviómetro cercano de la JMA tiene calefacción, así que funde la nieve y sigue contando. Cuando hoy ha medido claramente más que el nuestro (al menos 1 mm, y el nuestro menos de la mitad) mientras nieva o hace casi cero grados, una nota ámbar lo indica y da la cifra de la JMA. Señálala o tócala para ver ambas cifras. Nunca afirma con certeza que el pluviómetro esté bloqueado: un chubasco local también puede causar una diferencia.
 - **Nieve** (en Japón, solo en invierno mientras hay nieve): de la estación de la JMA más cercana que mide la nieve. Para otro lugar en Japón se usa el medidor de nieve de la JMA más adecuado: a 25 km como máximo y no más de 300 m más alto o más bajo. Cuando está 50 m o más por encima o por debajo del lugar, la línea pequeña lo indica, porque el espesor de la nieve cambia rápido con la altitud. Si no hay ninguno lo bastante cerca, no se muestra nada. El aviso del pluviómetro, el pluviómetro de la JMA y los totales del invierno son solo para la estación principal.
   - **Espesor en el suelo:** el espesor de nieve actual y cuánto ha cambiado en 24 horas (▲ más, ▼ menos).
   - **Nieve nueva, últimas 24 h** y **Máximo de hoy.**
   - **Normal para hoy:** el espesor medio a largo plazo para esta fecha, y el espesor de hoy como porcentaje de él.
-  - **Pluviómetro de la JMA hoy:** la lluvia y la nieve fundida de hoy en el pluviómetro con calefacción de la JMA.
+  - **Pluviómetro de la JMA hoy:** la lluvia y la nieve fundida de hoy en el pluviómetro con calefacción de la JMA. Esta línea se omite mientras la nota ámbar de arriba ya da la misma cifra.
+  - **Nieve nueva por hora:** una barra por cada una de las últimas 24 horas. Cuando no ha caído nieve nueva, las barras muestran el espesor de la nieve.
   - La pequeña línea de debajo nombra las estaciones, su distancia y cuándo actualizó la JMA por última vez, y el mayor espesor de nieve registrado en la estación (hasta el invierno pasado).
-- **Sol hoy:** en horas y minutos (solo estación principal). Al lado, si ha habido más (▲) o menos (▼) sol que **ayer a la misma hora del día**, para que una mañana nunca se compare con el día entero de ayer; con menos de 5 minutos de diferencia dice «Casi igual». Señálalo o tócalo para ver el total de ayer hasta esta hora y el del día entero.
 
-<a id="9-uv-and-solar"></a>
-## 9. UV y radiación solar
+<a id="9-sun-and-uv"></a>
+## 9. Sol y UV
 
-<img src="images/uv-solar.webp" alt="La tarjeta UV y radiación solar: índice UV con su barra de color y la curva de luz solar de hoy" width="300">
+<img src="images/sun-uv.webp" alt="La tarjeta Sol y UV: índice UV con su barra de color, la curva de luz solar de hoy y el sol de hoy" width="300">
 
-*Índice UV, la curva de luz solar de hoy y la radiación solar.*
+*Índice UV, la curva de luz solar de hoy, la radiación solar y el sol de hoy.*
 
 - **Índice UV:** con una barra coloreada según el nivel (Bajo verde, Moderado amarillo, Alto naranja, Muy alto rojo, Extremo morado) y el nombre del nivel, además del máximo de hoy. El nombre del nivel aparece en una insignia del mismo color.
 - **Luz solar hoy:** una curva dorada de la radiación solar de hoy de medianoche a medianoche, con un punto en el momento actual. Una colina suave significa un día despejado; una irregular o baja, un día nublado. Señálala o tócala para ver esta explicación.
 - **Radiación solar:** en W/m², con el máximo de hoy y el **máximo teórico**. Es la mayor radiación posible en este momento en un día perfectamente despejado. Comparar ambos muestra cuánto sol tapan las nubes.
+- **Sol hoy:** en horas y minutos (solo estación principal). Al lado, si ha habido más (▲) o menos (▼) sol que **ayer a la misma hora del día**, para que una mañana nunca se compare con el día entero de ayer; con menos de 5 minutos de diferencia dice «Casi igual». Señálalo o tócalo para ver el total de ayer hasta esta hora y el del día entero.
 
 <a id="10-astronomy-and-space"></a>
 ## 10. Astronomía y espacio
@@ -542,7 +544,7 @@ Normalmente tu navegador carga la nueva versión por sí solo en tu siguiente vi
 
 **¿Cómo puedo ver cómo son las indicaciones de nieve cuando no hay nieve?**
 
-Añade `?snowdemo=1` al final de la dirección de la página (por ejemplo `…/pws/?snowdemo=1`) y ábrela. La página muestra entonces nieve inventada: la línea de nieve y el suelo nevado en la tarjeta Ahora, la sección Nieve en Lluvia y sol, la pestaña Nieve en Últimas 24 horas y las filas de invierno en la tarjeta de récords. Solo funciona para la estación principal en Japón. No cambia nada para nadie más, y abrir la página sin `?snowdemo=1` devuelve los datos reales.
+Añade `?snowdemo=1` al final de la dirección de la página (por ejemplo `…/pws/?snowdemo=1`) y ábrela. La página muestra entonces nieve inventada: la línea de nieve y el suelo nevado en la tarjeta Ahora, la sección Nieve en Lluvia y nieve, la pestaña Nieve en Últimas 24 horas y las filas de invierno en la tarjeta de récords. Solo funciona para la estación principal en Japón. No cambia nada para nadie más, y abrir la página sin `?snowdemo=1` devuelve los datos reales.
 
 **«Usar mi ubicación» no funciona.**
 

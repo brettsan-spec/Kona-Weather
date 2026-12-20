@@ -25,8 +25,8 @@ La dashboard mostra il meteo in diretta di una stazione meteo privata a Fujisato
 5. [Previsioni e radar](#5-forecast-and-radar)
 6. [Vento](#6-wind)
 7. [Barometro](#7-barometer)
-8. [Pioggia e sole](#8-rain-and-sunshine)
-9. [UV e radiazione solare](#9-uv-and-solar)
+8. [Pioggia e neve](#8-rain-and-snow)
+9. [Sole e UV](#9-sun-and-uv)
 10. [Astronomia e spazio](#10-astronomy-and-space)
 11. [Ultime 24 ore](#11-last-24-hours)
 12. [Rosa dei venti](#12-wind-rose)
@@ -299,37 +299,39 @@ Entrambi hanno lo stesso quadrante: un anello di tacche (ogni 5°, più lunghe o
 - **Minima 12 h e massima 12 h** sotto il grafico.
 - **Cosa significa:** una pressione in calo spesso significa che arriva tempo instabile, una pressione in aumento spesso che si rasserena.
 
-<a id="8-rain-and-sunshine"></a>
-## 8. Pioggia e sole
+<a id="8-rain-and-snow"></a>
+## 8. Pioggia e neve
 
-<img src="images/rain-sunshine.webp" alt="Il riquadro Pioggia e sole: pioggia di oggi, intensità, totali del mese e dell'anno, una barra per ciascuno degli ultimi 7 giorni e il sole di oggi" width="300"> <img src="images/rain-snow.webp" alt="Il riquadro Pioggia e sole in inverno: un avviso Pluviometro forse ostruito dalla neve e una sezione neve con l'altezza e la neve fresca" width="300">
+<img src="images/rain.webp" alt="Il riquadro Pioggia in un giorno normale: pioggia di oggi, intensità, totali del mese e dell'anno e una barra per ciascuno degli ultimi 7 giorni" width="300"> <img src="images/rain-snow.webp" alt="Lo stesso riquadro in inverno, con il selettore Pioggia | Neve su Neve: un avviso sul pluviometro forse ostruito dalla neve, l'altezza della neve, la neve fresca e una barra per ogni ora" width="300">
 
-*A sinistra: un giorno normale. A destra: in inverno con la neve (l'esempio `?snowdemo=1`).*
+*A sinistra: un giorno normale, quando il riquadro si chiama solo "Pioggia". A destra: in inverno con la neve (l'esempio `?snowdemo=1`).*
 
 - **Oggi:** la pioggia da mezzanotte.
 - **Intensità:** quanto forte piove adesso, all'ora.
 - **Intensità massima oggi:** l'intensità più forte di oggi, e quando.
 - **Questo mese e quest'anno:** totali di pioggia.
 - **Ultimi 7 giorni:** una barra per ciascuno degli ultimi sette giorni (oggi a destra, in grassetto), così vedi a colpo d'occhio se è stata una settimana piovosa o asciutta, con il totale della settimana sopra. Un giorno asciutto mostra un trattino sbiadito. Passa sopra una barra per la data e la quantità. Su uno schermo stretto con testo grande i nomi dei giorni si accorciano a una lettera.
+- **Pioggia | Neve:** finché c'è neve, il riquadro si chiama "Pioggia e neve" e ha questo selettore in alto a destra, come quello del vento. Si apre su Neve quando c'è neve al suolo, altrimenti su Pioggia. La tua scelta viene ricordata in questo browser. Il riquadro mantiene la stessa altezza da entrambi i lati.
 - **Pluviometro forse ostruito dalla neve** (stazione di casa in Giappone): il pluviometro di una stazione si ostruisce con la neve e allora misura troppo poco. Il pluviometro vicino della JMA è riscaldato, quindi scioglie la neve e continua a contare. Quando oggi ha misurato chiaramente più del nostro (almeno 1 mm, e il nostro meno della metà) mentre nevica o si è intorno a zero gradi, un avviso giallo-arancio lo dice e dà il valore della JMA. Passaci sopra o toccalo per entrambi i numeri. Non afferma mai con certezza che il pluviometro sia ostruito: anche un rovescio locale può dare una differenza.
 - **Neve** (in Giappone, solo d'inverno quando c'è neve): dalla stazione nivometrica della JMA più vicina. Per un altro luogo in Giappone è il nivometro della JMA più adatto: entro 25 km e al massimo 300 m più in alto o più in basso. Se si trova 50 m o più sopra o sotto il luogo, la riga piccola lo dice, perché l'altezza della neve cambia in fretta con la quota. Dove non ce n'è uno abbastanza vicino, non viene mostrato nulla. L'avviso sul pluviometro, il pluviometro JMA e i totali dell'inverno ci sono solo per la stazione di casa.
   - **Al suolo:** l'altezza della neve adesso, e quanto è cambiata in 24 ore (▲ più alta, ▼ più bassa).
   - **Neve fresca, ultime 24 h** e **Massima oggi.**
   - **Normale per oggi:** l'altezza media a lungo termine in questa data, e l'altezza di oggi come percentuale di essa.
-  - **Pluviometro JMA oggi:** la pioggia e la neve fusa di oggi al pluviometro riscaldato della JMA.
+  - **Pluviometro JMA oggi:** la pioggia e la neve fusa di oggi al pluviometro riscaldato della JMA. La riga viene omessa finché l'avviso giallo-arancio qui sopra dà già lo stesso valore.
+  - **Neve fresca all’ora:** una barra per ciascuna delle ultime 24 ore. Quando non è caduta neve fresca, le barre mostrano l'altezza della neve.
   - La piccola riga sotto nomina le stazioni, la loro distanza e quando la JMA ha aggiornato l'ultima volta, e la neve più alta mai registrata a quella stazione (fino all'inverno scorso).
-- **Sole oggi:** in ore e minuti (solo stazione di casa). Accanto, se c'è stato più (▲) o meno (▼) sole che **ieri alla stessa ora**, così una mattina non viene mai confrontata con tutta la giornata di ieri; entro 5 minuti dice "Più o meno uguale". Passaci sopra o toccalo per vedere il totale di ieri fino a quest'ora e per tutto il giorno.
 
-<a id="9-uv-and-solar"></a>
-## 9. UV e radiazione solare
+<a id="9-sun-and-uv"></a>
+## 9. Sole e UV
 
-<img src="images/uv-solar.webp" alt="Il riquadro UV e radiazione solare: indice UV con la barra colorata e la curva della luce solare di oggi" width="300">
+<img src="images/sun-uv.webp" alt="Il riquadro Sole e UV: indice UV con la barra colorata, la curva della luce solare di oggi e il sole di oggi" width="300">
 
-*Indice UV, la curva della luce solare di oggi e la radiazione solare.*
+*Indice UV, la curva della luce solare di oggi, la radiazione solare e il sole di oggi.*
 
 - **Indice UV:** con una barra colorata secondo il livello (Basso verde, Moderato giallo, Alto arancio, Molto alto rosso, Estremo viola) e il nome del livello, più il massimo di oggi. Il nome del livello è in un badge dello stesso colore.
 - **Luce solare oggi:** una curva dorata della radiazione solare di oggi da mezzanotte a mezzanotte, con un punto sul momento attuale. Una collina liscia significa una giornata serena, una frastagliata o bassa una giornata nuvolosa. Passaci sopra o toccala per questa spiegazione.
 - **Radiazione solare:** in W/m², con il massimo di oggi e il **massimo teorico**. È il sole massimo possibile in questo momento in una giornata perfettamente serena. Confrontando i due vedi quanto sole bloccano le nuvole.
+- **Sole oggi:** in ore e minuti (solo stazione di casa). Accanto, se c'è stato più (▲) o meno (▼) sole che **ieri alla stessa ora**, così una mattina non viene mai confrontata con tutta la giornata di ieri; entro 5 minuti dice "Più o meno uguale". Passaci sopra o toccalo per vedere il totale di ieri fino a quest'ora e per tutto il giorno.
 
 <a id="10-astronomy-and-space"></a>
 ## 10. Astronomia e spazio
@@ -542,7 +544,7 @@ Di solito il browser scarica da solo la nuova versione alla visita successiva. S
 
 **Come vedo come appaiono le viste della neve quando non c'è neve?**
 
-Aggiungi `?snowdemo=1` alla fine dell'indirizzo della pagina (per esempio `…/pws/?snowdemo=1`) e aprilo. La pagina mostra allora neve inventata: la riga della neve e il terreno innevato nel riquadro Ora, la sezione neve in Pioggia e sole, la scheda Neve in Ultime 24 ore e le righe invernali nel riquadro dei record. Funziona solo per la stazione di casa in Giappone. Non cambia niente per gli altri, e aprire la pagina senza `?snowdemo=1` riporta i dati reali.
+Aggiungi `?snowdemo=1` alla fine dell'indirizzo della pagina (per esempio `…/pws/?snowdemo=1`) e aprilo. La pagina mostra allora neve inventata: la riga della neve e il terreno innevato nel riquadro Ora, la sezione neve in Pioggia e neve, la scheda Neve in Ultime 24 ore e le righe invernali nel riquadro dei record. Funziona solo per la stazione di casa in Giappone. Non cambia niente per gli altri, e aprire la pagina senza `?snowdemo=1` riporta i dati reali.
 
 **"Usa la mia posizione" non funziona.**
 

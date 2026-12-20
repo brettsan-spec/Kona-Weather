@@ -1,7 +1,7 @@
 /* =============================================================================
    modern-assets/js/widgets/uv-solar.js
    LOAD ORDER: 8 of 21   (after widgets/rain-sunshine.js)
-   PURPOSE: "UV & solar" card: renderUvSolar() paints it from one reading.
+   PURPOSE: "Sun & UV" card: renderUvSolar() paints it from one reading.
    STAGE B (new file): body of renderUvSolar() is the "// UV & solar" block of the old render(), verbatim. Added: the
    function header.
    DECLARES (4): UVL, renderUvSolar, SDK, drawSolDay
@@ -10,7 +10,7 @@
       core.js: $, f, locHM, num, set, tl, tlc, tzOff; widgets/history-24h.js: S; LANG (i18n-early.js)
    DOM IDs TOUCHED: solar, solbar, solcur, solday, soldaybox, solmax, uv, uvbar, uvlbl, uvmax
    ============================================================================= */
-// "UV & solar" card. Called by render(). Uses only the reading d.
+// "Sun & UV" card. Called by render(). Uses only the reading d.
 const UVL = [[3,'Low','#34d399','#047857'],[6,'Moderate','#facc15','#a16207'],[8,'High','#fb923c','#c2410c'],[11,'Very high','#ef4444','#dc2626'],[99,'Extreme','#c026d3','#a21caf']];   // [below, category, dark colour, light colour]
 function renderUvSolar(d, c) {
   // UV & solar

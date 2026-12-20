@@ -289,7 +289,7 @@ Which source the home station's warnings come from depends on your station's cou
 
 ### Snow from JMA (Japan only)
 
-In snowy places a rain gauge clogs with snow and reads nothing. In Japan the page can show the snow on the ground and the precipitation measured by a nearby **heated** JMA rain gauge (Now card, Rain & sunshine card, a Snow tab in Last 24 hours, and "Snowfall / Deepest this winter" in the records card). Everything appears only while there is snow.
+In snowy places a rain gauge clogs with snow and reads nothing. In Japan the page can show the snow on the ground and the precipitation measured by a nearby **heated** JMA rain gauge (Now card, Rain & snow card, a Snow tab in Last 24 hours, and "Snowfall / Deepest this winter" in the records card). Everything appears only while there is snow.
 - The Station page suggests the nearest stations and fills them in. By hand, set two JMA AMeDAS station numbers (5 digits) in `station_config.php`:
   - `jma_snow`: the nearest station that **measures snow depth** (not every station does). Fujisato uses `'32126'` (Takanosu, 12 km).
   - `jma_precip`: the nearest **rain gauge** (in snowy regions JMA's gauges are heated). Fujisato uses `'32071'` (Fujisato, 3 km).
@@ -300,7 +300,7 @@ In snowy places a rain gauge clogs with snow and reads nothing. In Japan the pag
 - **Snow log (for the winter totals):** the cache database table `snow_hour` ([Cache database](#cache-database)) keeps one row per hour, because JMA only keeps the last few days online. The every-minute task (Optional extras, lightning log) writes it, also when nobody has the page open. Without the table or the task everything else still works; only "Snowfall this winter" and "Deepest this winter" are missing.
 - **Testing it (any time of year):** add `?snowdemo=1` to the page address, for example `https://example.com/pws/?snowdemo=1`. The page then shows made-up winter snow, so you can see everything without waiting for real snow:
   - the "Snow on the ground" line and the snowy ground in the Now card;
-  - the Snow section and the "Gauge may be blocked by snow" note in Rain & sunshine;
+  - the Rain | Snow switch, its Snow side and the "Gauge may be blocked by snow" note in the Rain & snow card;
   - the Snow tab in Last 24 hours;
   - "Snowfall this winter" and "Deepest this winter" in the records card.
 

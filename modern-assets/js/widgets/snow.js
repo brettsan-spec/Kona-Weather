@@ -8,19 +8,20 @@
             and the winter totals (only the station's hours are logged).
             At home only when CFG.snowJma is on; everywhere only while there is snow (nothing changes in summer):
               Now card    "Snow on the ground 42 cm" under the Feels like line (#snowp)
-              Rain card   a Snow section (#snowsec) and a "gauge may be blocked" chip (#gaugehint)
+              Rain card   the Snow side (#snowsec) of the Rain | Snow switch (rainView, 2026-12-20: the section under the rain made the whole row of
+                          cards ~200 px taller on a PC) and a "gauge may be blocked" chip (#gaugehint, on both sides)
               sky         SKY.snowcm = depth, for the snow-covered ground in hero-sky-canvas.js
               24 h chart  the Snow tab (history-24h.js D24.snow reads SNOW.h)
               records     "Snowfall this winter" / "Deepest this winter" (history-24h.js recs() reads SNOW.season)
             ?snowdemo=1 in the address shows made-up snow (to see the look in summer; nothing is fetched).
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
-      core.js: $, D, distU, R, U, f, set, tl, lc, atHome, isHome, placeKey, placeQs, cbU, FL
+      core.js: $, D, distU, R, U, f, set, tl, lc, atHome, isHome, placeKey, placeQs, cbU, locHM, store, FL
       config.js: CFG, LOC, LANG (i18n-early.js)
       render.js: last, render
       widgets/hero-sky.js: SKY
-   DECLARES (7): SNOW, snowOn, snowHere, snowU, snowV, loadSnow, renderSnow
-   DOM IDs TOUCHED: hero (class snowy: solid chips), snowp, snowd, snowline, snowsec, sndep, sndch, snn24, snmax, snnorm, snpct, jpr, jprlbl, jprrow, jprtip, snowsrc, gaugehint, gaugechip, gaugetxt
+   DECLARES (10): SNOW, snowOn, snowHere, snowU, snowV, loadSnow, renderSnow, snowBars, SNBK, rainView
+   DOM IDs TOUCHED: hero (class snowy: solid chips), snowp, snowd, snowline, snowsec, sndep, sndch, snn24, snmax, snnorm, snpct, sn24, sn24b, sn24t, sn24x, rhead, rtitle, rainsw, rainpane, jpr, jprlbl, jprrow, jprtip, snowsrc, gaugehint, gaugechip, gaugetxt
    ============================================================================= */
 let SNOW = null;   // snow.php's answer: depths in cm, precipitation in mm, times in ms
 // Is there anything to show? (snow lying, snow in the last day, or snow logged this week)
@@ -74,20 +75,45 @@ function renderSnow(d, c) {
     const ch = sn.depth != null && sn.depth24 != null ? sn.depth - sn.depth24 : null;
     set('sndch', ch == null ? '' : ch === 0 ? tl('same as 24 h ago') : tl(ch > 0 ? '▲ {v} over 24 h' : '▼ {v} over 24 h', { v:`${snowV(Math.abs(ch))} ${su}` }));
     set('snn24', snowV(sn.n24)); set('snmax', snowV(sn.max));
-    set('snnorm', sn.normal == null ? '--' : snowV(sn.normal)); set('snpct', sn.pct != null && sn.normal > 0 ? tl('{n}% of normal', { n:Math.round(sn.pct) }) : '');
+    set('snnorm', sn.normal == null ? '--' : snowV(sn.normal)); set('snpct', sn.pct != null && sn.normal > 0 ? `(${Math.round(sn.pct)}%)` : '');
     document.querySelectorAll('.snunit').forEach(e => e.textContent = su);
     $('jprrow').hidden = $('jprlbl').hidden = !pr;
     if (pr) { set('jpr', f(R(pr.today == null ? null : pr.today / 25.4), rd)); $('jprtip').dataset.tip = !atHome() ? tl('Measured by JMA at {st}, {d} from here.', { st:stN(pr.st), d:dist(pr.st) }) : tl('JMA’s heated rain gauge at {st} ({d} away) melts snow, so it keeps counting when snow blocks ours.', { st:stN(pr.st), d:dist(pr.st) }); }
     $('snowsrc').textContent = tl('JMA AMeDAS: snow at {a} ({d}), updated {t}', { a:stN(sn.st), d:dist(sn.st) + (dz ? ', ' + dz : ''), t:new Date(sn.at).toLocaleTimeString(lc('en-GB'), { hour:'2-digit', minute:'2-digit', timeZone:LOC.tz }) })
       + (sn.rec && sn.rec.v != null ? ' · ' + tl('record {v} ({y})', { v:`${snowV(sn.rec.v)} ${su}`, y:sn.rec.d.slice(0, 4) }) : '');
+    snowBars();
   } else hide('snowsec');
+  rainView();
   // ---- "The gauge may be blocked": JMA's heated gauge measured clearly more than ours today, while it's snowy or near freezing.
   //      At least 1 mm at JMA, ours under half of it and at least 1 mm short. Never claims it IS blocked (it may just be a local shower).
   const ours = c && c.r ? c.r('rain') : null, tF = c && c.t ? c.t('temp') : null, jm = pr && pr.today != null ? pr.today : null;
   const cold = (sn && (sn.depth > 0 || sn.n24 > 0)) || (tF != null && tF <= 35.6);
   if (atHome() && has && jm != null && ours != null && jm >= 1 && ours * 25.4 < jm / 2 && jm - ours * 25.4 >= 1 && cold) {
+    $('jprrow').hidden = $('jprlbl').hidden = true;   // the note already shows JMA's figure: not twice, and the card stays lower
     $('gaugehint').hidden = false; set('gaugetxt', tl('JMA {v}', { v:`${f(R(jm / 25.4), rd)} ${U.t === 'C' ? 'mm' : 'in'}` }));
     $('gaugechip').dataset.tip = tl('Our rain gauge may be blocked by snow: JMA’s heated gauge at {st} ({d} away) measured {v} today, ours {o}.',
       { st:stN(pr.st), d:dist(pr.st), v:`${f(R(jm / 25.4), rd)} ${U.t === 'C' ? 'mm' : 'in'}`, o:`${f(R(ours), rd)} ${U.t === 'C' ? 'mm' : 'in'}` });
   } else hide('gaugehint');
 }
+/* One bar per hour for the last 24 hours (SNOW.h): new snow, or, when none fell, how deep it lay. Same bars as "Last 7 days" (.r7b), time labels
+   under every 6th hour. Rebuilt only when the data, units or language change. */
+let SNBK = '';
+function snowBars() {
+  const h = (SNOW.h || []).slice(-24), box = $('sn24'); if (h.length < 2) { box.hidden = true; SNBK = ''; return; }
+  const fell = h.some(r => r[2] > 0), v = r => (fell ? r[2] : r[1]) || 0, k = JSON.stringify(h) + U.t + LANG + LOC.tz; box.hidden = false;
+  if (k === SNBK) return; SNBK = k;
+  const mx = Math.max(1, ...h.map(v)), lab = r => `${locHM(r[0])}: ${snowV(v(r))} ${snowU()}`, n = tl(fell ? 'New snow per hour' : 'On the ground');
+  $('sn24t').textContent = n;
+  $('sn24b').innerHTML = h.map(r => `<div title="${lab(r)}" style="--v:${(v(r) / mx).toFixed(3)}"><i${v(r) ? '' : ' class="z"'}></i></div>`).join('');
+  $('sn24b').setAttribute('aria-label', n + ': ' + h.map(lab).join(', '));
+  $('sn24x').innerHTML = [0, 1, 2, 3].map(i => h[i * 6]).filter(Boolean).map(r => `<span>${locHM(r[0])}</span>`).join('');
+}
+/* Rain | Snow (owner's choice 2026-12-20): the switch and "Rain & snow" only while there is snow to show. Opens on Snow while snow is lying, else on
+   Rain; a pick is remembered (localStorage 'rainview'). The other side keeps its room (visibility), so nothing jumps. */
+function rainView() {
+  const on = snowOn(), s = store.get('rainview'), v = !on ? 'rain' : s === 'rain' || s === 'snow' ? s : SNOW.snow.depth > 0 ? 'snow' : 'rain';
+  $('rainsw').hidden = !on; $('rhead').classList.toggle('rsone', !on); $('rtitle').textContent = tl(on ? 'Rain & snow' : 'Rain');
+  $('rainpane').classList.toggle('rsoff', v !== 'rain'); $('snowsec').classList.toggle('rsoff', v !== 'snow');
+  document.querySelectorAll('[data-rs]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rs === v));
+}
+document.querySelectorAll('[data-rs]').forEach(b => b.addEventListener('click', () => { store.set('rainview', b.dataset.rs); rainView(); }));

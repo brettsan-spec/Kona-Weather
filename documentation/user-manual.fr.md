@@ -25,8 +25,8 @@ Le tableau de bord affiche la météo en direct d'une station météo domestique
 5. [Prévision et radar](#5-forecast-and-radar)
 6. [Vent](#6-wind)
 7. [Baromètre](#7-barometer)
-8. [Pluie et ensoleillement](#8-rain-and-sunshine)
-9. [UV et rayonnement solaire](#9-uv-and-solar)
+8. [Pluie et neige](#8-rain-and-snow)
+9. [Soleil et UV](#9-sun-and-uv)
 10. [Astronomie et espace](#10-astronomy-and-space)
 11. [Dernières 24 heures](#11-last-24-hours)
 12. [Rose des vents](#12-wind-rose)
@@ -299,37 +299,39 @@ Les deux partagent le même cadran : un anneau de graduations (tous les 5°, plu
 - **Min et max sur 12 h** sous le graphique.
 - **Ce que cela signifie :** une pression en baisse annonce souvent un temps instable, une pression en hausse une amélioration.
 
-<a id="8-rain-and-sunshine"></a>
-## 8. Pluie et ensoleillement
+<a id="8-rain-and-snow"></a>
+## 8. Pluie et neige
 
-<img src="images/rain-sunshine.webp" alt="La carte Pluie et ensoleillement : pluie du jour, intensité, cumuls du mois et de l'année, une barre pour chacun des 7 derniers jours et le soleil du jour" width="300"> <img src="images/rain-snow.webp" alt="La carte Pluie et ensoleillement en hiver : une note Pluviomètre peut-être bouché par la neige et une section Neige avec la hauteur et la neige fraîche" width="300">
+<img src="images/rain.webp" alt="La carte Pluie un jour ordinaire : pluie du jour, intensité, cumuls du mois et de l'année et une barre pour chacun des 7 derniers jours" width="300"> <img src="images/rain-snow.webp" alt="La même carte en hiver, avec le sélecteur Pluie | Neige sur Neige : une note Pluviomètre peut-être bouché par la neige, la hauteur, la neige fraîche et une barre par heure" width="300">
 
-*À gauche : une journée ordinaire. À droite : en hiver avec de la neige au sol (l'aperçu `?snowdemo=1`).*
+*À gauche : une journée ordinaire, où la carte s'appelle simplement « Pluie ». À droite : en hiver avec de la neige au sol (l'aperçu `?snowdemo=1`).*
 
 - **Aujourd'hui :** la pluie depuis minuit.
 - **Intensité :** la force avec laquelle il pleut maintenant, par heure.
 - **Intensité max. aujourd'hui :** l'intensité la plus forte de la journée, et à quelle heure.
 - **Ce mois-ci et cette année :** cumuls de pluie.
 - **7 derniers jours :** une barre pour chacun des sept derniers jours (aujourd'hui à droite, en gras), pour voir d'un coup d'œil si la semaine a été humide ou sèche, avec le cumul de la semaine au-dessus. Un jour sec montre un trait léger. Survolez une barre pour sa date et sa quantité. Sur un écran étroit avec un texte agrandi, les noms des jours se réduisent à une lettre.
+- **Pluie | Neige :** tant qu'il y a de la neige, la carte s'appelle « Pluie et neige » et porte ce sélecteur en haut à droite, comme celui de la carte du vent. Elle s'ouvre sur Neige quand il y a de la neige au sol, sinon sur Pluie. Votre choix est retenu dans ce navigateur. La carte garde la même hauteur des deux côtés.
 - **Pluviomètre peut-être bouché par la neige** (station principale au Japon) : le pluviomètre d'une station se bouche avec la neige et mesure alors trop peu. Le pluviomètre JMA voisin est chauffé : il fait fondre la neige et continue de compter. Quand il a mesuré aujourd'hui nettement plus que le nôtre (au moins 1 mm, et le nôtre moins de la moitié) alors qu'il neige ou qu'il fait près de zéro, une note ambre le signale et donne le chiffre de la JMA. Survolez-la ou touchez-la pour les deux chiffres. Elle n'affirme jamais avec certitude que le pluviomètre est bouché : une averse locale peut aussi expliquer une différence.
 - **Neige** (au Japon, seulement en hiver quand il y a de la neige) : d'après la station JMA la plus proche qui mesure la neige. Pour un autre lieu au Japon, c'est le capteur de neige de la JMA qui convient le mieux : à 25 km au plus et à 300 m au plus au-dessus ou au-dessous. S'il est 50 m ou plus au-dessus ou au-dessous du lieu, la petite ligne le précise, car la hauteur de neige change vite avec l'altitude. S'il n'y en a aucun assez proche, rien n'est affiché. La note sur le pluviomètre, le pluviomètre de la JMA et les totaux de l'hiver n'existent que pour la station principale.
   - **Hauteur au sol :** la hauteur de neige actuelle et sa variation sur 24 heures (▲ plus, ▼ moins).
   - **Neige fraîche, dernières 24 h** et **Maximum aujourd'hui.**
   - **Normale du jour :** la hauteur moyenne à long terme pour cette date, et la hauteur d'aujourd'hui en pourcentage de celle-ci.
-  - **Pluviomètre de la JMA aujourd'hui :** la pluie et la neige fondue du jour au pluviomètre chauffé de la JMA.
+  - **Pluviomètre de la JMA aujourd'hui :** la pluie et la neige fondue du jour au pluviomètre chauffé de la JMA. Cette ligne disparaît tant que la note ambre ci-dessus donne déjà ce chiffre.
+  - **Neige fraîche par heure :** une barre pour chacune des dernières 24 heures. S'il n'est pas tombé de neige fraîche, les barres montrent la hauteur de neige.
   - La petite ligne en dessous nomme les stations, leur distance et l'heure de la dernière mise à jour de la JMA, ainsi que la plus grande hauteur de neige jamais relevée à la station (jusqu'à l'hiver dernier).
-- **Soleil aujourd'hui :** en heures et minutes (station principale seulement). À côté, s'il y a eu plus (▲) ou moins (▼) de soleil qu'**hier à la même heure**, si bien qu'une matinée n'est jamais comparée à la journée entière d'hier ; à 5 minutes près, elle indique « À peu près pareil ». Survolez-la ou touchez-la pour voir le total d'hier à cette heure et sur toute la journée.
 
-<a id="9-uv-and-solar"></a>
-## 9. UV et rayonnement solaire
+<a id="9-sun-and-uv"></a>
+## 9. Soleil et UV
 
-<img src="images/uv-solar.webp" alt="La carte UV et rayonnement solaire : indice UV avec sa barre colorée et la courbe d'ensoleillement du jour" width="300">
+<img src="images/sun-uv.webp" alt="La carte Soleil et UV : indice UV avec sa barre colorée, la courbe d'ensoleillement du jour et le soleil du jour" width="300">
 
-*Indice UV, la courbe d'ensoleillement du jour et le rayonnement solaire.*
+*Indice UV, la courbe d'ensoleillement du jour, le rayonnement solaire et le soleil du jour.*
 
 - **Indice UV :** avec une barre colorée selon le niveau (Faible vert, Modéré jaune, Élevé orange, Très élevé rouge, Extrême violet) et le nom du niveau, ainsi que le pic du jour. Le nom du niveau figure dans un badge de la même couleur.
 - **Ensoleillement aujourd'hui :** une courbe dorée du rayonnement solaire du jour de minuit à minuit, avec un point à l'instant présent. Une colline lisse signifie une journée claire ; une colline irrégulière ou basse, une journée nuageuse. Survolez-la ou touchez-la pour cette explication.
 - **Rayonnement solaire :** en W/m², avec le pic du jour et le **maximum théorique**. C'est le plus fort ensoleillement possible à ce moment par une journée parfaitement claire. Comparer les deux montre combien les nuages masquent le soleil.
+- **Soleil aujourd'hui :** en heures et minutes (station principale seulement). À côté, s'il y a eu plus (▲) ou moins (▼) de soleil qu'**hier à la même heure**, si bien qu'une matinée n'est jamais comparée à la journée entière d'hier ; à 5 minutes près, elle indique « À peu près pareil ». Survolez-la ou touchez-la pour voir le total d'hier à cette heure et sur toute la journée.
 
 <a id="10-astronomy-and-space"></a>
 ## 10. Astronomie et espace
@@ -542,7 +544,7 @@ Normalement, votre navigateur charge la nouvelle version tout seul lors de votre
 
 **Comment voir à quoi ressemblent les affichages de neige quand il n'y a pas de neige ?**
 
-Ajoutez `?snowdemo=1` à la fin de l'adresse de la page (par exemple `…/pws/?snowdemo=1`) et ouvrez-la. La page affiche alors de la neige fictive : la ligne de neige et le sol enneigé dans la carte Instant, la section Neige dans Pluie et ensoleillement, l'onglet Neige dans Dernières 24 heures et les lignes d'hiver dans la carte des records. Cela ne fonctionne que pour la station principale au Japon. Cela ne change rien pour personne d'autre, et ouvrir la page sans `?snowdemo=1` ramène les vraies données.
+Ajoutez `?snowdemo=1` à la fin de l'adresse de la page (par exemple `…/pws/?snowdemo=1`) et ouvrez-la. La page affiche alors de la neige fictive : la ligne de neige et le sol enneigé dans la carte Instant, la section Neige dans Pluie et neige, l'onglet Neige dans Dernières 24 heures et les lignes d'hiver dans la carte des records. Cela ne fonctionne que pour la station principale au Japon. Cela ne change rien pour personne d'autre, et ouvrir la page sans `?snowdemo=1` ramène les vraies données.
 
 **« Utiliser ma position » ne fonctionne pas.**
 

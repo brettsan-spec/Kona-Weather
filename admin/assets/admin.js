@@ -276,7 +276,7 @@
       gaps.forEach(({ r, c }) => { const d = document.createElement('div'); d.className = 'apgap'; d.style.gridRow = String(r + 1); d.style.gridColumn = String(c + 1); prev.appendChild(d); });
       const where = [4, 2].filter(n => place(n).gaps.length).map(n => n === 4 ? 'wide screens' : 'tablets');
       gapEl.hidden = !where.length;
-      if (where.length) gapEl.textContent = 'This leaves an empty space on ' + where.join(' and ') + ' (dashed in the preview). Showing, hiding or moving one of the small cards (Wind, Barometer, Rain & sunshine, UV & solar) fills it.';
+      if (where.length) gapEl.textContent = 'This leaves an empty space on ' + where.join(' and ') + ' (dashed in the preview). Showing, hiding or moving one of the small cards (Wind, Barometer, Rain & snow, Sun & UV) fills it.';
     };
     const refresh = () => { const r = rows(); r.forEach((li, i) => { const [up, dn] = li.querySelectorAll('[data-mv]'); up.disabled = i === 0; dn.disabled = i === r.length - 1; }); draw(); };
     const moved = li => { const r = rows(); say(nameOf(li) + ' moved to place ' + (r.indexOf(li) + 1) + ' of ' + r.length + '.'); refresh(); };

@@ -16,11 +16,11 @@
      two halves share the height; solar adds today's sunlight curve. */
   #pgraph{flex:1 1 auto;min-height:6rem;position:relative} #pgraph>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
   [data-card=pressure]>.items-end{flex-wrap:wrap} .p3h{margin-left:auto;margin-bottom:.3rem;display:flex;flex-direction:column;align-items:flex-end;line-height:1.3;text-align:right} .p3w{display:flex;align-items:center;gap:.3rem} #p3h:empty{display:none}
-  .r7{margin-top:auto;display:flex;flex-direction:column;gap:.35rem} .r7[hidden]{display:none} [data-card=rain] .r7[hidden]~.sunrow{margin-top:auto}
+  .r7{flex:1 1 auto;display:flex;flex-direction:column;gap:.35rem} .r7[hidden]{display:none}   /* fills the card's spare height (2026-12-20) */
   .r7h{display:flex;justify-content:space-between;gap:.5rem}
-  .r7b{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.35rem;height:3.5rem}
-  .r7b>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;height:100%}
-  .r7b i{display:block;width:70%;max-width:1.4rem;min-height:2px;border-radius:3px 3px 1px 1px;background:#38bdf8} html.light .r7b i{background:#0284c7}   /* the rain colour; light #0284c7 = 4.1:1 on white */
+  .r7b{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.35rem;flex:1 1 auto;min-height:3.5rem;max-height:9rem}
+  .r7b>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0} .r7b>div::before{content:'';flex:calc(1 - var(--v,0)) 1 0}   /* --v = the bar's share of the highest */
+  .r7b i{display:block;flex:var(--v,0) 1 0;width:70%;max-width:1.4rem;min-height:2px;border-radius:3px 3px 1px 1px;background:#38bdf8} html.light .r7b i{background:#0284c7}   /* the rain colour; light #0284c7 = 4.1:1 on white */
   .r7b i.z{background:currentColor;opacity:.3}   /* a dry day: a thin baseline stub */
   .r7b span{font-size:.6875rem;line-height:1;margin-top:.25rem;white-space:nowrap;overflow:hidden;max-width:100%} .r7b .r7d{font-weight:700}
   .uvblk{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center} #soldaybox[hidden]{display:none} #solday{margin-top:.35rem}
@@ -491,10 +491,12 @@
   html.light .chip.chipw{color:#713f12;background:#fef08a;border-color:#eab308}
   /* Snow from JMA (widgets/snow.js, 2026-12-05): a small sub-heading and a thin rule above the Rain card's Snow section; the gauge chip
      may wrap on phones (long translations). */
-  .snowsec{border-top:1px solid rgba(255,255,255,.1);padding-top:.6rem}
-  html.light .snowsec{border-top-color:rgba(15,23,42,.12)}
-  .snhd{display:flex;align-items:center;gap:.4rem;font-size:.8rem;font-weight:600;margin-bottom:.4rem}
-  .snhd svg{color:#7dd3fc} html.light .snhd svg{color:#0369a1}
+  /* Rain | Snow (snow.js rainView, 2026-12-20): both sides in one grid cell, the one not shown keeps its room */
+  .rsbox{display:grid;flex:1 1 auto;min-width:0} .rspane{grid-area:1/1;min-width:0;display:flex;flex-direction:column;gap:.75rem} .rspane[hidden],.wseg[hidden]{display:none} .rsoff{visibility:hidden}
+  .whead.rsone{--whm:0}
+  .sn24b{grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;min-height:2.25rem} .sn24b i{width:100%;border-radius:2px 2px 0 0}
+  .sn24x{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:.6875rem;line-height:1;white-space:nowrap}
+  .sunrow{border-top:1px solid var(--tline);padding-top:.5rem} .sunl{display:flex;justify-content:space-between;gap:.5rem;font-size:.875rem}
   #gaugechip{white-space:normal;max-width:100%;border-radius:.75rem;align-items:flex-start;padding:.35rem .7rem;line-height:1.35}
   #gaugechip svg{flex:none;margin-top:.1rem}
   /* Sunshine bars, light theme (owner 2026-12-03: the deep gold read as brown): keep a sunny yellow fill and give it a thin amber edge, which
@@ -559,9 +561,9 @@ html.plshow main>section>:not(canvas){transition:opacity .5s}
 /* A muted line holding a hover explanation (.tip, e.g. the Now card's Cloud base): muted by COLOUR, not opacity, because opacity also
    fades the explanation box drawn inside it and the chips behind showed through (owner's report 2026-12-08). Same strength as .m. */
 .m:has(.tip){opacity:1;color:color-mix(in srgb,var(--fg) 62%,transparent)}
-html.light .m:has(.tip){color:color-mix(in srgb,var(--fg) 76%,transparent)}
+html.light .m:has(.tip){opacity:1;color:color-mix(in srgb,var(--fg) 76%,transparent)}
 #hero .m:has(.tip){opacity:1;color:color-mix(in srgb,var(--fg) 85%,transparent)}
-html.light #hero .m:has(.tip){color:color-mix(in srgb,var(--fg) 84%,transparent)}
+html.light #hero .m:has(.tip){opacity:1;color:color-mix(in srgb,var(--fg) 84%,transparent)}
 html.light #hero.nite .m:has(.tip):not(:is(.chip,.btn,.sheet,.wtip) .m){opacity:1;color:color-mix(in srgb,var(--fg) 85%,transparent)}   /* the light theme's night card (hero.css .nite) */
 
 /* Snow bars in the hourly forecast (forecast.js pdefs, owner's choice 2026-12-10): white like the Now card's snow. Dark theme: near-white with
@@ -641,8 +643,8 @@ html.light .uvbadge{background:color-mix(in srgb,var(--uvc,#64748b) 12%,#fff);bo
 .wseg button{min-height:36px;padding:0 .75rem;border-radius:9999px;font-size:.75rem;font-weight:600;color:var(--fg);background:transparent;transition:background .15s,color .15s}
 .wseg button:hover{background:color-mix(in srgb,var(--acct) 18%,transparent)}
 .wseg{background:transparent}
-.wseg [data-cp][aria-pressed="true"]{background:color-mix(in srgb,var(--acct) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 70%,transparent)}   /* quieter than a solid fill: a display setting, not the card's main reading */
-html.light .wseg [data-cp][aria-pressed="true"]{background:color-mix(in srgb,var(--acct) 16%,#fff)}
+.wseg button[aria-pressed="true"]{background:color-mix(in srgb,var(--acct) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 70%,transparent)}   /* quieter than a solid fill: a display setting, not the card's main reading */
+html.light .wseg button[aria-pressed="true"]{background:color-mix(in srgb,var(--acct) 16%,#fff)}
 /* ---- Second set (owner 2026-12-14, same rules as the telemetry cards): Astronomy & space, Last 24 hours, Wind rose, Local Airport Information */
 :is([data-card=astro],[data-card=day24],[data-card=rose],[data-card=airport]){font-variant-numeric:tabular-nums}
 /* Tab rows built by mkTabs (core.js; #tabs24, #zc24, #tabsR carry .ttabs): ≥ 36 px touch targets, the chosen tab solid accent with white text

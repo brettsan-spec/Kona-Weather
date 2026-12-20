@@ -8,26 +8,26 @@
      share picture and the station's names here and in the heading/footer, in the visitor's language (lib/seo.php). -->
 <link rel="canonical" href="./">
 <!-- Apply the saved light/dark theme before anything is drawn (prevents a dark flash for light-mode visitors). Keep it first. -->
-<script src="modern-assets/js/theme-early.js?v=20261220"></script>
+<script src="modern-assets/js/theme-early.js?v=20261220b"></script>
 <!-- Admin area settings (admin step 2): site-settings.php declares SITE (card order, hidden cards) from admin_data/site.json;
      site-early.js applies it before the page is drawn. Keep both before the dashboard scripts. -->
-<script src="site-settings.php"></script><script src="modern-assets/js/site-early.js?v=20261220"></script>
+<script src="site-settings.php"></script><script src="modern-assets/js/site-early.js?v=20261220b"></script>
 <!-- Page language: picks it and loads only that language's pack (modern-assets/js/lang/), before the dashboard scripts. -->
-<script src="modern-assets/js/i18n-early.js?v=20261220"></script>
+<script src="modern-assets/js/i18n-early.js?v=20261220b"></script>
 <!-- Site icon: season-icon.js swaps in the spring/summer/autumn/winter SVG from modern-assets/icons/ (summer is the default).
      favicon.ico (summer, 16/32/48/256 px) is the fallback for old browsers and bookmarks. Relative paths so it works under /pws/. -->
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 256x256">
 <link rel="icon" id="favicon" href="modern-assets/icons/favicon-summer.svg" type="image/svg+xml">
-<script src="modern-assets/js/season-icon.js?v=20261220"></script><script src="modern-assets/js/vendor/lucide.min.js?v=20261220"></script>
+<script src="modern-assets/js/season-icon.js?v=20261220b"></script><script src="modern-assets/js/vendor/lucide.min.js?v=20261220b"></script>
 <!-- ?v=… on every local CSS/JS file: change it (same value everywhere, the date of the change) whenever any of these files changes,
      so browsers fetch the new copy at once instead of mixing old and new files. i18n-early.js passes it on to the language pack. -->
-<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261220">
+<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261220b">
 <!-- Stage A: the second <style> block now lives in three contiguous files; keep this order. -->
-<link rel="stylesheet" href="modern-assets/css/base.css?v=20261220">
-<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261220">
-<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261220">
+<link rel="stylesheet" href="modern-assets/css/base.css?v=20261220b">
+<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261220b">
+<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261220b">
 <!-- Local Tailwind build (replaces the cdn.tailwindcss.com script and the inline text/tailwindcss block). Keep it LAST so the cascade matches the CDN. -->
-<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261220">
+<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261220b">
 </head>
 <body class="p-3 sm:p-6">
 <div class="max-w-7xl mx-auto flex flex-col gap-4">
@@ -183,7 +183,14 @@
   <div class="tpair"><div><div class="m text-xs">12 h low</div><div class="text-sm font-semibold" id="pl">--</div></div><div class="text-right"><div class="m text-xs">12 h high</div><div class="text-sm font-semibold" id="ph">--</div></div></div>
 </section>
 <section data-card="rain" class="g">
-  <div class="t"><i data-lucide="cloud-rain" class="w-4 h-4"></i>Rain &amp; sunshine</div>
+  <!-- While there is snow (snow.js rainView, owner's choice 2026-12-20): the title is "Rain & snow" and a Rain | Snow switch like the Wind card's
+       appears. Both sides share one grid cell (.rsbox), so switching never changes the card's height. -->
+  <div class="whead" id="rhead"><div class="t"><i data-lucide="cloud-rain" class="w-4 h-4"></i><span id="rtitle">Rain</span></div>
+  <span class="wseg" id="rainsw" role="group" aria-label="Rain or snow" hidden><button type="button" data-rs="rain">Rain</button><button type="button" data-rs="snow">Snow</button></span></div>
+  <!-- The heated JMA gauge keeps counting when snow blocks ours; the amber chip appears when it measured clearly more than ours today (both sides). -->
+  <div id="gaugehint" class="homeonly" hidden><span id="gaugechip" class="chip chipw tip" tabindex="0" data-tip=""><i data-lucide="triangle-alert" class="w-3.5 h-3.5"></i><span><span>Gauge may be blocked by snow</span> · <b id="gaugetxt"></b></span></span></div>
+  <div class="rsbox">
+  <div id="rainpane" class="rspane">
   <div class="flex items-end gap-2"><span id="rtoday" class="text-5xl font-light tracking-tight">--</span><span class="m mb-1 runit"></span></div>
   <div class="grid grid-cols-2 gap-2 text-sm tgrid">
     <div class="m">Rate</div><div class="text-right"><span id="rrate">--</span> <span class="runit m"></span>/h</div>
@@ -191,27 +198,27 @@
     <div class="m">This month</div><div class="text-right"><span id="rmonth">--</span> <span class="runit m"></span></div>
     <div class="m">This year</div><div class="text-right"><span id="ryear">--</span> <span class="runit m"></span></div>
   </div>
-  <!-- Snow from JMA (widgets/snow.js; the station or a place in Japan, shown only while there is snow). The heated JMA gauge keeps counting when snow
-       blocks ours; the amber chip appears when it measured clearly more than ours today. -->
-  <div id="gaugehint" class="homeonly" hidden><span id="gaugechip" class="chip chipw tip" tabindex="0" data-tip=""><i data-lucide="triangle-alert" class="w-3.5 h-3.5"></i><span><span>Gauge may be blocked by snow</span> · <b id="gaugetxt"></b></span></span></div>
-  <div id="snowsec" class="snowsec" hidden>
-    <div class="snhd"><i data-lucide="snowflake" class="w-3.5 h-3.5"></i>Snow</div>
+  <!-- Last 7 days of rain (rain-sunshine.js rain7, owner's choice 2026-12-12): one bar a day, today last; it fills the
+       rest of the card. Hidden without daily history. -->
+  <div id="r7" class="r7" hidden><div class="r7h text-xs"><span class="m">Last 7 days</span><span><b id="r7t">--</b> <span class="runit m"></span></span></div><div id="r7b" class="r7b" role="img"></div></div>
+  </div>
+  <!-- Snow from JMA (widgets/snow.js; the station or a place in Japan, only while there is snow) -->
+  <div id="snowsec" class="rspane" hidden>
+    <div class="flex items-end gap-2"><span id="sndep" class="text-5xl font-light tracking-tight">--</span><span class="m mb-1 snunit"></span><div class="p3h text-xs"><span class="m">On the ground</span><span id="sndch" class="m"></span></div></div>
     <div class="grid grid-cols-2 gap-2 text-sm tgrid">
-      <div class="m">On the ground</div><div class="text-right"><span id="sndep" class="font-semibold">--</span> <span class="snunit m"></span><span id="sndch" class="m text-xs block"></span></div>
       <div class="m">New snow, last 24 h</div><div class="text-right"><span id="snn24">--</span> <span class="snunit m"></span></div>
       <div class="m">Deepest today</div><div class="text-right"><span id="snmax">--</span> <span class="snunit m"></span></div>
-      <div class="m">Normal for today</div><div class="text-right"><span id="snnorm">--</span> <span class="snunit m"></span><span id="snpct" class="m text-xs block"></span></div>
+      <div class="m">Normal for today</div><div class="text-right"><span id="snnorm">--</span> <span class="snunit m"></span> <span id="snpct" class="m text-xs"></span></div>
       <div class="m" id="jprlbl"><span id="jprtip" class="tip" tabindex="0" data-tip="">JMA gauge today</span></div><div class="text-right" id="jprrow"><span id="jpr">--</span> <span class="runit m"></span></div>
     </div>
-    <p id="snowsrc" class="m text-xs mt-2"></p>
+    <!-- One bar an hour for the last 24 hours: new snow, or the depth when none fell (snow.js snowBars) -->
+    <div id="sn24" class="r7" hidden><div class="r7h text-xs"><span class="m" id="sn24t"></span></div><div id="sn24b" class="r7b sn24b" role="img"></div><div id="sn24x" class="sn24x m" aria-hidden="true"></div></div>
+    <p id="snowsrc" class="m text-xs"></p>
   </div>
-  <!-- Last 7 days of rain (rain-sunshine.js rain7, owner's choice 2026-12-12): one bar a day, today last; it and the sunshine line sit at the
-       bottom of the card. Hidden without daily history. -->
-  <div id="r7" class="r7" hidden><div class="r7h text-xs"><span class="m">Last 7 days</span><span><b id="r7t">--</b> <span class="runit m"></span></span></div><div id="r7b" class="r7b" role="img"></div></div>
-  <div class="flex flex-wrap items-center gap-2 homeonly sunrow"><div class="chip"><i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i>Sunshine today <b id="sunh">--</b></div><span id="sundiff" class="tip text-xs" tabindex="0"></span></div>
+  </div>
 </section>
 <section data-card="uv" class="g">
-  <div class="t"><i data-lucide="sun-medium" class="w-4 h-4"></i>UV &amp; solar</div>
+  <div class="t"><i data-lucide="sun-medium" class="w-4 h-4"></i>Sun &amp; UV</div>
   <div class="uvblk">
     <div class="flex justify-between items-baseline"><span class="text-5xl font-light tracking-tight" id="uv">--</span><span class="tbadge uvbadge text-xs font-semibold" id="uvlbl" data-lv="0">--</span></div>
     <div class="trk h-2.5 rounded-full mt-2 overflow-hidden"><div id="uvbar" class="bar h-full rounded-full" style="width:0"></div></div>
@@ -224,6 +231,8 @@
     <div class="trk h-2.5 rounded-full mt-2 overflow-hidden"><div id="solbar" class="bar h-full rounded-full bg-amber-400" style="width:0"></div></div>
     <div class="flex flex-wrap justify-between gap-x-3 text-xs mt-1"><span><span class="m">Peak today</span> <b id="solmax">--</b></span><span><span class="m">Theoretical max</span> <b id="solcur">--</b></span></div>
   </div>
+  <!-- Sunshine hours (rain-sunshine.js; moved here from the rain card, owner's choice 2026-12-20) -->
+  <div class="homeonly sunrow"><div class="sunl"><span class="m">Sunshine today</span><b id="sunh">--</b></div><span id="sundiff" class="tip text-xs" tabindex="0"></span></div>
 </section>
 <!-- Row 3 -->
 <section data-card="astro" class="g md:col-span-2">
@@ -380,39 +389,39 @@
 </dialog>
 
 <!-- Stage A: the single inline script now lives in these files. ORDER MATTERS - do not reorder. -->
-<script src="modern-assets/js/config.js?v=20261220"></script>
-<script src="modern-assets/js/core.js?v=20261220"></script>
-<script src="modern-assets/js/shared/range-picker.js?v=20261220"></script>
-<script src="modern-assets/js/shared/weather-icon.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/wind.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/hero-now.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/rain-sunshine.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/snow.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/uv-solar.js?v=20261220"></script>
-<script src="modern-assets/js/render.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/astronomy.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/tides.js?v=20261220"></script>
-<script src="modern-assets/js/eclipse-data.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/eclipses.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/forecast.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/outlook.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/lightning-map.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/chip-maps.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/fire-chip.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/radar.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/history-24h.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/hero-sky.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/barometer.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/wind-rose.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/history-period.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/quake-chip.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/airport.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/hero-warnings.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/urgent-banner.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/place-picker.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/pws.js?v=20261220"></script>
-<script src="modern-assets/js/widgets/feedback.js?v=20261220"></script>
-<script src="modern-assets/js/app.js?v=20261220"></script>
+<script src="modern-assets/js/config.js?v=20261220b"></script>
+<script src="modern-assets/js/core.js?v=20261220b"></script>
+<script src="modern-assets/js/shared/range-picker.js?v=20261220b"></script>
+<script src="modern-assets/js/shared/weather-icon.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/wind.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/hero-now.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/rain-sunshine.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/snow.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/uv-solar.js?v=20261220b"></script>
+<script src="modern-assets/js/render.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/astronomy.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/tides.js?v=20261220b"></script>
+<script src="modern-assets/js/eclipse-data.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/eclipses.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/forecast.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/outlook.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/lightning-map.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/chip-maps.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/fire-chip.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/radar.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/history-24h.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/hero-sky.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/barometer.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/wind-rose.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/history-period.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/quake-chip.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/airport.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/hero-warnings.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/urgent-banner.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/place-picker.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/pws.js?v=20261220b"></script>
+<script src="modern-assets/js/widgets/feedback.js?v=20261220b"></script>
+<script src="modern-assets/js/app.js?v=20261220b"></script>
 </body>
 </html>

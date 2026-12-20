@@ -64,11 +64,11 @@ Object.assign(I18N, {
   'Barometer': '気圧', '12 h low': '12時間の最低', '12 h high': '12時間の最高', 'Rising': '上昇', 'Falling': '下降', 'Steady': '横ばい',
 
   // ---- rain & sunshine ----
-  'Rain & sunshine': '雨と日照', 'Rate': '降水強度', 'Peak rate today': '今日の最大降水強度', 'This month': '今月', 'This year': '今年',
+  'Rain & snow': '雨と雪', 'Rain or snow': '雨または雪', 'Rate': '降水強度', 'Peak rate today': '今日の最大降水強度', 'This month': '今月', 'This year': '今年',
   'sunshine hours today': '時間（今日の日照時間）',
 
-  // ---- UV & solar (uv| = the UV index category, not the hero's "Low" / "High") ----
-  'UV & solar': '紫外線と日射', "Today's peak": '今日の最大', 'Peak today': '今日の最大', 'Theoretical max': '理論上の最大',
+  // ---- Sun & UV (uv| = the UV index category, not the hero's "Low" / "High") ----
+  'Sun & UV': '日照と紫外線', "Today's peak": '今日の最大', 'Peak today': '今日の最大', 'Theoretical max': '理論上の最大',
   'uv|Low': '弱い', 'uv|Moderate': '中程度', 'uv|High': '強い', 'uv|Very high': '非常に強い', 'uv|Extreme': '極端に強い',
 
   // ---- card headings and labels elsewhere on the page (their contents follow in later stages) ----
@@ -589,7 +589,7 @@ Object.assign(I18N, {
   'dir8|southwest': '南西',
   'dir8|west': '西',
   'dir8|northwest': '北西',
-  // Rain & sunshine card: sunshine in h/min and compared with yesterday at this time (2026-12-05)
+  // Sun & UV card: sunshine in h/min and compared with yesterday at this time (2026-12-05)
   'Sunshine today': '今日の日照',
   '{h} h {m} min': '{h}時間{m}分',
   'About the same as yesterday at this time': '昨日の同じ時刻とほぼ同じ',

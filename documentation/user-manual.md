@@ -23,8 +23,8 @@ The dashboard shows live weather from a home weather station in Fujisato, Akita,
 5. [Forecast and radar](#5-forecast-and-radar)
 6. [Wind](#6-wind)
 7. [Barometer](#7-barometer)
-8. [Rain and sunshine](#8-rain-and-sunshine)
-9. [UV and solar](#9-uv-and-solar)
+8. [Rain and snow](#8-rain-and-snow)
+9. [Sun and UV](#9-sun-and-uv)
 10. [Astronomy and space](#10-astronomy-and-space)
 11. [Last 24 hours](#11-last-24-hours)
 12. [Wind rose](#12-wind-rose)
@@ -290,35 +290,37 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 - **12 h low and 12 h high** under the graph.
 - **What it means:** falling pressure often means unsettled weather is coming, and rising pressure often means it is clearing.
 
-## 8. Rain and sunshine
+## 8. Rain and snow
 
-<img src="images/rain-sunshine.webp" alt="The Rain and sunshine card: today's rain, rate, month and year totals, a bar for each of the last 7 days and today's sunshine" width="300"> <img src="images/rain-snow.webp" alt="The Rain and sunshine card in winter: a Gauge may be blocked by snow note and a Snow section with the depth and new snow" width="300">
+<img src="images/rain.webp" alt="The Rain card on an ordinary day: today's rain, rate, month and year totals and a bar for each of the last 7 days" width="300"> <img src="images/rain-snow.webp" alt="The same card in winter, with the Rain | Snow switch on Snow: a Gauge may be blocked by snow note, the snow depth, new snow and a bar for each hour" width="300">
 
-*Left: an ordinary day. Right: in winter with snow lying (the `?snowdemo=1` preview).*
+*Left: an ordinary day, when the card is simply called "Rain". Right: in winter with snow lying (the `?snowdemo=1` preview).*
 
 - **Today:** the rain since midnight.
 - **Rate:** how hard it is raining now, per hour.
 - **Peak rate today:** the heaviest rate today, and when.
 - **This month and this year:** rain totals.
 - **Last 7 days:** one bar for each of the last seven days (today on the right, in bold), so you can see at a glance whether it has been a wet or dry week, with the week's total above. A dry day shows a faint line. Point at a bar for its date and amount. On a narrow screen with large text the day names shorten to one letter.
+- **Rain | Snow:** while there is snow, the card is called "Rain & snow" and has this switch at the top right, like Modern | Simple on the wind card. It opens on Snow while snow is lying on the ground, otherwise on Rain. Your own choice is remembered in this browser. The card keeps the same height on both sides.
 - **Gauge may be blocked by snow** (home station in Japan): a station rain gauge clogs with snow and then reads too little. The nearby JMA rain gauge is heated, so it melts the snow and keeps counting. When it measured clearly more than ours today (at least 1 mm, and ours under half of it) while it is snowy or near freezing, an amber note says so and gives JMA's figure. Point at it or tap it for both numbers. It never claims for certain that the gauge is blocked: a local shower can also cause a difference.
 - **Snow** (in Japan, only in winter while there is snow): from JMA's nearest snow-measuring station. For another place in Japan it is the JMA snow gauge that fits best: within 25 km and at most 300 m higher or lower. When the gauge is 50 m or more higher or lower than the place, the small line says so, because snow depth changes quickly with height. Where no gauge is near enough, nothing is shown. The gauge warning, "JMA gauge today" and the winter totals are only for the home station.
   - **On the ground:** the snow depth now, and how much it changed over 24 hours (▲ deeper, ▼ less).
   - **New snow, last 24 h** and **Deepest today.**
   - **Normal for today:** the long-term average depth for this date, and today's depth as a percentage of it.
-  - **JMA gauge today:** today's rain and melted snow at the heated JMA rain gauge.
+  - **JMA gauge today:** today's rain and melted snow at the heated JMA rain gauge. The line is left out while the amber note above already gives the same figure.
+  - **New snow per hour:** one bar for each of the last 24 hours. When no new snow fell, the bars show the snow depth instead.
   - The small line underneath names the stations, their distance and when JMA last updated, and the station's deepest snow on record (up to last winter).
-- **Sunshine today:** in hours and minutes (home station only). Beside it, whether there has been more (▲) or less (▼) sunshine than **yesterday at the same time of day**, so a morning is never compared with yesterday's whole day; within 5 minutes it says "About the same". Hover over it or tap it to see yesterday's total by this time and for the whole day.
 
-## 9. UV and solar
+## 9. Sun and UV
 
-<img src="images/uv-solar.webp" alt="The UV and solar card: UV index with its coloured bar and today's sunlight curve" width="300">
+<img src="images/sun-uv.webp" alt="The Sun and UV card: UV index with its coloured bar, today's sunlight curve and today's sunshine" width="300">
 
-*UV index, today's sunlight curve and solar radiation.*
+*UV index, today's sunlight curve, solar radiation and today's sunshine.*
 
 - **UV index:** with a bar coloured by level (Low green, Moderate yellow, High orange, Very high red, Extreme purple) and the level's name, plus today's peak. The level's name sits in a badge of the same colour.
 - **Sunlight today:** a gold curve of today's solar radiation from midnight to midnight, with a dot at the moment now. A smooth hill means a clear day, a jagged or low one a cloudy day. Point at it or tap it for this explanation.
 - **Solar radiation:** in W/m², with today's peak and the **theoretical maximum**. That is the most sunshine possible at this moment on a perfectly clear day. Comparing the two shows how much cloud is blocking the sun.
+- **Sunshine today:** in hours and minutes (home station only). Beside it, whether there has been more (▲) or less (▼) sunshine than **yesterday at the same time of day**, so a morning is never compared with yesterday's whole day; within 5 minutes it says "About the same". Hover over it or tap it to see yesterday's total by this time and for the whole day.
 
 ## 10. Astronomy and space
 
@@ -522,7 +524,7 @@ Normally your browser picks up a new version by itself on your next visit. If so
 
 **How can I see what the snow displays look like when there's no snow?**
 
-Add `?snowdemo=1` to the end of the page address (for example `…/pws/?snowdemo=1`) and open it. The page then shows made-up snow: the snow line and snowy ground in the Now card, the Snow section in Rain & sunshine, the Snow tab in Last 24 hours, and the winter rows in the records card. It works only for the home station in Japan. It changes nothing for anyone else, and opening the page without `?snowdemo=1` brings back the real data.
+Add `?snowdemo=1` to the end of the page address (for example `…/pws/?snowdemo=1`) and open it. The page then shows made-up snow: the snow line and snowy ground in the Now card, the Snow section in Rain & snow, the Snow tab in Last 24 hours, and the winter rows in the records card. It works only for the home station in Japan. It changes nothing for anyone else, and opening the page without `?snowdemo=1` brings back the real data.
 
 **"Use my location" doesn't work.**
 

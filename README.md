@@ -8,7 +8,7 @@ It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for a
 
 - **Now:** temperature, feels like, dew point, humidity, high/low, the last-hour change, a live description of conditions, and a background that animates the real sky (rain, snow, fog, wind, thunder and more). Chips for rain in the next hour, air quality (with a map of the area and a colour key), lightning (with a strike map and history), meteor showers at night, and on cold days the road surface for the next 24 hours.
 - **Forecast:** 5 days or 2 weeks, with an hour-by-hour view, plus a radar map that shows rain, snow and a mix in their own colours and plays the last 2 hours.
-- **Station cards:** wind (two compass styles), barometer, rain and sunshine, UV and solar.
+- **Station cards:** wind (two compass styles), barometer, rain and snow, sun and UV.
 - **Astronomy:** sunrise and sunset, a sun-and-moon sky chart, moon phase, aurora outlook and meteor showers.
 - **History:** a zoomable last-24-hours chart, history and comparison charts (click a day to see it hour by hour next to the same day last year), a wind rose, records and the "average year".
 - **Snow (stations in Japan):** in winter, snow on the ground and new snow from the nearest JMA station, its heated rain gauge's total (and a hint when snow seems to block your own gauge), a Snow tab in the 24-hour chart, this winter's snowfall and deepest snow, and snowy ground in the sky animation. Places visitors choose in Japan show the snow depth at the best JMA gauge nearby.

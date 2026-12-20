@@ -1,7 +1,8 @@
 /* =============================================================================
    modern-assets/js/widgets/rain-sunshine.js
    LOAD ORDER: 7 of 21   (after widgets/hero-now.js)
-   PURPOSE: "Rain & sunshine" card: renderRainSunshine() paints it from one reading (plus history totals).
+   PURPOSE: the Rain card (called "Rain & snow" while there is snow, snow.js rainView): renderRainSunshine() paints it from one reading (plus
+            history totals), and the "Sunshine today" line, which stands in the Sun & UV card since 2026-12-20.
    STAGE B (new file): body of renderRainSunshine() is the "// Rain & sunshine" block of the old render(), verbatim.
    Added: the function header and one destructuring line.
    NEEDS AT LOAD TIME (must already be loaded): none
@@ -11,7 +12,7 @@
    DECLARES (4): renderRainSunshine, R7K, rain7, sunHM
    DOM IDs TOUCHED: r7, r7b, r7t, rmonth, rpeak, rpeakt, rrate, rtoday, ryear, sundiff, sunh
    ============================================================================= */
-// "Rain & sunshine" card. Called by render(). c.r = reading in inches. Reads history totals from S (widgets/history-24h.js).
+// Rain card + the sunshine line of the Sun & UV card. Called by render(). c.r = reading in inches. Reads history totals from S (widgets/history-24h.js).
 function renderRainSunshine(d, c) {
   const { r } = c;
   // Rain & sunshine
@@ -46,7 +47,7 @@ function rain7(todayIn, rd) {
   if (k === R7K) return; R7K = k;
   const mx = Math.max(.04, ...days.map(x => x.v)), wd = (d, n) => new Date(d + 'T12:00Z').toLocaleDateString(lc('en-GB'), { weekday:n ? 'narrow' : 'short', timeZone:'UTC' });
   const lab = x => `${new Date(x.d + 'T12:00Z').toLocaleDateString(lc('en-GB'), { weekday:'long', day:'numeric', month:'short', timeZone:'UTC' })}: ${f(R(x.v), rd)} ${u}`;
-  const draw = n => $('r7b').innerHTML = days.map(x => `<div title="${lab(x)}"><i${x.v ? '' : ' class="z"'} style="height:calc((100% - 1rem) * ${(x.v / mx).toFixed(3)})"></i><span class="${x.d === td ? 'r7d' : 'm'}">${wd(x.d, n)}</span></div>`).join('');
+  const draw = n => $('r7b').innerHTML = days.map(x => `<div title="${lab(x)}" style="--v:${(x.v / mx).toFixed(3)}"><i${x.v ? '' : ' class="z"'}></i><span class="${x.d === td ? 'r7d' : 'm'}">${wd(x.d, n)}</span></div>`).join('');
   draw(false); if ([...$('r7b').querySelectorAll('span')].some(e => e.scrollWidth > e.clientWidth + 1)) draw(true);   // "Mon" doesn't fit (large text, narrow card): "M"
   $('r7b').setAttribute('aria-label', tl('Rain on each of the last 7 days') + ': ' + days.map(lab).join(', '));
 }

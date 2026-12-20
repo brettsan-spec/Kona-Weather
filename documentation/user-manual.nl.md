@@ -25,8 +25,8 @@ Het dashboard toont het actuele weer van een particulier weerstation in Fujisato
 5. [Verwachting en radar](#5-forecast-and-radar)
 6. [Wind](#6-wind)
 7. [Barometer](#7-barometer)
-8. [Regen en zon](#8-rain-and-sunshine)
-9. [UV en zonnestraling](#9-uv-and-solar)
+8. [Regen en sneeuw](#8-rain-and-snow)
+9. [Zon en UV](#9-sun-and-uv)
 10. [Astronomie en ruimte](#10-astronomy-and-space)
 11. [Afgelopen 24 uur](#11-last-24-hours)
 12. [Windroos](#12-wind-rose)
@@ -299,37 +299,39 @@ Beide hebben dezelfde wijzerplaat: een ring van streepjes (elke 5°, langer elke
 - **Laagste 12 u en hoogste 12 u** onder de grafiek.
 - **Wat het betekent:** dalende luchtdruk betekent vaak dat er wisselvallig weer aankomt, stijgende luchtdruk vaak dat het opklaart.
 
-<a id="8-rain-and-sunshine"></a>
-## 8. Regen en zon
+<a id="8-rain-and-snow"></a>
+## 8. Regen en sneeuw
 
-<img src="images/rain-sunshine.webp" alt="De kaart Regen en zon: regen van vandaag, intensiteit, totalen van maand en jaar, een balk voor elk van de afgelopen 7 dagen en de zon van vandaag" width="300"> <img src="images/rain-snow.webp" alt="De kaart Regen en zon in de winter: een melding Regenmeter mogelijk verstopt door sneeuw en een sneeuwgedeelte met de hoogte en de verse sneeuw" width="300">
+<img src="images/rain.webp" alt="De kaart Regen op een gewone dag: regen van vandaag, intensiteit, totalen van maand en jaar en een balk voor elk van de afgelopen 7 dagen" width="300"> <img src="images/rain-snow.webp" alt="Dezelfde kaart in de winter, met de schakelaar Regen | Sneeuw op Sneeuw: een melding Regenmeter mogelijk verstopt door sneeuw, de sneeuwhoogte, de verse sneeuw en een balk per uur" width="300">
 
-*Links: een gewone dag. Rechts: in de winter met sneeuw (het voorbeeld `?snowdemo=1`).*
+*Links: een gewone dag, als de kaart alleen "Regen" heet. Rechts: in de winter met sneeuw (het voorbeeld `?snowdemo=1`).*
 
 - **Vandaag:** de regen sinds middernacht.
 - **Intensiteit:** hoe hard het nu regent, per uur.
 - **Hoogste intensiteit vandaag:** de zwaarste intensiteit van vandaag, en wanneer.
 - **Deze maand en dit jaar:** regentotalen.
 - **Afgelopen 7 dagen:** één balk voor elk van de afgelopen zeven dagen (vandaag rechts, vetgedrukt), zodat je in één oogopslag ziet of het een natte of droge week was, met het weektotaal erboven. Een droge dag toont een vaag streepje. Wijs een balk aan voor de datum en de hoeveelheid. Op een smal scherm met grote tekst worden de dagnamen afgekort tot één letter.
+- **Regen | Sneeuw:** zolang er sneeuw is, heet de kaart "Regen & sneeuw" en heeft ze rechtsboven deze schakelaar, net als de windkaart. Ze opent op Sneeuw zolang er sneeuw ligt, anders op Regen. Je keuze wordt in deze browser onthouden. De kaart blijft aan beide kanten even hoog.
 - **Regenmeter mogelijk verstopt door sneeuw** (eigen station in Japan): de regenmeter van een station raakt verstopt door sneeuw en meet dan te weinig. De regenmeter van de JMA in de buurt is verwarmd, smelt de sneeuw dus en blijft tellen. Als die vandaag duidelijk meer mat dan de onze (minstens 1 mm, en de onze minder dan de helft daarvan) terwijl het sneeuwt of rond het vriespunt is, zegt een oranjegele melding dat en geeft het cijfer van de JMA. Wijs hem aan of tik erop voor beide getallen. Hij beweert nooit zeker dat de meter verstopt is: een plaatselijke bui kan ook een verschil geven.
 - **Sneeuw** (in Japan, alleen in de winter als er sneeuw ligt): van het dichtstbijzijnde sneeuwmeetstation van de JMA. Voor een andere plaats in Japan is het de best passende sneeuwmeter van de JMA: binnen 25 km en hoogstens 300 m hoger of lager. Ligt die 50 m of meer hoger of lager dan de plaats, dan zegt de kleine regel dat, want de sneeuwhoogte verandert snel met de hoogte. Is er geen meter dichtbij genoeg, dan wordt er niets getoond. De melding over de regenmeter, de JMA-regenmeter en de wintertotalen zijn er alleen voor het eigen station.
   - **Op de grond:** de sneeuwhoogte nu, en hoeveel die in 24 uur veranderde (▲ dieper, ▼ minder).
   - **Verse sneeuw, afgelopen 24 u** en **Diepste vandaag.**
   - **Normaal voor vandaag:** de gemiddelde hoogte op deze datum over lange tijd, en de hoogte van vandaag als percentage daarvan.
-  - **JMA-regenmeter vandaag:** de regen en gesmolten sneeuw van vandaag bij de verwarmde regenmeter van de JMA.
+  - **JMA-regenmeter vandaag:** de regen en gesmolten sneeuw van vandaag bij de verwarmde regenmeter van de JMA. De regel vervalt zolang de oranjegele melding hierboven hetzelfde cijfer al geeft.
+  - **Verse sneeuw per uur:** een balk voor elk van de afgelopen 24 uur. Is er geen verse sneeuw gevallen, dan tonen de balken de sneeuwhoogte.
   - De kleine regel eronder noemt de stations, hun afstand en wanneer de JMA voor het laatst bijwerkte, en de diepste sneeuw ooit op dat station (tot vorige winter).
-- **Zon vandaag:** in uren en minuten (alleen eigen station). Ernaast of er meer (▲) of minder (▼) zon was dan **gisteren op hetzelfde tijdstip**, zodat een ochtend nooit met de hele dag van gisteren wordt vergeleken; binnen 5 minuten staat er "Ongeveer gelijk". Wijs het aan of tik erop om het totaal van gisteren tot dit tijdstip en voor de hele dag te zien.
 
-<a id="9-uv-and-solar"></a>
-## 9. UV en zonnestraling
+<a id="9-sun-and-uv"></a>
+## 9. Zon en UV
 
-<img src="images/uv-solar.webp" alt="De kaart UV en zonnestraling: UV-index met de gekleurde balk en de zonlichtcurve van vandaag" width="300">
+<img src="images/sun-uv.webp" alt="De kaart Zon en UV: UV-index met de gekleurde balk, de zonlichtcurve van vandaag en de zon van vandaag" width="300">
 
-*UV-index, de zonlichtcurve van vandaag en de zonnestraling.*
+*UV-index, de zonlichtcurve van vandaag, de zonnestraling en de zon van vandaag.*
 
 - **UV-index:** met een balk gekleurd naar niveau (Laag groen, Matig geel, Hoog oranje, Zeer hoog rood, Extreem paars) en de naam van het niveau, plus het hoogste van vandaag. De naam van het niveau staat in een badge in dezelfde kleur.
 - **Zonlicht vandaag:** een gouden curve van de zonnestraling van vandaag van middernacht tot middernacht, met een stip op het huidige moment. Een gladde heuvel betekent een heldere dag, een grillige of lage een bewolkte dag. Wijs hem aan of tik erop voor deze uitleg.
 - **Zonnestraling:** in W/m², met het hoogste van vandaag en het **theoretisch maximum**. Dat is de meeste zon die op dit moment mogelijk is op een volkomen heldere dag. Als je de twee vergelijkt, zie je hoeveel bewolking de zon tegenhoudt.
+- **Zon vandaag:** in uren en minuten (alleen eigen station). Ernaast of er meer (▲) of minder (▼) zon was dan **gisteren op hetzelfde tijdstip**, zodat een ochtend nooit met de hele dag van gisteren wordt vergeleken; binnen 5 minuten staat er "Ongeveer gelijk". Wijs het aan of tik erop om het totaal van gisteren tot dit tijdstip en voor de hele dag te zien.
 
 <a id="10-astronomy-and-space"></a>
 ## 10. Astronomie en ruimte
@@ -542,7 +544,7 @@ Normaal haalt je browser bij je volgende bezoek vanzelf de nieuwe versie op. Zie
 
 **Hoe zie ik hoe de sneeuwweergaven eruitzien als er geen sneeuw ligt?**
 
-Voeg `?snowdemo=1` toe aan het eind van het adres van de pagina (bijvoorbeeld `…/pws/?snowdemo=1`) en open het. De pagina toont dan verzonnen sneeuw: de sneeuwregel en de besneeuwde grond in de kaart Nu, het sneeuwgedeelte in Regen & zon, het tabblad Sneeuw in Afgelopen 24 uur en de winterregels in de recordskaart. Het werkt alleen voor het eigen station in Japan. Het verandert niets voor anderen, en de pagina openen zonder `?snowdemo=1` brengt de echte gegevens terug.
+Voeg `?snowdemo=1` toe aan het eind van het adres van de pagina (bijvoorbeeld `…/pws/?snowdemo=1`) en open het. De pagina toont dan verzonnen sneeuw: de sneeuwregel en de besneeuwde grond in de kaart Nu, het sneeuwgedeelte in Regen & sneeuw, het tabblad Sneeuw in Afgelopen 24 uur en de winterregels in de recordskaart. Het werkt alleen voor het eigen station in Japan. Het verandert niets voor anderen, en de pagina openen zonder `?snowdemo=1` brengt de echte gegevens terug.
 
 **"Mijn locatie gebruiken" werkt niet.**
 
