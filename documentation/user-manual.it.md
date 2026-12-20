@@ -169,14 +169,14 @@ Il grande riquadro in alto a sinistra mostra il meteo di questo momento.
     - **Autunno:** terreno bruno-dorato, l'acero rosso intenso, il ginkgo dorato e il ciliegio bruno-arancio, alcuni alberi lontani si colorano d'ambra e di rosso, e nei giorni asciutti e ventosi passano foglie portate dal vento.
     - **Inverno:** terreno spoglio grigio-bruno e piccoli alberi spogli, con brina e neve quando ci sono.
     Per vedere qualsiasi stagione in qualsiasi momento, aggiungi `?season=spring` (o `summer`, `autumn`, `winter`) all'indirizzo della pagina; l'icona nella scheda del browser segue la stessa impostazione. Con "riduci movimento" attivo non ci sono petali, foglie né lucciole. I chip Massima / Minima hanno uno sfondo pieno, così gli alberi dietro non rendono mai difficile leggerne il testo.
-  - **Neve al suolo** (stazione di casa in Giappone): il terreno diventa dune di neve bianca, più profonde quanta più neve c'è, e ci sono mucchietti di neve sugli abeti e lungo i rami spogli dei piccoli alberi. L'altezza precisa è nella riga "Neve al suolo". Anche i chip del riquadro Ora hanno allora uno sfondo pieno, così il paesaggio dietro non rende mai difficile leggerne il testo. La neve che cade è più fitta della pioggia.
+  - **Neve al suolo** (in Giappone): il terreno diventa dune di neve bianca, più profonde quanta più neve c'è, e ci sono mucchietti di neve sugli abeti e lungo i rami spogli dei piccoli alberi. L'altezza precisa è nella riga "Neve al suolo". Anche i chip del riquadro Ora hanno allora uno sfondo pieno, così il paesaggio dietro non rende mai difficile leggerne il testo. La neve che cade è più fitta della pioggia.
   - **Gelo:** con temperature pari o sotto lo zero (brina, neve, pioggia gelata, o 0 °C / 32 °F o meno) dai bordi del riquadro crescono verso l'interno sottili cristalli di ghiaccio, come i fiori di ghiaccio su una finestra: a chiazze irregolari, più fitti negli angoli, un po' diversi ogni volta che apri la pagina, e mai sopra il testo del riquadro.
   - **Vedere le animazioni:** fai clic sul piccolo pulsante **anteprima** accanto al titolo e scegli un tipo di tempo, come *Pioggia forte* o *Tormenta di neve*. La riga sotto la temperatura dice "(anteprima)" mentre ne è in corso una. Scegli **Condizioni attuali** per tornare al meteo reale.
 - **Condizioni adesso:** una breve descrizione di cosa succede ora, ricavata dalle letture, come "Parzialmente soleggiato · Ventoso" o "Pioggia debole · 1,3 mm/h". Descrive il presente, non la previsione; la frase di previsione della stazione è in **Previsioni e radar**.
 - **Percepita:** quanto caldo o freddo si sente. Con tempo freddo e ventoso si usa la temperatura da raffreddamento eolico, con tempo caldo e umido l'indice di calore.
 - **Punto di rugiada e umidità.**
 - **Base delle nubi:** una stima di quanto in alto si trova la parte inferiore delle nuvole, calcolata dalla temperatura e dal punto di rugiada (circa 120 m, o 400 ft, più in alto per ogni 1 °C di differenza), la stessa regola che usa il programma CumulusMX della stazione. È più affidabile con le nuvole gonfie del bel tempo di una giornata di sole e non è una misura; passaci sopra per questa spiegazione. È in piedi quando il vento è in mph, altrimenti in metri.
-- **Neve al suolo** (stazione di casa in Giappone, solo quando c'è neve): una piccola riga con un fiocco di neve, per esempio "Neve al suolo 42 cm" (pollici con °F). Viene dalla stazione più vicina dell'Agenzia Meteorologica Giapponese (JMA) che misura l'altezza della neve; passaci sopra o toccala per vedere quale stazione, quanto è lontana, la neve fresca delle ultime 24 ore e l'altezza normale per oggi. Finché c'è neve, il paesaggio in basso nel riquadro diventa bianco, con dune più profonde quanta più neve c'è (vedi l'animazione meteo sopra).
+- **Neve al suolo** (in Giappone, solo quando c'è neve): una piccola riga con un fiocco di neve, per esempio "Neve al suolo 42 cm" (pollici con °F). Viene dalla stazione più vicina dell'Agenzia Meteorologica Giapponese (JMA) che misura l'altezza della neve; passaci sopra o toccala per vedere quale stazione, quanto è lontana, la neve fresca delle ultime 24 ore e l'altezza normale per oggi. Finché c'è neve, il paesaggio in basso nel riquadro diventa bianco, con dune più profonde quanta più neve c'è (vedi l'animazione meteo sopra).
 - **Massima, Minima e tendenza:** la temperatura più alta e più bassa di oggi, e quanto è cambiata la temperatura **nell'ultima ora** (per esempio −3,0°/h dopo un calo improvviso). Passa sopra la tendenza o toccala per questa spiegazione. Poco dopo l'apertura della pagina, prima che lo storico sia caricato, mostra invece la variazione media all'ora delle ultime 3 ore secondo la stazione; la spiegazione lo dice.
 
 <img src="images/now-card-snow.webp" alt="Il riquadro Ora con neve al suolo: dune bianche, neve sugli abeti e una riga Neve al suolo 42 cm" width="440">
@@ -188,6 +188,7 @@ Il grande riquadro in alto a sinistra mostra il meteo di questo momento.
 Le allerte e gli avvisi meteo ufficiali compaiono come una striscia sotto la temperatura:
 - **Stazione di casa:** le allerte vengono dall'Agenzia Meteorologica Giapponese (JMA). (Una stazione fuori dal Giappone usa invece Xweather.)
 - **Altro luogo:** le allerte vengono da Xweather, per i paesi che copre. Dove non c'è una fonte, la striscia dice "Nessun servizio di allerte per questo paese".
+- **Un luogo in Giappone:** anche qui le allerte vengono direttamente dalla JMA, con Xweather come riserva. La JMA divide alcune grandi città, come Nagano, in zone; un'allerta per una sola zona dice "solo per …".
 - **USA:** per una stazione o un luogo negli Stati Uniti o nei loro territori, le allerte vengono direttamente dal National Weather Service e sono controllate ogni minuto. Xweather è la riserva.
 - **Europa:** se il sito non ha una chiave Xweather, o se Xweather non risponde, le allerte vengono da MeteoAlarm, il servizio comune di 39 servizi meteorologici europei, e sono controllate ogni pochi minuti. Giallo, arancione e rosso sono i suoi tre livelli. Il testo ufficiale è mostrato senza modifiche: nella tua lingua se il servizio la offre, altrimenti in inglese o nella lingua del paese.
 
@@ -203,7 +204,7 @@ Quando nel luogo mostrato è in vigore un'allerta con pericolo di vita, sopra le
 
 *Il banner urgente (un'anteprima, non una vera allerta).*
 
-- **Giappone (stazione di casa):** allerte di livello 4 e 5.
+- **Giappone:** allerte di livello 4 e 5.
 - **USA:** allerte per tornado, vento estremo, tsunami, uragano (tifone) e mareggiata, e ordini di evacuazione; alluvioni lampo e temporali violenti solo se il National Weather Service li segnala come particolarmente pericolosi.
 - **Altrove:** allerte indicate come «estreme» o di emergenza. In Europa sono le allerte rosse. Spesso arrivano un giorno prima: finché l'allerta non inizia, il banner consiglia di prepararsi.
 
@@ -311,7 +312,7 @@ Entrambi hanno lo stesso quadrante: un anello di tacche (ogni 5°, più lunghe o
 - **Questo mese e quest'anno:** totali di pioggia.
 - **Ultimi 7 giorni:** una barra per ciascuno degli ultimi sette giorni (oggi a destra, in grassetto), così vedi a colpo d'occhio se è stata una settimana piovosa o asciutta, con il totale della settimana sopra. Un giorno asciutto mostra un trattino sbiadito. Passa sopra una barra per la data e la quantità. Su uno schermo stretto con testo grande i nomi dei giorni si accorciano a una lettera.
 - **Pluviometro forse ostruito dalla neve** (stazione di casa in Giappone): il pluviometro di una stazione si ostruisce con la neve e allora misura troppo poco. Il pluviometro vicino della JMA è riscaldato, quindi scioglie la neve e continua a contare. Quando oggi ha misurato chiaramente più del nostro (almeno 1 mm, e il nostro meno della metà) mentre nevica o si è intorno a zero gradi, un avviso giallo-arancio lo dice e dà il valore della JMA. Passaci sopra o toccalo per entrambi i numeri. Non afferma mai con certezza che il pluviometro sia ostruito: anche un rovescio locale può dare una differenza.
-- **Neve** (stazione di casa in Giappone, solo d'inverno quando c'è neve): dalla stazione nivometrica della JMA più vicina.
+- **Neve** (in Giappone, solo d'inverno quando c'è neve): dalla stazione nivometrica della JMA più vicina. Per un altro luogo in Giappone è il nivometro della JMA più adatto: entro 25 km e al massimo 300 m più in alto o più in basso. Se si trova 50 m o più sopra o sotto il luogo, la riga piccola lo dice, perché l'altezza della neve cambia in fretta con la quota. Dove non ce n'è uno abbastanza vicino, non viene mostrato nulla. L'avviso sul pluviometro, il pluviometro JMA e i totali dell'inverno ci sono solo per la stazione di casa.
   - **Al suolo:** l'altezza della neve adesso, e quanto è cambiata in 24 ore (▲ più alta, ▼ più bassa).
   - **Neve fresca, ultime 24 h** e **Massima oggi.**
   - **Normale per oggi:** l'altezza media a lungo termine in questa data, e l'altezza di oggi come percentuale di essa.
@@ -376,7 +377,7 @@ Entrambi hanno lo stesso quadrante: un anello di tacche (ogni 5°, più lunghe o
 
 *Il riquadro Ultime 24 ore con schede, pulsanti di zoom rapido e striscia dello zoom.*
 
-Grafici a linee delle ultime 24 ore. Usa le schede per passare tra **Temp**, **Pressione**, **Vento**, **Pioggia**, **Neve** (solo quando c'è neve, stazione di casa in Giappone), **Sole / UV**, **Umidità** e **Base delle nubi** (la base delle nubi stimata, calcolata da ogni temperatura e umidità registrata, come nel riquadro Ora). Muovi il mouse (o il dito) lungo un grafico per leggere il valore in qualsiasi momento. I grafici con più di una linea hanno una piccola legenda sopra.
+Grafici a linee delle ultime 24 ore. Usa le schede per passare tra **Temp**, **Pressione**, **Vento**, **Pioggia**, **Neve** (solo quando c'è neve, in Giappone), **Sole / UV**, **Umidità** e **Base delle nubi** (la base delle nubi stimata, calcolata da ogni temperatura e umidità registrata, come nel riquadro Ora). Muovi il mouse (o il dito) lungo un grafico per leggere il valore in qualsiasi momento. I grafici con più di una linea hanno una piccola legenda sopra.
 
 - **Vento:** le raffiche (giallo) e la velocità media (blu). Le piccole frecce bianche lungo il bordo superiore mostrano la direzione principale del vento per ogni parte del grafico e indicano dove soffia il vento (una freccia verso il basso a destra significa vento da nord-ovest). Non sono mai più di 12, per quanto ingrandisci; i periodi di calma non hanno freccia. La stazione registra una sola direzione, quindi le frecce valgono per entrambe le linee. La lettura nomina anche la direzione, per esempio "Da NO".
 - **Pioggia:** la linea è la pioggia di oggi finora (riparte a mezzanotte); l'area ombreggiata è l'**intensità**, quanto forte pioveva, in mm/h o in/h, da leggere sulla scala a destra.
@@ -518,7 +519,7 @@ Tre pannelli che riassumono i dati a lungo termine. Il titolo dice "Totali e rec
 | Vento "Ora" ogni 2 secondi | Sì (bussola Semplice) | No |
 | Storico e record | Dati della stazione stessa | Dati storici di modello (ERA5), più regolari delle misure reali |
 | Ore di sole | Sì | Non mostrate (i modelli le sovrastimano) |
-| Allerte | Agenzia Meteorologica Giapponese | Xweather, dove disponibile; negli USA il National Weather Service; in Europa MeteoAlarm come riserva |
+| Allerte | Agenzia Meteorologica Giapponese | Xweather, dove disponibile; in Giappone la JMA; negli USA il National Weather Service; in Europa MeteoAlarm come riserva |
 | Temperatura e umidità nel riquadro Ora | Misurate dalla stazione | Da una stazione meteo pubblica vicina se è abbastanza vicina (capitolo 3), altrimenti stimate |
 | Chip di stato | **Live** | **Live** con una stazione vicina, altrimenti **Stimato** |
 

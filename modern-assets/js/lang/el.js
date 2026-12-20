@@ -697,7 +697,7 @@ Object.assign(I18N, {
   'Rapid melting may cause local flooding or slides of wet snow.': 'Το γρήγορο λιώσιμο του χιονιού μπορεί να προκαλέσει τοπικές πλημμύρες ή ολισθήσεις υγρού χιονιού.',
   'River levels may rise. Avoid riverbanks.': 'Η στάθμη των ποταμών μπορεί να ανέβει. Αποφύγετε τις όχθες.',
   'Sea level may rise above normal along the coast.': 'Η στάθμη της θάλασσας μπορεί να ανέβει πάνω από το κανονικό στις ακτές.',
-  'Visibility may fall to about 100 m (Akita criterion). Drive slowly with fog lights on and keep your distance.': 'Η ορατότητα μπορεί να πέσει περίπου στα 100 m (κριτήριο της Ακίτα). Οδηγείτε αργά με αναμμένους προβολείς ομίχλης και κρατάτε απόσταση.',
+  'Visibility may fall to about 100 m. Drive slowly with fog lights on and keep your distance.': 'Η ορατότητα μπορεί να πέσει περίπου στα 100 m. Οδηγείτε αργά με αναμμένους προβολείς ομίχλης και κρατάτε απόσταση.',
   'Very low humidity. Fires spread easily, so take care with open flames.': 'Πολύ χαμηλή υγρασία. Η φωτιά εξαπλώνεται εύκολα, προσοχή με τις φλόγες.',
   'Snow on slopes may slide. Stay away from steep, snow-covered slopes.': 'Το χιόνι στις πλαγιές μπορεί να γλιστρήσει. Μείνετε μακριά από απότομες χιονισμένες πλαγιές.',
   'Unusually cold. Protect pipes, crops and vulnerable people.': 'Ασυνήθιστο κρύο. Προστατέψτε σωλήνες, καλλιέργειες και ευάλωτους ανθρώπους.',
@@ -1061,7 +1061,7 @@ Object.assign(I18N, {
   "Neap tides: a smaller range than usual (half moon)": "Τεταρτοσελήνιο: μικρότερο εύρος από το συνηθισμένο (μισοφέγγαρο)",
   "{v} m": "{v} m",
   "{v} ft": "{v} ft",
-  "(tide tables, processed by this site)": "(πίνακες παλίρροιας, επεξεργασμένοι από αυτόν τον ιστότοπο)",
+  "(tide tables, snow depth and warnings, processed by this site)": "(πίνακες παλίρροιας, ύψος χιονιού και προειδοποιήσεις, επεξεργασμένα από αυτόν τον ιστότοπο)",
   "NOAA tide predictions": "προβλέψεις παλίρροιας της NOAA",
   "Total lunar eclipse": "Ολική έκλειψη Σελήνης",
   "Partial lunar eclipse": "Μερική έκλειψη Σελήνης",
@@ -1301,4 +1301,9 @@ Object.assign(I18N, {
   "Explore it in Windy": "Εξερευνήστε τον στο Windy",
   "Rain and snow radar around {p}, {t}": "Ραντάρ βροχής και χιονιού γύρω από {p}, {t}",
   "Not available": "Μη διαθέσιμο",
+  // snow and JMA warnings for places in Japan (2026-12-20)
+  "only for {p}": "μόνο για {p}",
+  "{v} higher than here": "{v} ψηλότερα από εδώ",
+  "{v} lower than here": "{v} χαμηλότερα από εδώ",
+  "The gauge is {h}.": "Ο σταθμός βρίσκεται {h}.",
 });

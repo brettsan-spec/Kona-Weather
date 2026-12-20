@@ -11,6 +11,7 @@
    ============================================================================= */
 require_once __DIR__ . '/station.php';
 require_once __DIR__ . '/cache.php';
+require_once __DIR__ . '/jmatown.php';   // jma_town_codes(), jma_office()
 
 function home_km(float $a1, float $o1, float $a2, float $o2): float {
   $r = M_PI / 180; $h = sin(($a2 - $a1) * $r / 2) ** 2 + cos($a1 * $r) * cos($a2 * $r) * sin(($o2 - $o1) * $r / 2) ** 2;
@@ -48,16 +49,10 @@ function home_jma(float $lat, float $lon): array {
   $m = $g ? str_pad((string)$g['results']['muniCd'], 5, '0', STR_PAD_LEFT) : '';
   $A = preg_match('/^\d{5}$/', $m) ? home_fetch('jma:area', $jma . 'common/const/area.json', 7 * 86400, fn($j) => isset($j['class20s'], $j['offices'])) : null;
   if ($A) {
-    $hit = fn($pre) => array_values(array_filter(array_map('strval', array_keys($A['class20s'])), fn($c) => str_starts_with($c, $pre)));
-    $codes = $hit($m);
-    if (!$codes) {                                                          // a ward of a big city (14104): JMA warns for the city (14100), the nearest lower number
-      $low = ''; foreach ($A['class20s'] as $c => $_) { $c5 = substr((string)$c, 0, 5); if (substr($c5, 0, 2) === substr($m, 0, 2) && $c5 < $m && $c5 > $low) $low = $c5; }
-      if ($low !== '' && $low[4] === '0') $codes = $hit($low);
-    }
-    foreach ($codes as $c) {
-      $x = $A['class20s'][$c]; $off = $A['class10s'][$A['class15s'][$x['parent']]['parent'] ?? '']['parent'] ?? ''; if ($off === '') continue;
+    foreach (jma_town_codes($m, $A) as $c) {
+      $x = $A['class20s'][$c]; $off = jma_office($c, $A); if ($off === '') continue;
       // two island/inland offices publish inside a neighbour's file, so look for the town in the file before suggesting it
-      foreach (array_unique([$off, ['014030' => '014100', '460040' => '460100'][$off] ?? $off]) as $f) {
+      foreach (array_unique([$off, JMA_OFFICE_IN[$off] ?? $off]) as $f) {
         $u = $jma . "warning/data/r8/$f.json"; $w = @file_get_contents($u, false, stream_context_create(['http' => ['timeout' => 10, 'header' => PWS_UA]]));
         if (is_string($w) && str_contains($w, '"' . $c . '"')) { $o['area'][] = ['code' => $c, 'name' => ($x['enName'] ?? '') . ' (' . $x['name'] . ')', 'feed' => $u]; break; }
       }

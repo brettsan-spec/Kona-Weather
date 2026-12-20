@@ -169,14 +169,14 @@ De grote kaart linksboven toont het weer op dit moment.
     - **Herfst:** goudbruine grond, de esdoorn dieprood, de ginkgo goud en de kers oranjebruin, sommige verre bomen kleuren amber en rood, en op droge, winderige dagen waaien er bladeren voorbij.
     - **Winter:** kale grijsbruine grond en kale kleine bomen, met rijp en sneeuw als die er zijn.
     Om op elk moment elk seizoen te zien, voeg je `?season=spring` (of `summer`, `autumn`, `winter`) toe aan het adres van de pagina; het pictogram in het browsertabblad volgt dezelfde instelling. Met "beweging beperken" aan zijn er geen bloesemblaadjes, bladeren of vuurvliegjes. De chips Hoog / Laag hebben een effen achtergrond, zodat de bomen erachter hun tekst nooit moeilijk leesbaar maken.
-  - **Sneeuw op de grond** (eigen station in Japan): de grond verandert in witte sneeuwduinen die dieper zijn naarmate er meer sneeuw ligt, en er liggen hoopjes sneeuw op de sparren en langs de kale takken van de kleine bomen. De precieze hoogte staat in de regel "Sneeuw op de grond". De chips in de kaart Nu krijgen dan ook een effen achtergrond, zodat het landschap erachter hun tekst nooit moeilijk leesbaar maakt. Vallende sneeuw is dichter dan regen.
+  - **Sneeuw op de grond** (in Japan): de grond verandert in witte sneeuwduinen die dieper zijn naarmate er meer sneeuw ligt, en er liggen hoopjes sneeuw op de sparren en langs de kale takken van de kleine bomen. De precieze hoogte staat in de regel "Sneeuw op de grond". De chips in de kaart Nu krijgen dan ook een effen achtergrond, zodat het landschap erachter hun tekst nooit moeilijk leesbaar maakt. Vallende sneeuw is dichter dan regen.
   - **Vorst:** bij temperaturen op of onder het vriespunt (rijp, sneeuw, ijzel, of 0 °C / 32 °F of kouder) groeien er fijne ijskristallen vanaf de randen van de kaart naar binnen, zoals ijsbloemen op een raam: in ongelijke plekken, het dikst in de hoeken, elke keer dat je de pagina opent een beetje anders, en nooit over de tekst van de kaart.
   - **Animaties bekijken:** klik op de kleine knop **voorbeeld** naast de titel en kies een weerbeeld, zoals *Zware regen* of *Sneeuwstorm*. De regel onder de temperatuur zegt "(voorbeeld)" zolang er een speelt. Kies **Actueel weer** om terug te gaan naar het echte weer.
 - **Omstandigheden nu:** een korte beschrijving van wat er nu gebeurt, afgeleid uit de metingen, zoals "Half zonnig · Winderig" of "Lichte regen · 1,3 mm/u". Het beschrijft het heden, niet de verwachting; de verwachtingszin van het station staat bij **Verwachting en radar**.
 - **Voelt als:** hoe warm of koud het aanvoelt. Bij koud, winderig weer wordt de gevoelstemperatuur door wind gebruikt, bij warm, vochtig weer de hitte-index.
 - **Dauwpunt en luchtvochtigheid.**
 - **Wolkenbasis:** een schatting van hoe hoog de onderkant van de wolken ligt, berekend uit de temperatuur en het dauwpunt (ongeveer 120 m, of 400 ft, hoger per 1 °C verschil), dezelfde regel als de CumulusMX-software van het station gebruikt. Het is het betrouwbaarst bij de bolle mooiweerwolken van een zonnige dag en geen meting; wijs het aan voor deze uitleg. Het staat in voet als de wind in mph staat, anders in meters.
-- **Sneeuw op de grond** (eigen station in Japan, alleen als er sneeuw ligt): een kleine regel met een sneeuwvlok, bijvoorbeeld "Sneeuw op de grond 42 cm" (inches bij °F). Het komt van het dichtstbijzijnde station van de Japanse Meteorologische Dienst (JMA) dat sneeuwhoogte meet; wijs het aan of tik erop om te zien welk station, hoe ver weg, de verse sneeuw in de afgelopen 24 uur en de normale hoogte voor vandaag. Zolang er sneeuw ligt, wordt het landschap onderaan de kaart wit, met diepere duinen naarmate er meer ligt (zie de weeranimatie hierboven).
+- **Sneeuw op de grond** (in Japan, alleen als er sneeuw ligt): een kleine regel met een sneeuwvlok, bijvoorbeeld "Sneeuw op de grond 42 cm" (inches bij °F). Het komt van het dichtstbijzijnde station van de Japanse Meteorologische Dienst (JMA) dat sneeuwhoogte meet; wijs het aan of tik erop om te zien welk station, hoe ver weg, de verse sneeuw in de afgelopen 24 uur en de normale hoogte voor vandaag. Zolang er sneeuw ligt, wordt het landschap onderaan de kaart wit, met diepere duinen naarmate er meer ligt (zie de weeranimatie hierboven).
 - **Hoog, Laag en trend:** de hoogste en laagste temperatuur van vandaag, en hoeveel de temperatuur **in het afgelopen uur** veranderde (bijvoorbeeld −3,0°/u na een plotselinge daling). Wijs de trend aan of tik erop voor deze uitleg. Even na het openen van de pagina, voordat de geschiedenis geladen is, toont hij in plaats daarvan de gemiddelde verandering per uur over de afgelopen 3 uur volgens het station; de uitleg zegt dat dan.
 
 <img src="images/now-card-snow.webp" alt="De kaart Nu met sneeuw op de grond: witte duinen, sneeuw op de sparren en een regel Sneeuw op de grond 42 cm" width="440">
@@ -188,6 +188,7 @@ De grote kaart linksboven toont het weer op dit moment.
 Officiële weerwaarschuwingen en adviezen verschijnen als een strook onder de temperatuur:
 - **Eigen station:** de waarschuwingen komen van de Japanse Meteorologische Dienst (JMA). (Een station buiten Japan gebruikt in plaats daarvan Xweather.)
 - **Andere plaats:** de waarschuwingen komen van Xweather, voor de landen die het dekt. Waar geen bron is, zegt de strook "Geen waarschuwingsbron voor dit land".
+- **Een plaats in Japan:** ook hier komen de waarschuwingen rechtstreeks van de JMA, met Xweather als reserve. De JMA verdeelt sommige grote steden, zoals Nagano, in delen; bij een waarschuwing voor één deel staat "alleen voor …".
 - **VS:** voor een station of plaats in de VS of hun gebieden komen de waarschuwingen rechtstreeks van de Amerikaanse National Weather Service en worden ze elke minuut gecontroleerd. Xweather is de reserve.
 - **Europa:** als de site geen Xweather-sleutel heeft, of als Xweather niet antwoordt, komen de waarschuwingen van MeteoAlarm, de gezamenlijke dienst van 39 Europese weerdiensten, en worden ze om de paar minuten gecontroleerd. Geel, oranje en rood zijn de drie niveaus. De officiële tekst wordt ongewijzigd getoond: in uw taal als de dienst die aanbiedt, anders in het Engels of de taal van het land.
 
@@ -203,7 +204,7 @@ Geldt er op de getoonde plaats een levensbedreigende waarschuwing, dan verschijn
 
 *De dringende banner (een voorbeeld, geen echte waarschuwing).*
 
-- **Japan (eigen station):** waarschuwingen van niveau 4 en 5.
+- **Japan:** waarschuwingen van niveau 4 en 5.
 - **VS:** waarschuwingen voor tornado's, extreme wind, tsunami's, orkanen (tyfoons) en stormvloed, en evacuatiebevelen; plotselinge overstromingen en zwaar onweer alleen als de National Weather Service ze als bijzonder gevaarlijk aanmerkt.
 - **Elders:** waarschuwingen die als 'extreem' of als noodsituatie zijn aangemerkt. In Europa zijn dat de rode waarschuwingen. Ze komen vaak een dag vooraf: tot de waarschuwing ingaat, raadt de banner aan u voor te bereiden.
 
@@ -311,7 +312,7 @@ Beide hebben dezelfde wijzerplaat: een ring van streepjes (elke 5°, langer elke
 - **Deze maand en dit jaar:** regentotalen.
 - **Afgelopen 7 dagen:** één balk voor elk van de afgelopen zeven dagen (vandaag rechts, vetgedrukt), zodat je in één oogopslag ziet of het een natte of droge week was, met het weektotaal erboven. Een droge dag toont een vaag streepje. Wijs een balk aan voor de datum en de hoeveelheid. Op een smal scherm met grote tekst worden de dagnamen afgekort tot één letter.
 - **Regenmeter mogelijk verstopt door sneeuw** (eigen station in Japan): de regenmeter van een station raakt verstopt door sneeuw en meet dan te weinig. De regenmeter van de JMA in de buurt is verwarmd, smelt de sneeuw dus en blijft tellen. Als die vandaag duidelijk meer mat dan de onze (minstens 1 mm, en de onze minder dan de helft daarvan) terwijl het sneeuwt of rond het vriespunt is, zegt een oranjegele melding dat en geeft het cijfer van de JMA. Wijs hem aan of tik erop voor beide getallen. Hij beweert nooit zeker dat de meter verstopt is: een plaatselijke bui kan ook een verschil geven.
-- **Sneeuw** (eigen station in Japan, alleen in de winter als er sneeuw ligt): van het dichtstbijzijnde sneeuwmeetstation van de JMA.
+- **Sneeuw** (in Japan, alleen in de winter als er sneeuw ligt): van het dichtstbijzijnde sneeuwmeetstation van de JMA. Voor een andere plaats in Japan is het de best passende sneeuwmeter van de JMA: binnen 25 km en hoogstens 300 m hoger of lager. Ligt die 50 m of meer hoger of lager dan de plaats, dan zegt de kleine regel dat, want de sneeuwhoogte verandert snel met de hoogte. Is er geen meter dichtbij genoeg, dan wordt er niets getoond. De melding over de regenmeter, de JMA-regenmeter en de wintertotalen zijn er alleen voor het eigen station.
   - **Op de grond:** de sneeuwhoogte nu, en hoeveel die in 24 uur veranderde (▲ dieper, ▼ minder).
   - **Verse sneeuw, afgelopen 24 u** en **Diepste vandaag.**
   - **Normaal voor vandaag:** de gemiddelde hoogte op deze datum over lange tijd, en de hoogte van vandaag als percentage daarvan.
@@ -376,7 +377,7 @@ Beide hebben dezelfde wijzerplaat: een ring van streepjes (elke 5°, langer elke
 
 *De kaart Afgelopen 24 uur met tabbladen, snelle zoomknoppen en zoomstrook.*
 
-Lijngrafieken van de afgelopen 24 uur. Gebruik de tabbladen om te wisselen tussen **Temp**, **Luchtdruk**, **Wind**, **Regen**, **Sneeuw** (alleen als er sneeuw ligt, eigen station in Japan), **Zon / UV**, **Luchtvochtigheid** en **Wolkenbasis** (de geschatte wolkenbasis, berekend uit elke gelogde temperatuur en luchtvochtigheid, zoals in de kaart Nu). Beweeg de muis (of je vinger) langs een grafiek om op elk moment de waarde af te lezen. Grafieken met meer dan één lijn hebben er een kleine legenda boven.
+Lijngrafieken van de afgelopen 24 uur. Gebruik de tabbladen om te wisselen tussen **Temp**, **Luchtdruk**, **Wind**, **Regen**, **Sneeuw** (alleen als er sneeuw ligt, in Japan), **Zon / UV**, **Luchtvochtigheid** en **Wolkenbasis** (de geschatte wolkenbasis, berekend uit elke gelogde temperatuur en luchtvochtigheid, zoals in de kaart Nu). Beweeg de muis (of je vinger) langs een grafiek om op elk moment de waarde af te lezen. Grafieken met meer dan één lijn hebben er een kleine legenda boven.
 
 - **Wind:** de windstoten (geel) en de gemiddelde snelheid (blauw). De kleine witte pijltjes langs de bovenkant tonen de belangrijkste windrichting voor elk deel van de grafiek en wijzen aan waarheen de wind waait (een pijl naar rechtsonder betekent een noordwestenwind). Het zijn er nooit meer dan 12, hoe ver je ook inzoomt; windstille perioden krijgen geen pijl. Het station registreert één richting, dus de pijlen gelden voor beide lijnen. De aflezing noemt ook de richting, bijvoorbeeld "Uit NW".
 - **Regen:** de lijn is de regen van vandaag tot nu (die begint om middernacht opnieuw); het gearceerde vlak is de **intensiteit**, hoe hard het regende, in mm/u of in/u, af te lezen op de schaal rechts.
@@ -518,7 +519,7 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
 | Wind "Nu" per 2 seconden | Ja (kompas Eenvoudig) | Nee |
 | Geschiedenis en records | Eigen gegevens van het station | Historische modelgegevens (ERA5), gladder dan echte metingen |
 | Zonuren | Ja | Niet getoond (modellen overschatten ze) |
-| Waarschuwingen | Japanse Meteorologische Dienst | Xweather, waar beschikbaar; in de VS de National Weather Service; in Europa MeteoAlarm als reserve |
+| Waarschuwingen | Japanse Meteorologische Dienst | Xweather, waar beschikbaar; in Japan de JMA; in de VS de National Weather Service; in Europa MeteoAlarm als reserve |
 | Temperatuur en luchtvochtigheid in de kaart Nu | Gemeten door het station | Van een openbaar weerstation in de buurt als dat dichtbij genoeg is (hoofdstuk 3), anders geschat |
 | Statuschip | **Live** | **Live** met een station in de buurt, anders **Geschat** |
 

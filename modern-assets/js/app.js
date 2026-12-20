@@ -97,13 +97,13 @@ function liveState(s) { const e = $('live'); if (s) e.dataset.st = s; else delet
    forget the old place's history, and load the new place's data. */
 // Returns, per card (data-card), a promise that settles when its data for the new place is in (place-picker.js plSwap)
 function reloadForPlace() {
-  S = null; pbuf = []; ROSE.today = null; ROSE.todayAt = 0; WN.mph = null; poll.model = null; pwsReset();
+  S = null; SNOW = null; pbuf = []; ROSE.today = null; ROSE.todayAt = 0; WN.mph = null; poll.model = null; pwsReset();
   FL.quiet = 1; render({}); FL.quiet = 0;
   const now = poll(true), st = loadStats(), hist = loadHist(), rose = ROSE.mode !== 'today' ? loadRose() : now;
   // Forecast, outlook chips, air quality, quakes, airport and radar for the new place (each drops answers for an old place)
   aerisData = null; hourly = null; $('aeris').textContent = ''; outlookReset(); AQ.pm = AQ.dust = null; QK = null;
   const fc = loadAeris(), ap = apForPlace().then(async () => { for (let i = 0; cardOn('airport') && AP.busy && i < 80; i++) await new Promise(r => setTimeout(r, 100)); });   // the chosen airport's reports load in a second step
-  loadAQ(); loadQuakes(); loadFires(); setRadar(); loadAurora(); loadSnow(); loadTides();   // loadTides: tides for a place near the sea (tides.js); aurora advice depends on the place's latitude; loadSnow: JMA snow, home station only (forgets it for a place)
+  loadAQ(); loadQuakes(); loadFires(); setRadar(); loadAurora(); loadSnow(); loadTides();   // loadTides: tides for a place near the sea (tides.js); aurora advice depends on the place's latitude; loadSnow: JMA snow, the station or a place in Japan
   setTimeout(xwTick, 3000);
   warnReset(); renderWarn(); loadWarn();   // warnings for the new place   // outlook chips for the new place, like at start-up (the hourly forecast is there by then for the rain/thunder checks)
   return { now, wind:now, pressure:now, rain:now, uv:now, forecast:fc, day24:st, records:st, history:hist, rose, airport:ap };

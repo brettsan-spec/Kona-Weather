@@ -2,14 +2,15 @@
    modern-assets/js/widgets/hero-warnings.js
    LOAD ORDER: 20 of 21   (after widgets/airport.js)
    PURPOSE: Weather warnings strip, tooltip and overlay in the "Now in …" card. Station: Japan Meteorological Agency feed (warnings.php).
+            A visitor's place in Japan: JMA too (warnings.php?lat&lon, its town picked out on the server, lib/jmatown.php, 2026-12-20), Xweather as the backup.
             USA and its territories (station or place): the National Weather Service itself (nws.php), Xweather as the backup.
             Anywhere else outside Japan: official alerts via Xweather (xweather.php?a=alerts; NWS, Environment Canada, MeteoAlarm, UK Met Office,
-            JMA, BoM, …) for the countries in XW_ALERT_CC; elsewhere "No warning feed for this country".
+            BoM, …) for the countries in XW_ALERT_CC; elsewhere "No warning feed for this country".
             Europe without an Xweather key, or when Xweather doesn't answer: MeteoAlarm (meteoalarm.php, 2026-12-18; lib/meteoalarm.php lists its terms).
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (47): jmaHere, NWS_CC, nwsHere, WARN, WARN_OLD, wNow, wOld, wLive, warnReset, warnTick, XW_ALERT_CC, NWS_SEV, nwsItem, MA_CC, MA_LV, maItem, MA_DELAY, XW_SEV, XW_IC, xwItem, wLook, wName, N_RAIN, N_FLOOD, N_WIND, N_SNOW, N_BLIZ, N_WAVE, N_SURGE, N_SLIDE, WT, WLV, wInfo, JMA_URG, parseWarn, loadWarn, WO, renderWarn, wChk, drawWsheet, wPage, wTipHtml, wTip, wOpen, wClose
+   DECLARES (49): jmaHere, jmaPlace, jmaItems, NWS_CC, nwsHere, WARN, WARN_OLD, wNow, wOld, wLive, warnReset, warnTick, XW_ALERT_CC, NWS_SEV, nwsItem, MA_CC, MA_LV, maItem, MA_DELAY, XW_SEV, XW_IC, xwItem, wLook, wName, N_RAIN, N_FLOOD, N_WIND, N_SNOW, N_BLIZ, N_WAVE, N_SURGE, N_SLIDE, WT, WLV, wInfo, JMA_URG, parseWarn, loadWarn, WO, renderWarn, wChk, drawWsheet, wPage, wTipHtml, wTip, wOpen, wClose
    NEEDS AT LOAD TIME (must already be loaded):
       config.js: LOC_HOME
       core.js: $, isHome
@@ -24,14 +25,15 @@
    Each report holds warning.class20Items[]; the entry whose areaCode is CFG.warnArea (Fujisato) lists the codes in force.
    Tried via your own warnings.php first (no browser cross-site issues, cached), then directly from JMA. */
 /* JMA (Japan Meteorological Agency) is used only for the home station when it is in Japan (CFG.warnArea is a JMA town code);
-   a station elsewhere, and every visitor place, uses official alerts via Xweather. */
-const jmaHere = () => isHome() && LOC_HOME.cc === 'JP';
+   a visitor's place in Japan asks warnings.php with its position (jmaPlace); anywhere else uses another service (loadWarn).
+   WARN.area = the JMA town code of the place shown, for the link to JMA's page. */
+const jmaHere = () => isHome() && LOC_HOME.cc === 'JP', jmaPlace = () => !isHome() && LOC.cc === 'JP';
 // The USA and its territories: the National Weather Service directly (2026-12-18), asked once a minute while the page is in view.
 const NWS_CC = new Set(['US', 'PR', 'GU', 'VI', 'AS', 'MP']), nwsHere = () => NWS_CC.has(LOC.cc);
 /* status: loading | ok | error | nofeed | nokey (no Xweather key on the server). at = when the AGENCY's data was last really read (ms, this
    computer's clock), not when we last asked: until 2026-12-18 an old "No active warnings" stayed on screen while the feed was failing.
    skew = this computer's clock minus the server's; tried = the last attempt. */
-const WARN = {}, warnReset = () => Object.assign(WARN, { items:[], codes:new Set(), status:'loading', at:0, rep:'', skew:0, tried:0, src:jmaHere() ? 'jma' : nwsHere() ? 'nws' : 'xw' }); warnReset();
+const WARN = {}, warnReset = () => Object.assign(WARN, { items:[], codes:new Set(), status:'loading', at:0, rep:'', skew:0, tried:0, area:'', src:jmaHere() || jmaPlace() ? 'jma' : nwsHere() ? 'nws' : 'xw' }); warnReset();
 const WARN_OLD = { nws:5, jma:15, xw:25, ma:10 };   // minutes without a fresh answer before "not confirmed" (a bit over what is normal: NWS 1 + 1, JMA 5 + 2, Xweather 5 + 10; MeteoAlarm 2 + 3, and its terms allow 10 at most)
 const wNow = () => Date.now() - WARN.skew, wOld = () => WARN.status === 'ok' && Date.now() - WARN.at > WARN_OLD[WARN.src] * 6e4;
 const wLive = () => WARN.items.filter(w => !w.end || w.end > wNow());   // a warning past its own end is dropped at once, also without a new answer
@@ -99,7 +101,7 @@ const WT = {   // code: [level, icon, English, Japanese, what it means]
   '17':[2,'droplets','Snow Melting Advisory','融雪注意報','Rapid melting may cause local flooding or slides of wet snow.'],
   '18':[2,'waves','Flood Advisory','洪水注意報','River levels may rise. Avoid riverbanks.'],
   '19':[2,'waves','Storm Surge Advisory','高潮注意報','Sea level may rise above normal along the coast.'],
-  '20':[2,'cloud-fog','Dense Fog Advisory','濃霧注意報','Visibility may fall to about 100 m (Akita criterion). Drive slowly with fog lights on and keep your distance.'],
+  '20':[2,'cloud-fog','Dense Fog Advisory','濃霧注意報','Visibility may fall to about 100 m. Drive slowly with fog lights on and keep your distance.'],
   '21':[2,'flame','Dry Air Advisory','乾燥注意報','Very low humidity. Fires spread easily, so take care with open flames.'],
   '22':[2,'mountain-snow','Avalanche Advisory','なだれ注意報','Snow on slopes may slide. Stay away from steep, snow-covered slopes.'],
   '23':[2,'thermometer-snowflake','Low Temperature Advisory','低温注意報','Unusually cold. Protect pipes, crops and vulnerable people.'],
@@ -131,6 +133,8 @@ function parseWarn(j) {
   const items = [...found].map(([code, status]) => Object.assign(wInfo(code), { status })).sort((a, b) => b.lv - a.lv || a.code.localeCompare(b.code));
   return { items, rep };
 }
+// JMA's level 4 and 5 warnings also go to the urgent banner. part = a split city's part the warning is limited to (places only)
+const jmaItems = L => L.map(w => Object.assign(w, { id:w.code, urg:w.lv >= 4 ? JMA_URG[w.code] || 'other' : '', top:w.lv === 5 }));
 async function loadWarn() {
   const key = placeKey(); WARN.tried = Date.now();
   // → [answer, time (this computer's clock) the agency's data was read, clock difference]; 'at' / X-Checked-At come from the server
@@ -151,10 +155,22 @@ async function loadWarn() {
       } catch (e) { /* try the next source */ }
     }
     if (key !== placeKey()) return;
-    if (best && best[1] >= WARN.at) { best[0].items.forEach(w => { w.id = w.code; w.urg = w.lv >= 4 ? JMA_URG[w.code] || 'other' : ''; w.top = w.lv === 5; }); put('jma', best[0].items, best[1], best[2], best[0].rep); } else fail();
+    if (best && best[1] >= WARN.at) { WARN.area = CFG.warnArea; put('jma', jmaItems(best[0].items), best[1], best[2], best[0].rep); } else fail();
     return;
   }
-  if (nwsHere()) {
+  if (jmaPlace()) {
+    try {
+      const g = await get('warnings.php?' + placeQs().slice(1)); if (!g) return; if (!g[0].ok) throw 0;
+      if (WARN.src === 'jma' && g[1] < WARN.at) return fail();
+      if (Date.now() - g[1] < WARN_OLD.jma * 6e4 || !xwOn()) {
+        WARN.area = g[0].town || '';
+        return put('jma', jmaItems(g[0].items.map(i => Object.assign(wInfo(i.code), { status:i.status, part:i.part ? i.part[LANG === 'ja' ? 'ja' : 'en'] : '' })).sort((a, b) => b.lv - a.lv || a.code.localeCompare(b.code))), g[1], g[2], g[0].rep);
+      }
+    } catch (e) { /* below */ }
+    if (key !== placeKey()) return;
+    if (WARN.src === 'jma' && WARN.at && !wOld()) return fail();      // a short gap
+    if (!xwOn()) return fail();
+  } else if (nwsHere()) {
     try { const g = await get('nws.php?' + placeQs().slice(1)); if (!g) return; if (!g[0].ok) throw 0; if (WARN.src === 'nws' && g[1] < WARN.at) return fail(); if (Date.now() - g[1] < WARN_OLD.nws * 6e4 || !xwOn()) return put('nws', (g[0].items || []).map(nwsItem), g[1], g[2]); }
     catch (e) { /* below */ }
     if (key !== placeKey()) return;
@@ -221,7 +237,7 @@ function drawWsheet() {
   else if (!items.length) body = `<div class="flex-1 flex flex-col items-center justify-center gap-2 text-center"><span class="wb big" style="background:#10b981;color:#fff"><i data-lucide="shield-check" class="w-5 h-5"></i></span><div class="font-semibold">${tl('No warnings or advisories in effect')}</div><div class="m text-sm">${jma ? tl('JMA has nothing issued for {p} right now.', { p:place }) : tl('No official alerts are in force for {p} right now.', { p:place })}</div>${delay}</div>`;
   else body = `<div class="wslist flex flex-col gap-2 overflow-y-auto min-h-0">` + items.map(w => {
     const L = wLook(w);
-    return `<div class="flex gap-3 rounded-2xl border border-white/10 bg-white/5 p-3"><span class="wb big ${w.lv >= 3 ? 'p' : ''}" style="background:${L.c};color:${L.fg};--wc:${L.c};${L.ring ? `box-shadow:0 0 0 2px ${L.ring}` : ''}"><i data-lucide="${w.ic}" class="w-5 h-5"></i></span><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><b class="text-sm">${esc(wName(w))}</b><span class="chip !py-0${w.cls ? ' ' + w.cls : w.look ? '' : w.lv === 2 ? ' wl2' : w.lv === 3 ? ' wl3' : ' wl4'}"${w.look && !w.cls ? ` style="color:${L.c}"` : ''}>${w.look ? esc(tlc('sev', L.n)) : esc(tl('Level {n} · {name}', { n:w.lv, name:tl(L.n) }))}</span></div><div class="m text-xs">${w.own ? `<span lang="${esc(w.ol)}">${esc(w.own)}</span> · ` : w.jp && wName(w) !== w.jp ? esc(w.jp) + ' · ' : ''}${esc(LANG === 'ja' && stx[w.status] ? w.status : tl(stx[w.status] || w.status || ''))}</div><p class="text-xs mt-1${w.tx ? ' wsofc' : ''}"${w.tx ? ` lang="${esc(w.tx)}"` : ''}>${esc(w.tx ? w.note : tl(w.note))}</p></div></div>`;
+    return `<div class="flex gap-3 rounded-2xl border border-white/10 bg-white/5 p-3"><span class="wb big ${w.lv >= 3 ? 'p' : ''}" style="background:${L.c};color:${L.fg};--wc:${L.c};${L.ring ? `box-shadow:0 0 0 2px ${L.ring}` : ''}"><i data-lucide="${w.ic}" class="w-5 h-5"></i></span><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><b class="text-sm">${esc(wName(w))}</b><span class="chip !py-0${w.cls ? ' ' + w.cls : w.look ? '' : w.lv === 2 ? ' wl2' : w.lv === 3 ? ' wl3' : ' wl4'}"${w.look && !w.cls ? ` style="color:${L.c}"` : ''}>${w.look ? esc(tlc('sev', L.n)) : esc(tl('Level {n} · {name}', { n:w.lv, name:tl(L.n) }))}</span></div><div class="m text-xs">${w.own ? `<span lang="${esc(w.ol)}">${esc(w.own)}</span> · ` : w.jp && wName(w) !== w.jp ? esc(w.jp) + ' · ' : ''}${esc(LANG === 'ja' && stx[w.status] ? w.status : tl(stx[w.status] || w.status || ''))}${w.part ? ' · ' + esc(tl('only for {p}', { p:w.part })) : ''}</div><p class="text-xs mt-1${w.tx ? ' wsofc' : ''}"${w.tx ? ` lang="${esc(w.tx)}"` : ''}>${esc(w.tx ? w.note : tl(w.note))}</p></div></div>`;
   }).join('') + delay + '</div>';
   if (old) body = `<div class="chip chipw wsold">${tl(items.length ? 'These warnings could not be confirmed since {t}. They may have changed or ended.' : 'No answer from the warning service since {t}. New warnings may be missing here: please check the official page or local media.', { t:wChk() })}</div>` + body;
   const chk = WARN.at ? tl(' · checked {t}', { t:new Date(WARN.at).toLocaleTimeString(lc('en-GB'), { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit' }) }) : '';
@@ -231,7 +247,7 @@ function drawWsheet() {
   WO.shown = true; lucide.createIcons();
   const now = s.querySelector('.wslist'); if (now) now.scrollTop = top; if (foc) s.querySelector('[data-wclose]').focus();   // a refresh while reading keeps the place
 }
-const wPage = () => WARN.src === 'jma' ? `https://www.jma.go.jp/bosai/warning/#area_type=class20s&amp;area_code=${esc(CFG.warnArea)}&amp;lang=${LANG === 'ja' ? 'ja' : 'en'}`
+const wPage = () => WARN.src === 'jma' ? `https://www.jma.go.jp/bosai/warning/#${WARN.area || isHome() ? `area_type=class20s&amp;area_code=${esc(WARN.area || CFG.warnArea)}&amp;` : ''}lang=${LANG === 'ja' ? 'ja' : 'en'}`
   : WARN.src === 'nws' ? `https://forecast.weather.gov/MapClick.php?lat=${LOC.lat.toFixed(2)}&amp;lon=${LOC.lon.toFixed(2)}` : WARN.src === 'ma' ? 'https://www.meteoalarm.org/' : '';   // the agency's own page (attribute-ready)
 /* Hovering the badges only shows a small tooltip (after a short pause); the full overlay opens on click / tap / Enter. */
 function wTipHtml() {

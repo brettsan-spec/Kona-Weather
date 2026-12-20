@@ -1,7 +1,7 @@
 <?php
 /* =============================================================================
    lib/jmasnow.php — snow on the ground and precipitation from JMA's AMeDAS stations, for the home station (owner's request
-   2026-12-05: the Davis rain gauge plugs with snow in winter, so it reads nothing while it snows). Web-blocked by lib/.htaccess.
+   2026-12-05; snow depth also for visitors' places in Japan since 2026-12-20, snow_place() below: the Davis rain gauge plugs with snow in winter, so it reads nothing while it snows). Web-blocked by lib/.htaccess.
    Two stations, set in station_config.php (Japan only; empty = off):
      jma_snow    the nearest AMeDAS station that MEASURES SNOW (Fujisato: 32126 Takanosu, 12 km): depth on the ground, new snow in
                  the last 1/6/12/24 h (hourly), plus today's normal, % of normal and its record from JMA's snow table (snc00_rct.csv)
@@ -31,12 +31,16 @@ function jma_get(string $url): ?string {
 function jma_v($f): ?float { return is_array($f) && isset($f[0]) && is_numeric($f[0]) && in_array((int)($f[1] ?? 0), [0, 1], true) ? (float)$f[0] : null; }   // [value, quality]
 function jma_ms(string $k): int { return (int)(DateTime::createFromFormat('YmdHis', $k, new DateTimeZone('Asia/Tokyo'))->getTimestamp() * 1000); }
 
-// Station names and distance from the home station (amedastable.json, kept 30 days)
-function jma_station(string $code): ?array {
+// Every AMeDAS station (amedastable.json, kept 30 days)
+function jma_table(): array {
   $r = cache_remember('jma:amedastable', 'jma', function () { $b = jma_get(JMA_BASE . 'const/amedastable.json'); return $b && json_decode($b) ? [$b, 30 * 86400] : null; });
-  $t = $r ? json_decode($r['body'], true) : null; $s = $t[$code] ?? null; if (!$s) return null;
+  return $r ? (array)json_decode($r['body'], true) : [];
+}
+// One station's names, height and distance from the home station (or from a visitor's place)
+function jma_station(string $code, float $lat = STATION_LAT, float $lon = STATION_LON, ?array $t = null): ?array {
+  $s = ($t ?? jma_table())[$code] ?? null; if (!$s) return null;
   $la = $s['lat'][0] + $s['lat'][1] / 60; $lo = $s['lon'][0] + $s['lon'][1] / 60; $rad = M_PI / 180;
-  $h = sin(($la - STATION_LAT) * $rad / 2) ** 2 + cos(STATION_LAT * $rad) * cos($la * $rad) * sin(($lo - STATION_LON) * $rad / 2) ** 2;
+  $h = sin(($la - $lat) * $rad / 2) ** 2 + cos($lat * $rad) * cos($la * $rad) * sin(($lo - $lon) * $rad / 2) ** 2;
   return ['en' => (string)($s['enName'] ?? $code), 'ja' => (string)($s['kjName'] ?? ''), 'km' => round(2 * 6371 * asin(sqrt($h)), 1), 'alt' => (int)($s['alt'] ?? 0)];
 }
 // All readings of one station from $fromMs on: key "YYYYMMDDHHMMSS" (JST) => fields. Fetches the 3-hour blocks that cover it.
@@ -88,6 +92,60 @@ function snow_season(string $st): ?array {
   } catch (Throwable $e) { return null; }   // table not made yet
 }
 
+// One station's last day of hourly snow: [figures for the Snow section | null, chart rows [ms, depth, new 1h], log rows]
+function snow_hours(string $code): array {
+  $today = (new DateTime('now', new DateTimeZone('Asia/Tokyo')))->format('Ymd');
+  $H = array_filter(jma_points($code, (int)(time() * 1000 - 26 * 36e5)), fn($v, $k) => substr($k, 10) === '0000' && array_key_exists('snow', $v), ARRAY_FILTER_USE_BOTH);
+  if (!$H) return [null, [], []];
+  $lk = array_key_last($H); $L = $H[$lk]; $lms = jma_ms($lk); $ago = null; $max = null; $log = []; $h = [];
+  foreach ($H as $k => $v) {
+    $k = (string)$k; $ms = jma_ms($k); $dep = jma_v($v['snow'] ?? null); $n1 = jma_v($v['snow1h'] ?? null);
+    if ($ms === $lms - 24 * 3600000) $ago = $v;
+    if (substr($k, 0, 8) === $today && $k > $today . '000000' && $dep !== null) $max = max($max ?? 0, $dep);
+    if ($ms >= $lms - 24 * 3600000) $h[] = [$ms, $dep, $n1];
+    $log[] = [intdiv($ms, 1000), $dep, $n1, null];
+  }
+  $tb = jma_snow_table($code);
+  return [['depth' => jma_v($L['snow'] ?? null), 'depth24' => $ago ? jma_v($ago['snow'] ?? null) : null,
+    'n1' => jma_v($L['snow1h'] ?? null), 'n6' => jma_v($L['snow6h'] ?? null), 'n12' => jma_v($L['snow12h'] ?? null), 'n24' => jma_v($L['snow24h'] ?? null),
+    'max' => $max, 'normal' => $tb['normal'] ?? null, 'pct' => $tb['pct'] ?? null, 'rec' => $tb['rec'] ?? null, 'at' => $lms], $h, $log];
+}
+
+/* Snow for a visitor's place in Japan (owner's request 2026-12-20; snow.php?lat=&lon=): the best of JMA's ~340 snow gauges near it, within
+   SNOW_KM and SNOW_DZ metres higher or lower (depth changes quickly with height: every 20 m counts like 1 km), or, when the place's height
+   isn't known, within 10 km. JMA's hourly map (all stations in one file, one request an hour for everybody) says which gauges work and
+   whether there is any snow; only then is that station's last day fetched (kept 5 min, shared). Not logged, so no winter totals. */
+const SNOW_KM = 25, SNOW_DZ = 300;
+function snow_map(): array {   // {code: [depth, new 24 h]} of the newest full hour
+  $r = cache_remember('jma:snowmap:v1', 'jma', function () {
+    $t = new DateTime('now', new DateTimeZone('Asia/Tokyo')); $t->setTime((int)$t->format('G'), 0);
+    for ($i = 0; $i < 2; $i++, $t->modify('-1 hour')) {                   // the new hour's file comes some minutes after it
+      $b = jma_get(JMA_BASE . 'data/map/' . $t->format('YmdHis') . '.json'); $j = $b ? json_decode($b, true) : null; $o = [];
+      foreach ((array)$j as $c => $v) if (isset($v['snow']) && ($d = jma_v($v['snow'])) !== null) $o['s' . $c] = [$d, jma_v($v['snow24h'] ?? null)];
+      if ($o) return [json_encode($o), 600];
+    }
+    return is_array($j ?? null) ? ['{}', 600] : null;                     // summer: the gauges are switched off
+  }, ['failBody' => '{}']);
+  return $r ? (array)json_decode($r['body'], true) : [];
+}
+function snow_place(float $lat, float $lon): array {
+  $M = snow_map(); if (!$M) return ['ok' => false, 'reason' => 'unavailable'];
+  $T = jma_table(); $la = sprintf('%.2f', $lat); $lo = sprintf('%.2f', $lon); $C = [];
+  foreach ($M as $k => $_) { $c = substr($k, 1); $s = jma_station($c, $lat, $lon, $T); if ($s && $s['km'] <= SNOW_KM) $C[$c] = $s; }
+  if (!$C) return ['ok' => true, 'snow' => null];
+  require_once __DIR__ . '/elev.php'; $e = place_elev($la, $lo); $best = null; $bc = '';
+  foreach ($C as $c => $s) {
+    $dz = $e === null ? null : (int)round($s['alt'] - $e); if ($dz === null ? $s['km'] > 10 : abs($dz) > SNOW_DZ) continue;
+    $w = $s['km'] + abs($dz ?? 0) / 20; if (!$best || $w < $best['w']) { $best = ['w' => $w, 'dz' => $dz] + $s; $bc = (string)$c; }
+  }
+  if (!$best) return ['ok' => true, 'snow' => null];
+  unset($best['w']); [$dep, $n24] = $M['s' . $bc];
+  if (!($dep > 0 || $n24 > 0)) return ['ok' => true, 'snow' => ['st' => $best, 'depth' => $dep, 'n24' => $n24], 'prec' => null, 'h' => []];   // no snow there: nothing is shown
+  $r = cache_remember("jma:snowst:v1:$bc", 'jma', function () use ($bc) { [$sn, $h] = snow_hours($bc); return $sn ? [json_encode(['snow' => $sn, 'h' => $h]), 300] : null; }, ['ipLimit' => true]);
+  $j = $r ? json_decode($r['body'], true) : null; if (empty($j['snow'])) return ['ok' => false, 'reason' => 'unavailable'];
+  return ['ok' => true, 'snow' => ['st' => $best] + $j['snow'], 'prec' => null, 'h' => $j['h'], 'at' => $j['snow']['at']];
+}
+
 // The combined answer for the page (snow.php) and the every-minute task. Saved 5 min; every refresh also writes the log.
 function snow_data(): array {
   if (JMA_SNOW === '' && JMA_PRECIP === '') return ['ok' => false, 'off' => true];
@@ -96,22 +154,10 @@ function snow_data(): array {
     $tz = new DateTimeZone('Asia/Tokyo'); $today = (new DateTime('now', $tz))->format('Ymd');
     $out = ['ok' => true, 'snow' => null, 'prec' => null, 'h' => [], 'at' => 0];
     if (JMA_SNOW !== '') {
-      $P = jma_points(JMA_SNOW, (int)$from); $H = array_filter($P, fn($v, $k) => substr($k, 10) === '0000' && array_key_exists('snow', $v), ARRAY_FILTER_USE_BOTH);
-      if ($H) {
-        $lk = array_key_last($H); $L = $H[$lk]; $lms = jma_ms($lk); $ago = null; $max = null; $log = [];
-        foreach ($H as $k => $v) {
-          $ms = jma_ms($k); $dep = jma_v($v['snow'] ?? null); $n1 = jma_v($v['snow1h'] ?? null);
-          if ($ms === $lms - 24 * 3600000) $ago = $v;
-          if (substr($k, 0, 8) === $today && $k > $today . '000000' && $dep !== null) $max = max($max ?? 0, $dep);
-          if ($ms >= $lms - 24 * 3600000) $out['h'][] = [$ms, $dep, $n1];
-          $log[] = [intdiv($ms, 1000), $dep, $n1, null];
-        }
+      [$sn, $out['h'], $log] = snow_hours(JMA_SNOW);
+      if ($sn) {
         if ($db) snow_log($db, JMA_SNOW, $log);
-        $tb = jma_snow_table(JMA_SNOW);
-        $out['snow'] = ['st' => jma_station(JMA_SNOW), 'depth' => jma_v($L['snow'] ?? null), 'depth24' => $ago ? jma_v($ago['snow'] ?? null) : null,
-          'n1' => jma_v($L['snow1h'] ?? null), 'n6' => jma_v($L['snow6h'] ?? null), 'n12' => jma_v($L['snow12h'] ?? null), 'n24' => jma_v($L['snow24h'] ?? null),
-          'max' => $max, 'normal' => $tb['normal'] ?? null, 'pct' => $tb['pct'] ?? null, 'rec' => $tb['rec'] ?? null, 'at' => $lms];
-        $out['at'] = $lms;
+        $out['snow'] = ['st' => jma_station(JMA_SNOW)] + $sn; $out['at'] = $sn['at'];
       }
     }
     if (JMA_PRECIP !== '') {

@@ -409,7 +409,7 @@ Object.assign(I18N, {
   'Rapid melting may cause local flooding or slides of wet snow.': '急な融雪により、局地的な浸水やぬれ雪のなだれのおそれがあります。',
   'River levels may rise. Avoid riverbanks.': '川の水位が上がるおそれがあります。川岸に近づかないでください。',
   'Sea level may rise above normal along the coast.': '沿岸で潮位が平常より高くなるおそれがあります。',
-  'Visibility may fall to about 100 m (Akita criterion). Drive slowly with fog lights on and keep your distance.': '見通しが約100mまで悪くなるおそれがあります（秋田県の基準）。フォグランプを点け、速度を落として車間距離をとってください。',
+  'Visibility may fall to about 100 m. Drive slowly with fog lights on and keep your distance.': '見通しが約100mまで悪くなるおそれがあります。フォグランプを点け、速度を落として車間距離をとってください。',
   'Very low humidity. Fires spread easily, so take care with open flames.': '空気が非常に乾燥しています。火が燃え広がりやすいので、火の取り扱いに注意してください。',
   'Snow on slopes may slide. Stay away from steep, snow-covered slopes.': '斜面の雪が崩れるおそれがあります。雪の積もった急斜面に近づかないでください。',
   'Unusually cold. Protect pipes, crops and vulnerable people.': '平年より著しく寒くなります。水道管や農作物の凍結、体の弱い人に注意してください。',
@@ -696,7 +696,7 @@ Object.assign(I18N, {
   "Neap tides: a smaller range than usual (half moon)": "小潮：干満の差がふだんより小さい（半月のころ）",
   "{v} m": "{v} m",
   "{v} ft": "{v} ft",
-  "(tide tables, processed by this site)": "（潮位表、当サイトで加工）",
+  "(tide tables, snow depth and warnings, processed by this site)": "（潮位表・積雪・警報、当サイトで加工）",
   "NOAA tide predictions": "NOAA 潮汐予測",
   "Total lunar eclipse": "皆既月食",
   "Partial lunar eclipse": "部分月食",
@@ -936,4 +936,9 @@ Object.assign(I18N, {
   "Explore it in Windy": "Windyで詳しく見る",
   "Rain and snow radar around {p}, {t}": "{p}周辺の雨雪レーダー、{t}",
   "Not available": "利用できません",
+  // snow and JMA warnings for places in Japan (2026-12-20)
+  "only for {p}": "{p}のみ",
+  "{v} higher than here": "ここより{v}高い",
+  "{v} lower than here": "ここより{v}低い",
+  "The gauge is {h}.": "観測所は{h}場所にあります。",
 });

@@ -296,6 +296,7 @@ In snowy places a rain gauge clogs with snow and reads nothing. In Japan the pag
   - To find numbers: open JMA's AMeDAS map (https://www.jma.go.jp/bosai/amedas/), click a station near you and choose *Snow depth* (積雪深) to see if it measures snow; the number is in the page address (`amdno=32126`). Or search `https://www.jma.go.jp/bosai/amedas/const/amedastable.json` for your town's name.
 - `CFG.snowJma` in `config.js` switches it on the page (`true`).
 - **Outside Japan:** set both to `''` and `CFG.snowJma` to `false`.
+- **Places visitors choose in Japan** need no setup, wherever your own station is: the page finds JMA's best snow gauge near the place and the warnings of its town by itself (no key, no scheduled task). Their hours are not logged, so places have no winter totals.
 - **Snow log (for the winter totals):** the cache database table `snow_hour` ([Cache database](#cache-database)) keeps one row per hour, because JMA only keeps the last few days online. The every-minute task (Optional extras, lightning log) writes it, also when nobody has the page open. Without the table or the task everything else still works; only "Snowfall this winter" and "Deepest this winter" are missing.
 - **Testing it (any time of year):** add `?snowdemo=1` to the page address, for example `https://example.com/pws/?snowdemo=1`. The page then shows made-up winter snow, so you can see everything without waiting for real snow:
   - the "Snow on the ground" line and the snowy ground in the Now card;

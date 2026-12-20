@@ -697,7 +697,7 @@ Object.assign(I18N, {
   'Rapid melting may cause local flooding or slides of wet snow.': "Snel smelten kan plaatselijk overstromingen of afschuivende natte sneeuw veroorzaken.",
   'River levels may rise. Avoid riverbanks.': "Rivieren kunnen stijgen. Blijf weg van rivieroevers.",
   'Sea level may rise above normal along the coast.': "De zeespiegel kan langs de kust hoger komen dan normaal.",
-  'Visibility may fall to about 100 m (Akita criterion). Drive slowly with fog lights on and keep your distance.': "Het zicht kan dalen tot ongeveer 100 m (criterium van Akita). Rijd langzaam met mistlampen aan en houd afstand.",
+  'Visibility may fall to about 100 m. Drive slowly with fog lights on and keep your distance.': "Het zicht kan dalen tot ongeveer 100 m. Rijd langzaam met mistlampen aan en houd afstand.",
   'Very low humidity. Fires spread easily, so take care with open flames.': "Zeer lage luchtvochtigheid. Brand verspreidt zich gemakkelijk, dus wees voorzichtig met open vuur.",
   'Snow on slopes may slide. Stay away from steep, snow-covered slopes.': "Sneeuw op hellingen kan gaan schuiven. Blijf weg van steile, besneeuwde hellingen.",
   'Unusually cold. Protect pipes, crops and vulnerable people.': "Ongewoon koud. Bescherm leidingen, gewassen en kwetsbare mensen.",
@@ -1061,7 +1061,7 @@ Object.assign(I18N, {
   "Neap tides: a smaller range than usual (half moon)": "Doodtij: een kleiner verschil dan normaal (halve maan)",
   "{v} m": "{v} m",
   "{v} ft": "{v} ft",
-  "(tide tables, processed by this site)": "(getijtafels, verwerkt door deze site)",
+  "(tide tables, snow depth and warnings, processed by this site)": "(getijtafels, sneeuwhoogte en waarschuwingen, verwerkt door deze site)",
   "NOAA tide predictions": "Getijvoorspellingen NOAA",
   "Total lunar eclipse": "Totale maansverduistering",
   "Partial lunar eclipse": "Gedeeltelijke maansverduistering",
@@ -1301,4 +1301,9 @@ Object.assign(I18N, {
   "Explore it in Windy": "Verken hem in Windy",
   "Rain and snow radar around {p}, {t}": "Regen- en sneeuwradar rond {p}, {t}",
   "Not available": "Niet beschikbaar",
+  // snow and JMA warnings for places in Japan (2026-12-20)
+  "only for {p}": "alleen voor {p}",
+  "{v} higher than here": "{v} hoger dan hier",
+  "{v} lower than here": "{v} lager dan hier",
+  "The gauge is {h}.": "Het meetpunt ligt {h}.",
 });

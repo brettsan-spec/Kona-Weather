@@ -51,9 +51,9 @@ function ubList() {
 }
 const ubKey = w => placeKey() + '|' + w.id;
 const ubTime = ms => new Date(ms).toLocaleString(lc('en-GB'), { timeZone:LOC.tz, hour:'2-digit', minute:'2-digit', ...(new Date(ms).toLocaleDateString('en-CA', { timeZone:LOC.tz }) !== locToday() ? { weekday:'short' } : {}) });
-// "Fujisato · until 17:45 (18 min left)"
+// "Fujisato · until 17:45 (18 min left)"; w.part = the part of a split Japanese city the warning is for
 function ubLeft(w, old) {
-  const p = tl(LOC.name), now = UB_DEMO ? Date.now() : wNow(), m = Math.ceil((w.till - now) / 6e4);
+  const p = w.part || tl(LOC.name), now = UB_DEMO ? Date.now() : wNow(), m = Math.ceil((w.till - now) / 6e4);
   if (w.from > now) return w.till ? tl('{p} · from {a} until {b}', { p, a:ubTime(w.from), b:ubTime(w.till) }) : tl('{p} · from {a}', { p, a:ubTime(w.from) });
   if (!w.till) return tl('{p} · until further notice', { p });
   return m <= 90 && !old ? tl('{p} · until {t} ({n} min left)', { p, t:ubTime(w.till), n:m }) : tl('{p} · until {t}', { p, t:ubTime(w.till) });

@@ -697,7 +697,7 @@ Object.assign(I18N, {
   'Rapid melting may cause local flooding or slides of wet snow.': "Lo scioglimento rapido può causare allagamenti locali o scivolamenti di neve bagnata.",
   'River levels may rise. Avoid riverbanks.': "Il livello dei fiumi può salire. Evita gli argini.",
   'Sea level may rise above normal along the coast.': "Il livello del mare può salire oltre il normale lungo la costa.",
-  'Visibility may fall to about 100 m (Akita criterion). Drive slowly with fog lights on and keep your distance.': "La visibilità può scendere a circa 100 m (criterio di Akita). Guida piano con i fendinebbia accesi e mantieni la distanza.",
+  'Visibility may fall to about 100 m. Drive slowly with fog lights on and keep your distance.': "La visibilità può scendere a circa 100 m. Guida piano con i fendinebbia accesi e mantieni la distanza.",
   'Very low humidity. Fires spread easily, so take care with open flames.': "Umidità molto bassa. Gli incendi si propagano facilmente: attenzione alle fiamme libere.",
   'Snow on slopes may slide. Stay away from steep, snow-covered slopes.': "La neve sui pendii può scivolare. Stai lontano dai pendii ripidi innevati.",
   'Unusually cold. Protect pipes, crops and vulnerable people.': "Freddo insolito. Proteggi tubature, colture e persone vulnerabili.",
@@ -1061,7 +1061,7 @@ Object.assign(I18N, {
   "Neap tides: a smaller range than usual (half moon)": "Marea di quadratura: escursione minore del solito (mezza luna)",
   "{v} m": "{v} m",
   "{v} ft": "{v} ft",
-  "(tide tables, processed by this site)": "(tavole di marea, elaborate da questo sito)",
+  "(tide tables, snow depth and warnings, processed by this site)": "(tavole di marea, altezza della neve e allerte, elaborate da questo sito)",
   "NOAA tide predictions": "Previsioni di marea NOAA",
   "Total lunar eclipse": "Eclissi lunare totale",
   "Partial lunar eclipse": "Eclissi lunare parziale",
@@ -1301,4 +1301,9 @@ Object.assign(I18N, {
   "Explore it in Windy": "Esplorala su Windy",
   "Rain and snow radar around {p}, {t}": "Radar di pioggia e neve intorno a {p}, {t}",
   "Not available": "Non disponibile",
+  // snow and JMA warnings for places in Japan (2026-12-20)
+  "only for {p}": "solo per {p}",
+  "{v} higher than here": "{v} più in alto di qui",
+  "{v} lower than here": "{v} più in basso di qui",
+  "The gauge is {h}.": "La stazione si trova {h}.",
 });

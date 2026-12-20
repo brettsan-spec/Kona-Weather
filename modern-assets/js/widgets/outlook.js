@@ -29,7 +29,7 @@ function ltText(html) { return `<span>${html}</span>`; }
 function thunderGate() {
   const rows = hourly && hourly.rows ? hourly.rows.slice(0, 3) : [];
   if (rows.some(r => /thunder|storm/i.test(r.txt || ''))) return true;
-  if (typeof WARN !== 'undefined' && WARN.src === 'jma' && (WARN.codes.has('14') || WARN.codes.has(14))) return true;   // JMA warnings are Fujisato's
+  if (isHome() && typeof WARN !== 'undefined' && WARN.src === 'jma' && (WARN.codes.has('14') || WARN.codes.has(14))) return true;   // home only: an advisory often lasts all day, and each look at a visitor's place costs 10 accesses
   return Date.now() - XW.ltSeen < 30 * 60e3;
 }
 

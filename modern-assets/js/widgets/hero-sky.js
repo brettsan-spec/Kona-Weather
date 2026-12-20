@@ -47,7 +47,7 @@ function liveSky(o, night) {
 function condHint(fc) {
   let h = (fc || '').toLowerCase();
   if (typeof hourly !== 'undefined' && hourly && hourly.rows && hourly.rows[0] && Math.abs(Date.now() - hourly.rows[0].ts) < 90 * 6e4) h += ' ' + String(hourly.rows[0].txt || '').toLowerCase();
-  if (WARN.src === 'jma' && WARN.codes.has('20')) h += ' dense fog advisory';   // JMA warnings are Fujisato's
+  if (WARN.src === 'jma' && WARN.codes.has('20')) h += ' dense fog advisory';   // JMA: the station's town, or a place in Japan
   return h;
 }
 /* Fog has no sensor of its own. It is inferred from the station: air at (or almost at) its dew point, very high humidity,

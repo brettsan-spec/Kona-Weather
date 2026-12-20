@@ -697,7 +697,7 @@ Object.assign(I18N, {
   'Rapid melting may cause local flooding or slides of wet snow.': 'Schnelle Schneeschmelze kann örtliche Überflutungen oder Nassschneerutsche auslösen.',
   'River levels may rise. Avoid riverbanks.': 'Flusspegel können steigen. Ufer meiden.',
   'Sea level may rise above normal along the coast.': 'Der Meeresspiegel kann an der Küste über das Normalmaß steigen.',
-  'Visibility may fall to about 100 m (Akita criterion). Drive slowly with fog lights on and keep your distance.': 'Die Sicht kann auf etwa 100 m sinken (Kriterium von Akita). Langsam fahren, Nebelscheinwerfer an und Abstand halten.',
+  'Visibility may fall to about 100 m. Drive slowly with fog lights on and keep your distance.': 'Die Sicht kann auf etwa 100 m sinken. Langsam fahren, Nebelscheinwerfer an und Abstand halten.',
   'Very low humidity. Fires spread easily, so take care with open flames.': 'Sehr geringe Luftfeuchte. Feuer breitet sich leicht aus, Vorsicht mit offenen Flammen.',
   'Snow on slopes may slide. Stay away from steep, snow-covered slopes.': 'Schnee an Hängen kann abrutschen. Steile, verschneite Hänge meiden.',
   'Unusually cold. Protect pipes, crops and vulnerable people.': 'Ungewöhnlich kalt. Leitungen, Pflanzen und gefährdete Menschen schützen.',
@@ -1061,7 +1061,7 @@ Object.assign(I18N, {
   "Neap tides: a smaller range than usual (half moon)": "Nipptide: kleinerer Tidenhub als sonst (Halbmond)",
   "{v} m": "{v} m",
   "{v} ft": "{v} ft",
-  "(tide tables, processed by this site)": "(Gezeitentafeln, von dieser Website verarbeitet)",
+  "(tide tables, snow depth and warnings, processed by this site)": "(Gezeitentafeln, Schneehöhe und Warnungen, von dieser Website verarbeitet)",
   "NOAA tide predictions": "Gezeitenvorhersagen der NOAA",
   "Total lunar eclipse": "Totale Mondfinsternis",
   "Partial lunar eclipse": "Partielle Mondfinsternis",
@@ -1301,4 +1301,9 @@ Object.assign(I18N, {
   "Explore it in Windy": "In Windy weiter erkunden",
   "Rain and snow radar around {p}, {t}": "Regen- und Schneeradar um {p}, {t}",
   "Not available": "Nicht verfügbar",
+  // snow and JMA warnings for places in Japan (2026-12-20)
+  "only for {p}": "nur für {p}",
+  "{v} higher than here": "{v} höher als hier",
+  "{v} lower than here": "{v} tiefer als hier",
+  "The gauge is {h}.": "Die Messstelle liegt {h}.",
 });

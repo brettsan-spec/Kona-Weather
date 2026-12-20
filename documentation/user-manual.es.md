@@ -169,14 +169,14 @@ La tarjeta grande de arriba a la izquierda muestra el tiempo que hace ahora.
     - **Otoño:** suelo pardo dorado, el arce rojo intenso, el ginkgo dorado y el cerezo pardo anaranjado, algunos árboles lejanos en tonos ámbar y rojo, y hojas que vuelan en días secos y ventosos.
     - **Invierno:** suelo pardo grisáceo desnudo y los árboles pequeños sin hojas, con escarcha y nieve cuando las hay.
     Para ver cualquier estación en cualquier momento, añade `?season=spring` (o `summer`, `autumn`, `winter`) a la dirección de la página; el icono de la pestaña del navegador sigue el mismo ajuste. Con la opción «reducir movimiento» activada no hay pétalos, hojas ni luciérnagas. Los chips Máx. / Mín. tienen un fondo opaco para que los árboles de detrás nunca dificulten la lectura.
-  - **Nieve en el suelo** (estación principal en Japón): el suelo se convierte en ventisqueros blancos, más altos cuanta más nieve hay, y montones de nieve cubren los abetos y las ramas desnudas de los árboles pequeños. La profundidad exacta está en la línea «Nieve en el suelo». Los chips de la tarjeta Ahora también tienen entonces un fondo opaco, para que la escena de detrás nunca dificulte la lectura. La nieve que cae es más densa que la lluvia.
+  - **Nieve en el suelo** (en Japón): el suelo se convierte en ventisqueros blancos, más altos cuanta más nieve hay, y montones de nieve cubren los abetos y las ramas desnudas de los árboles pequeños. La profundidad exacta está en la línea «Nieve en el suelo». Los chips de la tarjeta Ahora también tienen entonces un fondo opaco, para que la escena de detrás nunca dificulte la lectura. La nieve que cae es más densa que la lluvia.
   - **Escarcha:** cuando la temperatura está en el punto de congelación o por debajo (escarcha, nieve, lluvia engelante o 0 °C / 32 °F o menos), finos cristales de hielo crecen desde los bordes de la tarjeta, como la escarcha en una ventana: en manchas irregulares, más densas en las esquinas, un poco distintas cada vez que abres la página y nunca sobre el texto de la tarjeta.
   - **Ver las animaciones de muestra:** haz clic en el pequeño botón **preview** junto al título y elige un aspecto, como *Lluvia fuerte* o *Ventisca*. La línea bajo la temperatura dice «(preview)» mientras se reproduce. Elige **Condiciones actuales** para volver al tiempo real.
 - **Condiciones ahora:** una breve descripción de lo que pasa ahora mismo, calculada a partir de las lecturas, como «Parcialmente soleado · Ventoso» o «Lluvia débil · 0.05 in/h». Describe el presente, no el pronóstico; la frase de pronóstico de la estación está en **Pronóstico y radar**.
 - **Sensación:** lo cálido o frío que se siente. Usa la sensación por viento cuando hace frío y viento, y el índice de calor cuando hace calor y humedad.
 - **Punto de rocío y humedad.**
 - **Base de las nubes:** una estimación de la altura de la parte inferior de las nubes, calculada a partir de la temperatura y el punto de rocío (unos 400 pies, o 120 m, más por cada 1 °C de diferencia), la misma regla que usa el programa CumulusMX de la estación. Es más fiable para las nubes algodonosas de buen tiempo de un día soleado y no es una medición; señálala para ver esta explicación. Se muestra en pies cuando el viento está en mph y en metros en los demás casos.
-- **Nieve en el suelo** (estación principal en Japón, solo mientras hay nieve): una pequeña línea con un copo, por ejemplo «Nieve en el suelo 42 cm» (pulgadas con °F). Procede de la estación más cercana de la Agencia Meteorológica de Japón (JMA) que mide el espesor de la nieve; señálala o tócala para ver qué estación es, a qué distancia está, la nieve nueva de las últimas 24 horas y el espesor normal para hoy. Mientras hay nieve, el paisaje de la parte inferior de la tarjeta se vuelve blanco, con ventisqueros más altos cuanta más nieve hay (ver la animación del tiempo más arriba).
+- **Nieve en el suelo** (en Japón, solo mientras hay nieve): una pequeña línea con un copo, por ejemplo «Nieve en el suelo 42 cm» (pulgadas con °F). Procede de la estación más cercana de la Agencia Meteorológica de Japón (JMA) que mide el espesor de la nieve; señálala o tócala para ver qué estación es, a qué distancia está, la nieve nueva de las últimas 24 horas y el espesor normal para hoy. Mientras hay nieve, el paisaje de la parte inferior de la tarjeta se vuelve blanco, con ventisqueros más altos cuanta más nieve hay (ver la animación del tiempo más arriba).
 - **Máxima, mínima y tendencia:** la temperatura más alta y más baja de hoy, y cuánto ha cambiado la temperatura **en la última hora** (por ejemplo −3,0°/h tras un descenso brusco). Señala o toca la tendencia para ver esta explicación. Durante un momento tras abrir la página, antes de que se cargue el historial, muestra en su lugar el cambio medio por hora de la estación en las últimas 3 horas; la descripción emergente lo indica.
 
 <img src="images/now-card-snow.webp" alt="La tarjeta Ahora con nieve en el suelo: ventisqueros blancos, nieve en los abetos y una línea que dice Nieve en el suelo 42 cm" width="440">
@@ -188,6 +188,7 @@ La tarjeta grande de arriba a la izquierda muestra el tiempo que hace ahora.
 Los avisos y advertencias meteorológicos oficiales aparecen como una franja bajo la temperatura:
 - **Estación principal:** los avisos proceden de la Agencia Meteorológica de Japón (JMA). (Una estación instalada fuera de Japón usa Xweather.)
 - **Otro lugar:** los avisos proceden de Xweather, en los países que cubre. Donde no hay servicio, la franja dice «No hay servicio de avisos para este país».
+- **Un lugar en Japón:** los avisos también proceden directamente de la JMA, con Xweather como reserva. La JMA divide algunas ciudades grandes, como Nagano, en zonas; un aviso para una sola zona dice «solo para …».
 - **EE. UU.:** para una estación o un lugar en EE. UU. o sus territorios, los avisos vienen directamente del Servicio Meteorológico Nacional de EE. UU. y se comprueban cada minuto. Xweather es la reserva.
 - **Europa:** si el sitio no tiene clave de Xweather, o si Xweather no responde, los avisos vienen de MeteoAlarm, el servicio común de 39 servicios meteorológicos europeos, y se comprueban cada pocos minutos. Amarillo, naranja y rojo son sus tres niveles. El texto oficial se muestra sin cambios: en tu idioma si el servicio lo ofrece; si no, en inglés o en el idioma del país.
 
@@ -203,7 +204,7 @@ Cuando hay un aviso con peligro para la vida en el lugar mostrado, aparece un ba
 
 *El banner urgente (vista previa, no es un aviso real).*
 
-- **Japón (estación principal):** avisos de nivel 4 y 5.
+- **Japón:** avisos de nivel 4 y 5.
 - **EE. UU.:** avisos de tornado, viento extremo, tsunami, huracán (tifón) y marejada ciclónica, y órdenes de evacuación; inundaciones repentinas y tormentas severas solo si el Servicio Meteorológico Nacional las marca como especialmente peligrosas.
 - **Otros países:** avisos marcados como «extremo» o de emergencia. En Europa son los avisos rojos. A menudo llegan un día antes: hasta que empieza el aviso, el banner aconseja prepararse.
 
@@ -311,7 +312,7 @@ Ambos comparten la misma esfera: un anillo de marcas (cada 5°, más largas cada
 - **Este mes y este año:** totales de lluvia.
 - **Últimos 7 días:** una barra por cada uno de los últimos siete días (hoy a la derecha, en negrita), para ver de un vistazo si ha sido una semana húmeda o seca, con el total de la semana encima. Un día seco muestra una línea tenue. Señala una barra para ver su fecha y cantidad. En una pantalla estrecha con letra grande, los nombres de los días se acortan a una letra.
 - **Pluviómetro quizá bloqueado por la nieve** (estación principal en Japón): el pluviómetro de una estación se obstruye con la nieve y entonces mide de menos. El pluviómetro cercano de la JMA tiene calefacción, así que funde la nieve y sigue contando. Cuando hoy ha medido claramente más que el nuestro (al menos 1 mm, y el nuestro menos de la mitad) mientras nieva o hace casi cero grados, una nota ámbar lo indica y da la cifra de la JMA. Señálala o tócala para ver ambas cifras. Nunca afirma con certeza que el pluviómetro esté bloqueado: un chubasco local también puede causar una diferencia.
-- **Nieve** (estación principal en Japón, solo en invierno mientras hay nieve): de la estación de la JMA más cercana que mide la nieve.
+- **Nieve** (en Japón, solo en invierno mientras hay nieve): de la estación de la JMA más cercana que mide la nieve. Para otro lugar en Japón se usa el medidor de nieve de la JMA más adecuado: a 25 km como máximo y no más de 300 m más alto o más bajo. Cuando está 50 m o más por encima o por debajo del lugar, la línea pequeña lo indica, porque el espesor de la nieve cambia rápido con la altitud. Si no hay ninguno lo bastante cerca, no se muestra nada. El aviso del pluviómetro, el pluviómetro de la JMA y los totales del invierno son solo para la estación principal.
   - **Espesor en el suelo:** el espesor de nieve actual y cuánto ha cambiado en 24 horas (▲ más, ▼ menos).
   - **Nieve nueva, últimas 24 h** y **Máximo de hoy.**
   - **Normal para hoy:** el espesor medio a largo plazo para esta fecha, y el espesor de hoy como porcentaje de él.
@@ -376,7 +377,7 @@ Ambos comparten la misma esfera: un anillo de marcas (cada 5°, más largas cada
 
 *La tarjeta Últimas 24 horas con sus pestañas, los botones de zoom rápido y la franja de zoom.*
 
-Gráficos de líneas de las últimas 24 horas. Usa las pestañas para cambiar entre **Temp.**, **Presión**, **Viento**, **Lluvia**, **Nieve** (solo mientras hay nieve, estación principal en Japón), **Radiación solar / UV**, **Humedad** y **Base de las nubes** (la base de las nubes estimada, calculada a partir de cada temperatura y humedad registradas, como en la tarjeta Ahora). Mueve el ratón (o el dedo) sobre un gráfico para leer el valor en cualquier momento. Los gráficos con más de una línea tienen una pequeña leyenda encima.
+Gráficos de líneas de las últimas 24 horas. Usa las pestañas para cambiar entre **Temp.**, **Presión**, **Viento**, **Lluvia**, **Nieve** (solo mientras hay nieve, en Japón), **Radiación solar / UV**, **Humedad** y **Base de las nubes** (la base de las nubes estimada, calculada a partir de cada temperatura y humedad registradas, como en la tarjeta Ahora). Mueve el ratón (o el dedo) sobre un gráfico para leer el valor en cualquier momento. Los gráficos con más de una línea tienen una pequeña leyenda encima.
 
 - **Viento:** las velocidades de racha (amarillo) y media (azul). Las pequeñas flechas blancas de arriba muestran la dirección principal del viento en cada parte del gráfico, apuntando hacia donde sopla el viento (una flecha que apunta abajo a la derecha significa viento del noroeste). Nunca hay más de 12, por mucho que amplíes; los periodos de calma no tienen flecha. La estación registra una sola dirección, así que las flechas valen para ambas líneas. La lectura también nombra la dirección, por ejemplo «Del NW».
 - **Lluvia:** la línea es la lluvia caída hasta ahora hoy (vuelve a empezar a medianoche); la zona sombreada es la **intensidad de la lluvia**, con qué fuerza llovía, en mm/h o in/h, en la escala de la derecha.
@@ -518,7 +519,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
 | Viento «Ahora» cada 2 segundos | Sí (brújula Simple) | No |
 | Historial y récords | Registros propios de la estación | Datos históricos de un modelo (ERA5), más suaves que las mediciones reales |
 | Horas de sol | Sí | No se muestran (los modelos las sobrestiman) |
-| Avisos | Agencia Meteorológica de Japón | Xweather, donde esté disponible; en EE. UU., el Servicio Meteorológico Nacional; en Europa, MeteoAlarm como reserva |
+| Avisos | Agencia Meteorológica de Japón | Xweather, donde esté disponible; en Japón, la JMA; en EE. UU., el Servicio Meteorológico Nacional; en Europa, MeteoAlarm como reserva |
 | Temperatura y humedad de la tarjeta Ahora | Medidas por la estación | De una estación meteorológica pública cercana si hay una lo bastante cerca (sección 3); si no, estimadas |
 | Chip de estado | **En directo** | **En directo** con una estación cercana; si no, **Estimado** |
 

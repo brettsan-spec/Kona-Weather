@@ -697,7 +697,7 @@ Object.assign(I18N, {
   'Rapid melting may cause local flooding or slides of wet snow.': '빠른 해빙으로 국지적 침수나 젖은 눈의 미끄러짐이 생길 수 있습니다.',
   'River levels may rise. Avoid riverbanks.': '강 수위가 오를 수 있습니다. 강가에 가지 마세요.',
   'Sea level may rise above normal along the coast.': '해안의 해수면이 평소보다 높아질 수 있습니다.',
-  'Visibility may fall to about 100 m (Akita criterion). Drive slowly with fog lights on and keep your distance.': '시정이 약 100m까지 떨어질 수 있습니다(아키타현 기준). 안개등을 켜고 천천히 운전하며 차간 거리를 유지하세요.',
+  'Visibility may fall to about 100 m. Drive slowly with fog lights on and keep your distance.': '시정이 약 100m까지 떨어질 수 있습니다. 안개등을 켜고 천천히 운전하며 차간 거리를 유지하세요.',
   'Very low humidity. Fires spread easily, so take care with open flames.': '습도가 매우 낮습니다. 불이 번지기 쉬우니 불씨에 주의하세요.',
   'Snow on slopes may slide. Stay away from steep, snow-covered slopes.': '비탈의 눈이 미끄러질 수 있습니다. 눈 덮인 가파른 비탈에서 떨어지세요.',
   'Unusually cold. Protect pipes, crops and vulnerable people.': '이례적으로 춥습니다. 수도관, 농작물, 취약한 사람을 보호하세요.',
@@ -1061,7 +1061,7 @@ Object.assign(I18N, {
   "Neap tides: a smaller range than usual (half moon)": "조금: 조차가 평소보다 작음 (반달 무렵)",
   "{v} m": "{v} m",
   "{v} ft": "{v} ft",
-  "(tide tables, processed by this site)": "(조석표, 이 사이트에서 가공)",
+  "(tide tables, snow depth and warnings, processed by this site)": "(조석표·적설·특보, 이 사이트에서 가공)",
   "NOAA tide predictions": "NOAA 조석 예보",
   "Total lunar eclipse": "개기월식",
   "Partial lunar eclipse": "부분월식",
@@ -1301,4 +1301,9 @@ Object.assign(I18N, {
   "Explore it in Windy": "Windy에서 살펴보기",
   "Rain and snow radar around {p}, {t}": "{p} 주변 비·눈 레이더, {t}",
   "Not available": "사용할 수 없음",
+  // snow and JMA warnings for places in Japan (2026-12-20)
+  "only for {p}": "{p}만 해당",
+  "{v} higher than here": "여기보다 {v} 높음",
+  "{v} lower than here": "여기보다 {v} 낮음",
+  "The gauge is {h}.": "관측소 위치: {h}.",
 });

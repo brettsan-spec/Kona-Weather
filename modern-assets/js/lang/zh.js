@@ -698,7 +698,7 @@ Object.assign(I18N, {
   'Rapid melting may cause local flooding or slides of wet snow.': '積雪快速融化可能導致局部積水或濕雪滑落。',
   'River levels may rise. Avoid riverbanks.': '河流水位可能上漲。請遠離河岸。',
   'Sea level may rise above normal along the coast.': '沿海海平面可能高於正常水平。',
-  'Visibility may fall to about 100 m (Akita criterion). Drive slowly with fog lights on and keep your distance.': '能見度可能降至約100米（秋田縣標準）。請開霧燈慢行並保持車距。',
+  'Visibility may fall to about 100 m. Drive slowly with fog lights on and keep your distance.': '能見度可能降至約100米。請開霧燈慢行並保持車距。',
   'Very low humidity. Fires spread easily, so take care with open flames.': '濕度非常低。火勢容易蔓延，請小心用火。',
   'Snow on slopes may slide. Stay away from steep, snow-covered slopes.': '山坡上的積雪可能滑落。請遠離積雪的陡坡。',
   'Unusually cold. Protect pipes, crops and vulnerable people.': '異常寒冷。請保護水管、農作物和體弱人群。',
@@ -1062,7 +1062,7 @@ Object.assign(I18N, {
   "Neap tides: a smaller range than usual (half moon)": "小潮：潮差比平時小（上弦或下弦月前後）",
   "{v} m": "{v} m",
   "{v} ft": "{v} ft",
-  "(tide tables, processed by this site)": "（潮汐表，經本站處理）",
+  "(tide tables, snow depth and warnings, processed by this site)": "（潮汐表、積雪深度與警報，經本站處理）",
   "NOAA tide predictions": "NOAA 潮汐預報",
   "Total lunar eclipse": "月全食",
   "Partial lunar eclipse": "月偏食",
@@ -1302,4 +1302,9 @@ Object.assign(I18N, {
   "Explore it in Windy": "在Windy中探索",
   "Rain and snow radar around {p}, {t}": "{p}周圍的雨雪雷達，{t}",
   "Not available": "無法使用",
+  // snow and JMA warnings for places in Japan (2026-12-20)
+  "only for {p}": "僅限{p}",
+  "{v} higher than here": "比此處高{v}",
+  "{v} lower than here": "比此處低{v}",
+  "The gauge is {h}.": "測站位置{h}。",
 });

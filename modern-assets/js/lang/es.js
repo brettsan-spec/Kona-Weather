@@ -697,7 +697,7 @@ Object.assign(I18N, {
   'Rapid melting may cause local flooding or slides of wet snow.': 'El deshielo rápido puede causar inundaciones locales o deslizamientos de nieve húmeda.',
   'River levels may rise. Avoid riverbanks.': 'El nivel de los ríos puede subir. Evita las riberas.',
   'Sea level may rise above normal along the coast.': 'El nivel del mar puede subir por encima de lo normal en la costa.',
-  'Visibility may fall to about 100 m (Akita criterion). Drive slowly with fog lights on and keep your distance.': 'La visibilidad puede bajar a unos 100 m (criterio de Akita). Conduce despacio con los antiniebla y guarda distancia.',
+  'Visibility may fall to about 100 m. Drive slowly with fog lights on and keep your distance.': 'La visibilidad puede bajar a unos 100 m. Conduce despacio con los antiniebla y guarda distancia.',
   'Very low humidity. Fires spread easily, so take care with open flames.': 'Humedad muy baja. El fuego se propaga fácilmente: cuidado con las llamas.',
   'Snow on slopes may slide. Stay away from steep, snow-covered slopes.': 'La nieve de las laderas puede deslizarse. Aléjate de pendientes empinadas nevadas.',
   'Unusually cold. Protect pipes, crops and vulnerable people.': 'Frío inusual. Protege tuberías, cultivos y personas vulnerables.',
@@ -1061,7 +1061,7 @@ Object.assign(I18N, {
   "Neap tides: a smaller range than usual (half moon)": "Mareas muertas: menos amplitud de lo habitual (media luna)",
   "{v} m": "{v} m",
   "{v} ft": "{v} ft",
-  "(tide tables, processed by this site)": "(tablas de mareas, procesadas por este sitio)",
+  "(tide tables, snow depth and warnings, processed by this site)": "(tablas de mareas, espesor de nieve y avisos, procesados por este sitio)",
   "NOAA tide predictions": "predicciones de mareas de la NOAA",
   "Total lunar eclipse": "Eclipse total de Luna",
   "Partial lunar eclipse": "Eclipse parcial de Luna",
@@ -1301,4 +1301,9 @@ Object.assign(I18N, {
   "Explore it in Windy": "Explóralo en Windy",
   "Rain and snow radar around {p}, {t}": "Radar de lluvia y nieve alrededor de {p}, {t}",
   "Not available": "No disponible",
+  // snow and JMA warnings for places in Japan (2026-12-20)
+  "only for {p}": "solo para {p}",
+  "{v} higher than here": "{v} más alto que aquí",
+  "{v} lower than here": "{v} más bajo que aquí",
+  "The gauge is {h}.": "El medidor está {h}.",
 });

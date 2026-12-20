@@ -20,18 +20,9 @@ $tz = (string)($_GET['tz'] ?? '');
 if ($lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180) $out(['ok' => false, 'reason' => 'bad request'], 400);
 if (!in_array($tz, DateTimeZone::listIdentifiers(), true)) $out(['ok' => false, 'reason' => 'bad request'], 400);
 
-require_once __DIR__ . '/lib/cache.php'; require_once __DIR__ . '/lib/secrets.php';
+require_once __DIR__ . '/lib/cache.php'; require_once __DIR__ . '/lib/secrets.php'; require_once __DIR__ . '/lib/elev.php';   // place_elev(): a station on a hill or in a valley can read very differently
 $la = sprintf('%.2f', round($lat, 2)); $lo = sprintf('%.2f', round($lon, 2));   // ~1 km: neighbours share one answer
 $home = place_is_home((float)$lat, (float)$lon); $opt = $home ? ['home' => true] : ['ipLimit' => true];
-// Height of the place (Open-Meteo elevation, free, kept 30 days): a station on a hill or in a valley can read very differently
-function pws_elev(string $la, string $lo): ?float {
-  $el = cache_remember("om:elev:$la,$lo", 'openmeteo', function () use ($la, $lo) {
-    $r = @file_get_contents("https://api.open-meteo.com/v1/elevation?latitude=$la&longitude=$lo", false, stream_context_create(['http' => ['timeout' => 8, 'header' => PWS_UA]]));
-    $j = is_string($r) ? json_decode($r, true) : null;
-    return isset($j['elevation'][0]) ? [json_encode(['e' => (float)$j['elevation'][0]]), 30 * 86400] : null;
-  });
-  return $el ? (json_decode($el['body'], true)['e'] ?? null) : null;
-}
 // The nearest station in Xweather's observations (airport, road, mesonet or personal), or null
 function pws_xw(string $la, string $lo): ?array {
   if (!secrets_xw_set()) return null;
@@ -41,7 +32,7 @@ function pws_xw(string $la, string $lo): ?array {
       . '&client_id=' . urlencode($c['client_id']) . '&client_secret=' . urlencode($c['client_secret']), false, stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true]]));
     $cost = cache_note_xweather($http_response_header ?? []); $j = is_string($r) ? json_decode($r, true) : null;
     if (!is_array($j)) return null;
-    $elev = pws_elev($la, $lo); $R = (array)($j['response'] ?? []); if (isset($R['ob'])) $R = [$R];
+    $elev = place_elev($la, $lo); $R = (array)($j['response'] ?? []); if (isset($R['ob'])) $R = [$R];
     foreach ($R as $s) {                                                                // nearest first
       $o = $s['ob'] ?? []; $ts = (int)($o['timestamp'] ?? 0); $T = $o['tempF'] ?? null; $h = $o['humidity'] ?? null; $e = $s['profile']['elevM'] ?? null;
       if (!is_numeric($T) || !is_numeric($h) || $h <= 0 || $h > 100 || $T < -130 || $T > 140 || time() - $ts > PWS_XW_FRESH) continue;
@@ -79,7 +70,7 @@ $got = cache_remember("windy:near:$la,$lo:$day", 'windy', function () use ($la, 
   }
   if (!$near) return [json_encode(['ok' => false, 'reason' => 'none nearby']), PWS_TTL];
   usort($near, fn($a, $b) => $a[0] <=> $b[0]);
-  $elev = pws_elev($la, $lo);
+  $elev = place_elev($la, $lo);
   $from = (new DateTime($day . ' 00:00:00', new DateTimeZone($tz)))->getTimestamp();   // local midnight of the place (fromTs is in SECONDS)
   $tried = 0;
   foreach ($near as [$d, $s]) {
