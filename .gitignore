@@ -41,11 +41,13 @@ quake_cache.json
 # airport.php caches (folder must exist on the server, so keep it) and the monthly tools/build_airports.php output
 airport_cache/*
 !airport_cache/.gitkeep
+!airport_cache/.htaccess
 airport_data/
 stats_cache/
 # xw_cache must exist on the server (xweather.php refuses to run without it), so keep the empty folder
 xw_cache/*
 !xw_cache/.gitkeep
+!xw_cache/.htaccess
 # admin area data (account, setup code, change log, settings): private; the folder must exist and be writable on the server
 admin_data/*
 !admin_data/.gitkeep

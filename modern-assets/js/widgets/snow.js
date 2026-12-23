@@ -20,7 +20,7 @@
       config.js: CFG, LOC, LANG (i18n-early.js)
       render.js: last, render
       widgets/hero-sky.js: SKY
-   DECLARES (10): SNOW, snowOn, snowHere, snowU, snowV, loadSnow, renderSnow, snowBars, SNBK, rainView
+   DECLARES (11): SNOW, snowOn, snowHere, snowU, snowV, loadSnow, renderSnow, snowBars, SNBK, rainView, snowDemo
    DOM IDs TOUCHED: hero (class snowy: solid chips), snowp, snowd, snowline, snowsec, sndep, sndch, snn24, snmax, snnorm, snpct, sn24, sn24b, sn24t, sn24x, rhead, rtitle, rainsw, rainpane, jpr, jprlbl, jprrow, jprtip, snowsrc, gaugehint, gaugechip, gaugetxt
    ============================================================================= */
 let SNOW = null;   // snow.php's answer: depths in cm, precipitation in mm, times in ms

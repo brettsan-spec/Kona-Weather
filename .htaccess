@@ -27,6 +27,13 @@ RewriteRule ^sitemap\.xml$ sitemap.php [L]
 <FilesMatch "\.html$">
   Header set Cache-Control "no-cache"
 </FilesMatch>
+# Fonts are linked without a ?v= tag (from fonts.css) and never change, so browsers may keep them 30 days (audit 2026-12-23: Cloudflare's
+# default gave them 4 hours). A changed font must get a new file name.
+<FilesMatch "\.woff2$">
+  Header set Cache-Control "public, max-age=2592000"
+</FilesMatch>
+# The page never uses the camera, microphone, payments or USB; location only for "Use my location" on this site itself (and the admin Station page).
+Header always set Permissions-Policy "camera=(), microphone=(), payment=(), usb=(), geolocation=(self)"
 </IfModule>
 
 # Search engines: the small PHP answers (weather data for the page, settings) are not pages, so they never appear in results.

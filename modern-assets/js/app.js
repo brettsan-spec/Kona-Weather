@@ -6,8 +6,8 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (19): poll, liveState, liveTip, reloadForPlace, RM_WBOX, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
-             themeTick, markTheme, thBusy
+   DECLARES (25): poll, liveState, liveTip, reloadForPlace, RM_WBOX, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
+             themeTick, markTheme, thBusy, markUnits, thAct, thWait, applyCompass, HCH, hcOnly
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
       config.js: CFG, MOCK
@@ -253,7 +253,7 @@ function tickClock() {
 $('c12').addEventListener('click', () => { clock12 = true; store.set('clock12', '1'); tickClock(); rmDraw(); });
 $('c24').addEventListener('click', () => { clock12 = false; store.set('clock12', '0'); tickClock(); rmDraw(); });
 siteOrder();   // site-early.js: put the cards in the admin area's order in the page itself (Tab order), before the radar iframe exists
-applyI18n(); siteNotice(); initPlace(); showPlace(); tickClock(); setInterval(tickClock, 1000);   // initPlace (place-picker.js) may switch LOC to the visitor's place first
+applyI18n(); siteNotice(); initPlace(); showPlace(); document.documentElement.classList.remove('i18nwait'); tickClock(); setInterval(tickClock, 1000);   // initPlace (place-picker.js) may switch LOC to the visitor's place first
 
 const RM_WBOX = $('radar').className;   // the box's look for the Windy map (index.html)
 /* Radar: our own map from Xweather pictures (widgets/radar.js, 2026-12-19). Without an Xweather key, or when its first picture can't be had

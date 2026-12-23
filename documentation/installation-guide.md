@@ -501,7 +501,7 @@ Updates are published as **signed releases** on the project's GitHub Releases pa
 
 *After **Download and check**: what the update would change (open **Show the files** for the names), then the code box and **Install**.*
 
-What an update never touches: your settings files with keys and passwords (`*_config.php`), `admin_data/` (account, layout, languages, look, saved keys), `data/`, the cache folders and the lists the scheduled task builds.
+What an update never touches: your settings files with keys and passwords (`*_config.php`), `admin_data/` (account, layout, languages, look, saved keys), `data/`, the cache folders and the lists the scheduled task builds. (An update may add a small `.htaccess` file to a cache folder when it has none: it stops the folder being opened from the web, and touches nothing else there.)
 
 **Files you changed yourself** are recognised (each release lists the exact contents of every file):
 - A file you changed that the update doesn't change stays as you left it.

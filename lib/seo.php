@@ -97,7 +97,9 @@ function seo_texts(string $l, array $st): array {
   $nm = seo_tl($l, $st['name']);
   $full = implode(seo_tl($l, ', '), array_map(fn($x) => seo_tl($l, $x), array_filter([$st['name'], $st['region'], $st['country']], 'strlen')));
   return ['title' => seo_tl($l, '{p} Weather', ['p' => $nm]), 'desc' => seo_tl($l, STATION_LIVE ? SEO_DESC : SEO_DESC_NS, ['p' => $full]), 'place' => $full, 'name' => $nm,
-          'now' => seo_tl($l, 'Now in {p}', ['p' => $nm]), 'nojs' => seo_tl($l, SEO_NOJS)];
+          'now' => seo_tl($l, 'Now in {p}', ['p' => $nm]), 'nojs' => seo_tl($l, SEO_NOJS),
+          // the first-visit welcome bar's sentence, so the bar has its final height from the first paint (place-picker.js plWelcome writes the same)
+          'welcome' => seo_tl($l, STATION_LIVE ? "You're viewing live weather from a weather station in {p}." : "You're viewing the weather in {p}.", ['p' => $nm])];
 }
 function seo_h(string $s): string { return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function seo_lurl(string $base, string $l): string { return $base . '?lang=' . rawurlencode($l); }

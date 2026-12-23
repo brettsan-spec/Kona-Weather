@@ -3,7 +3,7 @@
    LOAD ORDER: 18 of 21   (after widgets/history-period.js)
    PURPOSE: Header chip with the latest earthquake (magnitude, distance from the station, how long ago; only while it is under 7 days old) and a popup listing
             the earlier ones. Data comes from quakes.php (USGS: M2.5+, within 500 km, last 14 days, newest 5, cached 10 min).
-            Replaces the old "Recent earthquakes" card (widgets/earthquakes.js, kept in the repo but no longer loaded).
+            Replaced the old "Recent earthquakes" card (widgets/earthquakes.js, removed 2026-12-23).
    DECLARES (13): QK, QK_DAYS, QP, qMag, qWhen, qDist, qPopHtml, renderQuakeChip, loadQuakes, hasPopover, qOpen, qClose, placeQpop
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
@@ -12,7 +12,7 @@
       core.js: $, D, distU, ago, esc, placePop, tzAb, isHome, placeKey, placeQs, tl
       config.js: CFG, LOC
    CALLED FROM: render.js (renderQuakeChip, every reading and on unit switches), app.js (loadQuakes, start-up + every 10 min)
-   DOM IDs TOUCHED: qchip, qtxt, qpop
+   DOM IDs TOUCHED: qchip, qtxt, qdesc, qpop
    ============================================================================= */
 /* ================= EARTHQUAKE CHIP ================= */
 let QK = null;                                             // last quakes.php answer; null while loading
@@ -44,10 +44,11 @@ const QK_DAYS = 7;
 function renderQuakeChip() {
   const q = QK && QK.ok ? QK.q : null, n = q && q[0], show = !!(n && Date.now() - n.t < QK_DAYS * 864e5);
   $('qchip').style.display = show ? '' : 'none'; if (!show && QP.open) qClose();
-  const chip = !QK ? tl('Quakes…') : !q ? tl('Quakes unavailable') : !n ? tl('No M2.5+ quakes in 14 days') : `${qMag(n.mag)}<span>${qDist(n.km)} · ${ago(n.t)}</span>`;
+  const chip = !QK ? tl('Quakes…') : !q ? tl('Quakes unavailable') : !n ? tl('No M2.5+ quakes in 14 days') : `${qMag(n.mag)} <span>${qDist(n.km)} · ${ago(n.t)}</span>`;   // the space keeps "M4.2 120 km" apart for screen readers (flex hides it on screen)
   if (chip !== QP.chip) {
     QP.chip = chip; $('qtxt').innerHTML = chip;
-    $('qchip').setAttribute('aria-label', (n ? tl('Latest earthquake: magnitude {m}, {d} away, {a}.', { m:n.mag.toFixed(1), d:qDist(n.km), a:ago(n.t) }) : $('qtxt').textContent + '.') + ' ' + tl('Press for the list of recent earthquakes.'));
+    // The visible text is the button's name (voice control: "click M4.2"; audit 2026-12-23), the full sentence its description
+    $('qdesc').textContent = ((n ? tl('Latest earthquake: magnitude {m}, {d} away, {a}.', { m:n.mag.toFixed(1), d:qDist(n.km), a:ago(n.t) }) : '') + ' ' + tl('Press for the list of recent earthquakes.')).trim();
   }
   const list = qPopHtml();
   if (list !== QP.list) { QP.list = list; $('qpop').innerHTML = list; placeQpop(); }

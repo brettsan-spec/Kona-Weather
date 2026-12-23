@@ -19,7 +19,7 @@
             Data: xweather.php?a=ltday (today, refreshed every 5 min while open), ?a=ltrange&from&to (past periods), ?a=ltbest
             (the Records row), ?a=ltmap: all our own database / files, no Xweather cost. Home station only (only it has a log).
    DECLARES: LM, LM8, LM_C, LM_R, LM_DOTS, LMB, lmDist, lmF, lmN, lmXY, lmRange, lmStats, lmMapSvg, lmBarsSvg, lmRoseSvg, lmCalHtml, lmHtml, lmRender,
-             lmSel, lmLoad, lmOpen, lmClose, lmPlace, lmGo, lmPlay, lmBest
+             lmSel, lmLoad, lmOpen, lmClose, lmPlace, lmGo, lmPlay, lmBest, lmAge, lmDir, lmDate, lmDayOf, lmRings, lmKey, lmCur, lmMove, lmBg, lmGcls, lmGrid, lmNote, lmStop
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
    USES AT RUN TIME: core.js (D, distU, esc, tl, tlc, locHM, wall, placePop, U, lc, UTCd, addD, locToday, isHome, xwOn, set, LANG),
                      quake-chip.js (hasPopover), outlook.js (hl), wind-rose.js (DIRN), history-24h.js (recs, S), site-early.js (cardOn)

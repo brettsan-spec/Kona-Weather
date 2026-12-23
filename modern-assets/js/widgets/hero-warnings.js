@@ -10,7 +10,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (49): jmaHere, jmaPlace, jmaItems, NWS_CC, nwsHere, WARN, WARN_OLD, wNow, wOld, wLive, warnReset, warnTick, XW_ALERT_CC, NWS_SEV, nwsItem, MA_CC, MA_LV, maItem, MA_DELAY, XW_SEV, XW_IC, xwItem, wLook, wName, N_RAIN, N_FLOOD, N_WIND, N_SNOW, N_BLIZ, N_WAVE, N_SURGE, N_SLIDE, WT, WLV, wInfo, JMA_URG, parseWarn, loadWarn, WO, renderWarn, wChk, drawWsheet, wPage, wTipHtml, wTip, wOpen, wClose
+   DECLARES (47): jmaHere, jmaPlace, jmaItems, NWS_CC, nwsHere, WARN, WARN_OLD, wNow, wOld, wLive, warnReset, warnTick, XW_ALERT_CC, NWS_SEV, nwsItem, MA_CC, MA_LV, maItem, MA_DELAY, XW_SEV, XW_IC, xwItem, wLook, wName, N_RAIN, N_FLOOD, N_WIND, N_SNOW, N_BLIZ, N_WAVE, N_SURGE, N_SLIDE, WT, WLV, wInfo, JMA_URG, parseWarn, loadWarn, WO, renderWarn, wChk, drawWsheet, wPage, wTipHtml, wTip, wOpen, wClose
    NEEDS AT LOAD TIME (must already be loaded):
       config.js: LOC_HOME
       core.js: $, isHome
@@ -18,7 +18,7 @@
       config.js: CFG, LOC, LOC_HOME, LANG (i18n-early.js)
       core.js: $, esc, tzAb, isHome, xwOn, placeKey, placeQs, posQs, tl, tlc, lc
       urgent-banner.js: ubRender (the urgent banner, from renderWarn and warnTick)
-   DOM IDs TOUCHED: pvsheet, wbtn, wsheet, wstrip, wtip
+   DOM IDs TOUCHED: pvsheet, wbtn, wbdesc, wsheet, wstrip, wtip
    ============================================================================= */
 /* ================= WEATHER WARNINGS (Japan Meteorological Agency) =================
    Feed: https://www.jma.go.jp/bosai/warning/data/r8/050000.json (Akita), the format JMA introduced on 28 May 2026.
@@ -215,7 +215,7 @@ function renderWarn() {
   const sig = [placeKey(), WO.open, inner, wTipHtml()].join('|');
   if (sig !== renderWarn.k || !$('wbtn')) {
     const foc = document.activeElement === $('wbtn');
-    st.innerHTML = `<button type="button" class="wbtn" id="wbtn" aria-haspopup="dialog" aria-expanded="${WO.open}" aria-label="${esc(tl('Weather warnings for {p}', { p:tl(LOC.name) }))}">${inner}</button>${wTipHtml()}`;
+    st.innerHTML = `<button type="button" class="wbtn" id="wbtn" aria-haspopup="dialog" aria-expanded="${WO.open}" aria-describedby="wbdesc">${inner}</button><span id="wbdesc" class="srt">${esc(tl('Weather warnings for {p}', { p:tl(LOC.name) }))}</span>${wTipHtml()}`;   // visible text = the name (voice control), the place as its description
     renderWarn.k = sig; if (foc) $('wbtn').focus();
     lucide.createIcons();
   }

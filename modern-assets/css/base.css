@@ -74,3 +74,8 @@
   .btn:disabled{opacity:.4;pointer-events:none}
   .rz{position:relative;z-index:20}
   .rzo{z-index:50}
+
+/* Translated pages stay hidden until applyI18n() has run (i18n-early.js adds html.i18nwait, app.js removes it): the scripts are `defer`,
+   so English text would otherwise flash first. Shown after 4 s anyway, in case a script fails (audit 2026-12-23). */
+html.i18nwait body{visibility:hidden;animation:i18nshow 0s 4s forwards}
+@keyframes i18nshow{to{visibility:visible}}

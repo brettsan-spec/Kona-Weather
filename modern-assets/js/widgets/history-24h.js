@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (19): S, tab24, tab30, D24, Z24, z24Step, z24Min, z24Span, z24Win, line24, main24, natH, fit24, strip24, RECK, recs, drawHist, loadStats, histNote, mockStats
+   DECLARES (20): S, tab24, tab30, D24, Z24, z24Step, z24Min, z24Span, z24Win, line24, main24, natH, fit24, strip24, RECK, recs, drawHist, loadStats, histNote, mockStats
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: P, R, T, W, rainU, cbU, cbV
    USES AT RUN TIME (from other files):

@@ -25,6 +25,9 @@ let LANG = 'en';
   const def = LANG_READY.includes(SLANG.def) ? SLANG.def : LANG_READY.includes('en') ? 'en' : LANG_READY[0];
   LANG = [new URLSearchParams(location.search).get('lang'), saved, ...nav].find(x => x && LANG_READY.includes(x)) || def;
   document.documentElement.lang = LANG;
+  // The dashboard scripts are `defer` (audit 2026-12-23), so the page is drawn before applyI18n() runs: keep it hidden until then when
+  // anything gets translated (app.js removes the class; base.css shows the page after 4 s anyway, so a failed script never leaves it blank)
+  if (LANG !== 'en' || (SLANG.custom || []).includes(LANG)) document.documentElement.classList.add('i18nwait');
   // document.write while the <head> is still being read: the pack is loaded and run before the rest of the page's scripts
   // The pack gets the same ?v=… tag as this file's own address in index.html, so a new version is fetched at once after an update
   const v = ((document.currentScript && document.currentScript.src) || '').split('?')[1] || '';

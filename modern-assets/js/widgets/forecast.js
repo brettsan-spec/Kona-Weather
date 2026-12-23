@@ -5,7 +5,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (33): fcSrc, aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, HV, HS, PTYPES, PSHADE, PSNOW, flake, snowFlakes, ptype, pint, pdefs, loadAeris, wmo, loadHourly, aClosedH, DAVIS_FC, fcTranslate, renderForecastText, wxShow, renderAeris, fc14, fcHourly, hvPanel
+   DECLARES (32): fcSrc, aerisData, hourly, aSel, aShown, aKey, aStamp, hStamp, AH, FCLEN, HV, HS, PTYPES, PSHADE, PSNOW, flake, snowFlakes, ptype, pint, pdefs, loadAeris, wmo, loadHourly, aClosedH, DAVIS_FC, fcTranslate, renderForecastText, wxShow, renderAeris, fc14, fcHourly, hvPanel
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):

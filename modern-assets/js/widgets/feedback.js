@@ -7,7 +7,7 @@
             admin area's Feedback page); nothing goes to an outside service. A <dialog> and not a .qpop popover: a form must not close
             when the phone keyboard scrolls the page, and showModal keeps focus inside and closes on Esc by itself. The typed text stays
             when the dialog is closed, until it has been sent. Hidden (link and all) when the admin switched 'feedback' off (data-card).
-   DECLARES (3): FB, fbOpen, fbClose
+   DECLARES (6): FB, fbOpen, fbClose, fbCount, fbSay, fbSend
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       core.js: $, tl, isHome, U;  config.js: LOC;  i18n-early.js: LANG;  site-early.js: cardOn, SITE_V

@@ -109,7 +109,7 @@
   .apdelay[data-l="2"] .aplvl{background:rgba(239,68,68,.22);color:#f87171}
   html.light .apdelay[data-l="0"] .aplvl{background:#dcfce7;color:#15803d}html.light .apdelay[data-l="1"] .aplvl{background:#fef3c7;color:#92400e}html.light .apdelay[data-l="2"] .aplvl{background:#fee2e2;color:#b91c1c}
   .apwhy{list-style:disc;padding-left:1.1rem}
-  .apfine{font-size:.7rem}
+  .apfine{font-size:.75rem}
   .apsec{display:flex;flex-direction:column;gap:.4rem;font-size:.8rem}
   .aphd{display:flex;flex-wrap:wrap;gap:.3rem .6rem;align-items:center}
   .apcat{font-weight:700;border-radius:.5rem;padding:0 .4rem;font-size:.7rem;cursor:help}
@@ -118,7 +118,7 @@
   html.light .acVFR{background:#dcfce7;color:#15803d}html.light .acMVFR{background:#dbeafe;color:#1d4ed8}html.light .acIFR{background:#fee2e2;color:#b91c1c}html.light .acLIFR{background:#fae8ff;color:#a21caf}
   .qm3{background:rgba(250,204,21,.2);color:#facc15}.qm4{background:rgba(251,146,60,.2);color:#fb923c}.qm5{background:rgba(239,68,68,.22);color:#fca5a5}
   html.light .qm3{background:#fef9c3;color:#854d0e}html.light .qm4{background:#ffedd5;color:#c2410c}html.light .qm5{background:#fee2e2;color:#b91c1c}
-  .apraw{display:block;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.72rem;line-height:1.5;padding:.55rem .7rem;border-radius:.75rem;background:rgba(148,163,184,.1);white-space:pre-wrap;overflow-wrap:anywhere}
+  .apraw{display:block;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.75rem;line-height:1.5;padding:.55rem .7rem;border-radius:.75rem;background:rgba(148,163,184,.1);white-space:pre-wrap;overflow-wrap:anywhere}
   .apdec{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:.2rem .9rem}
   .apdec dt,.apdec dd{min-width:0;overflow-wrap:anywhere}   /* long labels/values wrap instead of widening phones (Greek, large text; 2026-12-05) */
   .apdec dt{opacity:.55}
@@ -740,3 +740,10 @@ html.light .rmb{filter:grayscale(1) brightness(1.04)}          /* a blue sea hid
 #radar :focus-visible{outline:2px solid var(--acc);outline-offset:1px} .rmzm button:focus-visible{outline-offset:-3px}
 @media (max-width:479px){.rmkey{gap:.15rem .5rem;padding:5px 8px} .rmkey i{width:15px} .rmkey span{gap:4px} .rmtime{width:100px}}   /* long words (de, el) on one line */
 @media (prefers-reduced-motion:reduce){.rmhint{transition:none}}
+
+/* Text only for screen readers (audit 2026-12-23: button descriptions #qdesc, #wbdesc) */
+.srt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Room kept from the first paint (scripts are `defer`, audit 2026-12-23): the warnings strip is 36 px once #wbtn exists, the 5-day tiles 136 px */
+#wstrip{min-height:36px}
+#aeris:empty{min-height:8.5rem}

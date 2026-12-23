@@ -8,7 +8,7 @@
             localStorage 'places' (this browser only, nothing is sent to the server); listed in the popup with the station on top.
             Switched off unless CFG.places is true or the address has ?places=1 (preview while the weather cards still only
             show the station; go-global plan steps 4-5 make them follow the place).
-   DECLARES (28): plSwN, plNap, plSwap, PL, PL_MAX, plSame, favRead, favSave, favAt, favToggle, favRemove, favDraw, favView, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plWelcome, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop
+   DECLARES (30): plEarlyOff, plSwN, plNap, plSwap, PL, PL_MAX, plSame, favRead, favSave, favAt, favToggle, favRemove, favDraw, favView, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plWelcome, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop, plCommit
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
       config.js: CFG
@@ -24,7 +24,7 @@
       widgets/forecast.js: aKey
       vendor/lucide.min.js: lucide
    CALLED FROM: app.js (initPlace, at start-up before the first render)
-   DOM IDs TOUCHED: plsay, station, plstar, plfav, plfavn, plfavl, plund, plhint, plbtn, plname, pltxt, plwelcome, plwtxt, plwgeo, plwfind, plwx, plpop, plq, plres, plmsg, plgeo, plhome, plcopy
+   DOM IDs TOUCHED: plsay, sitecss (drops the early #plbtn rule when the picker is off), station, plstar, plfav, plfavn, plfavl, plund, plhint, plbtn, plname, pltxt, plwelcome, plwtxt, plwgeo, plwfind, plwx, plpop, plq, plres, plmsg, plgeo, plhome, plcopy
    ============================================================================= */
 const PL = { on:(!!CFG.places && cardOn('places')) || new URLSearchParams(location.search).get('places') === '1', open:false, t:0, seq:0, res:[], from:null,   // from = the button that opened the popup
   // Place names come back in the visitor's browser language when place.php knows it (until the page itself is translated, step 7)
@@ -143,7 +143,10 @@ function plLabel() {
 }
 
 /* Start-up: a shared link (?lat=&lon=) wins, then the visitor's last choice, else the station. Runs before the first render. */
+// site-early.js draws the button and the welcome bar before the scripts run (they are `defer`); from here on their `hidden` decides
+function plEarlyOff() { const st = $('sitecss'); if (st) st.textContent = st.textContent.replace('#plbtn[hidden]{display:inline-flex}', '').replace('#plwelcome[hidden]{display:flex}', ''); }
 function initPlace() {
+  plEarlyOff();
   if (!PL.on) return;
   $('plbtn').hidden = false;
   const nm = $('plname'); nm.classList.add('on'); nm.tabIndex = 0;   // the place name becomes a button as well

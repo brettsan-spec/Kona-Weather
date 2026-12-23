@@ -8,9 +8,9 @@
             Airports that stop reporting at night (RJSR: 19:00-08:00 JST) show "closed overnight" instead of switching airports.
             Also an estimated runway direction from the wind (apRunway; no feed says which runway is really in use), and the
             plain-language TAF in a popup (#tafpop, top layer) so the card never grows.
-   DECLARES (38): AP, apCbRow, apCap, apKm, apKt, apFt, apT, apVis, AP_CAT, AP_CLOUD, apCloud, apClouds, AP_WXD, apWx, apWxAll, apState,
+   DECLARES (39): AP, apCbRow, apCap, apKm, apKt, apFt, apT, apVis, AP_CAT, AP_CLOUD, apCloud, apClouds, AP_WXD, apWx, apWxAll, apState,
                   apCheck, apPeriod, apRunway, apOutlook, apSrc, apMetarHtml, apTafHtml, apTafPopHtml, TP, tpOpen, tpClose, tpPlace, apHtml,
-                  renderAirport, loadAirport, apNearest, apGo, apNorm, apLoadList, apSearch, apShowHits, apPick
+                  renderAirport, loadAirport, apNearest, apGo, apNorm, apLoadList, apSearch, apShowHits, apPick, apForPlace
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
       config.js: CFG

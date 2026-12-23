@@ -1,7 +1,7 @@
 /* =============================================================================
    modern-assets/js/site-early.js
    LOAD ORDER: in <head>, right after site-settings.php (which declares SITE) and before the dashboard scripts.
-   DECLARES (8): SITE (kept if site-settings.php already set it, else {} = the original layout and look), cardOn, siteOrder, siteNotice,
+   DECLARES (7): SITE (kept if site-settings.php already set it, else {} = the original layout and look), cardOn, siteOrder, siteNotice,
              SITE_V, siteSend, siteHit (anonymous visitor counts + error reports to hit.php, 2026-12-05)
    NEEDS AT LOAD TIME: nothing (SITE is optional: without PHP or a saved layout the page keeps its original order).
    USES AT RUN TIME: siteHit only: core.js isHome, U; config.js LOC; i18n-early.js LANG (all checked with typeof).
@@ -23,6 +23,15 @@ function cardOn(id) { return !((SITE.cards || {}).off || []).includes(id); }
   const c = SITE.cards || {}, css = ['main{grid-auto-flow:row dense}'];   // dense: a smaller card later in the list fills a gap left by a hidden one
   (c.order || []).forEach((id, i) => css.push('[data-card="' + id + '"]{order:' + i + '}'));
   (c.off || []).forEach(id => css.push('[data-card="' + id + '"]{display:none!important}'));
+  // The place-picker button and (for a first visit) the welcome bar are drawn from the first paint: the dashboard scripts are `defer`,
+  // and showing them later pushed the whole page down 89 + 100 px on phones (audit 2026-12-23). Same test as place-picker.js initPlace(),
+  // which removes these two rules (plEarlyOff) and then shows or hides both itself; index.php fills the bar's sentence.
+  if (cardOn('places')) {
+    css.push('#plbtn[hidden]{display:inline-flex}');
+    const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };   // blocked storage = a first visit
+    const q = new URLSearchParams(location.search);
+    if (!ls('loc') && !(q.get('lat') && q.get('lon')) && ls('plwelcome') !== 'done') css.push('#plwelcome[hidden]{display:flex}');
+  }
   const L = SITE.look || {}, a = L.acc || {}, hx = v => /^#[0-9a-f]{6}$/.test(v || '');
   // "html:root" (more specific than base.css :root, which loads after this <style>)
   if (['d', 't', 'l', 'bh'].every(k => hx(a[k]))) css.push(`html:root{--accd:${a.d};--acct:${a.t};--accl:${a.l};--accb:${a.l};--accbh:${a.bh}}`);
