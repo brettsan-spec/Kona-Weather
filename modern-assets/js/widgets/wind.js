@@ -6,7 +6,7 @@
    STAGE A: original code moved verbatim. STAGE B: added at the end - "let cardinal = 0;" (moved from render.js) and
    renderWind() whose body is the "// Wind" block of the old render(), verbatim, plus a destructuring line and "return
    b;".
-   DECLARES (18): BFT, WCOL, beaufort, windTint, WN, paintWindNow, windChill, pollWindNow, TR, trailStart, trailFrame, cardinal, windHot, wArc, windRange, wgridCv, wgridFit, renderWind
+   DECLARES (19): BFT, WCOL, beaufort, windTint, WN, paintWindNow, windChill, pollWindNow, TR, trailStart, trailFrame, cardinal, windHot, wArc, wRangePic, windRange, wgridCv, wgridFit, renderWind
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       core.js: $, U, W, num, reduced, set, str, toMph, tween, atHome, tl, T
@@ -79,20 +79,34 @@ function trailFrame(now) {
 const wArc = (a0, a1, r) => { const p = a => { const q = a * Math.PI / 180; return `${(100 + r * Math.sin(q)).toFixed(2)} ${(100 - r * Math.cos(q)).toFixed(2)}`; }, sp = ((a1 - a0) % 360 + 360) % 360;
   return `M${p(a0)}A${r} ${r} 0 ${sp > 180 ? 1 : 0} 1 ${p(a0 + sp)}`; };
 /* How far the wind has swung in the last 10 minutes: CumulusMX's BearingRangeFrom10 → BearingRangeTo10 (clockwise), as a band under
-   the ticks (#wrangeg: a CSS conic gradient cut to the ring by a mask, so the fade is smooth; drawing it from short arcs showed seams).
+   the ticks (#wrangeg: a picture worked out pixel by pixel on a canvas, so the fade is smooth; drawing it from short arcs showed seams, and
+   the CSS conic gradient in a <foreignObject> it used until 2026-12-24 wasn't scaled with the dial by Safari/iPad, owner's report).
    Owner's choice 2026-12-11: brightest at the 10-minute average direction (avgbearing; the middle of the range if it's missing or
    outside), fading to each end, in the wind-strength colour of the average wind (WCOL, like the speed figures). Station only (visitor
    places have no such reading); hidden when calm (< 1 mph average: the bearing means nothing) or with no spread. A swing of nearly the
    whole circle is drawn as 359°. #wrange (transparent arc on top) carries the tooltip. */
+// The band as a PNG: the <image> spans dial units 8…192 (ring r 92 round 100,100), drawn at 3 px a unit (sharp up to ~3× screens at 11rem).
+// Each pixel of the ring r 80–91 gets the fade's alpha for its bearing; edges eased over ~0.4 unit / 0.6° so they look smooth.
+function wRangePic(f, sp, pk, rgb, mx) {
+  const K = 3, N = 184 * K, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const cx = cv.getContext('2d'), im = cx.createImageData(N, N), a = im.data, R0 = 80, R1 = 91, E = .4;
+  for (let y = 0; y < N; y++) { const dy = (y + .5) / K - 92; for (let x = 0; x < N; x++) { const dx = (x + .5) / K - 92, r = Math.hypot(dx, dy);
+    if (r < R0 - E || r > R1 + E) continue;
+    const m = (((Math.atan2(dx, -dy) * 180 / Math.PI - f) % 360) + 360) % 360; if (m > sp + .6) continue;
+    const u = m <= pk ? (pk - m) / Math.max(pk, 1) : (m - pk) / Math.max(sp - pk, 1);
+    const ed = Math.min(1, (r - R0 + E) / (2 * E), (R1 + E - r) / (2 * E), (sp + .6 - m) / 1.2, (m + .6) / 1.2);
+    const al = (.1 + .9 * (1 - Math.min(1, u)) ** 1.6) * mx * ed, i = (y * N + x) * 4;
+    a[i] = rgb[0]; a[i + 1] = rgb[1]; a[i + 2] = rgb[2]; a[i + 3] = Math.round(al * 255); } }
+  cx.putImageData(im, 0, 0); return cv.toDataURL();
+}
 function windRange(d, avgMph) {
   const el = $('wrange'), g = $('wrangeg'); if (!el || !g) return;
   const f = num(d, 'brFrom'), t = num(d, 'brTo'), sp = Math.min(359, f == null || t == null ? 0 : ((t - f) % 360 + 360) % 360);
   if (!sp || avgMph == null || avgMph < 1) { el.setAttribute('d', ''); el.firstChild.textContent = ''; g.classList.add('off'); return; }
   const L = document.documentElement.classList.contains('light'), c = WCOL[L ? 'light' : 'dark'][beaufort(avgMph).lvl], rgb = [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)).join(','), mx = L ? .55 : .62;
   const ab = num(d, 'avgBearing'); let pk = ab == null ? sp / 2 : ((ab - f) % 360 + 360) % 360; if (pk > sp) pk = sp / 2;
-  const st = []; for (let i = 0; i <= 24; i++) { const m = sp * i / 24, u = m <= pk ? (pk - m) / Math.max(pk, 1) : (m - pk) / Math.max(sp - pk, 1);
-    st.push(`rgba(${rgb},${((.1 + .9 * (1 - Math.min(1, u)) ** 1.6) * mx).toFixed(3)}) ${m.toFixed(1)}deg`); }
-  g.style.background = `conic-gradient(from ${f}deg at 106px 106px,${st.join(',')},transparent ${sp.toFixed(1)}deg)`; g.classList.remove('off');
+  const key = [f, sp, pk, c, mx].join('|'); if (g.dataset.k !== key) { g.dataset.k = key; g.setAttribute('href', wRangePic(f, sp, pk, rgb.split(',').map(Number), mx)); }
+  g.classList.remove('off');
   el.setAttribute('d', wArc(f, f + sp, 85.5));
   el.firstChild.textContent = tl('Wind direction in the last 10 minutes: from {a} to {b} ({x}° to {y}°)', { a:DIRN[Math.round(f / 22.5) % 16], b:DIRN[Math.round(t / 22.5) % 16], x:Math.round(f), y:Math.round(t) });
 }
