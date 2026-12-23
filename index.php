@@ -37,6 +37,8 @@ try {
     '<link rel="canonical" href="./">' . "\n" => '',
     '<span id="station">Weather station</span>' => '<span id="station">' . seo_h($tx['place']) . '</span>',
     '<span id="nowtitle">Now</span>' => '<span id="nowtitle">' . seo_h($tx['now']) . '</span>',
+    // the station model, as app.js showPlace() writes it: added later it widened the chip and moved the whole page down 34 px on phones
+    '<span id="stmodel">CumulusMX</span>' => '<span id="stmodel">' . seo_h(($st['model'] !== '' ? $st['model'] . ' • ' : '') . 'CumulusMX') . '</span>',
     '<span id="plwtxt" class="plwtxt"></span>' => '<span id="plwtxt" class="plwtxt">' . seo_h($tx['welcome']) . '</span>',
     '<p id="nojs" class="g p-4 text-center">' . SEO_NOJS . '</p>' => '<p id="nojs" class="g p-4 text-center">' . seo_h($tx['nojs']) . '</p>',
     '<div class="hereonly" id="ftabout"></div>' => '<div class="hereonly" id="ftabout">' . seo_h($tx['desc']) . '</div>',
