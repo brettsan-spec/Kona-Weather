@@ -20,6 +20,7 @@ if (is_file(__DIR__ . '/release.json') && !is_file(__DIR__ . '/admin_data/accoun
 }
 $html = (string)@file_get_contents(__DIR__ . '/index.html');
 if ($html === '') { http_response_code(500); exit('index.html is missing'); }
+$html = str_replace("\r\n", "\n", $html);   // Windows line ends (an editor, or Git's autocrlf) made the pieces below miss, 2026-12-23: no title or description
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-cache');   // like .htaccess does for index.html: new ?v= tags are seen at once
 try {
