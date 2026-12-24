@@ -160,7 +160,11 @@ If the admin Status page names tables the site could not make, its user has no C
 
 For now this is a **test**: what arrives is only compared with CumulusMX's own figures on the same page, and the weather page keeps using CumulusMX.
 
-- **CumulusMX:** the page shows a ready-made line. In CumulusMX open **Settings → Third Party Settings → Custom HTTP**, tick **Enabled** under **Custom HTTP (seconds)**, paste the line, set the interval to 30 seconds and press **Save**.
+- **CumulusMX:** the page shows a ready-made line. In CumulusMX open **Settings → Third Party Settings → Custom HTTP**, then:
+  1. Open **Custom HTTP call - Seconds Interval** and tick **Enabled**.
+  2. Under **HTTP URLs**, paste the line into the **URL** box.
+  3. Leave **Use POST rather than GET** unticked (the site accepts both, GET is simpler).
+  4. Set **Interval (seconds)** to **30** and press **Save** at the bottom of the page.
 - **Ecowitt and similar:** in the WS View Plus or Ecowitt app choose **Customized**, protocol **Ecowitt**, your site's name as the server, the path shown on the page, port 80. These consoles send plain `http` only.
 - **Weather Underground style** (Ambient's custom server, WeeWX, Meteobridge): send to the address; the code may also go in the password field.
 
