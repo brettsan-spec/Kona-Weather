@@ -45,8 +45,8 @@ const SITE_EXTRAS = [
   'feedback' => ['name' => 'Feedback form',          'note' => 'The "Send feedback" link at the bottom of the page: visitors can send you a short message, which you read on the Feedback page here. Off: the link is gone and no messages are accepted.'],
 ];
 
-function site_read(): array {
-  $s = ad_read('site.json'); if (!is_array($s)) $s = [];
+function site_read(): array { $s = ad_read('site.json'); return site_clean(is_array($s) ? $s : []); }
+function site_clean(array $s): array {                               // every part checked (also a settings file being restored, admin/lib/backup.php)
   $s['cards'] = site_clean_cards($s['cards'] ?? []); $s['lang'] = site_clean_lang($s['lang'] ?? []); $s['look'] = site_clean_look($s['look'] ?? []);
   $s['notice'] = site_clean_notice($s['notice'] ?? []); $s['seo'] = site_clean_seo($s['seo'] ?? []); $s['fc'] = site_clean_fc($s['fc'] ?? []);
   $s['radar'] = site_clean_radar($s['radar'] ?? []);

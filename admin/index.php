@@ -833,6 +833,65 @@ if ($p === 'task') {
   page('Scheduled task', $html);
 }
 
+// ---------------- backup: the admin area's settings as one file, and restoring them (2026-12-24, release 1.4.0; admin/lib/backup.php) ----------------
+if ($p === 'backup') {
+  require_once __DIR__ . '/lib/keys.php'; require_once __DIR__ . '/lib/backup.php';
+  $GLOBALS['ADMIN_CUR'] = 'backup'; $to = './?p=backup#bkr';
+  if (!$post && isset($_GET['dl'])) {                                  // the file itself (no secrets in it)
+    admin_log('Backup: downloaded the settings file');
+    header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+    header('Content-Disposition: attachment; filename="weather-settings-' . (new DateTime('now', new DateTimeZone(STATION_TZ)))->format('Y-m-d') . '.json"'); echo bk_file(); exit;
+  }
+  if ($post) {
+    $do = (string)($_POST['do'] ?? '');
+    if ($do === 'cancel') { unset($_SESSION['bk']); go($to); }
+    if ($do === 'read') {
+      $f = $_FILES['f'] ?? null; $e = is_array($f) ? (int)($f['error'] ?? 4) : 4;
+      if ($e === UPLOAD_ERR_NO_FILE) { flash('Choose the settings file first.'); go($to); }
+      if ($e === UPLOAD_ERR_INI_SIZE || $e === UPLOAD_ERR_FORM_SIZE || (int)($f['size'] ?? 0) > BK_MAX) { flash('The file is too large to be a settings file from this site.'); go($to); }
+      if ($e !== UPLOAD_ERR_OK || !is_uploaded_file((string)$f['tmp_name'])) { flash('The file could not be read (upload error ' . $e . '). Try again.'); go($to); }
+      [$bk, $why] = bk_parse((string)file_get_contents((string)$f['tmp_name']));
+      if (!$bk) { flash($why . ' Nothing was changed.'); go($to); }
+      $_SESSION['bk'] = $bk; go($to);
+    }
+    if ($do === 'restore') {
+      $bk = $_SESSION['bk'] ?? null; if (!is_array($bk)) { flash('Read the settings file again first.'); go($to); }
+      $pick = array_map('strval', (array)($_POST['part'] ?? [])); if (!$pick) { flash('Tick at least one part to restore. Nothing was changed.'); go($to); }
+      key_otp($to, 'Backup');
+      [$did, $err] = bk_apply($bk, $pick); unset($_SESSION['bk']);
+      if ($did) admin_log('Backup: restored ' . implode(', ', $did) . ' from a settings file' . ($bk['made'] !== '' ? ' made ' . substr($bk['made'], 0, 10) : ''));
+      flash(($did ? 'Restored: ' . implode(', ', $did) . '. The weather page shows it the next time it is loaded. The settings before are kept in admin_data/backups/.' : 'Nothing needed restoring.') . ($err ? ' ' . implode(' ', $err) : '')
+        . (in_array('Discord', $did, true) ? ' Discord channels without a link here say "Link no longer works": open their Settings and use "Replace the link".' : ''));
+      go($to);
+    }
+    go($to);
+  }
+  $html = '<p class="amuted">Your admin-area settings in one file: keep it somewhere safe, or use it to set up the site again on a new server.</p>'
+    . '<section class="acard"><h2>Save your settings</h2><p>The file holds the <b>layout</b>, <b>look</b>, <b>languages</b> and your own wording, the <b>notice</b>, the <b>search</b> settings, the <b>forecast source</b>, the <b>station</b> details and the <b>Discord</b> settings.</p>'
+    . '<p>It never holds anything secret: no password or authenticator key, no API keys or database logins, no Discord links, no timer address. Those are typed again on a new server. Logs, visitor counts, feedback and the forecast check aren\'t in it either.</p>'
+    . '<div class="akfoot"><a class="abtn aprimary" href="./?p=backup&amp;dl=1" download>Download the settings file</a></div>'
+    . '<p class="ahint">Each change made in the admin area also keeps a copy of the file before it in <code>admin_data/backups/</code> (the newest 20 of each), on the server itself.</p></section>';
+  $html .= '<section class="acard" id="bkr"><h2>Restore from a settings file</h2>';
+  $bk = $_SESSION['bk'] ?? null;
+  if (!is_array($bk)) $html .= '<p>Choose a file saved here before. Nothing changes yet: the next step shows what is in it and what it would change.</p>'
+    . '<form method="post" action="./?p=backup#bkr" enctype="multipart/form-data" class="akform">' . csrf_field() . '<input type="hidden" name="do" value="read">'
+    . '<div class="stgrid"><div class="stf"><label for="bkf">Settings file</label><input id="bkf" type="file" name="f" accept=".json,application/json" required></div></div>'
+    . '<div class="akfoot"><button class="abtn aprimary" type="submit">Read the file</button></div></form>';
+  else {
+    $D = bk_diff($bk); $made = ''; try { $made = $bk['made'] !== '' ? (new DateTime($bk['made']))->setTimezone(new DateTimeZone(STATION_TZ))->format('j M Y, H:i') : ''; } catch (Throwable $e) {}
+    $B = ['change' => ['warn', 'Will change'], 'same' => ['ok', 'Same as now'], 'none' => ['info', 'Not in the file'], 'bad' => ['bad', 'Can\'t be used']]; $any = false; $rows = '';
+    foreach (BK_PARTS as $k => [$nm, $what]) { [$st, $txt] = $D[$k]; $on = $st === 'change'; $any = $any || $on;
+      $rows .= '<label class="aopt"><input type="checkbox" name="part[]" value="' . $k . '"' . ($on ? ' checked' : ' disabled') . '> <span><b>' . h($nm) . '</b> <span class="ast ast-' . $B[$st][0] . '">' . $B[$st][1] . '</span>'
+        . '<span class="ahint">' . h(ucfirst($what)) . '.' . (in_array($txt, ['Same as now.', 'Not in the file.'], true) ? '' : ' ' . h($txt)) . '</span></span></label>'; }
+    $html .= '<p class="wzres"><span class="ast ast-info">Read</span> <span>Settings file' . ($bk['from'] !== '' ? ' from <b>' . h($bk['from']) . '</b>' : '') . ($made !== '' ? ', saved ' . h($made) : '') . '. Untick what you want to keep as it is now.</span></p>'
+      . '<form method="post" action="./?p=backup#bkr" class="akform">' . csrf_field() . '<fieldset class="bkparts"><legend class="asr">Parts to restore</legend><div class="aopts">' . $rows . '</div></fieldset>'
+      . ($any ? '<p class="ahint">The settings here now are copied to <code>admin_data/backups/</code> first.</p><div class="akfoot"><label class="akotp">Authenticator code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required placeholder="6 digits"></label>'
+        . '<button class="abtn aprimary" type="submit" name="do" value="restore">Restore</button><button class="abtn" type="submit" name="do" value="cancel" formnovalidate>Cancel</button></div>'
+        : '<p>Everything in this file is the same as now (or not in it), so there is nothing to restore.</p><div class="akfoot"><button class="abtn" type="submit" name="do" value="cancel">Choose another file</button></div>') . '</form>';
+  }
+  page('Backup', $html . '</section>');
+}
+
 if ($p === 'db') {
   require_once __DIR__ . '/lib/keys.php';
   $GLOBALS['ADMIN_CUR'] = 'db'; $DB = db_services();

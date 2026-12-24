@@ -584,3 +584,8 @@ html:not(.js) .jsonly{display:none}
 .arnx h3{font-size:.9rem;margin:0 0 .45rem} .arnp{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
 .arnp figure{margin:0;min-width:0} .arnp img{display:block;width:100%;height:auto;border-radius:var(--r1);border:1px solid var(--line2)} .arnp figcaption{font-size:.85rem;margin-top:.3rem}
 @media(max-width:480px){.arnp{grid-template-columns:1fr}}
+/* Backup page (2026-12-24): the parts to restore, one per line, no fieldset frame */
+.bkparts{border:0;margin:0;padding:0;min-width:0}
+.bkparts .aopts{flex-direction:column;flex-wrap:nowrap}
+.bkparts .aopts .aopt{align-items:flex-start}
+.bkparts .ast{margin-left:.35rem;vertical-align:.1em}
