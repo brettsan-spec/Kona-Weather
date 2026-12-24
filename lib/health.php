@@ -82,6 +82,7 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
   $root = dirname(__DIR__);
   if (!is_dir("$root/admin_data") || !is_writable("$root/admin_data")) { if ($v) echo "health: admin_data/ is missing or not writable for this user: no troubleshooting log\n"; return; }
   $S = health_state(); $now = time(); $S['ran'] = $now; $S['oldname'] = $oldName;
+  $S[defined('EM_VIA') ? 'webat' : 'cliat'] = $now;                 // who started it: the outside timer (tick.php) or the server's own task (2026-12-24)
   if (!$v) { $r = array_map('intval', (array)($S['runs'] ?? [])); if (!$r || $now - end($r) >= 20) { $r[] = $now; $S['runs'] = array_slice($r, -7); } }   // not the runs by hand (-v): they would spoil the interval
   // Which 5-minute slots of each station day the task ran in (2026-12-05): the lightning history uses it to say how complete a day's
   // log is (lib/lightning.php lt_range: slots / 288). Counted once per slot, so a 1- or 5-minute schedule both give a full day; 400 days kept.

@@ -126,7 +126,7 @@ function status_sections(): array {
     if (STATION_LIVE && secrets_xw_set() && db_cfg('cache')) $slow[] = 'The lightning log misses strikes while nobody has the page open: each run only sees the last 5 minutes.';
     require_once "$root/lib/discord.php"; $on = array_filter(dc_hooks(), fn($x) => $x['on']);
     if ($on) $slow[] = 'Discord cards' . (dc_ma_slow() ? '' : ', warnings') . ' and lightning messages can come up to ' . (int)ceil($ev / 60) . ' minutes late' . (dc_ma_slow() ? '; MeteoAlarm warnings are not sent to Discord at all (its rules allow at most 10 minutes\' delay)' : '') . '.';
-    $slow[] = 'Problems are noticed later. Everything else, and the weather page itself, is not affected. Many shared hosts allow a run only every 5 to 15 minutes, whatever you choose in their control panel.';
+    $slow[] = 'Problems are noticed later. Everything else, and the weather page itself, is not affected. Many shared hosts allow a run only every 5 to 15 minutes, whatever you choose in their control panel. An outside timer can run it every minute: see the Scheduled task page.';
   }
   $T[] = $ran ? st_item('Scheduled task (tools/every_minute.php)', ['ok' => $ev > 330 ? 'info' : 'ok', 'late' => 'warn', 'stopped' => 'bad'][$ts['state']], 'last run ' . ago_txt($ran) . ($ev ? ' · runs ' . task_every_txt($ev) : ''),
                   $ts['state'] === 'stopped' ? 'The task has stopped: check it in your host\'s Cron Jobs page or the NAS\'s Task Scheduler.' : ($ts['state'] === 'late' ? 'The last run is later than usual. If it doesn\'t come back by itself, check the task in your host\'s Cron Jobs page or the NAS\'s Task Scheduler.' : implode(' ', $slow)))

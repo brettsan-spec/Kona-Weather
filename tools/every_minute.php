@@ -24,11 +24,18 @@
 //     The check goes through xweather.php, so the page and this task share one saved answer (4 min): never two calls for the same
 //     minutes. Cost while thunder is possible: 10 accesses per check, about 130-150 an hour, out of the home page's share of 5,000/day.
 //     Needs the pws_cache database with the lightning tables (tools/cache_setup.sql).
-if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
+// Also started by tick.php (2026-12-24): an outside timer service calling the site's secret timer address (admin area → Scheduled task), for
+// hosts that run cron only every 15 minutes. tick.php defines EM_VIA 'web' after checking the address; nothing else may run this file over the web.
+if (PHP_SAPI !== 'cli' && !defined('EM_VIA')) { http_response_code(403); exit; }
 $root = dirname(__DIR__);
+// One run at a time (2026-12-24): the server's own task and the outside timer may both be set up. tick.php holds the lock already; on the
+// command line a run that finds it taken stops at once. The file may belong to root (NAS task): a read-only handle can still lock it.
+if (!defined('EM_VIA')) { $emLf = "$root/admin_data/every-minute.lock"; $emL = @fopen($emLf, 'c') ?: @fopen($emLf, 'r');
+  if ($emL && !flock($emL, LOCK_EX | LOCK_NB)) { if (in_array('-v', $argv ?? [], true)) echo "another run is busy (the server's task or the outside timer): try again in a minute\n"; exit(0); }
+  if ($emL && function_exists('posix_getuid') && posix_getuid() === 0) { @chmod($emLf, 0644); @chown($emLf, fileowner("$root/admin_data")); } }
 require_once "$root/lib/station.php"; require_once "$root/lib/cache.php"; require_once "$root/lib/lightning.php";
 require_once "$root/lib/secrets.php";                                         // keys set in the admin area win over the file
-$v = in_array('-v', $argv, true);   // php every_minute.php -v  prints what each job did (for testing by hand)
+$v = in_array('-v', $argv ?? [], true);   // php every_minute.php -v  prints what each job did (for testing by hand)
 if ($v) ob_start();                 // hold the printed lines until the end, so xweather.php can still set its headers (no "headers already sent" warnings)
 // Troubleshooting log first (2026-12-05, lib/health.php): live uploads, history rows, outside services, console. Runs every minute,
 // also without an Xweather key or lightning tables, and a failure there never stops the lightning check.
@@ -54,7 +61,7 @@ $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) exit(0);
 if (!db_cfg('cache')) { if ($v) echo "lightning: no cache database set up, so strikes aren't logged\n"; exit(0); }   // a site without a database (2026-12-16): nothing wrong
 if (!cache_db()) {
-  fwrite(STDERR, "every_minute: pws_cache database not reachable\n");
+  if (defined('STDERR')) fwrite(STDERR, "every_minute: pws_cache database not reachable\n");
   // -v: say why. The NAS often has several PHPs; the one called "php" on the command line may lack the MySQL driver (pdo_mysql)
   // that the website's PHP has. The error text names the user at most, never the password.
   if ($v) {

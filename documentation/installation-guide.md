@@ -201,7 +201,7 @@ The end part stops the host from sending you an e-mail every time. Keep the spac
 
 Use Web Station's PHP by its full path: the plain `php` on a NAS usually can't reach the database. `ls /usr/local/bin/ | grep php` lists the ones you have.
 
-**Does it run?** The setup guide's last step and the admin Status page ("Scheduled task") show when it last ran and how often it really runs. To see what it does, run the command by hand with ` -v` at the end.
+**Does it run?** The setup guide's last step, the admin Status page ("Scheduled task") and the admin **Scheduled task** page show when it last ran and how often it really runs; the Scheduled task page also shows the command again. To see what it does, run the command by hand with ` -v` at the end.
 
 ### If your host runs it less often
 
@@ -216,7 +216,17 @@ Most shared hosts limit how often a task may run. 15 minutes is common (for exam
 | **Problem checks** | Problems are noticed up to 15 minutes later |
 | **Snow log, forecast check, airport and station lists** | Nothing |
 
-For every minute you need a virtual server (VPS), or a computer at home such as a NAS or Raspberry Pi.
+### An outside timer instead
+
+A free timer service on the internet can run the task every minute instead. In the admin area, open **Scheduled task** (System group) and press **Make a timer address**. You get a secret address like `https://your-site/tick.php?k=…`, with a **Copy** button. Then:
+
+1. Make a free account at [cron-job.org](https://cron-job.org) and confirm your e-mail.
+2. Press **Create cronjob**, paste the address as the URL, choose **Every 1 minute** and press **Create**.
+3. Within a few minutes, the Scheduled task page shows a run "By the outside timer", and the Status page says it runs every minute.
+
+Leave your host's own task as it is: the two never run at the same time, and the site runs it at most once in 45 seconds however often the address is opened. Any other service that opens a web address once a minute works too. The timer service only gets "OK" back.
+
+Keep the address private: anyone who has it can make your site run its checks (nothing more, at most once a minute). **Make a new address** replaces it (the old one stops working at once, so give the timer service the new one), and **Switch off** stops it. The address needs your site's public `https://` address, which the page takes from the **Search** page. Other ways to get every minute: a virtual server (VPS), or a computer at home such as a NAS or Raspberry Pi.
 
 **Set up before December 2026?** The separate tasks for `tools/build_airports.php` and `tools/build_windy.php` are no longer needed; you can delete them. A command that still says `tools/lightning_watch.php` works, but the Status page asks you to change it to `tools/every_minute.php`.
 
@@ -321,7 +331,7 @@ Nothing to change: all messages use your town's name from `LOC_HOME`. **Optional
 
 ## The admin area
 
-The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). Its pages are listed in a menu on the left, in three groups: **Monitor** (Status, Visitors, Feedback, Forecast check), **Site** (Station, Layout, Look, Notice, Languages, Search, Discord) and **System** (Database, Keys, Updates). On a phone or tablet the list is folded behind the **Menu** button at the top. A number beside **Feedback** counts new messages; a red dot beside **Updates** means a newer version is out. The pages:
+The site has a private admin area at `/admin/` (for example `http://192.168.1.20/pws/admin/`). Its pages are listed in a menu on the left, in three groups: **Monitor** (Status, Visitors, Feedback, Forecast check), **Site** (Station, Layout, Look, Notice, Languages, Search, Discord) and **System** (Scheduled task, Database, Keys, Updates). On a phone or tablet the list is folded behind the **Menu** button at the top. A number beside **Feedback** counts new messages; a red dot beside **Updates** means a newer version is out. The pages:
 
 <img src="images/admin-status.webp" alt="The admin Status page on a new install: the page menu on the left, 3 problems and 3 to check, with rows for the live file, history database and Xweather key" width="720">
 
@@ -405,6 +415,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
   - **Register again** sends the command to Discord once more (it happens by itself when the station's name or the available views change); **Remove** takes it out of Discord and deletes the app's details from the site. The Client Secret is kept in `admin_data/keys.json` and never shown again; the Public Key isn't secret.
 
   - Files: `admin_data/discord.json` (the channels' settings) and `admin_data/discord-state.json` (what was sent, and which warnings and lightning message are open), `admin_data/discord-app.json` (the /weather command: when Discord checked the address, how often it was used), and `discord-command.php` (the address Discord calls). The fonts and icons for the picture are in `lib/discord/` (Manrope, and Inter for Greek, SIL Open Font License; Lucide icons, ISC); the optional Noto Sans JP / TC / KR fonts (only the common characters, SIL Open Font License) are in `admin_data/discord-fonts/`, or in `lib/discord/` in a copy taken with Git. The card's own sentences in each language are in `lib/discord/lang.php`.
+- **Scheduled task:** how the [scheduled task](#the-scheduled-task) runs: when it last ran, how often, and whether your server's own task or the [outside timer](#an-outside-timer-instead) started it; the outside timer's secret address (**Make a timer address**, **Make a new address**, **Switch off**); and the command for your host's Cron Jobs page, with a **Copy** button.
 - **Database:** the two databases the site can use, each with its state: **Connected**, **Check**, **Problem**, **Not set up**, **Not used** (the optional one) or **Not needed** (the history database of a site without a station). The page really connects each time you open it. To add or change a login, open **Add the login** or **Change the login**, and type it with your authenticator code. It is only saved when it works, and a saved password is never shown.
 
   <img src="images/admin-database.webp" alt="The admin Database page: the history database is connected, with its name, user and server; the optional cache database is not used" width="720">

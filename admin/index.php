@@ -786,6 +786,53 @@ if ($p === 'keys') {
 // ---------------- the two databases: needed or not, connected or not, and their logins (owner's request 2026-12-17; they were on the Keys page) ----------------
 // Opening the page really connects (db_check), so the badge is today's truth; a password is never shown. Both databases are always listed:
 // without a station the history one says that it isn't needed and why, instead of being left out without a word.
+// ---------------- scheduled task: how it runs, the command, and the outside timer's secret address (2026-12-24, release 1.4.0; lib/tick.php, tick.php) ----------------
+if ($p === 'task') {
+  require_once dirname(__DIR__) . '/lib/health.php'; require_once dirname(__DIR__) . '/lib/tick.php'; require_once __DIR__ . '/lib/setup.php'; require_once __DIR__ . '/lib/site.php';
+  $GLOBALS['ADMIN_CUR'] = 'task';
+  if ($post) {
+    $do = (string)($_POST['do'] ?? ''); $had = (bool)tick_read();
+    if ($do === 'make') { if (!tick_make()) { flash('Could not save: is admin_data/ writable?'); go('./?p=task#tick'); }
+      admin_log($had ? 'Scheduled task: made a new outside timer address (the old one stopped working)' : 'Scheduled task: made an outside timer address');
+      flash($had ? 'Made a new address. The old one no longer works: paste the new one into your timer service.' : 'Made. Now paste the address into a timer service (steps below).'); }
+    elseif ($do === 'off') { tick_off(); admin_log('Scheduled task: switched the outside timer address off'); flash('Switched off. The address no longer works; also delete the job in your timer service.'); }
+    go('./?p=task#tick');
+  }
+  $HS = health_state(); $ts = task_state($HS); $ev = $ts['every']; $tk = tick_read();
+  $when = fn(int $t) => $t ? ago_txt($t) : 'never';
+  $badge = ['none' => ['info', 'Not running yet'], 'ok' => [$ev > 330 ? 'warn' : 'ok', $ev > 330 ? 'Runs rarely' : 'Runs'], 'late' => ['warn', 'Late'], 'stopped' => ['bad', 'Stopped']][$ts['state']];
+  $html = '<p class="amuted">One small program, <code>tools/every_minute.php</code>, should run every minute. It notices problems, keeps the ' . (STATION_LIVE ? 'lightning log, ' : '') . 'airport and station lists up to date, and sends the Discord messages. The weather page works without it, but those parts then stand still.</p>'
+    . '<section class="acard"><h2>How it runs now</h2><p class="wzres"><span class="ast ast-' . $badge[0] . '">' . $badge[1] . '</span> <span>' . ($ts['ran'] ? 'Last run ' . ago_txt($ts['ran']) . ($ev ? ', ' . task_every_txt($ev) : '') . '.' : 'It hasn\'t run yet.') . '</span></p>'
+    . '<dl class="akv"><dt>By your server\'s own task</dt><dd>Last run ' . h($when((int)($HS['cliat'] ?? 0))) . '</dd><dt>By the outside timer</dt><dd>' . ($tk ? 'Last run ' . h($when((int)($HS['webat'] ?? 0))) : 'Not set up') . '</dd></dl>'
+    . ($ev > 330 ? '<p class="ahint">Your host runs it only ' . h(task_every_txt($ev)) . '. Many shared hosts do that, whatever you choose in their control panel. An outside timer (below) can run it every minute.</p>' : '') . '</section>';
+  // the outside timer
+  $seo = site_read()['seo']; $pubu = $seo['url'] !== '' ? $seo['url'] : (string)(seo_seen()['url'] ?? '');
+  $html .= '<section class="acard" id="tick"><h2>Outside timer <span class="amuted wzopt">optional</span></h2>'
+    . '<p>A free timer service on the internet, such as <b>cron-job.org</b>, can open a secret address of your site every minute, and the site then runs the task. Useful when your host runs it only every 15 minutes. Your host\'s own task can stay as it is: the two never run at the same time.</p>';
+  if (!$tk) $html .= '<form method="post" action="./?p=task#tick">' . csrf_field() . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="make">Make a timer address</button></div></form>';
+  else {
+    $url = ($pubu !== '' ? rtrim($pubu, '/') . '/' : 'https://your-site-address/') . 'tick.php?k=' . $tk['key'];
+    if ($pubu === '') $html .= '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>This page doesn\'t know your site\'s public address yet.</b> Type it on the <a href="./?p=seo">Search</a> page, or replace the beginning of the address below with it.</p></div></div>';
+    $html .= '<div class="wzcmd"><code id="tkurl">' . h($url) . '</code><button type="button" class="abtn asmall" data-copy="tkurl">Copy</button></div>'
+      . '<p class="ahint">Made ' . h(ago_txt((int)$tk['made'])) . '. Keep it private: anyone who has it can make your site run its checks (at most once a minute, nothing else). If it gets out, make a new one.</p>'
+      . '<details class="adet amethod"' . (empty($HS['webat']) ? ' open' : '') . '><summary>How to set up cron-job.org (free)</summary><ol class="asteps">'
+      . '<li>Make an account at <a href="https://cron-job.org" target="_blank" rel="noopener noreferrer">cron-job.org<span class="asr"> (opens in a new tab)</span> ↗</a> and confirm your email.</li>'
+      . '<li>Press <b>Create cronjob</b>. Title: for example "Weather site". URL: paste the address above.</li>'
+      . '<li>Execution schedule: <b>Every 1 minute</b>. Press <b>Create</b>.</li>'
+      . '<li>Within a few minutes, "By the outside timer" above shows a run. The timer service only sees "OK"; nothing else about your site.</li></ol>'
+      . '<p class="ahint">Other timer services work the same way: they only need to open the address once a minute (a plain GET request).</p></details>'
+      . '<form method="post" action="./?p=task#tick">' . csrf_field() . '<div class="akfoot"><button class="abtn" type="submit" name="do" value="make" data-confirm="Make a new address? The current one stops working at once, so the timer service needs the new one.">Make a new address</button>'
+      . '<button class="abtn" type="submit" name="do" value="off" data-confirm="Switch the outside timer off? The address stops working at once.">Switch off</button></div></form>';
+  }
+  $html .= '</section>';
+  // the server's own task
+  $root = dirname(__DIR__); $ds = DIRECTORY_SEPARATOR; $q = fn(string $x) => preg_match('/^[\w.\/:\\\\-]+$/', $x) ? $x : '"' . $x . '"'; $cmd = $q(wiz_php()) . ' ' . $q($root . $ds . 'tools' . $ds . 'every_minute.php');
+  $html .= '<section class="acard"><h2>Your server\'s own task</h2><p>In your host\'s <b>Cron Jobs</b> page (or the NAS\'s <b>Task Scheduler</b>, as root), every minute or as often as it allows:</p>'
+    . '<div class="wzcmd"><code id="tkcmd">' . h($cmd) . '</code><button type="button" class="abtn asmall" data-copy="tkcmd">Copy</button></div>'
+    . '<p class="ahint">On rented web space add <code>&gt;/dev/null 2&gt;&amp;1</code> at the end, so the host doesn\'t email you every minute. The installation guide has the details.</p></section>';
+  page('Scheduled task', $html);
+}
+
 if ($p === 'db') {
   require_once __DIR__ . '/lib/keys.php';
   $GLOBALS['ADMIN_CUR'] = 'db'; $DB = db_services();
