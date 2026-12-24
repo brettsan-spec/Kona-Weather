@@ -142,7 +142,7 @@ function push_take(array $r, int $now): array {
   $hiLo('t', $t); $hiLo('h', $h); $hiLo('d', $d); $hiLo('p', $r['p']);
   // rain: today's total as sent; month/year as sent, else our own sums of finished days + today
   $rf = $r['rf'];
-  if ($rf !== null) { if ($rf > (float)($S['rf'] ?? 0) + 0.001) $S['lr'] = $dt->format('Y-m-d H:i'); $S['rf'] = $rf; }
+  if ($rf !== null) { if (isset($S['rf']) && $rf > (float)$S['rf'] + 0.001) $S['lr'] = $dt->format('Y-m-d H:i'); $S['rf'] = $rf; }   // only a RISE counts: the first reading of a day (or of the test) already holding rain is not 'rain now'
   if ($r['rr'] !== null && (!isset($S['rrM']) || $r['rr'] > $S['rrM'])) { $S['rrM'] = $r['rr']; $S['rrMt'] = $r['rr'] > 0 ? $hm : ''; }
   // sun: highest light, UV, and sunshine time (light at least 75 % of the clear-sky figure, CumulusMX's usual rule)
   $cs = clear_sky(STATION_LAT, STATION_LON, $now);
