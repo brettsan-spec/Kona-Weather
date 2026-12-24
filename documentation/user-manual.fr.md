@@ -47,11 +47,43 @@ Le tableau de bord affiche la météo en direct d'une station météo domestique
 - **Survolez ou touchez pour en savoir plus.** Beaucoup de nombres, libellés et icônes affichent une explication quand vous les survolez avec la souris, ou que vous les touchez sur un téléphone ou une tablette.
 - **Utilisable au clavier.** Vous pouvez atteindre chaque commande avec la touche Tab et l'ouvrir avec Entrée. Échap ferme toute fenêtre ouverte.
 - **Téléphones et tablettes.** Sur les petits écrans, les cartes s'empilent sur une colonne. Sur les écrans plus larges, elles se placent côte à côte.
-- **Sur votre écran d'accueil.** Vous pouvez ajouter la page à l'écran d'accueil du téléphone comme une application : dans Safari sur iPhone ou iPad, touchez Partager puis **Sur l'écran d'accueil** ; dans Chrome sur Android, ouvrez le menu ⋮ puis **Ajouter à l'écran d'accueil** (ou **Installer l'application**). Sur un ordinateur, Chrome et Edge proposent **Installer** dans la barre d'adresse. Elle s'ouvre dans sa propre fenêtre et affiche toujours les dernières données ; rien n'est gardé pour une utilisation hors ligne.
+- **Sur votre écran d'accueil.** Vous pouvez mettre la page sur l'écran d'accueil du téléphone, ou l'installer sur un ordinateur, et l'ouvrir comme une application : voir [Ajouter la page à l'écran d'accueil](#add-to-home-screen) plus bas.
 
 <img src="images/phone-light.webp" alt="Le tableau de bord sur un téléphone avec le thème clair : les boutons de l'en-tête au-dessus de la carte Instant" width="300">
 
 *Sur un téléphone (thème clair) : les boutons de l'en-tête passent sur plusieurs lignes et les cartes s'empilent.*
+
+<a id="add-to-home-screen"></a>
+
+### Ajouter la page à l'écran d'accueil
+
+La page peut se placer sur votre écran d'accueil (ou dans la liste des applications de l'ordinateur) comme une application. Elle s'ouvre dans sa propre fenêtre sans barre d'adresse et affiche toujours les dernières données ; rien n'est gardé pour une utilisation hors ligne. C'est le navigateur qui l'ajoute, donc les étapes dépendent de l'appareil. Le nom des boutons peut varier un peu selon les versions.
+
+**iPhone et iPad (Safari)**
+
+1. Ouvrez la page météo dans Safari.
+2. Touchez le bouton **Partager** : un carré avec une flèche vers le haut. Sous iOS et iPadOS 26, il n'apparaît plus seul : touchez d'abord **⋯** (trois points) à côté de l'adresse, puis **Partager**. Dans les versions plus anciennes, il est dans la barre du bas (iPhone) ou en haut à droite (iPad).
+3. Une liste s'ouvre. Faites défiler **vers le bas**, au-delà de la rangée d'applications et des premières actions, jusqu'à **Sur l'écran d'accueil**. Elle est souvent vers la fin. Si elle n'y est pas, touchez **Modifier les actions** tout en bas et ajoutez-la.
+4. Laissez **Ouvrir en tant qu'app web** activé (iOS et iPadOS 26), vérifiez le nom et touchez **Ajouter** en haut à droite.
+
+L'icône apparaît sur la dernière page de l'écran d'accueil. Chrome, Edge et Firefox sur iPhone ou iPad ont le même **Sur l'écran d'accueil** dans leur propre menu de partage.
+
+**Téléphones et tablettes Android**
+
+1. Ouvrez la page météo dans Chrome.
+2. Touchez **⋮** (trois points) en haut à droite.
+3. Touchez **Ajouter à l'écran d'accueil** (certaines versions disent **Installer l'application**), puis **Installer**.
+
+Samsung Internet : touchez **≡** en bas à droite, puis **Ajouter la page à**, puis **Écran d'accueil**. Firefox : **⋮**, puis **Ajouter à l'écran d'accueil**.
+
+**Ordinateurs**
+
+- **Chrome :** cliquez sur le bouton d'installation (un écran avec une petite flèche) au bout de la barre d'adresse, ou **⋮** → **Caster, enregistrer et partager** → **Installer la page en tant qu'application**.
+- **Edge :** cliquez sur le bouton d'installation dans la barre d'adresse, ou **⋯** → **Applications** → **Installer ce site en tant qu'application**.
+- **Safari sur Mac** (macOS Sonoma ou plus récent) : **Fichier** → **Ajouter au Dock**.
+- Firefox sur ordinateur ne peut pas installer de pages ; utilisez un favori.
+
+Pour l'enlever, supprimez-la comme n'importe quelle application (sur un téléphone : appui long sur l'icône).
 
 <a id="2-the-header-settings-and-status"></a>
 ## 2. L'en-tête : réglages et état

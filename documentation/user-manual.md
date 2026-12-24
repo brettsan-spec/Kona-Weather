@@ -44,11 +44,43 @@ The dashboard shows live weather from a home weather station in Fujisato, Akita,
 - **Hover or tap for more.** Many numbers, labels and icons show an explanation when you point at them with the mouse, or tap them on a phone or tablet.
 - **Keyboard friendly.** You can reach every control with the Tab key and open it with Enter. Esc closes any open popup.
 - **Phones and tablets.** On small screens the cards stack in one column. On wider screens they sit side by side.
-- **On your home screen.** You can add the page to a phone's home screen like an app: in Safari on an iPhone or iPad tap Share, then **Add to Home Screen**; in Chrome on Android open the ⋮ menu, then **Add to home screen** (or **Install app**). On a computer, Chrome and Edge offer **Install** in the address bar. It opens in its own window and always shows the latest data; nothing is kept for use offline.
+- **On your home screen.** You can put the page on your phone's home screen, or install it on a computer, and open it like an app: see [Adding the page to your home screen](#add-to-home-screen) below.
 
 <img src="images/phone-light.webp" alt="The dashboard on a phone in the light theme: header chips above the Now card" width="300">
 
 *On a phone (light theme): the header chips wrap onto several lines and the cards stack.*
+
+<a id="add-to-home-screen"></a>
+
+### Adding the page to your home screen
+
+The page can sit on your home screen (or in your computer's list of apps) like an app. It opens in its own window without the address bar and always shows the latest data; nothing is kept for use offline. Your browser does the adding, so the steps depend on the device. The names of the buttons can differ slightly between versions.
+
+**iPhone and iPad (Safari)**
+
+1. Open the weather page in Safari.
+2. Tap the **Share** button: a square with an arrow pointing up. On iOS and iPadOS 26 it is no longer shown on its own: first tap **⋯** (three dots) beside the address, then **Share**. On older versions it is in the bar at the bottom (iPhone) or at the top right (iPad).
+3. A list opens. Scroll **down**, past the row of apps and the first actions, to **Add to Home Screen**. It is often near the bottom. If it isn't there at all, tap **Edit Actions** at the very bottom and add it.
+4. Leave **Open as Web App** switched on (iOS and iPadOS 26), check the name, and tap **Add** at the top right.
+
+The icon appears on the last page of your home screen. Chrome, Edge and Firefox on an iPhone or iPad have the same **Add to Home Screen** in their own share menu.
+
+**Android phones and tablets**
+
+1. Open the weather page in Chrome.
+2. Tap **⋮** (three dots) at the top right.
+3. Tap **Add to home screen** (some versions say **Install app**), then **Install**.
+
+Samsung Internet: tap **≡** at the bottom right, then **Add page to**, then **Home screen**. Firefox: **⋮**, then **Add to Home screen**.
+
+**Computers**
+
+- **Chrome:** click the install button (a screen with a small arrow) at the right end of the address bar, or **⋮** → **Cast, save and share** → **Install page as app**.
+- **Edge:** click the install button in the address bar, or **⋯** → **Apps** → **Install this site as an app**.
+- **Safari on a Mac** (macOS Sonoma or newer): **File** → **Add to Dock**.
+- Firefox on a computer can't install pages; use a bookmark instead.
+
+To remove it, delete it like any other app (on a phone: press and hold the icon).
 
 ## 2. The header: settings and status
 

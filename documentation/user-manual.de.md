@@ -47,11 +47,43 @@ Das Dashboard zeigt Live-Wetterdaten einer privaten Wetterstation in Fujisato, P
 - **Zeigen oder tippen für mehr.** Viele Zahlen, Beschriftungen und Symbole zeigen eine Erklärung, wenn Sie mit der Maus darauf zeigen oder sie auf Smartphone oder Tablet antippen.
 - **Mit der Tastatur bedienbar.** Jedes Bedienelement erreichen Sie mit der Tab-Taste und öffnen es mit der Eingabetaste. Esc schließt jedes geöffnete Fenster.
 - **Smartphones und Tablets.** Auf kleinen Bildschirmen stehen die Karten untereinander in einer Spalte. Auf breiteren Bildschirmen stehen sie nebeneinander.
-- **Auf dem Startbildschirm.** Sie können die Seite wie eine App auf den Startbildschirm des Smartphones legen: in Safari auf iPhone oder iPad auf Teilen und dann **Zum Home-Bildschirm** tippen; in Chrome auf Android das Menü ⋮ öffnen und **Zum Startbildschirm hinzufügen** (oder **App installieren**) wählen. Auf einem Computer bieten Chrome und Edge **Installieren** in der Adressleiste an. Sie öffnet sich in einem eigenen Fenster und zeigt immer die neuesten Daten; für die Nutzung ohne Internet wird nichts gespeichert.
+- **Auf dem Startbildschirm.** Sie können die Seite auf den Startbildschirm des Smartphones legen oder auf einem Computer installieren und wie eine App öffnen: siehe [Die Seite auf den Startbildschirm legen](#add-to-home-screen) weiter unten.
 
 <img src="images/phone-light.webp" alt="Das Dashboard auf einem Smartphone im hellen Design: die Schaltflächen der Kopfzeile über der Jetzt-Karte" width="300">
 
 *Auf einem Smartphone (helles Design): Die Schaltflächen der Kopfzeile verteilen sich auf mehrere Zeilen, die Karten stehen untereinander.*
+
+<a id="add-to-home-screen"></a>
+
+### Die Seite auf den Startbildschirm legen
+
+Die Seite kann wie eine App auf Ihrem Startbildschirm liegen (oder in der App-Liste des Computers). Sie öffnet sich in einem eigenen Fenster ohne Adressleiste und zeigt immer die neuesten Daten; für die Nutzung ohne Internet wird nichts gespeichert. Das Hinzufügen erledigt der Browser, daher hängen die Schritte vom Gerät ab. Die Namen der Schaltflächen können je nach Version etwas abweichen.
+
+**iPhone und iPad (Safari)**
+
+1. Öffnen Sie die Wetterseite in Safari.
+2. Tippen Sie auf **Teilen**: ein Quadrat mit einem Pfeil nach oben. Unter iOS und iPadOS 26 wird die Taste nicht mehr allein angezeigt: Tippen Sie zuerst auf **⋯** (drei Punkte) neben der Adresse, dann auf **Teilen**. In älteren Versionen liegt sie in der Leiste unten (iPhone) oder oben rechts (iPad).
+3. Eine Liste öffnet sich. Scrollen Sie **nach unten**, an der Reihe der Apps und den ersten Aktionen vorbei, zu **Zum Home-Bildschirm**. Der Eintrag steht oft weit unten. Fehlt er ganz, tippen Sie ganz unten auf **Aktionen bearbeiten** und fügen ihn hinzu.
+4. Lassen Sie **Als Web-App öffnen** eingeschaltet (iOS und iPadOS 26), prüfen Sie den Namen und tippen Sie oben rechts auf **Hinzufügen**.
+
+Das Symbol erscheint auf der letzten Seite des Startbildschirms. Chrome, Edge und Firefox auf iPhone oder iPad haben dasselbe **Zum Home-Bildschirm** in ihrem eigenen Teilen-Menü.
+
+**Android-Smartphones und -Tablets**
+
+1. Öffnen Sie die Wetterseite in Chrome.
+2. Tippen Sie oben rechts auf **⋮** (drei Punkte).
+3. Tippen Sie auf **Zum Startbildschirm hinzufügen** (manche Versionen: **App installieren**), dann auf **Installieren**.
+
+Samsung Internet: unten rechts **≡**, dann **Seite hinzufügen zu**, dann **Startbildschirm**. Firefox: **⋮**, dann **Zum Startbildschirm hinzufügen**.
+
+**Computer**
+
+- **Chrome:** Klicken Sie auf die Installieren-Schaltfläche (ein Bildschirm mit kleinem Pfeil) am rechten Ende der Adressleiste, oder **⋮** → **Streamen, speichern und teilen** → **Seite als App installieren**.
+- **Edge:** Klicken Sie auf die Installieren-Schaltfläche in der Adressleiste, oder **⋯** → **Apps** → **Diese Website als App installieren**.
+- **Safari auf dem Mac** (macOS Sonoma oder neuer): **Ablage** → **Zum Dock hinzufügen**.
+- Firefox auf dem Computer kann keine Seiten installieren; nutzen Sie ein Lesezeichen.
+
+Zum Entfernen löschen Sie sie wie jede andere App (auf dem Smartphone: Symbol gedrückt halten).
 
 <a id="2-the-header-settings-and-status"></a>
 ## 2. Die Kopfzeile: Einstellungen und Status

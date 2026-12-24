@@ -47,11 +47,43 @@ La dashboard mostra il meteo in diretta di una stazione meteo privata a Fujisato
 - **Passa sopra o tocca per saperne di più.** Molti numeri, etichette e icone mostrano una spiegazione quando ci passi sopra con il mouse o li tocchi su telefono o tablet.
 - **Comoda da tastiera.** Raggiungi ogni comando con Tab e lo apri con Invio. Esc chiude qualsiasi finestra aperta.
 - **Telefoni e tablet.** Sugli schermi piccoli i riquadri stanno uno sotto l'altro in una colonna. Sugli schermi più larghi stanno affiancati.
-- **Nella schermata Home.** Puoi aggiungere la pagina alla schermata Home del telefono come un'app: in Safari su iPhone o iPad tocca Condividi, poi **Aggiungi alla schermata Home**; in Chrome su Android apri il menu ⋮, poi **Aggiungi a schermata Home** (o **Installa app**). Su un computer, Chrome ed Edge offrono **Installa** nella barra degli indirizzi. Si apre in una finestra tutta sua e mostra sempre i dati più recenti; non viene salvato nulla per l'uso offline.
+- **Nella schermata Home.** Puoi mettere la pagina nella schermata Home del telefono, o installarla su un computer, e aprirla come un'app: vedi [Aggiungere la pagina alla schermata Home](#add-to-home-screen) più sotto.
 
 <img src="images/phone-light.webp" alt="La dashboard su un telefono nel tema chiaro: pulsanti dell'intestazione sopra il riquadro Ora" width="300">
 
 *Su un telefono (tema chiaro): i pulsanti dell'intestazione vanno a capo su più righe e i riquadri stanno uno sotto l'altro.*
+
+<a id="add-to-home-screen"></a>
+
+### Aggiungere la pagina alla schermata Home
+
+La pagina può stare nella schermata Home (o nell'elenco delle app del computer) come un'app. Si apre in una finestra tutta sua senza barra degli indirizzi e mostra sempre i dati più recenti; non viene salvato nulla per l'uso offline. L'aggiunta la fa il browser, quindi i passaggi dipendono dal dispositivo. I nomi dei pulsanti possono variare un po' tra le versioni.
+
+**iPhone e iPad (Safari)**
+
+1. Apri la pagina del meteo in Safari.
+2. Tocca il pulsante **Condividi**: un quadrato con una freccia verso l'alto. Su iOS e iPadOS 26 non compare più da solo: tocca prima **⋯** (tre puntini) accanto all'indirizzo, poi **Condividi**. Nelle versioni precedenti è nella barra in basso (iPhone) o in alto a destra (iPad).
+3. Si apre un elenco. Scorri **verso il basso**, oltre la fila di app e le prime azioni, fino ad **Aggiungi alla schermata Home**. Spesso è verso la fine. Se non c'è, tocca **Modifica azioni** in fondo e aggiungila.
+4. Lascia attivo **Apri come app web** (iOS e iPadOS 26), controlla il nome e tocca **Aggiungi** in alto a destra.
+
+L'icona compare nell'ultima pagina della schermata Home. Chrome, Edge e Firefox su iPhone o iPad hanno lo stesso **Aggiungi alla schermata Home** nel proprio menu di condivisione.
+
+**Telefoni e tablet Android**
+
+1. Apri la pagina del meteo in Chrome.
+2. Tocca **⋮** (tre puntini) in alto a destra.
+3. Tocca **Aggiungi a schermata Home** (alcune versioni dicono **Installa app**), poi **Installa**.
+
+Samsung Internet: tocca **≡** in basso a destra, poi **Aggiungi pagina a**, poi **Schermata Home**. Firefox: **⋮**, poi **Aggiungi a schermata Home**.
+
+**Computer**
+
+- **Chrome:** fai clic sul pulsante di installazione (uno schermo con una piccola freccia) in fondo alla barra degli indirizzi, oppure **⋮** → **Trasmetti, salva e condividi** → **Installa pagina come app**.
+- **Edge:** fai clic sul pulsante di installazione nella barra degli indirizzi, oppure **⋯** → **App** → **Installa questo sito come app**.
+- **Safari su Mac** (macOS Sonoma o successivo): **Archivio** → **Aggiungi al Dock**.
+- Firefox su computer non può installare pagine; usa un segnalibro.
+
+Per toglierla, eliminala come qualsiasi altra app (sul telefono: tieni premuta l'icona).
 
 <a id="2-the-header-settings-and-status"></a>
 ## 2. L'intestazione: impostazioni e stato

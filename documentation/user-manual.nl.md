@@ -47,11 +47,43 @@ Het dashboard toont het actuele weer van een particulier weerstation in Fujisato
 - **Wijs aan of tik voor meer.** Veel getallen, labels en pictogrammen tonen uitleg als je ze met de muis aanwijst of er op een telefoon of tablet op tikt.
 - **Goed met het toetsenbord te gebruiken.** Je bereikt elk bedieningselement met Tab en opent het met Enter. Esc sluit elk open venster.
 - **Telefoons en tablets.** Op kleine schermen staan de kaarten onder elkaar in één kolom. Op bredere schermen staan ze naast elkaar.
-- **Op je beginscherm.** Je kunt de pagina als een app op het beginscherm van je telefoon zetten: tik in Safari op iPhone of iPad op Deel en daarna op **Zet op beginscherm**; open in Chrome op Android het menu ⋮ en kies **Toevoegen aan startscherm** (of **App installeren**). Op een computer bieden Chrome en Edge **Installeren** aan in de adresbalk. Hij opent in een eigen venster en toont altijd de nieuwste gegevens; er wordt niets bewaard voor gebruik zonder internet.
+- **Op je beginscherm.** Je kunt de pagina op het beginscherm van je telefoon zetten, of op een computer installeren, en hem openen als een app: zie [De pagina op je beginscherm zetten](#add-to-home-screen) hieronder.
 
 <img src="images/phone-light.webp" alt="Het dashboard op een telefoon in het lichte thema: knoppen van de kop boven de kaart Nu" width="300">
 
 *Op een telefoon (licht thema): de knoppen in de kop lopen over meerdere regels en de kaarten staan onder elkaar.*
+
+<a id="add-to-home-screen"></a>
+
+### De pagina op je beginscherm zetten
+
+De pagina kan als een app op je beginscherm staan (of in de lijst met apps op je computer). Hij opent in een eigen venster zonder adresbalk en toont altijd de nieuwste gegevens; er wordt niets bewaard voor gebruik zonder internet. Je browser doet het toevoegen, dus de stappen hangen af van het apparaat. De namen van de knoppen kunnen per versie iets verschillen.
+
+**iPhone en iPad (Safari)**
+
+1. Open de weerpagina in Safari.
+2. Tik op de knop **Deel**: een vierkant met een pijl omhoog. In iOS en iPadOS 26 staat die niet meer los: tik eerst op **⋯** (drie puntjes) naast het adres en daarna op **Deel**. In oudere versies staat hij in de balk onderaan (iPhone) of rechtsboven (iPad).
+3. Er opent een lijst. Scrol **omlaag**, voorbij de rij apps en de eerste acties, naar **Zet op beginscherm**. Die staat vaak onderaan. Staat hij er helemaal niet, tik dan helemaal onderaan op **Wijzig taken** en voeg hem toe.
+4. Laat **Open als webapp** aan staan (iOS en iPadOS 26), controleer de naam en tik rechtsboven op **Voeg toe**.
+
+Het pictogram verschijnt op de laatste pagina van je beginscherm. Chrome, Edge en Firefox op iPhone of iPad hebben dezelfde **Zet op beginscherm** in hun eigen deelmenu.
+
+**Android-telefoons en -tablets**
+
+1. Open de weerpagina in Chrome.
+2. Tik rechtsboven op **⋮** (drie puntjes).
+3. Tik op **Toevoegen aan startscherm** (sommige versies: **App installeren**) en daarna op **Installeren**.
+
+Samsung Internet: tik rechtsonder op **≡**, dan **Pagina toevoegen aan**, dan **Startscherm**. Firefox: **⋮**, dan **Toevoegen aan startscherm**.
+
+**Computers**
+
+- **Chrome:** klik op de installeerknop (een scherm met een pijltje) aan het eind van de adresbalk, of **⋮** → **Casten, opslaan en delen** → **Pagina installeren als app**.
+- **Edge:** klik op de installeerknop in de adresbalk, of **⋯** → **Apps** → **Deze site installeren als een app**.
+- **Safari op een Mac** (macOS Sonoma of nieuwer): **Archief** → **Voeg toe aan Dock**.
+- Firefox op een computer kan geen pagina's installeren; gebruik een bladwijzer.
+
+Verwijderen gaat zoals bij elke andere app (op een telefoon: houd het pictogram ingedrukt).
 
 <a id="2-the-header-settings-and-status"></a>
 ## 2. De kop: instellingen en status

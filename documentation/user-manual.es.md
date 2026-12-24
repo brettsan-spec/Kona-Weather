@@ -47,11 +47,43 @@ El panel muestra el tiempo en directo de una estación meteorológica doméstica
 - **Señala o toca para saber más.** Muchos números, etiquetas e iconos muestran una explicación cuando los señalas con el ratón o los tocas en un móvil o tableta.
 - **Se puede usar con el teclado.** Puedes llegar a cada control con la tecla Tab y abrirlo con Intro. Esc cierra cualquier ventana emergente.
 - **Móviles y tabletas.** En pantallas pequeñas las tarjetas se apilan en una columna. En pantallas más anchas se colocan una al lado de otra.
-- **En tu pantalla de inicio.** Puedes añadir la página a la pantalla de inicio del móvil como una app: en Safari del iPhone o iPad toca Compartir y luego **Añadir a pantalla de inicio**; en Chrome de Android abre el menú ⋮ y luego **Añadir a pantalla de inicio** (o **Instalar aplicación**). En un ordenador, Chrome y Edge ofrecen **Instalar** en la barra de direcciones. Se abre en su propia ventana y siempre muestra los datos más recientes; no se guarda nada para usar sin conexión.
+- **En tu pantalla de inicio.** Puedes poner la página en la pantalla de inicio del móvil, o instalarla en un ordenador, y abrirla como una app: consulta [Añadir la página a la pantalla de inicio](#add-to-home-screen) más abajo.
 
 <img src="images/phone-light.webp" alt="El panel en un móvil con el tema claro: los botones de la cabecera sobre la tarjeta Ahora" width="300">
 
 *En un móvil (tema claro): los botones de la cabecera ocupan varias líneas y las tarjetas se apilan.*
+
+<a id="add-to-home-screen"></a>
+
+### Añadir la página a la pantalla de inicio
+
+La página puede estar en tu pantalla de inicio (o en la lista de aplicaciones del ordenador) como una app. Se abre en su propia ventana sin barra de direcciones y siempre muestra los datos más recientes; no se guarda nada para usar sin conexión. Lo hace el navegador, así que los pasos dependen del dispositivo. Los nombres de los botones pueden variar un poco entre versiones.
+
+**iPhone y iPad (Safari)**
+
+1. Abre la página del tiempo en Safari.
+2. Toca el botón **Compartir**: un cuadrado con una flecha hacia arriba. En iOS y iPadOS 26 ya no aparece por sí solo: toca primero **⋯** (tres puntos) junto a la dirección y luego **Compartir**. En versiones anteriores está en la barra de abajo (iPhone) o arriba a la derecha (iPad).
+3. Se abre una lista. Desplázate **hacia abajo**, más allá de la fila de apps y las primeras acciones, hasta **Añadir a pantalla de inicio**. Suele estar cerca del final. Si no aparece, toca **Editar acciones** al final del todo y añádela.
+4. Deja activado **Abrir como app web** (iOS y iPadOS 26), revisa el nombre y toca **Añadir** arriba a la derecha.
+
+El icono aparece en la última página de la pantalla de inicio. Chrome, Edge y Firefox en iPhone o iPad tienen el mismo **Añadir a pantalla de inicio** en su propio menú de compartir.
+
+**Móviles y tabletas Android**
+
+1. Abre la página del tiempo en Chrome.
+2. Toca **⋮** (tres puntos) arriba a la derecha.
+3. Toca **Añadir a pantalla de inicio** (algunas versiones dicen **Instalar aplicación**) y luego **Instalar**.
+
+Samsung Internet: toca **≡** abajo a la derecha, luego **Añadir página a** y **Pantalla de inicio**. Firefox: **⋮** y luego **Añadir a pantalla de inicio**.
+
+**Ordenadores**
+
+- **Chrome:** haz clic en el botón de instalar (una pantalla con una flechita) al final de la barra de direcciones, o **⋮** → **Enviar, guardar y compartir** → **Instalar página como aplicación**.
+- **Edge:** haz clic en el botón de instalar de la barra de direcciones, o **⋯** → **Aplicaciones** → **Instalar este sitio como una aplicación**.
+- **Safari en un Mac** (macOS Sonoma o posterior): **Archivo** → **Añadir al Dock**.
+- Firefox en un ordenador no puede instalar páginas; usa un marcador.
+
+Para quitarla, bórrala como cualquier otra app (en el móvil: mantén pulsado el icono).
 
 <a id="2-the-header-settings-and-status"></a>
 ## 2. La cabecera: ajustes y estado
