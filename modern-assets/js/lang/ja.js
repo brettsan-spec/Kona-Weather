@@ -799,6 +799,11 @@ Object.assign(I18N, {
   "Undo": "元に戻す",
   "You can save up to {n} places. Remove one to make room for {p}.": "保存できる場所は{n}か所までです。{p}を保存するには、どれかを削除してください。",
   "To save this place, press the star beside its name.": "この場所を保存するには、名前の横の星を押してください。",
+  "{p} is always in your saved places": "{p}はいつも保存した場所に入っています",
+  "{p} is always first in your saved places and can't be removed.": "{p}はいつも保存した場所の一番上にあり、削除できません。",
+  "Open the page with {p}": "ページを{p}で開く",
+  "The page opens with {p}.": "ページは{p}で開きます。",
+  "Pin a place to open the page with it. Without a pin, the page opens with the last place you looked at.": "ピンを付けた場所でページが開きます。ピンがないときは、最後に見た場所で開きます。",
   "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "予報：{m}（Open-Meteo経由、欠けている値はOpen-Meteoの最適モデルで補完）。",
   // ---- urgent warning banner, US National Weather Service (2026-12-18) ----
   "Take shelter now.": "今すぐ避難してください。",

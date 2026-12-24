@@ -1164,6 +1164,11 @@ Object.assign(I18N, {
   "Undo": "Αναίρεση",
   "You can save up to {n} places. Remove one to make room for {p}.": "Μπορείτε να αποθηκεύσετε έως {n} τοποθεσίες. Αφαιρέστε μία για να προστεθεί: {p}.",
   "To save this place, press the star beside its name.": "Για να αποθηκεύσετε αυτή την τοποθεσία, πατήστε το αστέρι δίπλα στο όνομά της.",
+  "{p} is always in your saved places": "Η τοποθεσία {p} είναι πάντα στις αποθηκευμένες τοποθεσίες σας",
+  "{p} is always first in your saved places and can't be removed.": "Η τοποθεσία {p} είναι πάντα πρώτη στις αποθηκευμένες τοποθεσίες σας και δεν μπορεί να αφαιρεθεί.",
+  "Open the page with {p}": "Άνοιγμα της σελίδας με {p}",
+  "The page opens with {p}.": "Η σελίδα ανοίγει με {p}.",
+  "Pin a place to open the page with it. Without a pin, the page opens with the last place you looked at.": "Καρφιτσώστε μια τοποθεσία για να ανοίγει η σελίδα με αυτήν. Χωρίς καρφίτσα, ανοίγει με την τελευταία τοποθεσία που είδατε.",
   "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "Πρόγνωση: {m} μέσω Open-Meteo· ό,τι λείπει συμπληρώνεται από το καλύτερο μοντέλο του.",
   // ---- urgent warning banner, US National Weather Service (2026-12-18) ----
   "Take shelter now.": "Βρείτε αμέσως καταφύγιο.",

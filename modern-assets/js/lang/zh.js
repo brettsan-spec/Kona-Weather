@@ -1165,6 +1165,11 @@ Object.assign(I18N, {
   "Undo": "復原",
   "You can save up to {n} places. Remove one to make room for {p}.": "最多可儲存{n}個地點。請先移除一個，才能加入{p}。",
   "To save this place, press the star beside its name.": "若要儲存此地點，請點選名稱旁的星號。",
+  "{p} is always in your saved places": "{p}一律在已儲存的地點中",
+  "{p} is always first in your saved places and can't be removed.": "{p}一律排在已儲存地點的第一位，無法移除。",
+  "Open the page with {p}": "以{p}開啟頁面",
+  "The page opens with {p}.": "頁面會以{p}開啟。",
+  "Pin a place to open the page with it. Without a pin, the page opens with the last place you looked at.": "釘選一個地點，頁面就會以它開啟。沒有釘選時，會以您最後查看的地點開啟。",
   "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "預報：{m}（經由 Open-Meteo，缺少的數值以其最佳模型補足）。",
   // ---- urgent warning banner, US National Weather Service (2026-12-18) ----
   "Take shelter now.": "請立即躲避。",

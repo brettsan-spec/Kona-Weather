@@ -6,9 +6,12 @@
             (localStorage 'loc') and in the address (?lat=..&lon=.., shareable). Names, time zones and search come from place.php.
             Saved places (owner's request 2026-12-16): the star beside the place name (#plstar) keeps up to PL_MAX places in
             localStorage 'places' (this browser only, nothing is sent to the server); listed in the popup with the station on top.
+            At the station the star stays, filled and locked (it is always on the list). Start place (owner's request 2026-12-25, after a
+            visitor saved his home town, looked at Fujisato and found the page opening there next time): the pin in each list row
+            (.plsp) makes that place the one the page opens with (localStorage 'plstart' = 'home' or the place); no pin = the last place looked at.
             Switched off unless CFG.places is true or the address has ?places=1 (preview while the weather cards still only
             show the station; go-global plan steps 4-5 make them follow the place).
-   DECLARES (30): plEarlyOff, plSwN, plNap, plSwap, PL, PL_MAX, plSame, favRead, favSave, favAt, favToggle, favRemove, favDraw, favView, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plWelcome, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop, plCommit
+   DECLARES (32): startRead, startSet, plEarlyOff, plSwN, plNap, plSwap, PL, PL_MAX, plSame, favRead, favSave, favAt, favToggle, favRemove, favDraw, favView, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plWelcome, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop, plCommit
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
       config.js: CFG
@@ -24,7 +27,7 @@
       widgets/forecast.js: aKey
       vendor/lucide.min.js: lucide
    CALLED FROM: app.js (initPlace, at start-up before the first render)
-   DOM IDs TOUCHED: plsay, sitecss (drops the early #plbtn rule when the picker is off), station, plstar, plfav, plfavn, plfavl, plund, plhint, plbtn, plname, pltxt, plwelcome, plwtxt, plwgeo, plwfind, plwx, plpop, plq, plres, plmsg, plgeo, plhome, plcopy
+   DOM IDs TOUCHED: plsay, sitecss (drops the early #plbtn / #plstar rule), station, plstar, plfav, plfavn, plfavl, plpinh, plund, plhint, plbtn, plname, pltxt, plwelcome, plwtxt, plwgeo, plwfind, plwx, plpop, plq, plres, plmsg, plgeo, plhome, plcopy
    ============================================================================= */
 const PL = { on:(!!CFG.places && cardOn('places')) || new URLSearchParams(location.search).get('places') === '1', open:false, t:0, seq:0, res:[], from:null,   // from = the button that opened the popup
   // Place names come back in the visitor's browser language when place.php knows it (until the page itself is translated, step 7)
@@ -45,23 +48,37 @@ const plSame = (a, b) => plKm(a, b) < 1.5;   // the same town from a search, a l
 function favRead() { let a = null; try { a = JSON.parse(store.get('places') || '[]'); } catch (e) {} return (Array.isArray(a) ? a : []).filter(plValid).map(plClean).slice(0, PL_MAX); }
 PL.fav = favRead(); PL.gone = null;
 const favAt = p => PL.fav.findIndex(x => plSame(x, p));
+/* Start place: 'home' (the station) or one of the saved places; only counts while that place is still on the list (an empty list = no pin) */
+function startRead() {
+  if (!PL.fav.length) return null;
+  const v = store.get('plstart'); if (v === 'home') return 'home';
+  let p = null; try { p = JSON.parse(v || 'null'); } catch (e) {}
+  return plValid(p) && favAt(p) >= 0 ? PL.fav[favAt(p)] : null;
+}
+function startSet(v) { store.set('plstart', !v ? '' : v === 'home' ? 'home' : JSON.stringify(plClean(v))); favDraw(); }
 function favSave() { store.set('places', JSON.stringify(PL.fav)); favDraw(); }
 // The star in the header: save the place shown, or take it out again. A full list opens the popup with the reason; nothing is dropped silently.
 function favToggle() {
-  if (isHome()) return;
+  if (isHome()) { if (!PL.open) plOpen($('plstar')); plMsg(tl("{p} is always first in your saved places and can't be removed.", { p:tl(LOC_HOME.name) })); return; }   // the locked star explains itself (touch screens show no title)
   const i = favAt(LOC); if (i >= 0) { favRemove(i); return; }
   if (PL.fav.length >= PL_MAX) { if (!PL.open) plOpen($('plstar')); plMsg(tl('You can save up to {n} places. Remove one to make room for {p}.', { n:PL_MAX, p:LOC.name })); return; }
   const g = PL.gone; PL.fav.splice(g && plSame(g.p, LOC) ? g.i : PL.fav.length, 0, plClean(LOC)); PL.gone = null; favSave();
 }
-function favRemove(i) { PL.gone = { p:PL.fav[i], i }; PL.fav.splice(i, 1); favSave(); }
+function favRemove(i) { const st = startRead(); PL.gone = { p:PL.fav[i], i, st:st !== 'home' && st === PL.fav[i] }; if (PL.gone.st) store.set('plstart', ''); PL.fav.splice(i, 1); favSave(); }
 // Header star + the popup's list (the place shown has a tick; the station is always first and can't be removed)
 function favDraw() {
-  const s = $('plstar'), home = isHome(), on = !home && favAt(LOC) >= 0;
-  s.hidden = !PL.on || home; s.setAttribute('aria-pressed', on); s.title = on ? tl('Remove {p} from saved places', { p:LOC.name }) : tl('Save this place');
-  const row = (p, i, cur) => `<li><button type="button" class="plgo" data-f="${i}"${cur ? ' aria-current="true"' : ''}>${i < 0 ? '<i data-lucide="house" class="plh"></i>' : ''}<span><b>${esc(i < 0 ? tl(p.name) : p.name)}</b><span class="m">${esc([p.region, p.country].filter(Boolean).map(x => i < 0 ? tl(x) : x).join(', '))}</span></span>${cur ? '<i data-lucide="check" class="plck"></i>' : ''}</button>${
+  const s = $('plstar'), home = isHome(), on = home || favAt(LOC) >= 0, st = startRead();
+  // At the station the star is shown filled and locked: the station is always first in the list and can't be removed
+  s.hidden = !PL.on; s.setAttribute('aria-pressed', on); s.toggleAttribute('aria-disabled', home); s.classList.toggle('pllock', home);
+  s.title = home ? tl('{p} is always in your saved places', { p:tl(LOC_HOME.name) }) : on ? tl('Remove {p} from saved places', { p:LOC.name }) : tl('Save this place');
+  s.setAttribute('aria-label', home ? s.title : tl('Save this place'));
+  const nm = (p, i) => i < 0 ? tl(p.name) : p.name, pin = (p, i) => { const pd = i < 0 ? st === 'home' : st === p, t = tl('Open the page with {p}', { p:nm(p, i) });
+    return `<button type="button" class="plsp" data-pin="${i}" aria-pressed="${pd}" aria-label="${esc(t)}" title="${esc(pd ? tl('The page opens with {p}.', { p:nm(p, i) }) : t)}"><i data-lucide="pin"></i></button>`; };
+  const row = (p, i, cur) => `<li><button type="button" class="plgo" data-f="${i}"${cur ? ' aria-current="true"' : ''}>${i < 0 ? '<i data-lucide="house" class="plh"></i>' : ''}<span><b>${esc(i < 0 ? tl(p.name) : p.name)}</b><span class="m">${esc([p.region, p.country].filter(Boolean).map(x => i < 0 ? tl(x) : x).join(', '))}</span></span>${cur ? '<i data-lucide="check" class="plck"></i>' : ''}</button>${pin(p, i)}${
     i < 0 ? '' : `<button type="button" class="plst" data-fx="${i}" aria-label="${esc(tl('Remove {p} from saved places', { p:p.name }))}" title="${esc(tl('Remove {p} from saved places', { p:p.name }))}"><i data-lucide="star"></i></button>`}</li>`;
   $('plfavl').innerHTML = PL.fav.length ? row(LOC_HOME, -1, home) + PL.fav.map((p, i) => row(p, i, !home && plSame(p, LOC))).join('') : '';
   $('plfavn').textContent = tl('{n} of {m}', { n:PL.fav.length, m:PL_MAX });
+  $('plpinh').textContent = st ? tl('The page opens with {p}.', { p:st === 'home' ? tl(LOC_HOME.name) : st.name }) : tl('Pin a place to open the page with it. Without a pin, the page opens with the last place you looked at.');
   $('plund').innerHTML = PL.gone ? `<span>${esc(tl('{p} removed.', { p:PL.gone.p.name }))}</span> <button type="button" id="plundo">${tl('Undo')}</button>` : '';
   lucide.createIcons(); favView();
 }
@@ -142,9 +159,9 @@ function plLabel() {
   PL.gone = null; favDraw();
 }
 
-/* Start-up: a shared link (?lat=&lon=) wins, then the visitor's last choice, else the station. Runs before the first render. */
+/* Start-up: a shared link (?lat=&lon=) wins, then the pinned start place, then the visitor's last choice, else the station. Runs before the first render. */
 // site-early.js draws the button and the welcome bar before the scripts run (they are `defer`); from here on their `hidden` decides
-function plEarlyOff() { const st = $('sitecss'); if (st) st.textContent = st.textContent.replace('#plbtn[hidden]{display:inline-flex}', '').replace('#plwelcome[hidden]{display:flex}', ''); }
+function plEarlyOff() { const st = $('sitecss'); if (st) st.textContent = st.textContent.replace('#plbtn[hidden],#plstar[hidden]{display:inline-flex}', '').replace('#plwelcome[hidden]{display:flex}', ''); }
 function initPlace() {
   plEarlyOff();
   if (!PL.on) return;
@@ -153,6 +170,9 @@ function initPlace() {
   const q = new URLSearchParams(location.search), la = parseFloat(q.get('lat')), lo = parseFloat(q.get('lon'));
   let saved = null; try { saved = JSON.parse(store.get('loc') || 'null'); } catch (e) {}
   if (!plValid(saved)) saved = null;
+  const st = startRead();
+  if (st && !(isFinite(la) && isFinite(lo))) saved = st === 'home' ? null : st;   // a pinned start place beats the last place looked at
+  if (st === 'home' && !(isFinite(la) && isFinite(lo))) { LOC = LOC_HOME; store.set('loc', ''); plUrl(); }
   if (isFinite(la) && isFinite(lo)) {
     const near = [saved, ...PL.fav].find(p => p && Math.abs(p.lat - la) < .01 && Math.abs(p.lon - lo) < .01);   // last choice or a saved place: no lookup needed
     if (near) LOC = plClean(near);
@@ -160,7 +180,7 @@ function initPlace() {
   } else if (saved) { LOC = plClean(saved); plUrl(); }    // show the remembered place's share link in the address bar too
   plLabel();
   // Welcome bar: only for someone who has never chosen a place, opened a shared link, or closed the bar
-  if (isHome() && !saved && !(isFinite(la) && isFinite(lo)) && store.get('plwelcome') !== 'done') plWelcome(true);
+  if (isHome() && !saved && !st && !(isFinite(la) && isFinite(lo)) && store.get('plwelcome') !== 'done') plWelcome(true);
 }
 /* First-visit welcome bar (#plwelcome). on=false hides it for good (remembered as localStorage plwelcome=done). */
 function plWelcome(on) {
@@ -217,7 +237,7 @@ function placePlpop() { if (PL.open && !placePop($('plpop'), PL.from || $('plbtn
     <ul id="plres" class="plres" aria-label="${tl('Matching places')}"></ul>
     <p id="plmsg" class="m text-xs" role="status" hidden></p>
     <section id="plfav" aria-labelledby="plfavt" hidden><div class="plfh"><b id="plfavt">${tl('Saved places')}</b><span class="m text-xs" id="plfavn"></span></div>
-      <ul id="plfavl" class="plres"></ul><p class="m text-xs">${tl('Saved only in this browser.')}</p></section>
+      <ul id="plfavl" class="plres"></ul><p class="m text-xs" id="plpinh"></p><p class="m text-xs">${tl('Saved only in this browser.')}</p></section>
     <p id="plund" class="plund" role="status" hidden></p>
     <p id="plhint" class="m text-xs plhint" hidden>${tl('To save this place, press the star beside its name.')}</p>
     <div class="qfoot"><button type="button" class="btn" id="plgeo"><i data-lucide="locate-fixed" class="w-4 h-4"></i>${tl('Use my location')}</button>
@@ -227,17 +247,18 @@ function placePlpop() { if (PL.open && !placePop($('plpop'), PL.from || $('plbtn
   lucide.createIcons();
   btn.addEventListener('click', () => PL.open ? plClose() : plOpen(btn));
   $('plname').addEventListener('click', () => { if (!PL.on) return; PL.open ? plClose() : plOpen($('plname')); });
-  $('plstar').setAttribute('aria-label', tl('Save this place')); $('plstar').addEventListener('click', favToggle);
+  $('plstar').addEventListener('click', favToggle);
   $('plfav').addEventListener('click', e => {
-    const x = e.target.closest('[data-fx]'), g = e.target.closest('[data-f]');
-    if (x) { favRemove(+x.dataset.fx); plMsg(''); $('plundo').focus(); }
+    const x = e.target.closest('[data-fx]'), g = e.target.closest('[data-f]'), pn = e.target.closest('[data-pin]');
+    if (pn) { const i = +pn.dataset.pin, on = pn.getAttribute('aria-pressed') === 'true'; startSet(on ? null : i < 0 ? 'home' : PL.fav[i]); plMsg(''); $('plfavl').querySelector(`[data-pin="${i}"]`)?.focus(); }
+    else if (x) { favRemove(+x.dataset.fx); plMsg(''); $('plundo').focus(); }
     else if (g) { const p = PL.fav[+g.dataset.f] || null; if (!g.hasAttribute('aria-current')) setPlace(p); plClose(true); }
   });
   $('plund').addEventListener('click', e => {
     if (!PL.gone || !e.target.closest('button')) return;
-    const { p, i } = PL.gone; PL.gone = null; PL.fav.splice(i, 0, p); favSave(); $('plfavl').querySelector(`[data-fx="${i}"]`)?.focus();
+    const { p, i, st } = PL.gone; PL.gone = null; PL.fav.splice(i, 0, p); if (st) store.set('plstart', JSON.stringify(p)); favSave(); $('plfavl').querySelector(`[data-fx="${i}"]`)?.focus();
   });
-  addEventListener('storage', e => { if (e.key === 'places') { PL.fav = favRead(); PL.gone = null; favDraw(); } });   // changed in another tab
+  addEventListener('storage', e => { if (e.key === 'places' || e.key === 'plstart') { PL.fav = favRead(); PL.gone = null; favDraw(); } });   // changed in another tab
   // Welcome bar: "Use my location" opens the popup and starts the same location lookup; "Search" opens it on the search box
   $('plwgeo').addEventListener('click', e => { e.stopPropagation(); plWelcome(false); plOpen(btn); $('plgeo').click(); });
   $('plwfind').addEventListener('click', e => { e.stopPropagation(); plWelcome(false); plOpen(btn); });

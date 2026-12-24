@@ -161,6 +161,8 @@ Vous pouvez afficher le tableau de bord pour n'importe quel endroit du monde.
 - **Enregistrer :** quand un autre lieu est affiché, appuyez sur l'**étoile** ☆ à côté de son nom. L'étoile se remplit et le lieu rejoint votre liste. Vous pouvez enregistrer jusqu'à **8 lieux**.
 - **Ouvrir :** appuyez sur le nom du lieu (ou sur **Changer de lieu**) et choisissez-en un dans **Lieux enregistrés**. La station principale est toujours en tête de liste, et une coche indique le lieu affiché.
 - **Retirer :** appuyez sur l'étoile pleine ★, à côté du nom ou dans la liste. Après un retrait dans la liste, vous pouvez appuyer sur **Annuler**.
+- **La station est toujours dans la liste :** quand la station est affichée, son étoile est pleine. Elle ne peut pas être retirée ; appuyer dessus le rappelle simplement.
+- **Choisir le lieu sur lequel la page s'ouvre :** appuyez sur l'**épingle** à côté d'un lieu dans **Lieux enregistrés** (la station aussi). La page s'ouvre ensuite sur ce lieu, quel que soit le dernier lieu consulté ; la ligne sous la liste le nomme. Appuyez de nouveau sur l'épingle pour l'enlever. Sans épingle, la page s'ouvre sur le dernier lieu consulté. Un lien partagé ouvre toujours son propre lieu.
 - **Si la liste est pleine,** la page vous demande de retirer d'abord un lieu. Rien n'est retiré tout seul.
 - **Enregistrés uniquement dans ce navigateur :** aucun compte n'est nécessaire et la liste n'est jamais envoyée au serveur. Elle n'apparaît donc pas sur vos autres appareils, et elle est perdue si vous effacez les données du navigateur ou utilisez une fenêtre privée. Safari peut aussi la supprimer si vous l'utilisez environ 7 jours sans ouvrir ce site.
 

@@ -1164,6 +1164,11 @@ Object.assign(I18N, {
   "Undo": "실행 취소",
   "You can save up to {n} places. Remove one to make room for {p}.": "장소는 최대 {n}곳까지 저장할 수 있습니다. 추가하려면 하나를 삭제하세요: {p}.",
   "To save this place, press the star beside its name.": "이 장소를 저장하려면 이름 옆의 별을 누르세요.",
+  "{p} is always in your saved places": "{p}은(는) 항상 저장한 장소에 있습니다",
+  "{p} is always first in your saved places and can't be removed.": "{p}은(는) 항상 저장한 장소의 맨 위에 있으며 삭제할 수 없습니다.",
+  "Open the page with {p}": "{p}(으)로 페이지 열기",
+  "The page opens with {p}.": "페이지가 {p}(으)로 열립니다.",
+  "Pin a place to open the page with it. Without a pin, the page opens with the last place you looked at.": "장소에 핀을 꽂으면 페이지가 그 장소로 열립니다. 핀이 없으면 마지막으로 본 장소로 열립니다.",
   "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "예보: {m}(Open-Meteo 제공, 빠진 값은 Open-Meteo의 최적 모델로 보완).",
   // ---- urgent warning banner, US National Weather Service (2026-12-18) ----
   "Take shelter now.": "지금 바로 대피하세요.",

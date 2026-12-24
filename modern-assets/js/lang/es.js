@@ -1164,6 +1164,11 @@ Object.assign(I18N, {
   "Undo": "Deshacer",
   "You can save up to {n} places. Remove one to make room for {p}.": "Puedes guardar hasta {n} lugares. Quita uno para hacer sitio a {p}.",
   "To save this place, press the star beside its name.": "Para guardar este lugar, pulsa la estrella junto a su nombre.",
+  "{p} is always in your saved places": "{p} siempre está en tus lugares guardados",
+  "{p} is always first in your saved places and can't be removed.": "{p} siempre aparece primero en tus lugares guardados y no se puede quitar.",
+  "Open the page with {p}": "Abrir la página con {p}",
+  "The page opens with {p}.": "La página se abre con {p}.",
+  "Pin a place to open the page with it. Without a pin, the page opens with the last place you looked at.": "Fija un lugar con la chincheta para abrir la página con él. Sin chincheta, se abre con el último lugar que viste.",
   "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "Pronóstico: {m} a través de Open-Meteo; lo que falta se completa con su mejor modelo.",
   // ---- urgent warning banner, US National Weather Service (2026-12-18) ----
   "Take shelter now.": "Póngase a cubierto ahora.",

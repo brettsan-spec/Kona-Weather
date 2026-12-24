@@ -1164,6 +1164,11 @@ Object.assign(I18N, {
   "Undo": "Annuler",
   "You can save up to {n} places. Remove one to make room for {p}.": "Vous pouvez enregistrer jusqu'à {n} lieux. Retirez-en un pour faire place à {p}.",
   "To save this place, press the star beside its name.": "Pour enregistrer ce lieu, appuyez sur l'étoile à côté de son nom.",
+  "{p} is always in your saved places": "{p} est toujours dans vos lieux enregistrés",
+  "{p} is always first in your saved places and can't be removed.": "{p} est toujours en tête de vos lieux enregistrés et ne peut pas être retiré.",
+  "Open the page with {p}": "Ouvrir la page sur {p}",
+  "The page opens with {p}.": "La page s'ouvre sur {p}.",
+  "Pin a place to open the page with it. Without a pin, the page opens with the last place you looked at.": "Épinglez un lieu pour que la page s'ouvre sur lui. Sans épingle, elle s'ouvre sur le dernier lieu consulté.",
   "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "Prévisions : {m} via Open-Meteo ; les valeurs manquantes viennent de son meilleur modèle.",
   // ---- urgent warning banner, US National Weather Service (2026-12-18) ----
   "Take shelter now.": "Mettez-vous à l’abri immédiatement.",

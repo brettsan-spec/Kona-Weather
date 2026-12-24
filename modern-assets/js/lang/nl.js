@@ -1164,6 +1164,11 @@ Object.assign(I18N, {
   "Undo": "Ongedaan maken",
   "You can save up to {n} places. Remove one to make room for {p}.": "Je kunt maximaal {n} plaatsen opslaan. Verwijder er een om ruimte te maken voor {p}.",
   "To save this place, press the star beside its name.": "Druk op de ster naast de naam om deze plaats op te slaan.",
+  "{p} is always in your saved places": "{p} staat altijd bij je opgeslagen plaatsen",
+  "{p} is always first in your saved places and can't be removed.": "{p} staat altijd bovenaan je opgeslagen plaatsen en kan niet worden verwijderd.",
+  "Open the page with {p}": "Pagina openen met {p}",
+  "The page opens with {p}.": "De pagina opent met {p}.",
+  "Pin a place to open the page with it. Without a pin, the page opens with the last place you looked at.": "Zet een speld bij een plaats om de pagina daarmee te openen. Zonder speld opent ze met de laatste plaats die je bekeek.",
   "Forecast: {m} through Open-Meteo, with gaps filled from its best match.": "Verwachting: {m} via Open-Meteo; ontbrekende waarden komen uit het beste model daarvan.",
   // ---- urgent warning banner, US National Weather Service (2026-12-18) ----
   "Take shelter now.": "Zoek nu dekking.",

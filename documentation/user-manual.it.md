@@ -161,6 +161,8 @@ Puoi mostrare la dashboard per qualsiasi luogo del mondo.
 - **Salvare:** mentre è mostrato un altro luogo, premi la **stella** ☆ accanto al suo nome. La stella si riempie e il luogo entra nel tuo elenco. Puoi salvare fino a **8 luoghi**.
 - **Aprire:** premi il nome del luogo (o **Cambia località**) e scegline uno in **Luoghi salvati**. La stazione di casa è sempre la prima dell'elenco, e un segno di spunta indica il luogo che stai guardando.
 - **Rimuovere:** premi la stella piena ★, accanto al nome o nell'elenco. Dopo aver rimosso un luogo dall'elenco puoi premere **Annulla**.
+- **La stazione è sempre nell'elenco:** quando è mostrata la stazione, la sua stella è piena. Non si può rimuovere; premendola compare solo questa spiegazione.
+- **Scegliere il luogo con cui si apre la pagina:** premi la **puntina** accanto a un luogo in **Luoghi salvati** (anche la stazione). Da quel momento la pagina si apre su quel luogo, qualunque sia l'ultimo che hai guardato; la riga sotto l'elenco lo indica. Premi di nuovo la puntina per toglierla. Senza puntina, la pagina si apre sull'ultimo luogo che hai guardato. Un link condiviso apre sempre il proprio luogo.
 - **Se l'elenco è pieno,** la pagina ti chiede di rimuovere prima un luogo. Niente viene rimosso da solo.
 - **Salvati solo in questo browser:** non serve alcun account e l'elenco non viene mai inviato al server. Per questo non compare sugli altri tuoi dispositivi, e si perde se cancelli i dati del browser o usi una finestra privata. Anche Safari può cancellarlo se lo usi per circa 7 giorni senza aprire questo sito.
 

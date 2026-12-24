@@ -161,6 +161,8 @@ Je kunt het dashboard voor elke plaats ter wereld tonen.
 - **Opslaan:** druk, terwijl een andere plaats wordt getoond, op de **ster** ☆ naast de naam. De ster wordt gevuld en de plaats komt in je lijst. Je kunt maximaal **8 plaatsen** opslaan.
 - **Openen:** druk op de plaatsnaam (of op **Plaats wijzigen**) en kies er een uit **Opgeslagen plaatsen**. Het eigen station staat altijd bovenaan, en een vinkje geeft aan welke plaats je bekijkt.
 - **Verwijderen:** druk op de gevulde ster ★, naast de naam of in de lijst. Na verwijderen in de lijst kun je op **Ongedaan maken** drukken.
+- **Het station staat altijd in de lijst:** terwijl het station wordt getoond, is de ster gevuld. Het kan niet worden verwijderd; erop drukken legt alleen dat uit.
+- **Kies de plaats waarmee de pagina opent:** druk op de **speld** naast een plaats onder **Opgeslagen plaatsen** (ook bij het station). Vanaf dan opent de pagina met die plaats, welke plaats je ook als laatste bekeek; de regel onder de lijst noemt hem. Druk nog eens op de speld om hem weg te halen. Zonder speld opent de pagina met de laatste plaats die je bekeek. Een gedeelde link opent nog steeds zijn eigen plaats.
 - **Als de lijst vol is,** vraagt de pagina je eerst een plaats te verwijderen. Er verdwijnt niets vanzelf.
 - **Alleen in deze browser opgeslagen:** je hebt geen account nodig en de lijst wordt nooit naar de server gestuurd. Daarom verschijnt hij niet op je andere apparaten, en raak je hem kwijt als je de browsergegevens wist of een privévenster gebruikt. Safari kan hem ook wissen als je Safari ongeveer 7 dagen gebruikt zonder deze site te openen.
 

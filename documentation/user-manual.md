@@ -156,6 +156,8 @@ You can show the dashboard for anywhere in the world.
 - **Save:** while another place is shown, press the **star** ☆ beside its name. The star fills in, and the place joins your list. You can save up to **8 places**.
 - **Open:** press the place name (or **Change place**) and pick one from **Saved places**. The home station is always first in the list, and a tick marks the place you are looking at.
 - **Remove:** press the filled star ★, beside the name or in the list. After removing one in the list you can press **Undo**.
+- **The home station is always on the list:** while the station is shown its star is filled in. It can't be removed; pressing it only says so.
+- **Choose the place the page opens with:** press the **pin** beside a place in **Saved places** (the station too). From then on the page opens with that place, whichever place you looked at last; the line under the list names it. Press the pin again to take it away. Without a pin, the page opens with the last place you looked at. A shared link still opens its own place.
 - **If the list is full,** the page asks you to remove a place first. Nothing is removed by itself.
 - **Saved only in this browser:** no account is needed, and the list never goes to the server. It therefore doesn't appear on your other devices, and it is lost if you clear the browser's data or use a private window. Safari may also delete it if you use Safari for about 7 days without opening this site.
 

@@ -27,7 +27,7 @@ function cardOn(id) { return !((SITE.cards || {}).off || []).includes(id); }
   // and showing them later pushed the whole page down 89 + 100 px on phones (audit 2026-12-23). Same test as place-picker.js initPlace(),
   // which removes these two rules (plEarlyOff) and then shows or hides both itself; index.php fills the bar's sentence.
   if (cardOn('places')) {
-    css.push('#plbtn[hidden]{display:inline-flex}');
+    css.push('#plbtn[hidden],#plstar[hidden]{display:inline-flex}');   // the star shows at the station too (locked) since 2026-12-25
     const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };   // blocked storage = a first visit
     const q = new URLSearchParams(location.search);
     if (!ls('loc') && !(q.get('lat') && q.get('lon')) && ls('plwelcome') !== 'done') css.push('#plwelcome[hidden]{display:flex}');

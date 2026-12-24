@@ -161,6 +161,8 @@ Puedes mostrar el panel para cualquier lugar del mundo.
 - **Guardar:** mientras se muestra otro lugar, pulsa la **estrella** ☆ junto a su nombre. La estrella se rellena y el lugar pasa a tu lista. Puedes guardar hasta **8 lugares**.
 - **Abrir:** pulsa el nombre del lugar (o **Cambiar lugar**) y elige uno en **Lugares guardados**. La estación principal siempre es la primera de la lista, y una marca señala el lugar que estás viendo.
 - **Quitar:** pulsa la estrella rellena ★, junto al nombre o en la lista. Después de quitar uno en la lista puedes pulsar **Deshacer**.
+- **La estación siempre está en la lista:** mientras se muestra la estación, su estrella aparece rellena. No se puede quitar; al pulsarla solo se explica esto.
+- **Elige el lugar con el que se abre la página:** pulsa la **chincheta** junto a un lugar en **Lugares guardados** (también la estación). Desde entonces la página se abre con ese lugar, sea cual sea el último que viste; la línea bajo la lista lo indica. Vuelve a pulsar la chincheta para quitarla. Sin chincheta, la página se abre con el último lugar que viste. Un enlace compartido sigue abriendo su propio lugar.
 - **Si la lista está llena,** la página te pide que quites antes un lugar. Nada se quita por sí solo.
 - **Se guardan solo en este navegador:** no hace falta ninguna cuenta y la lista nunca se envía al servidor. Por eso no aparece en tus otros dispositivos, y se pierde si borras los datos del navegador o usas una ventana privada. Safari también puede borrarla si lo usas unos 7 días sin abrir este sitio.
 

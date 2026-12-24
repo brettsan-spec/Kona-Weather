@@ -161,6 +161,8 @@ Sie können das Dashboard für jeden Ort der Welt anzeigen.
 - **Speichern:** Drücken Sie, während ein anderer Ort angezeigt wird, auf den **Stern** ☆ neben seinem Namen. Der Stern wird ausgefüllt und der Ort kommt in Ihre Liste. Sie können bis zu **8 Orte** speichern.
 - **Öffnen:** Drücken Sie auf den Ortsnamen (oder auf **Ort ändern**) und wählen Sie einen Ort unter **Gespeicherte Orte**. Die eigene Station steht immer an erster Stelle, und ein Häkchen markiert den angezeigten Ort.
 - **Entfernen:** Drücken Sie auf den ausgefüllten Stern ★ neben dem Namen oder in der Liste. Nach dem Entfernen in der Liste können Sie **Rückgängig** drücken.
+- **Die Station ist immer in der Liste:** Während die Station angezeigt wird, ist ihr Stern ausgefüllt. Sie kann nicht entfernt werden; ein Druck auf den Stern erklärt nur das.
+- **Den Ort wählen, mit dem die Seite öffnet:** Drücken Sie unter **Gespeicherte Orte** auf die **Nadel** neben einem Ort (auch bei der Station). Ab dann öffnet die Seite mit diesem Ort, egal welchen Ort Sie zuletzt angesehen haben; die Zeile unter der Liste nennt ihn. Ein erneuter Druck auf die Nadel nimmt sie wieder weg. Ohne Nadel öffnet die Seite mit dem zuletzt angesehenen Ort. Ein geteilter Link öffnet weiterhin seinen eigenen Ort.
 - **Wenn die Liste voll ist,** bittet die Seite Sie, zuerst einen Ort zu entfernen. Nichts wird von selbst entfernt.
 - **Nur in diesem Browser gespeichert:** Sie brauchen kein Konto, und die Liste wird nie an den Server gesendet. Sie erscheint deshalb nicht auf Ihren anderen Geräten und geht verloren, wenn Sie die Browserdaten löschen oder ein privates Fenster verwenden. Safari kann sie auch löschen, wenn Sie Safari etwa 7 Tage lang benutzen, ohne diese Seite zu öffnen.
 
