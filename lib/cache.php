@@ -1,7 +1,7 @@
 <?php
 // Shared cache for the PHP proxies: saved copies of outside data live in the MySQL database `pws_cache` (login typed in the admin area, or in the gitignored
 // cache_config.php; the site makes its tables itself when it may, cache_tables() below). One upstream call per key per TTL no matter how many visitors, a
-// stale copy when the outside service is down, and per-service request counters so Xweather stays inside 5,000/day, 100/min.
+// stale copy when the outside service is down, and per-service request counters so Xweather stays inside its plan (lib/xwplan.php).
 // If the database can't be reached (e.g. on the owner's PC, where MySQL isn't available) it quietly falls back to small files
 // in xw_cache/, so the page keeps working (since 2026-12-16 the request limits are then counted too, in xw_cache/_budget.json:
 // a site without a weather station needs no database). Included by the proxies only; blocked from the web by lib/.htaccess.
@@ -10,15 +10,18 @@
 //     $fetch() returns [string body, int ttl seconds, int cost] on an answer worth keeping (ttl may be short for errors),
 //     or null when the upstream failed (then the last copy is served, marked stale).
 //     $opt['home'] = true for the station's own fixed requests (may use the reserve kept back for the home page).
-//     $opt['cap'] = stop fetching once the service's day count reaches this (for optional extras such as long history);
+//     $opt['cap'] = stop fetching once the service's day count reaches this (for optional extras such as long history); a float = a share
+//                   of today's allowance (radar.php: Xweather's allowance depends on the key's plan, lib/xwplan.php);
 //     $opt['ipLimit'] = true to apply the per-visitor limit; $opt['failBody'] = answer to keep for 2 min when the first try fails.
 //   cache_note_xweather($headers)  reads Xweather's own "cost" and "remaining today" headers (call inside $fetch).
 if (!defined('CACHE_API')) define('CACHE_API', true);
 require_once __DIR__ . '/secrets.php';   // db_cfg('cache'): the login typed in the admin area, else cache_config.php
+require_once __DIR__ . '/xwplan.php';    // Xweather's limits come from its own answers (xw_allow), not from the line below
 
 // Request limits per outside service. 'day' resets at 00:00 UTC (09:00 JST), like Xweather's own period.
 // 'visitors' = how much of the day visitor places (step 5 of the go-global plan) may use; the rest is kept for the home page.
 // Open-Meteo's free tier: 10,000 calls/day, 600/min. Nominatim (OpenStreetMap's free place naming) asks for at most 1 per second.
+// Xweather's line is only the starting guess (the PWS contributor plan): cache_limits('xweather') = xw_allow() from the key's own headers.
 const CACHE_LIMITS = ['xweather'  => ['day' => 5000,  'min' => 95,  'visitors' => 3500],
                       'openmeteo' => ['day' => 10000, 'min' => 500, 'visitors' => 9000],
                       'nominatim' => ['day' => 3000,  'min' => 30,  'visitors' => 3000],
@@ -164,12 +167,23 @@ function cache_note_xweather(array $headers): int {
     if (preg_match('/^X-Cost-Tokens:\s*(\d+)/i', $h, $m)) $cost = max(1, (int)$m[1]);
     if (preg_match('/^X-Ratelimit-Remaining-Period:\s*(\d+)/i', $h, $m)) $left = (int)$m[1];
   }
+  if ($left !== null) xw_note($headers, $cost, cache_used('xweather'));   // the plan, its period and what is left (lib/xwplan.php)
   if ($left !== null && !cache_db()) cache_tally(function (&$T) use ($left) { $T['l'] = $left; });
   if ($left !== null && ($db = cache_db())) {
     try { $db->prepare('INSERT INTO api_budget (src, period, calls) VALUES (?,?,?) ON DUPLICATE KEY UPDATE calls = VALUES(calls)')
              ->execute(['xweather', 'l' . gmdate('Ymd'), $left]); } catch (Throwable $e) {}
   }
   return $cost;
+}
+// The site's own count of accesses today (UTC day) for one service
+function cache_used(string $src): int {
+  if (!($db = cache_db())) return (int)(cache_tally(fn(&$T) => (int)($T['d'][$src] ?? 0)) ?? 0);
+  try { $s = $db->prepare('SELECT calls FROM api_budget WHERE src = ? AND period = ?'); $s->execute([$src, 'd' . gmdate('Ymd')]); return (int)$s->fetchColumn(); } catch (Throwable $e) { return 0; }
+}
+// Today's limits for a service: {day, min, visitors}; Xweather's from its own plan (+ used, left, hard, how, plan, cfg: see xw_allow)
+function cache_limits(string $src, ?int $used = null): ?array {
+  if ($src === 'xweather') return xw_allow($used ?? cache_used('xweather'));
+  return CACHE_LIMITS[$src] ?? null;
 }
 // Did the outside service answer? (troubleshooting log, 2026-12-05) Rows in api_budget beside the counters: 'okat' / 'errat' = time of
 // the last answer / failure, 'errn' = failures in a row. The every-minute task (lib/health.php) turns them into "not answering" /
@@ -182,20 +196,23 @@ function cache_note_health(string $src, bool $ok): void {
     else { $s->execute([$src, 'errat', time()]); $db->prepare("INSERT INTO api_budget (src, period, calls) VALUES (?, 'errn', 1) ON DUPLICATE KEY UPDATE calls = calls + 1")->execute([$src]); }
   } catch (Throwable $e) {}
 }
-function cache_budget_ok(string $src, bool $home, ?int $cap = null): bool {
-  $L = CACHE_LIMITS[$src] ?? null;
-  if (!$L) return true;                                   // no limit set
-  $ok = function (int $used, int $min, ?int $left) use ($L, $home, $cap): bool {
-    if ($left !== null) $used = max($used, $L['day'] - $left);   // trust Xweather's own figure (it also counts other users of the key)
-    return $min < $L['min'] && $used < min($cap ?? PHP_INT_MAX, $home ? $L['day'] - 20 : $L['visitors']);   // the last 20 are a safety margin; $cap = a lower ceiling for optional extras
+function cache_budget_ok(string $src, bool $home, $cap = null): bool {   // $cap: a count, or a share of today's allowance (0.86 = 86 %)
+  if (!isset(CACHE_LIMITS[$src])) return true;           // no limit set
+  $ok = function (int $used, int $min) use ($src, $home, $cap): bool {
+    $L = cache_limits($src, $used);
+    if (!empty($L['hard'])) return false;                 // Xweather: the plan itself is used up and the owner never goes past it
+    $used = $L['used'] ?? $used;                          // Xweather: its own figure when larger (it also counts other users of the key)
+    $margin = $L['margin'] ?? 20;                         // the last few are a safety margin; $cap = a lower ceiling for optional extras
+    if (is_float($cap)) $cap = (int)floor($L['day'] * $cap);
+    return $min < $L['min'] && $used < min($cap ?? PHP_INT_MAX, $home ? $L['day'] - $margin : $L['visitors']);
   };
-  if (!($db = cache_db())) return cache_tally(fn(&$T) => $ok((int)($T['d'][$src] ?? 0), (int)($T['m'][$src] ?? 0), $src === 'xweather' && isset($T['l']) ? (int)$T['l'] : null)) ?? true;
+  if (!($db = cache_db())) { $r = cache_tally(fn(&$T) => [(int)($T['d'][$src] ?? 0), (int)($T['m'][$src] ?? 0)]); return $r ? $ok($r[0], $r[1]) : true; }   // read first: $ok reads the tally file again
   try {
-    $s = $db->prepare('SELECT period, calls FROM api_budget WHERE src = ? AND period IN (?,?,?)');
-    $t = time(); $s->execute([$src, 'd' . gmdate('Ymd', $t), 'm' . gmdate('YmdHi', $t), 'l' . gmdate('Ymd', $t)]);
-    $used = 0; $min = 0; $left = null;
-    foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $r) { $p = $r['period'][0]; if ($p === 'd') $used = (int)$r['calls']; elseif ($p === 'm') $min = (int)$r['calls']; else $left = (int)$r['calls']; }
-    return $ok($used, $min, $left);
+    $s = $db->prepare('SELECT period, calls FROM api_budget WHERE src = ? AND period IN (?,?)');
+    $t = time(); $s->execute([$src, 'd' . gmdate('Ymd', $t), 'm' . gmdate('YmdHi', $t)]);
+    $used = 0; $min = 0;
+    foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $r) { if ($r['period'][0] === 'd') $used = (int)$r['calls']; else $min = (int)$r['calls']; }
+    return $ok($used, $min);
   } catch (Throwable $e) { return true; }
 }
 

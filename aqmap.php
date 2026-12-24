@@ -5,7 +5,7 @@
 //     base = flat / flat-dk land and sea, lab = admin-cities / admin-cities-dk borders + city names (never change): kept 30 days
 //     lin  = borders only, for pages not in English: they write the town names themselves (cities.php)
 //   Headers: X-Map-Center "lat,lon", X-Map-Zoom, X-Map-Valid (unix time the air-quality picture is for; aq only).
-// Cost (tested 2026-12-06 with the owner's key): one picture = 4 map tiles = 4 accesses (x-cost-tokens 4), out of the same 5,000/day.
+// Cost (tested 2026-12-06 with the owner's key): one picture = 4 map tiles = 4 accesses (x-cost-tokens 4), out of the same daily allowance (lib/xwplan.php).
 // So the station costs at most 8 a day for air quality (3-hour copies, only when someone opens the map) + 16 a month for the background.
 // MapsGL was rejected: 150 accesses per 5-minute session and the secret key would have to be in the page.
 // Fixed layers and sizes only (never from the visitor), key kept here, saved copies in the shared cache (lib/cache.php) as base64.

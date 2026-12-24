@@ -589,3 +589,14 @@ html:not(.js) .jsonly{display:none}
 .bkparts .aopts{flex-direction:column;flex-wrap:nowrap}
 .bkparts .aopts .aopt{align-items:flex-start}
 .bkparts .ast{margin-left:.35rem;vertical-align:.1em}
+/* Keys page: Xweather plan and limits (2026-12-24) */
+.xwlim{border-top:1px solid var(--line);margin-top:1.1rem;padding-top:.9rem}
+.xwlim h3{margin:0 0 .5rem}
+.xwlim form{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start}
+.xwlim .ahint{margin:0}
+.xwchk{display:flex;gap:.6rem;align-items:flex-start;cursor:pointer}
+.xwchk input{width:1.15rem;height:1.15rem;margin:.15rem 0 0;flex:none;accent-color:var(--acc)}
+.xwcap{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.xwcap input{font:inherit;width:10rem;max-width:100%;min-height:var(--hit);box-sizing:border-box;padding:.45rem .65rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);color:var(--fg)}
+.xwcap input::placeholder{color:var(--muted);opacity:1}
+.xwlim .akv{margin-bottom:.6rem}

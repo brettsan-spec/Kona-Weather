@@ -18,6 +18,7 @@
 require_once __DIR__ . '/lang.php';
 require_once __DIR__ . '/look.php';
 require_once dirname(__DIR__, 2) . '/lib/seo.php';   // site_clean_seo(): "seo" { index, url } (admin Search page, 2026-12-13)
+require_once dirname(__DIR__, 2) . '/lib/xwplan.php';    // site_clean_xw(): "xw" { over, cap } (admin Keys page, 2026-12-24)
 require_once dirname(__DIR__, 2) . '/lib/fcsource.php';   // site_clean_fc(): "fc" { src, quiet } (admin Forecast check page, 2026-12-18)
 
 // The dashboard's cards in their original order (= index.html). Each card's <section> carries data-card="<id>".
@@ -49,7 +50,7 @@ function site_read(): array { $s = ad_read('site.json'); return site_clean(is_ar
 function site_clean(array $s): array {                               // every part checked (also a settings file being restored, admin/lib/backup.php)
   $s['cards'] = site_clean_cards($s['cards'] ?? []); $s['lang'] = site_clean_lang($s['lang'] ?? []); $s['look'] = site_clean_look($s['look'] ?? []);
   $s['notice'] = site_clean_notice($s['notice'] ?? []); $s['seo'] = site_clean_seo($s['seo'] ?? []); $s['fc'] = site_clean_fc($s['fc'] ?? []);
-  $s['radar'] = site_clean_radar($s['radar'] ?? []);
+  $s['radar'] = site_clean_radar($s['radar'] ?? []); $s['xw'] = site_clean_xw($s['xw'] ?? []);
   return $s;
 }
 // The name beside the dot on the radar map: missing values = the defaults (station on, visitors' places off)

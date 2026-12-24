@@ -21,6 +21,7 @@ const BK_MAX = 4194304;                                              // bytes an
 const BK_PARTS = ['layout' => ['Layout', 'which cards show, their order, the extras and the names on the radar map'], 'look' => ['Look', 'theme for new visitors, accent colour and font'],
   'lang' => ['Languages', 'which languages are offered, the default, and your own wording'], 'notice' => ['Notice', 'the note under the page header'],
   'seo' => ['Search', 'listing in search engines and the public address'], 'fc' => ['Forecast source', 'which forecast your page shows'],
+  'xw' => ['Xweather limits', 'whether the site may go past your Xweather plan, and your own daily ceiling'],
   'station' => ['Station', 'name, place, time zone, weather source and the JMA settings'], 'discord' => ['Discord', 'each channel\'s settings and the /weather settings (not the links)']];
 
 function bk_wording(): array { $o = []; foreach (array_keys(LANG_ALL) as $l) { $t = lang_custom_read(ad_path('lang-' . $l . '.json')); if ($t) $o[$l] = $t; } return $o; }
@@ -28,7 +29,7 @@ function bk_hooks(): array { return array_map(fn($h) => array_diff_key($h, ['add
 // What would be saved now (also what a restored file is compared with)
 function bk_now(): array {
   $s = site_read(); $a = dc_app();
-  return ['site' => array_intersect_key($s, array_flip(['cards', 'radar', 'look', 'lang', 'notice', 'seo', 'fc'])), 'station' => station_saved(), 'wording' => bk_wording(),
+  return ['site' => array_intersect_key($s, array_flip(['cards', 'radar', 'look', 'lang', 'notice', 'seo', 'fc', 'xw'])), 'station' => station_saved(), 'wording' => bk_wording(),
     'discord' => ['hooks' => bk_hooks(), 'app' => $a['id'] !== '' ? ['id' => $a['id'], 'on' => $a['on'], 'places' => $a['places'], 'lang' => $a['lang']] : null]];
 }
 function bk_file(): string {
@@ -43,7 +44,8 @@ function bk_parse(string $raw): array {
   if (!is_array($j) || ($j['kind'] ?? '') !== BK_KIND || !is_array($j['parts'] ?? null)) return [null, 'This is not a settings file from this site\'s admin area (Backup page).'];
   if ((int)($j['v'] ?? 0) > 1) return [null, 'This settings file was made by a newer version of the site. Update this site first (Updates page).'];
   $P = $j['parts']; $o = [];
-  if (is_array($P['site'] ?? null)) $o['site'] = array_intersect_key(site_clean(array_intersect_key($P['site'], array_flip(['cards', 'radar', 'look', 'lang', 'notice', 'seo', 'fc']))), array_flip(['cards', 'radar', 'look', 'lang', 'notice', 'seo', 'fc']));
+  if (is_array($P['site'] ?? null)) { $o['site'] = array_intersect_key(site_clean(array_intersect_key($P['site'], array_flip(['cards', 'radar', 'look', 'lang', 'notice', 'seo', 'fc', 'xw']))), array_flip(['cards', 'radar', 'look', 'lang', 'notice', 'seo', 'fc', 'xw']));
+    if (!isset($P['site']['xw'])) unset($o['site']['xw']); }   // files made before 1.4.0 have no Xweather limits: "Not in the file", not the defaults
   if (is_array($P['station'] ?? null)) { [$st, $bad] = station_check($P['station']); $o['station'] = $bad ? false : $st; }   // false = in the file but not valid
   $o['wording'] = [];
   foreach ((array)($P['wording'] ?? []) as $l => $t) if (lang_code_ok($l) && is_array($t)) {
@@ -74,6 +76,8 @@ function bk_diff(array $f): array {
   $out['notice'] = $site(['notice'], 'Not in the file.'); if ($out['notice'][0] === 'change') $out['notice'][1] = ($S['notice']['on'] ? 'On: ' : 'Off: ') . '"' . mb_substr_safe($S['notice']['text'], 80) . '"';
   $out['seo'] = $site(['seo'], 'Not in the file.'); if ($out['seo'][0] === 'change') $out['seo'][1] = ($S['seo']['index'] ? 'Listed in search engines' : 'Not listed') . ($S['seo']['url'] !== '' ? ', address ' . $S['seo']['url'] : '') . '.';
   $out['fc'] = $site(['fc'], 'Not in the file.'); if ($out['fc'][0] === 'change') $out['fc'][1] = 'Forecast: ' . (FCS_NAMES[$S['fc']['src'] ?: fcs_default()] ?? $S['fc']['src']) . '.';
+  $out['xw'] = $S && isset($S['xw']) ? $site(['xw'], '') : ['none', 'Not in the file.'];
+  if ($out['xw'][0] === 'change') $out['xw'][1] = ($S['xw']['over'] ? 'May go past the plan' : 'Never goes past the plan') . ($S['xw']['cap'] ? ', at most ' . number_format($S['xw']['cap']) . ' a day' : '') . '.';
   $st = $p['station'] ?? null;
   $out['station'] = $st === null ? ['none', 'Not in the file (it was set in the settings files there).'] : ($st === false ? ['bad', 'In the file, but its values don\'t pass the checks, so it can\'t be restored.']
     : ($n['station'] == $st ? ['same', 'Same as now.'] : ['change', ($w = station_changes($st, home_now())) ? 'Changes ' . implode('; ', $w) . '.' : 'Saves the same place in the admin area.']));
@@ -93,7 +97,7 @@ function bk_diff(array $f): array {
 // Restores the chosen parts → [what was restored (names), problems]
 function bk_apply(array $f, array $pick): array {
   $p = $f['parts']; $did = []; $err = []; $D = bk_diff($f); $pick = array_values(array_filter($pick, fn($k) => isset(BK_PARTS[$k]) && ($D[$k][0] ?? '') === 'change'));
-  $sk = ['layout' => ['cards', 'radar'], 'look' => ['look'], 'lang' => ['lang'], 'notice' => ['notice'], 'seo' => ['seo'], 'fc' => ['fc']];
+  $sk = ['layout' => ['cards', 'radar'], 'look' => ['look'], 'lang' => ['lang'], 'notice' => ['notice'], 'seo' => ['seo'], 'fc' => ['fc'], 'xw' => ['xw']];
   if (!empty($p['site']) && array_intersect($pick, array_keys($sk))) {
     $s = site_read(); foreach ($pick as $k) if (isset($sk[$k])) foreach ($sk[$k] as $x) $s[$x] = $p['site'][$x];
     if (site_save($s)) foreach ($pick as $k) { if (isset($sk[$k])) $did[] = BK_PARTS[$k][0]; } else $err[] = 'Could not save the site settings: is admin_data/ writable?';

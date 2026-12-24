@@ -741,6 +741,14 @@ if ($p === 'keys') {
   $GLOBALS['ADMIN_CUR'] = 'keys'; $SV = key_services();
   $do = $post ? (string)($_POST['do'] ?? '') : ''; $id = (string)($_POST['svc'] ?? '');
   if ($do !== '' && !isset($SV[$id])) go('./?p=keys');
+  if ($do === 'xwlim') {                                                     // Xweather limits (lib/xwplan.php): not a secret, so no authenticator code
+    require_once __DIR__ . '/lib/site.php'; $s = site_read(); $was = $s['xw'];
+    $cap = trim((string)($_POST['cap'] ?? '')); $s['xw'] = site_clean_xw(['over' => empty($_POST['never']), 'cap' => $cap === '' ? 0 : (int)preg_replace('/\D/', '', $cap)]);
+    if ($s['xw'] == $was) { flash('Nothing changed.'); go('./?p=keys#xwlim'); }
+    if (!site_save($s)) { flash('Could not save: is admin_data/ writable?'); go('./?p=keys#xwlim'); }
+    admin_log('Keys: Xweather limits: ' . ($s['xw']['over'] ? 'may go past the plan' : 'never goes past the plan') . ($s['xw']['cap'] ? ', own ceiling ' . $s['xw']['cap'] . ' a day' : ', no own ceiling'));
+    flash('Saved. It applies to the next request.'); go('./?p=keys#xwlim');
+  }
   if ($do === 'test') { [$ok, $m] = key_test($id); flash($m); $_SESSION['kres'] = [$id, $ok]; admin_log('Keys: tested the ' . $SV[$id]['name'] . ' key (' . ($ok ? 'accepted' : 'not accepted') . ')'); go('./?p=keys#k-' . $id); }
   if ($do === 'save' || $do === 'remove') {
     key_otp('./?p=keys#k-' . $id, 'Keys');
@@ -760,6 +768,17 @@ if ($p === 'keys') {
   $mask = fn($v) => '•••• ' . h(substr($v, -4));
   $html = '<p class="amuted">The keys the site uses to fetch outside data. A key you type here is <b>never shown again</b> (only its last 4 characters, so you can tell which one is in use). '
     . 'It is kept on the server in <code>admin_data/keys.json</code>, which the web cannot open, and replaces the one in the settings file. Saving or removing a key asks for your authenticator code again.</p>';
+  // Xweather's plan, read from its own answers, and the owner's two choices (release 1.4.0 item 5, lib/xwplan.php)
+  $xwlim = function (): string {
+    require_once dirname(__DIR__) . '/lib/cache.php'; $A = cache_limits('xweather'); [$wp, $wt] = xw_words($A, STATION_TZ); $C = $A['cfg'];
+    return '<div class="xwlim" id="xwlim"><h3>Plan and limits</h3><dl class="akv"><dt>Your plan</dt><dd>' . h($wp) . '</dd><dt>Today</dt><dd>' . h($wt) . '</dd></dl>'
+      . '<p class="ahint">Xweather sends its limits with every answer, so the site follows any plan by itself: a daily one as it is, a monthly one spread over the days left, so it never runs out early. Visitors\' places may use ' . round(XW_VIS * 100) . ' % of a day; the rest is kept for your own page.</p>'
+      . '<form method="post" action="./?p=keys#xwlim">' . csrf_field() . '<input type="hidden" name="svc" value="xweather">'
+      . '<label class="xwchk"><input type="checkbox" name="never" value="1"' . ($C['over'] ? '' : ' checked') . '><span><b>Never go past my plan</b> (recommended)<br><span class="amuted">Some paid plans go on past their limit, and Xweather bills what goes past it. Untick only if you want that.</span></span></label>'
+      . '<label class="xwcap">Most a day <span class="amuted">(optional)</span> <input name="cap" inputmode="numeric" pattern="[0-9 ,.]*" maxlength="10" value="' . ($C['cap'] ? (int)$C['cap'] : '') . '" placeholder="no own ceiling"></label>'
+      . '<p class="ahint">Empty = no ceiling of your own. While "Never go past my plan" is ticked it can only lower the day\'s share; untick it and this becomes the day\'s amount, also past the plan.</p>'
+      . '<button class="abtn" type="submit" name="do" value="xwlim">Save the limits</button></form></div>';
+  };
   foreach ($SV as $sid => $s) {
     $file = key_file_cfg($sid); $mine = (array)(secrets_admin()[$sid] ?? []); $rows = ''; $any = false;
     foreach ($s['fields'] as $f => $label) {
@@ -777,7 +796,7 @@ if ($p === 'keys') {
       . '<button class="abtn aprimary" type="submit" name="do" value="save">Save new key</button>'
       . ($any ? '<button class="abtn" type="submit" name="do" value="test" formnovalidate>Test the key in use</button>' : '')
       . (!empty($mine) ? '<button class="abtn" type="submit" name="do" value="remove" data-confirm="Remove the ' . h($s['name']) . ' key saved here? The site then uses the one in ' . h($s['file']) . ', if it has one.">Remove the key saved here</button>' : '')
-      . '</div></form></section>';
+      . '</div></form>' . ($sid === 'xweather' && $any ? $xwlim() : '') . '</section>';
   }
   $html .= '<p class="amuted">A key test makes one real request (Xweather counts it as one access). The logins of the databases are on the <a href="./?p=db">Database page</a>.</p>';
   page('Keys', $html);
@@ -1233,6 +1252,7 @@ if ($p === 'visits') {
       $any = false;
       foreach (CACHE_LIMITS as $src => $lim) {
         if (empty($use[$src])) continue; $any = true;
+        if ($src === 'xweather') $lim = ['day' => cache_limits('xweather')['day']];   // today's allowance from the key's own plan (lib/xwplan.php)
         $rows = []; for ($i = 29; $i >= 0; $i--) { $d = gmdate('Ymd', time() - $i * 86400); $rows[substr($d, 0, 4) . '-' . substr($d, 4, 2) . '-' . substr($d, 6)] = ['n' => $use[$src][$d] ?? 0]; }
         $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides', 'nws' => 'US National Weather Service', 'nifc' => 'US wildfire list (NIFC)', 'meteoalarm' => 'MeteoAlarm (European warnings)'][$src] ?? $src;
         $mx = max(array_column($rows, 'n'));

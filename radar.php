@@ -8,7 +8,7 @@
 //   Headers: X-Map-Center "lat,lon" (a place is snapped to 0.25°, so neighbours share pictures), X-Map-Slot, X-Map-Valid (unix time the radar is for).
 // Cost (tested 2026-12-19 with the owner's key): 640×256 = 3 accesses, 1280×512 = 10. One picture per 10 minutes for everybody, only while somebody
 // looks: the station ≤ 432 a day per zoom level, a place 3 (+ 6 once a month for its background), its 2-hour animation 36 more, only on Play.
-// RM_CAP keeps enough of the day for forecast and warnings: when it is reached the page shows the Windy map instead.
+// RM_CAP keeps enough of the day's allowance for forecast and warnings: when it is reached the page shows the Windy map instead.
 // Fixed layers, sizes and zooms only (never free input), key kept here, saved copies in the shared cache (lib/cache.php) as base64.
 require_once __DIR__ . '/lib/station.php';
 require_once __DIR__ . '/lib/secrets.php';
@@ -19,7 +19,8 @@ $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) $fail(500, 'keys not set');
 
 const RM_STEP = 600, RM_DELAY = 180, RM_BACK = 12;                  // a picture every 10 min, asked for 3 min after its time (it is there by then), 2 hours back
-const RM_CAP = ['home' => 4300, 'place' => 3000, 'loop' => 2600];   // no new radar pictures once the day's Xweather count reaches this (loop = a place's animation)
+const RM_CAP = ['home' => .86, 'place' => .6, 'loop' => .52];      // no new radar pictures once the day's Xweather count reaches this share of today's allowance
+                                                                   // (4,300 / 3,000 / 2,600 of a 5,000-a-day key; loop = a place's animation; lib/xwplan.php)
 $a = $_GET['a'] ?? ''; $z = $_GET['z'] ?? '7'; $t = ($_GET['t'] ?? 'd') === 'l' ? 'l' : 'd';
 if (!in_array($a, ['r', 'base', 'lab', 'lin'], true) || !in_array($z, ['6', '7', '8'], true)) $fail(400, 'bad request');
 $z = (int)$z;
