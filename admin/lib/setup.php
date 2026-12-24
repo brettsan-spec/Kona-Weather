@@ -84,9 +84,9 @@ function wiz_fresh(): bool { return time() - (int)($_SESSION['fresh'] ?? 0) < 36
 // The authenticator code again, unless the account was made within the hour: error text or ''
 function wiz_code(): string {
   if (wiz_fresh()) return '';
-  if (lock_wait()) return 'Too many wrong tries. Please wait a few minutes.';
+  if (lock_wait()) return OTP_WAIT;
   $acc = admin_account(); $last = (int)($acc['last'] ?? 0);
-  if (!totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last)) { lock_fail(); admin_log('Setup guide: wrong authenticator code'); return 'That authenticator code is not right, so nothing was changed. Type the newest code.'; }
+  if (!totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last)) { lock_fail(); admin_log('Setup guide: wrong authenticator code'); return OTP_BAD; }   // shown in the card beside its code box
   $acc['last'] = $last; ad_write('account.json', $acc); return '';
 }
 function wiz_otp(): string {

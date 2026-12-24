@@ -19,7 +19,7 @@ require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 require_once dirname(__DIR__, 2) . '/lib/release.php';      // the Updates page, and the version in the admin bar
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261224b');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261224c');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -105,6 +105,11 @@ function post_ok(): bool {
 }
 function go(string $to = './'): never { header('Location: ' . $to, true, 303); exit; }
 function flash(string $m): void { $_SESSION['msg'] = $m; }
+// A refused authenticator code (2026-12-24, owner's report: on a long page the message at the top went unseen): the message plus a mark
+// for admin.js, which shows it beside the code box of the form that was sent, focuses that box and puts the form's other entries back.
+const OTP_BAD = 'That code didn\'t work, so nothing was changed. Each code works only once and changes every 30 seconds: wait for the next code in your app, then type it.';
+const OTP_WAIT = 'Too many wrong tries, so nothing was changed. Please wait a few minutes, then try again.';
+function otp_bad(string $to, string $msg = OTP_BAD): never { $_SESSION['otpbad'] = $msg; flash($msg); go($to); }
 
 // ---- account (admin_data/account.json: password hash, authenticator secret, last code step used) ----
 function admin_account(): ?array { $a = ad_read('account.json'); return $a && !empty($a['hash']) && !empty($a['totp']) ? $a : null; }
@@ -252,8 +257,8 @@ function admin_icon(): string {
 function page(string $title, string $body, int $code = 200): never {
   http_response_code($code);
   $wiz = $GLOBALS['ADMIN_WIZ'] ?? '';                                      // the setup guide: its row of steps instead of the sidebar
-  $authed = admin_authed(); $side = $authed && $wiz === ''; $msg = $_SESSION['msg'] ?? ''; unset($_SESSION['msg']);
-  echo '<!DOCTYPE html><html lang="en" class="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+  $authed = admin_authed(); $side = $authed && $wiz === ''; $msg = $_SESSION['msg'] ?? ''; unset($_SESSION['msg']); $ob = (string)($_SESSION['otpbad'] ?? ''); unset($_SESSION['otpbad']);
+  echo '<!DOCTYPE html><html lang="en" class="light"' . ($ob !== '' ? ' data-otpbad="' . h($ob) . '"' : '') . '><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<meta name="robots" content="noindex, nofollow"><title>Admin – ' . h($title) . ' · ' . h(admin_site()) . '</title>'
     . '<link rel="icon" href="' . admin_icon() . '?v=' . ADMIN_V . '" type="image/svg+xml">'
     . '<link rel="stylesheet" href="../modern-assets/css/fonts.css?v=' . ADMIN_V . '"><link rel="stylesheet" href="assets/admin.css?v=' . ADMIN_V . '">'

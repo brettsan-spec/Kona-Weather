@@ -43,8 +43,8 @@ function key_throttle(): bool {                                             // a
 // Second lock for the most sensitive pages: the authenticator code again (a used code is never accepted twice; wrong codes count towards the lockout)
 function key_otp(string $to, string $log): void {
   $acc = admin_account(); $last = (int)($acc['last'] ?? 0);
-  if (lock_wait()) { flash('Too many wrong tries. Please wait a few minutes.'); go($to); }
-  if (!totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last)) { lock_fail(); admin_log($log . ': wrong authenticator code'); flash('That authenticator code is not right, so nothing was changed. Type the newest code.'); go($to); }
+  if (lock_wait()) otp_bad($to, OTP_WAIT);                                   // shown beside the code box (admin.js), not only at the top
+  if (!totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last)) { lock_fail(); admin_log($log . ': wrong authenticator code'); otp_bad($to); }
   $acc['last'] = $last; ad_write('account.json', $acc);
 }
 // test the key in use with one small request; never prints the key or the address (it holds the key)

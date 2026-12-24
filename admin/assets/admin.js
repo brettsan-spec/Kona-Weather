@@ -27,6 +27,7 @@
       try { await navigator.clipboard.writeText(txt); btn.textContent = 'Copied'; } catch (e) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = 'Selected: press Ctrl+C'; }
       setTimeout(() => { btn.textContent = 'Copy'; }, 2500);
     }));
+    otp();
     document.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
     layout(); langs(); look(); conChip(); notice(); station(); setup(); menu();
     // Discord page: the Custom boxes show only while Custom is chosen (without script they are always shown, and only used with Custom)
@@ -44,6 +45,38 @@
 
   // ---------------- Status page: console chip (a <details>; works without script). Adds: opens while the mouse is over it,
   // a click pins it open, Esc or a click elsewhere closes it (focus back on the chip) ----------------
+  // A refused authenticator code (2026-12-24, owner's report: on a long page the message at the top went unseen). Every form with a code box
+  // notes, when sent, which form it was and what was typed in it (never passwords, secrets or the code). When the server answers
+  // html[data-otpbad] (admin.php otp_bad), the message moves from the top to just above that form's code box, closed <details> around it
+  // open, the other entries are put back, and the code box gets focus and a red edge. Secret boxes stay empty: the message says so.
+  function otp() {
+    const K = 'otpform', boxes = () => [...document.querySelectorAll('input[name=otp]')];
+    const sig = f => (f.getAttribute('action') || '') + '|' + [...f.querySelectorAll('input[type=hidden]')].filter(i => i.name !== 'csrf').map(i => i.name + '=' + i.value).join('&');
+    const fields = f => [...f.elements].filter(el => el.name && el.name !== 'otp' && !['hidden', 'password', 'submit', 'button', 'file', 'reset'].includes(el.type));
+    document.addEventListener('submit', e => {
+      const f = e.target; if (!(f instanceof HTMLFormElement) || !f.querySelector('input[name=otp]')) return;
+      const v = fields(f).map(el => el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value);
+      const pw = [...f.querySelectorAll('input[type=password]')].some(i => i.value !== '');
+      try { sessionStorage.setItem(K, JSON.stringify({ s: sig(f), v, pw })); } catch (x) {}
+    }, true);
+    let st = null; try { st = JSON.parse(sessionStorage.getItem(K) || 'null'); sessionStorage.removeItem(K); } catch (x) {}
+    const msg = root.dataset.otpbad; if (!msg) return;
+    const forms = boxes().map(b => b.form).filter(Boolean); if (!forms.length) return;
+    let f = st && forms.find(x => sig(x) === st.s);
+    if (!f) { const h = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); f = (h && forms.find(x => h.contains(x))) || (forms.length === 1 ? forms[0] : null); }
+    if (!f) return;                                                    // can't tell which form: the message stays at the top
+    if (st && sig(f) === st.s) { const fl = fields(f); if (fl.length === st.v.length) fl.forEach((el, i) => { if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!st.v[i]; else el.value = st.v[i]; el.dispatchEvent(new Event('change', { bubbles: true })); }); }
+    document.querySelectorAll('.amsg').forEach(m => { if (m.textContent.trim() === msg) m.remove(); });
+    const box = f.querySelector('input[name=otp]'), lab = box.closest('label') || box, at = lab.closest('.akfoot') || lab;
+    const d = document.createElement('div'); d.className = 'aotperr'; d.id = 'otperr'; d.setAttribute('role', 'alert');
+    const i = msg.indexOf('. '), b = document.createElement('b'); b.textContent = i > 0 ? msg.slice(0, i + 1) : msg; d.append(b, i > 0 ? ' ' + msg.slice(i + 2) : '');
+    if (st && st.pw) d.append(' For safety, the boxes for keys, links and passwords were emptied: type them again too.');
+    at.parentNode.insertBefore(d, at);
+    for (let p = f.parentElement; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+    box.setAttribute('aria-invalid', 'true'); box.setAttribute('aria-describedby', 'otperr'); box.value = '';
+    box.addEventListener('input', () => { if (/^\d{6}$/.test(box.value.replace(/\s/g, ''))) box.removeAttribute('aria-invalid'); });
+    requestAnimationFrame(() => { d.scrollIntoView({ block: 'center' }); box.focus({ preventScroll: true }); });
+  }
   function conChip() {
     const d = document.getElementById('acon'); if (!d) return; const s = d.querySelector('summary'); let hov = false;
     const fine = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;

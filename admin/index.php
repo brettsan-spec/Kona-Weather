@@ -63,7 +63,7 @@ if (!$acc) {
   }
   if ($post && $p === 'setup2' && !empty($_SESSION['pending'])) {
     $pend = $_SESSION['pending']; $last = 0;
-    if (!totp_check($pend['totp'], (string)($_POST['otp'] ?? ''), $last)) { flash('That code did not match. Check that the phone\'s clock is right, and type the newest code.'); go('./'); }
+    if (!totp_check($pend['totp'], (string)($_POST['otp'] ?? ''), $last)) otp_bad('./', 'That code did not match. Check that the phone\'s clock is right, and type the newest code.');
     if (!ad_write('account.json', ['hash' => $pend['hash'], 'totp' => $pend['totp'], 'last' => $last, 'created' => time()])) { flash('Could not save the account: is admin_data/ writable?'); go('./'); }
     if (!empty($pend['from'])) ad_write('access.json', ['from' => $pend['from']]);   // made from outside: that is where the admin area has to open from
     setup_code_clear(); unset($_SESSION['pending']); lock_clear();
@@ -484,8 +484,8 @@ if ($p === 'update') {
   $inst = rel_installed(); $do = $post ? (string)($_POST['do'] ?? '') : '';
   $code = function (string $what) {                                          // the authenticator code again, as on the Keys page
     $acc = admin_account(); $last = (int)($acc['last'] ?? 0);
-    if (lock_wait()) { flash('Too many wrong tries. Please wait a few minutes.'); go('./?p=update'); }
-    if (!totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last)) { lock_fail(); admin_log('Updates: wrong authenticator code (' . $what . ')'); flash('That authenticator code is not right, so nothing was changed. Type the newest code.'); go('./?p=update'); }
+    if (lock_wait()) otp_bad('./?p=update', OTP_WAIT);
+    if (!totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last)) { lock_fail(); admin_log('Updates: wrong authenticator code (' . $what . ')'); otp_bad('./?p=update'); }
     $acc['last'] = $last; ad_write('account.json', $acc);
   };
   if ($do === 'check') { rel_latest(true); go('./?p=update'); }
@@ -919,7 +919,7 @@ if ($p === 'db') {
   if ($do === 'save' || $do === 'remove') {
     $v = (array)($_POST['v'] ?? []); $keep = array_map(fn($x) => is_string($x) ? substr($x, 0, 200) : '', array_intersect_key($v, array_flip(['host', 'name', 'user'])));
     if ($do === 'save') $_SESSION['dbform'] = [$w, $keep, ['', '']];        // a wrong code or login keeps what was typed (never the password)
-    key_otp('./?p=db', 'Database');                                         // to the top, where the message is (a jump to the card hid it on phones)
+    key_otp('./?p=db', 'Database');                                         // a wrong code: admin.js shows it beside the code box
     if ($do === 'save') {                                                   // connects first; only a login that works is saved
       [$st, $m, $box] = db_save($w, $v); flash(($st === 'bad' ? '' : 'Saved. ') . $m);
       if ($st === 'bad') $_SESSION['dbform'] = [$w, $keep, [$box, $m]]; else unset($_SESSION['dbform']);
