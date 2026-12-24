@@ -854,20 +854,20 @@ if ($p === 'link') {
         ['Temperature trend (per hour)', 'temptrend', 'td'], ['Wind now', 'wlatest', 'w'], ['Wind average', 'wspeed', 'w'], ['Gust (10 min)', 'wgust', 'w'], ['Strongest gust today', 'wgustTM', 'w', 'TwgustTM'],
         ['Direction now', 'bearing', 'deg'], ['Average direction', 'avgbearing', 'deg'], ['10-minute range from', 'BearingRangeFrom10', 'deg'], ['10-minute range to', 'BearingRangeTo10', 'deg'], ['Dominant today', 'domwinddir', 's'],
         ['Beaufort', 'Tbeaufort', 's'], ['Wind run today', 'windrun', 'run'], ['Pressure', 'press', 'p'], ['Pressure trend (per hour)', 'presstrendval', 'pd'],
-        ['Rain today', 'rfall', 'r'], ['Rain rate', 'rrate', 'r'], ['Highest rain rate today', 'rrateTM', 'r', 'TrrateTM'], ['Rain this month', 'rmonth', 'r'], ['Rain this year', 'ryear', 'r'], ['Last rain', 'LastRainTipISO', 's'],
-        ['Solar', 'SolarRad', 'n'], ['Highest solar today', 'SolarTM', 'n'], ['Clear-sky solar maximum', 'CurrentSolarMax', 'n'], ['UV', 'UV', 'n'], ['Highest UV today', 'UVTH', 'n'], ['Sunshine today (h)', 'sunhours', 'n'], ['Cloud base (ft)', 'cloudbasevalue', 'n']];
-      $tol = ['t' => .3, 'td' => .3, 'n' => 2, 'w' => 2, 'run' => 3, 'p' => .5, 'pd' => .3, 'r' => .3, 'deg' => 15];
-      $unit = ['t' => ' °C', 'td' => ' °C', 'w' => ' km/h', 'run' => ' km', 'p' => ' hPa', 'pd' => ' hPa', 'r' => ' mm', 'deg' => '°', 'n' => '', 's' => ''];
+        ['Rain today', 'rfall', 'r'], ['Rain rate', 'rrate', 'r'], ['Highest rain rate today', 'rrateTM', 'r', 'TrrateTM'], ['Rain this month', 'rmonth', 'r'], ['Rain this year', 'ryear', 'r'], ['Last rain', 'LastRainTipISO', 'ts'],
+        ['Solar', 'SolarRad', 'n'], ['Highest solar today', 'SolarTM', 'n'], ['Clear-sky solar maximum', 'CurrentSolarMax', 'n'], ['UV', 'UV', 'n'], ['Highest UV today', 'UVTH', 'n'], ['Sunshine today (h)', 'sunhours', 'n'], ['Cloud base (ft)', 'cloudbasevalue', 'cb']];
+      $tol = ['t' => .3, 'td' => .3, 'n' => 2, 'w' => 2, 'run' => 3, 'p' => .5, 'pd' => .3, 'r' => .3, 'deg' => 15, 'cb' => 50];   // cloud base: worked out from temperatures rounded to 0.1°, so ±0.1° = ±40 ft
+      $unit = ['t' => ' °C', 'td' => ' °C', 'w' => ' km/h', 'run' => ' km', 'p' => ' hPa', 'pd' => ' hPa', 'r' => ' mm', 'deg' => '°', 'n' => '', 'cb' => '', 's' => '', 'ts' => ''];
       // station units → metric; $fromU = [temp, wind, press, rain] units of the value
       $met = function ($v, string $k, array $u) use ($num) {
-        if (in_array($k, ['s'], true)) return $v === null || $v === '' ? null : (string)$v;
+        if (in_array($k, ['s', 'ts'], true)) return $v === null || $v === '' ? null : (string)$v;
         $x = $num($v); if ($x === null) return null;
         return match ($k) {
           't' => (push_tf($x, $u[0]) - 32) * 5 / 9, 'td' => (strtoupper($u[0]) === 'C' ? $x : $x * 5 / 9),
           'w' => push_mph($x, $u[1]) * 1.609344, 'run' => (in_array(strtolower($u[1]), ['mph'], true) ? $x * 1.609344 : (in_array(strtolower($u[1]), ['kts', 'kt', 'knots'], true) ? $x * 1.852 : $x)),
           'p', 'pd' => push_inhg($x, $u[2]) * HPA_IN, 'r' => push_in($x, $u[3]) * 25.4, default => $x };
       };
-      $fmt = fn($v, $k) => $v === null ? '—' : (is_string($v) ? h($v) : h(number_format($v, in_array($k, ['n', 'deg'], true) ? ($k === 'n' && fmod($v, 1) ? 1 : 0) : ($k === 'p' || $k === 'pd' ? 1 : 1))) . $unit[$k]);
+      $fmt = fn($v, $k) => $v === null ? '—' : (is_string($v) ? h($v) : h(number_format($v, in_array($k, ['n', 'deg', 'cb'], true) ? ($k === 'n' && fmod($v, 1) ? 1 : 0) : ($k === 'p' || $k === 'pd' ? 1 : 1))) . $unit[$k]);
       $tr = '';
       foreach ($rows as $rw) {
         [$lab, $key, $k] = $rw; $tk = $rw[3] ?? null;
@@ -875,13 +875,15 @@ if ($p === 'link') {
         $diff = ''; $cls = '';
         if ($a !== null && $b !== null && !is_string($a)) {
           $dv = $k === 'deg' ? abs(fmod($b - $a + 540, 360) - 180) : $b - $a; $ok = abs($dv) <= $tol[$k];
-          $diff = '<span class="ast ast-' . ($ok ? 'ok' : 'warn') . '">' . ($ok ? 'Close' : 'Differs') . '</span> ' . ($k === 'deg' ? h(round($dv)) . '°' : h(($dv > 0 ? '+' : '') . number_format($dv, $k === 'n' ? 0 : 1)));
+          $diff = '<span class="ast ast-' . ($ok ? 'ok' : 'warn') . '">' . ($ok ? 'Close' : 'Differs') . '</span> ' . ($k === 'deg' ? h(round($dv)) . '°' : h(($dv > 0 ? '+' : '') . number_format($dv, $k === 'n' || $k === 'cb' ? 0 : 1)));
+        } elseif ($k === 'ts' && is_string($a) && is_string($b) && ($ta = strtotime($a)) && ($tb = strtotime($b))) {   // times: readings arrive every 30 s or so, a minute or two apart is the same event
+          $ok = abs($tb - $ta) <= 120; $diff = '<span class="ast ast-' . ($ok ? 'ok' : 'warn') . '">' . ($ok ? 'Close' : 'Differs') . '</span>' . ($ta !== $tb ? ' ' . h(($tb > $ta ? '+' : '−') . round(abs($tb - $ta) / 60)) . ' min' : '');
         } elseif (is_string($a) && is_string($b)) $diff = '<span class="ast ast-' . ($a === $b ? 'ok' : 'warn') . '">' . ($a === $b ? 'Same' : 'Differs') . '</span>';
         $tm = fn($src) => $tk && !empty($src[$tk]) ? ' <span class="amuted">at ' . h($src[$tk]) . '</span>' : '';
         $tr .= '<tr><th scope="row">' . h($lab) . '</th><td>' . ($cu ? $fmt($a, $k) . $tm($cmx) : '—') . '</td><td>' . $fmt($b, $k) . $tm($O) . '</td><td>' . $diff . '</td></tr>';
       }
       $html .= '<section class="acard" id="plcmp"><h2>Compared with CumulusMX</h2>'
-        . ($cu ? '<p class="ahint">CumulusMX\'s file is from ' . h($cmx['date'] ?? '?') . ', the received reading from ' . h($O['date'] ?? '?') . ' (station time). Readings a few seconds apart can differ a little, especially wind. Highs, lows and totals start at the first reading received today, so they are only comparable on the first full day.</p>'
+        . ($cu ? '<p class="ahint">CumulusMX\'s file is from ' . h($cmx['date'] ?? '?') . ', the received reading from ' . h($O['date'] ?? '?') . ' (station time). Readings a few seconds apart can differ a little, especially wind. Highs, lows and totals start at the first reading received today, so they are only comparable on the first full day. The 10-minute direction range is usually a little narrower here: CumulusMX sees the console\'s reading every 2.5 seconds, this site only what is sent (every 30 seconds).</p>'
           : '<p class="ahint">CumulusMX\'s own file (data/realtimegauges.txt) can\'t be read, so only the received figures are shown.</p>')
         . '<div class="atblwrap"><table class="fctbl plcmp"><thead><tr><th scope="col">Reading</th><th scope="col">CumulusMX</th><th scope="col">Received here</th><th scope="col">Difference</th></tr></thead><tbody>' . $tr . '</tbody></table></div></section>';
     }

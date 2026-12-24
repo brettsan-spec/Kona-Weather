@@ -87,14 +87,14 @@ function push_cut(string $s, int $n): string { return preg_match('/^.{0,' . $n .
 
 // ---- small formulas (°F, mph, inHg) ----
 function push_dew(float $tF, float $rh): float { $c = ($tF - 32) * 5 / 9; $g = log(max($rh, 1) / 100) + 17.62 * $c / (243.12 + $c); return 243.12 * $g / (17.62 - $g) * 9 / 5 + 32; }   // Magnus
-function push_chill(float $tF, float $mph): float { return $tF <= 50 && $mph >= 3 ? 35.74 + 0.6215 * $tF - 35.75 * $mph ** 0.16 + 0.4275 * $tF * $mph ** 0.16 : $tF; }   // NWS
+function push_chill(float $tF, float $mph, float $min = 3): float { if ($tF >= 50 || $mph < $min) return $tF; $c = 35.74 + 0.6215 * $tF - 35.75 * $mph ** 0.16 + 0.4275 * $tF * $mph ** 0.16; return min($c, $tF); }   // NWS (= CumulusMX's metric formula); never above the air temperature
 function push_heat(float $tF, float $rh): float {                     // NWS heat index (Rothfusz with its adjustments), from 80 °F
   if ($tF < 80) return $tF;
   $hi = -42.379 + 2.04901523 * $tF + 10.14333127 * $rh - .22475541 * $tF * $rh - .00683783 * $tF * $tF - .05481717 * $rh * $rh + .00122874 * $tF * $tF * $rh + .00085282 * $tF * $rh * $rh - .00000199 * $tF * $tF * $rh * $rh;
   if ($rh < 13 && $tF <= 112) $hi -= (13 - $rh) / 4 * sqrt((17 - abs($tF - 95)) / 17); elseif ($rh > 85 && $tF <= 87) $hi += ($rh - 85) / 10 * (87 - $tF) / 5;
   return max($hi, $tF);
 }
-function push_beaufort(float $mph): int { $n = 0; foreach ([1, 4, 8, 13, 19, 25, 32, 39, 47, 55, 64, 73] as $i => $v) if ($mph >= $v) $n = $i + 1; return $n; }
+function push_beaufort(float $mph): int { $ms = $mph * 0.44704; $n = 0; foreach ([0.3, 1.6, 3.4, 5.5, 8.0, 10.8, 13.9, 17.2, 20.8, 24.5, 28.5, 32.7] as $i => $v) if ($ms >= $v) $n = $i + 1; return $n; }   // CumulusMX's m/s steps (ConvertUnits.Beaufort)
 // Smallest arc (clockwise from → to) holding every direction: the 10-minute range CumulusMX calls BearingRangeFrom10/To10
 function push_range(array $dirs): ?array {
   if (count($dirs) < 2) return null; sort($dirs); $n = count($dirs); $gap = -1; $at = 0;
@@ -134,9 +134,13 @@ function push_take(array $r, int $now): array {
   $rng = push_range($dirs);
   if ($wa !== null && $gap) {
     $S['wr'] = ($S['wr'] ?? 0) + $wa * $gap / 3600;                   // wind run, miles
-    if ($r['b'] !== null && $r['wl'] > 0) { $S['dx'] = ($S['dx'] ?? 0) + $r['wl'] * $gap * sin(deg2rad($r['b'])); $S['dy'] = ($S['dy'] ?? 0) + $r['wl'] * $gap * cos(deg2rad($r['b']));
+    if ($r['b'] !== null && $r['wl'] > 0) {
       $rose = $S['rose'] ?? array_fill(0, 16, 0); $rose[dir16($r['b'])] += $r['wl'] * $gap / 60; $S['rose'] = $rose; }
   }
+  // dominant direction, CumulusMX's way (CalculateDominantWindBearing): once a minute the 10-minute average direction × average speed
+  $mn = intdiv($now, 60);
+  if (!isset($S['dm']) || $mn < $S['dm']) $S['dm'] = $mn;
+  elseif ($mn > $S['dm']) { if ($ba !== null && $wa) { $k = min(5, $mn - $S['dm']) * $wa; $S['dx'] = ($S['dx'] ?? 0) + $k * sin(deg2rad($ba)); $S['dy'] = ($S['dy'] ?? 0) + $k * cos(deg2rad($ba)); } $S['dm'] = $mn; }
   if ($wg !== null && (!isset($S['gM']) || $wg > $S['gM'])) { $S['gM'] = $wg; $S['gMt'] = $hm; }
   if ($wa !== null && (!isset($S['aM']) || $wa > $S['aM'])) $S['aM'] = $wa;
   $hiLo('t', $t); $hiLo('h', $h); $hiLo('d', $d); $hiLo('p', $r['p']);
@@ -144,9 +148,9 @@ function push_take(array $r, int $now): array {
   $rf = $r['rf'];
   if ($rf !== null) { if (isset($S['rf']) && $rf > (float)$S['rf'] + 0.001) $S['lr'] = $dt->format('Y-m-d H:i'); $S['rf'] = $rf; }   // only a RISE counts: the first reading of a day (or of the test) already holding rain is not 'rain now'
   if ($r['rr'] !== null && (!isset($S['rrM']) || $r['rr'] > $S['rrM'])) { $S['rrM'] = $r['rr']; $S['rrMt'] = $r['rr'] > 0 ? $hm : ''; }
-  // sun: highest light, UV, and sunshine time (light at least 75 % of the clear-sky figure, CumulusMX's usual rule)
+  // sun: highest light, UV, and sunshine time (light above 75 % of the clear-sky figure and at least 30 W/m², CumulusMX's defaults SunThreshold / SolarMinimum)
   $cs = clear_sky(STATION_LAT, STATION_LON, $now);
-  if ($r['sr'] !== null) { $S['hs'] = true; if ($r['sr'] > ($S['srM'] ?? -1)) $S['srM'] = $r['sr']; if ($cs >= 50 && $r['sr'] >= .75 * $cs) $S['sun'] = ($S['sun'] ?? 0) + $gap; }
+  if ($r['sr'] !== null) { $S['hs'] = true; if ($r['sr'] > ($S['srM'] ?? -1)) $S['srM'] = $r['sr']; if ($r['sr'] >= 30 && $r['sr'] > .75 * $cs) $S['sun'] = ($S['sun'] ?? 0) + $gap; }
   if ($r['uv'] !== null && $r['uv'] > ($S['uvM'] ?? -1)) $S['uvM'] = $r['uv'];
   // trends: pressure and temperature 3 hours back, a point every 4 minutes
   $pb = array_values(array_filter((array)($S['pb'] ?? []), fn($q) => $q[0] > $now - 3 * 3600 - 600));
@@ -158,7 +162,7 @@ function push_take(array $r, int $now): array {
   push_write('push-state.json', $S);
   $r1 = fn($v) => $v === null ? null : round($v, 1); $r2 = fn($v) => $v === null ? null : round($v, 2);
   $fl = $r['fl'] ?? ($t === null ? null : ($t <= 50 ? push_chill($t, (float)($wa ?? 0)) : ($h !== null ? push_heat($t, $h) : $t)));
-  $wc = $r['wc'] ?? ($t === null ? null : push_chill($t, (float)($wa ?? 0)));
+  $wc = $r['wc'] ?? ($t === null ? null : push_chill($t, (float)($wa ?? 0), 5.4 / 1.609344));   // CumulusMX: no wind chill below 1.5 m/s = 5.4 km/h average wind (DoWindChill)
   $dom = isset($S['dx']) && ($S['dx'] || $S['dy']) ? DIRS16[dir16(fmod(rad2deg(atan2($S['dx'], $S['dy'])) + 360, 360))] : '';
   return [
     'date' => $hm, 'timeUTC' => gmdate('Y,n,j,G,i,s', $now), 'tempunit' => 'F', 'windunit' => 'mph', 'pressunit' => 'in', 'rainunit' => 'in', 'version' => '', 'build' => '', 'src' => 'push',
@@ -169,7 +173,7 @@ function push_take(array $r, int $now): array {
     'wlatest' => $r1($r['wl']), 'wspeed' => $r1($wa), 'wgust' => $r1($wg), 'wgustTM' => $r1($S['gM'] ?? null), 'TwgustTM' => $S['gMt'] ?? '', 'windTM' => $r1($S['aM'] ?? null),
     'bearing' => $r['b'] === null ? null : (int)round($r['b']), 'avgbearing' => $ba === null ? null : (int)round($ba) % 360,
     'BearingRangeFrom10' => $rng[0] ?? null, 'BearingRangeTo10' => $rng[1] ?? null, 'domwinddir' => $dom,
-    'Tbeaufort' => $wa === null ? '' : 'F' . push_beaufort($wa), 'windrun' => $r1($S['wr'] ?? 0),
+    'Tbeaufort' => isset($S['aM']) ? 'F' . push_beaufort($S['aM']) : '', 'windrun' => $r1($S['wr'] ?? 0),
     'WindRoseData' => array_map(fn($v) => round($v, 1), $S['rose'] ?? array_fill(0, 16, 0)),
     'press' => $r2($r['p']), 'pressL' => $r2($S['pL'] ?? null), 'pressH' => $r2($S['pH'] ?? null), 'presstrendval' => round($trend(1, $r['p']), 3),
     'rfall' => $r2($rf ?? ($S['rf'] ?? null)), 'rrate' => $r2($r['rr']), 'rrateTM' => $r2($S['rrM'] ?? null), 'TrrateTM' => $S['rrMt'] ?? '',
