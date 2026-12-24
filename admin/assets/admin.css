@@ -604,3 +604,5 @@ html:not(.js) .jsonly{display:none}
 .aotperr{flex-basis:100%;border-left:4px solid var(--bad);background:var(--badbg);color:var(--fg);padding:.6rem .8rem;border-radius:.5rem;margin:.75rem 0 .6rem;line-height:1.45}
 .aotperr b{color:var(--bad)}
 input[name=otp][aria-invalid=true]{border-color:var(--bad)!important;box-shadow:0 0 0 2px var(--bad)}
+/* Station link page (2026-12-24): the comparison table may wrap its row names, so phones scroll less sideways */
+.plcmp{min-width:30rem}.plcmp tbody th{white-space:normal;font-weight:500}

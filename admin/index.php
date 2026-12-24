@@ -805,6 +805,102 @@ if ($p === 'keys') {
 // ---------------- the two databases: needed or not, connected or not, and their logins (owner's request 2026-12-17; they were on the Keys page) ----------------
 // Opening the page really connects (db_check), so the badge is today's truth; a password is never shown. Both databases are always listed:
 // without a station the history one says that it isn't needed and why, instead of being left out without a word.
+// ---------------- station link: the address a station SENDS readings to (our own data interface; 2026-12-24, first step = test mode; lib/pushin.php, station-in.php) ----------------
+// Test mode only: the results go to admin_data/push-test.json and are compared here with CumulusMX's own data/realtimegauges.txt.
+// Nothing on the weather page changes yet. Using it as the real source and logging history are the next steps.
+if ($p === 'link') {
+  require_once dirname(__DIR__) . '/lib/pushin.php';
+  $GLOBALS['ADMIN_CUR'] = 'link';
+  if ($post) {
+    $do = (string)($_POST['do'] ?? ''); $had = (bool)push_key();
+    if ($do === 'make') { if (!push_make()) { flash('Could not save: is admin_data/ writable?'); go('./?p=link#plk'); }
+      admin_log($had ? 'Station link: made a new receiving address (the old one stopped working)' : 'Station link: made a receiving address');
+      flash($had ? 'Made a new address. The old one no longer works: put the new one into your station or CumulusMX.' : 'Made. Now give the address to your station or CumulusMX (steps below).'); }
+    elseif ($do === 'off') { push_off(); admin_log('Station link: switched the receiving address off'); flash('Switched off. The address no longer works and the test results were deleted.'); }
+    go('./?p=link#plk');
+  }
+  $K = push_key(); $I = push_read('push-in.json'); $O = push_read('push-test.json');
+  $base = (admin_https() ? 'https' : 'http') . '://' . preg_replace('/[^A-Za-z0-9.:\[\]-]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'your-site')) . rtrim(str_replace('\\', '/', dirname(dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php')))), '/') . '/';
+  $html = '<p class="amuted">Many weather stations can\'t write files like CumulusMX does, but they can <b>send</b> their readings to an address. This page gives your site such an address. The site then works out the rest itself: today\'s highs and lows, average wind and gusts, wind run, the wind rose, pressure trend, rain for the month and year, feels-like and so on.</p>'
+    . '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><p><b>Test mode.</b> What arrives here is only compared with CumulusMX\'s own figures below. The weather page keeps using CumulusMX, so nothing visitors see changes.</p></div></div>';
+  // the address
+  $html .= '<section class="acard" id="plk"><h2>Receiving address</h2>';
+  if (!$K) $html .= '<p>Make a secret address first. Only senders that know it can deliver readings.</p><form method="post" action="./?p=link#plk">' . csrf_field() . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="make">Make a receiving address</button></div></form>';
+  else {
+    $url = $base . 'station-in.php?k=' . $K['key'];
+    $html .= '<div class="wzcmd"><code id="plurl">' . h($url) . '</code><button type="button" class="abtn asmall" data-copy="plurl">Copy</button></div>'
+      . '<p class="ahint">Made ' . h(ago_txt((int)$K['made'])) . '. This is the address as you opened this page: a station or computer on your home network can use it as it is. Keep it private; if it gets out, make a new one.</p>'
+      . '<form method="post" action="./?p=link#plk">' . csrf_field() . '<div class="akfoot"><button class="abtn" type="submit" name="do" value="make" data-confirm="Make a new address? The current one stops working at once.">Make a new address</button>'
+      . '<button class="abtn" type="submit" name="do" value="off" data-confirm="Switch the receiving address off? It stops working at once and the test results are deleted.">Switch off</button></div></form>';
+  }
+  $html .= '</section>';
+  if ($K) {
+    // what arrived
+    $fmtN = ['ecowitt' => 'Ecowitt format', 'wu' => 'Weather Underground format', 'plain' => 'CumulusMX template (plain names)', 'other' => 'Unknown format'];
+    $at = (int)($I['at'] ?? 0); $fresh = $at && time() - $at < 600;
+    $html .= '<section class="acard" id="plin"><h2>Readings received</h2><p class="wzres"><span class="ast ast-' . ($fresh ? 'ok' : ($at ? 'warn' : 'info')) . '">' . ($fresh ? 'Arriving' : ($at ? 'Stopped' : 'Nothing yet')) . '</span> <span>'
+      . ($at ? 'Last reading ' . h(ago_txt($at)) . ', ' . h($fmtN[$I['fmt'] ?? 'other'] ?? '') . '. ' . (int)($I['c'] ?? 0) . ' today.' : 'Waiting for the first reading.') . '</span></p>'
+      . (!empty($I['bad']) && time() - (int)$I['bad'] < 86400 ? '<p class="ahint">A reading with a wrong or missing code arrived ' . h(ago_txt((int)$I['bad'])) . ' and was refused. Check the address in your station or CumulusMX.</p>' : '')
+      . (!empty($I['empty']) && (int)$I['empty'] >= $at ? '<p class="ahint">The last message had the right code but no readings this site recognises. The list below shows what came.</p>' : '')
+      . (!empty($I['f']) ? '<details class="adet amethod"><summary>What the last message contained</summary><dl class="akv">' . implode('', array_map(fn($k, $v) => '<dt><code>' . h($k) . '</code></dt><dd>' . h($v) . '</dd>', array_keys($I['f']), $I['f'])) . '</dl><p class="ahint">The code and the station\'s own ID and password are never kept.</p></details>' : '')
+      . '<p><a class="abtn asmall" href="./?p=link#plin">Refresh</a></p></section>';
+    // the comparison
+    $cmx = json_decode((string)@file_get_contents(dirname(__DIR__) . '/data/realtimegauges.txt'), true);
+    if ($O) {
+      $cu = is_array($cmx) ? [(string)($cmx['tempunit'] ?? 'F'), (string)($cmx['windunit'] ?? 'mph'), (string)($cmx['pressunit'] ?? 'in'), (string)($cmx['rainunit'] ?? 'in')] : null;
+      $num = fn($v) => is_numeric($v) ? (float)$v : null;
+      // everything to metric for showing: [label, key, kind, time key]
+      $rows = [['Temperature', 'temp', 't'], ['Highest today', 'tempTH', 't', 'TtempTH'], ['Lowest today', 'tempTL', 't', 'TtempTL'], ['Humidity', 'hum', 'n'], ['Dew point', 'dew', 't'], ['Feels like', 'feelslike', 't'], ['Wind chill', 'wchill', 't'],
+        ['Temperature trend (per hour)', 'temptrend', 'td'], ['Wind now', 'wlatest', 'w'], ['Wind average', 'wspeed', 'w'], ['Gust (10 min)', 'wgust', 'w'], ['Strongest gust today', 'wgustTM', 'w', 'TwgustTM'],
+        ['Direction now', 'bearing', 'deg'], ['Average direction', 'avgbearing', 'deg'], ['10-minute range from', 'BearingRangeFrom10', 'deg'], ['10-minute range to', 'BearingRangeTo10', 'deg'], ['Dominant today', 'domwinddir', 's'],
+        ['Beaufort', 'Tbeaufort', 's'], ['Wind run today', 'windrun', 'run'], ['Pressure', 'press', 'p'], ['Pressure trend (per hour)', 'presstrendval', 'pd'],
+        ['Rain today', 'rfall', 'r'], ['Rain rate', 'rrate', 'r'], ['Highest rain rate today', 'rrateTM', 'r', 'TrrateTM'], ['Rain this month', 'rmonth', 'r'], ['Rain this year', 'ryear', 'r'], ['Last rain', 'LastRainTipISO', 's'],
+        ['Solar', 'SolarRad', 'n'], ['Highest solar today', 'SolarTM', 'n'], ['Clear-sky solar maximum', 'CurrentSolarMax', 'n'], ['UV', 'UV', 'n'], ['Highest UV today', 'UVTH', 'n'], ['Sunshine today (h)', 'sunhours', 'n'], ['Cloud base (ft)', 'cloudbasevalue', 'n']];
+      $tol = ['t' => .3, 'td' => .3, 'n' => 2, 'w' => 2, 'run' => 3, 'p' => .5, 'pd' => .3, 'r' => .3, 'deg' => 15];
+      $unit = ['t' => ' °C', 'td' => ' °C', 'w' => ' km/h', 'run' => ' km', 'p' => ' hPa', 'pd' => ' hPa', 'r' => ' mm', 'deg' => '°', 'n' => '', 's' => ''];
+      // station units → metric; $fromU = [temp, wind, press, rain] units of the value
+      $met = function ($v, string $k, array $u) use ($num) {
+        if (in_array($k, ['s'], true)) return $v === null || $v === '' ? null : (string)$v;
+        $x = $num($v); if ($x === null) return null;
+        return match ($k) {
+          't' => (push_tf($x, $u[0]) - 32) * 5 / 9, 'td' => (strtoupper($u[0]) === 'C' ? $x : $x * 5 / 9),
+          'w' => push_mph($x, $u[1]) * 1.609344, 'run' => (in_array(strtolower($u[1]), ['mph'], true) ? $x * 1.609344 : (in_array(strtolower($u[1]), ['kts', 'kt', 'knots'], true) ? $x * 1.852 : $x)),
+          'p', 'pd' => push_inhg($x, $u[2]) * HPA_IN, 'r' => push_in($x, $u[3]) * 25.4, default => $x };
+      };
+      $fmt = fn($v, $k) => $v === null ? '—' : (is_string($v) ? h($v) : h(number_format($v, in_array($k, ['n', 'deg'], true) ? ($k === 'n' && fmod($v, 1) ? 1 : 0) : ($k === 'p' || $k === 'pd' ? 1 : 1))) . $unit[$k]);
+      $tr = '';
+      foreach ($rows as $rw) {
+        [$lab, $key, $k] = $rw; $tk = $rw[3] ?? null;
+        $a = $cu ? $met($cmx[$key] ?? null, $k, $cu) : null; $b = $met($O[$key] ?? null, $k, ['F', 'mph', 'in', 'in']);
+        $diff = ''; $cls = '';
+        if ($a !== null && $b !== null && !is_string($a)) {
+          $dv = $k === 'deg' ? abs(fmod($b - $a + 540, 360) - 180) : $b - $a; $ok = abs($dv) <= $tol[$k];
+          $diff = '<span class="ast ast-' . ($ok ? 'ok' : 'warn') . '">' . ($ok ? 'Close' : 'Differs') . '</span> ' . ($k === 'deg' ? h(round($dv)) . '°' : h(($dv > 0 ? '+' : '') . number_format($dv, $k === 'n' ? 0 : 1)));
+        } elseif (is_string($a) && is_string($b)) $diff = '<span class="ast ast-' . ($a === $b ? 'ok' : 'warn') . '">' . ($a === $b ? 'Same' : 'Differs') . '</span>';
+        $tm = fn($src) => $tk && !empty($src[$tk]) ? ' <span class="amuted">at ' . h($src[$tk]) . '</span>' : '';
+        $tr .= '<tr><th scope="row">' . h($lab) . '</th><td>' . ($cu ? $fmt($a, $k) . $tm($cmx) : '—') . '</td><td>' . $fmt($b, $k) . $tm($O) . '</td><td>' . $diff . '</td></tr>';
+      }
+      $html .= '<section class="acard" id="plcmp"><h2>Compared with CumulusMX</h2>'
+        . ($cu ? '<p class="ahint">CumulusMX\'s file is from ' . h($cmx['date'] ?? '?') . ', the received reading from ' . h($O['date'] ?? '?') . ' (station time). Readings a few seconds apart can differ a little, especially wind. Highs, lows and totals start at the first reading received today, so they are only comparable on the first full day.</p>'
+          : '<p class="ahint">CumulusMX\'s own file (data/realtimegauges.txt) can\'t be read, so only the received figures are shown.</p>')
+        . '<div class="atblwrap"><table class="fctbl plcmp"><thead><tr><th scope="col">Reading</th><th scope="col">CumulusMX</th><th scope="col">Received here</th><th scope="col">Difference</th></tr></thead><tbody>' . $tr . '</tbody></table></div></section>';
+    }
+    // how to send
+    $tpl = $base . 'station-in.php?k=' . $K['key'] . '&tunit=<#tempunitnodeg>&wunit=<#windunit>&punit=<#pressunit>&runit=<#rainunit>&temp=<#temp rc=y>&hum=<#hum>&dew=<#dew rc=y>&wlatest=<#wlatest rc=y>&wgust=<#wgust rc=y>&bearing=<#bearing>&press=<#press rc=y>&rfall=<#rfall rc=y>&rrate=<#rrate rc=y>&solarrad=<#SolarRad>&uv=<#UV rc=y>';
+    $html .= '<section class="acard" id="plcmx"><h2>Sending from CumulusMX</h2><p>CumulusMX can send its readings with its <b>Custom HTTP</b> upload. The line below sends only what a weather station\'s console would, so the test shows how well this site works out the rest by itself.</p>'
+      . '<div class="wzcmd"><code id="pltpl">' . h($tpl) . '</code><button type="button" class="abtn asmall" data-copy="pltpl">Copy</button></div>'
+      . '<ol class="asteps"><li>In CumulusMX open <b>Settings → Third Party Settings → Custom HTTP</b>.</li>'
+      . '<li>Under <b>Custom HTTP (seconds)</b>: tick <b>Enabled</b>, paste the line above into the first URL box, and set the interval to <b>30</b> seconds (a typical station sends every 16 to 60 seconds).</li>'
+      . '<li>Press <b>Save</b>. Within a minute "Readings received" above shows <b>Arriving</b>, and the comparison appears.</li></ol>'
+      . '<p class="ahint">Your real data keeps coming from CumulusMX\'s files as before. To stop the test, untick Enabled in CumulusMX or switch the address off here.</p></section>'
+      . '<section class="acard"><h2>Other stations</h2><dl class="akv">'
+      . '<dt>Ecowitt and similar</dt><dd>In the WS View Plus or Ecowitt app: <b>Customized</b>, protocol <b>Ecowitt</b>, server = your site\'s name, path = <code>' . h(parse_url($base, PHP_URL_PATH) . 'station-in.php/' . $K['key']) . '</code>, port 80, every 60 seconds. These consoles can only send plain http, not https.</dd>'
+      . '<dt>Weather Underground style</dt><dd>Ambient\'s custom server, WeeWX, Meteobridge and others: send to the address above; the code may also go in the password field.</dd></dl>'
+      . '<p class="ahint">Readings from outside your home network need your site\'s public address instead of the one shown here.</p></section>';
+  }
+  page('Station link', $html);
+}
+
 // ---------------- scheduled task: how it runs, the command, and the outside timer's secret address (2026-12-24, release 1.4.0; lib/tick.php, tick.php) ----------------
 if ($p === 'task') {
   require_once dirname(__DIR__) . '/lib/health.php'; require_once dirname(__DIR__) . '/lib/tick.php'; require_once __DIR__ . '/lib/setup.php'; require_once __DIR__ . '/lib/site.php';
