@@ -28,9 +28,10 @@ See also the [README](../README.md) and the [licence](../LICENSE) (MIT).
 11. [Optional extras](#optional-extras)
 12. [Updating](#updating)
 13. [Keeping it running](#keeping-it-running)
-14. [Security checklist](#security-checklist)
-15. [Troubleshooting](#troubleshooting)
-16. [Trying it on your own computer](#trying-it-on-your-own-computer)
+14. [Restoring your settings](#restoring-your-settings)
+15. [Security checklist](#security-checklist)
+16. [Troubleshooting](#troubleshooting)
+17. [Trying it on your own computer](#trying-it-on-your-own-computer)
 
 ---
 
@@ -424,7 +425,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
 - **Keys:** the Xweather and Windy keys. Type the new values and your authenticator code; the page tests them at once. A saved key is **never shown again**: you see its last 4 characters, so you can tell which one is in use. Everything is kept in `admin_data/keys.json` (blocked from the web, readable only by the server) and wins over the settings files (`xweather_config.php`, `windy_config.php`), which you no longer need; database logins typed on the Database page win over `stats_config.php` and `cache_config.php` in the same way; **Remove** goes back to the file's value. **Test the key in use** checks the current key (Xweather counts each test as one access). No key yet? Each service has links to its sign-up and key pages.
 
   <img src="images/admin-keys.webp" alt="The admin Keys page: Xweather client ID and secret marked Not set, with boxes for new values and the authenticator code" width="720">
-- **Backup:** **Download the settings file** saves the admin area's settings in one file: layout, look, languages and your own wording, the notice, the search settings, the forecast source, the station (when it was set on the Station page) and each Discord channel's settings. It never holds anything secret: no password, authenticator key, API keys, database logins, Discord links or timer address; logs, visitor counts, feedback and the forecast check aren't in it either. To restore, choose the file under **Restore from a settings file** and press **Read the file**: the page lists each part as **Will change**, **Same as now** or **Not in the file**, with what would change. Untick what should stay as it is, type your authenticator code and press **Restore**. Everything is checked as if typed by hand, and the settings before are copied to `admin_data/backups/` first. On a new server, Discord channels come back with their settings but say **Link no longer works**: open their **Settings** and use **Replace the link**. The /weather settings come back only when the same Discord app is set up there first. Changes made in the admin area also keep the 20 newest earlier copies of each settings file in `admin_data/backups/`, on the server itself.
+- **Backup:** **Download the settings file** saves the admin area's settings in one file: layout, look, languages and your own wording, the notice, the search settings, the forecast source, the station (when it was set on the Station page) and each Discord channel's settings. It never holds anything secret: no password, authenticator key, API keys, database logins, Discord links or timer address; logs, visitor counts, feedback and the forecast check aren't in it either. To restore, choose the file under **Restore from a settings file** and press **Read the file**: the page lists each part as **Will change**, **Same as now** or **Not in the file**, with what would change. Untick what should stay as it is, type your authenticator code and press **Restore**. Everything is checked as if typed by hand, and the settings before are copied to `admin_data/backups/` first. On a new server, Discord channels come back with their settings but say **Link no longer works**: open their **Settings** and use **Replace the link**. The /weather settings come back only when the same Discord app is set up there first. Changes made in the admin area also keep the 20 newest earlier copies of each settings file in `admin_data/backups/`, on the server itself. Step by step, also for a new server: [Restoring your settings](#restoring-your-settings).
 - **Updates:** the version installed, the newest release with its notes, and the steps to install it or roll back (see [Updating](#updating)). The Status page's "Website version" row shows a red **Update** badge when a newer release exists.
 
 The admin area's settings are saved as data in `admin_data/site.json` (layout, languages, look and the radar map's name) and `admin_data/lang-xx.json` (your own wording for language xx; the built-in translations in `modern-assets/js/lang/` are never changed), with the last 20 versions of each in `admin_data/backups/`. They reach the page through `site-settings.php` and `lang-custom.php`. `admin_data/` is not part of the download, so updates never overwrite your choices. Without the admin area the page simply uses the original layout, look and every language.
@@ -538,8 +539,40 @@ New tables in the cache database are made by the site itself. Should a release n
   SELECT src, period, calls FROM api_budget WHERE period LIKE 'd%' OR period LIKE 'l%' ORDER BY period DESC, src;
   ```
 
-- **A copy of your settings:** now and then, and before big changes, press **Download the settings file** on the admin **Backup** page and keep the file somewhere safe. Moving to a new server: install the site there, make the admin account, then restore the file on its Backup page and type the keys and logins again.
+- **A copy of your settings:** now and then, and before big changes, press **Download the settings file** on the admin **Backup** page and keep the file somewhere safe (it holds no passwords or keys). How to use it: [Restoring your settings](#restoring-your-settings).
 - **Cleaning up:** old cache rows delete themselves; nothing needs doing.
+
+## Restoring your settings
+
+The settings file from the admin **Backup** page puts back what you set in the admin area. It holds no passwords, keys or logins, so on a new server those are typed again (step 2 below).
+
+**What it brings back:** the layout, the look, the languages and your own wording, the notice, the search settings, the forecast source, the station (when it was set on the Station page) and each Discord channel's settings. **What it doesn't:** the admin account, database logins, Xweather and Windy keys, Discord links, the /weather command's secret, the outside timer's address, and the logs, visitor counts, feedback and forecast check.
+
+### On the same server
+
+For example after a change you want to undo, or after reinstalling the files.
+
+1. Open the admin area and go to **Backup** (System group).
+2. Under **Restore from a settings file**, press **Choose file**, pick your settings file and press **Read the file**. Nothing changes yet.
+3. The page lists each part: **Will change** (with what would change), **Same as now** or **Not in the file**. Only the parts that would change are ticked. Untick any you want to keep as they are now.
+4. Type the code from your authenticator app and press **Restore**.
+5. Open the weather page (or reload it): the changes show at once.
+
+The settings you had before are copied to `admin_data/backups/` first, so a restore can itself be undone with an older settings file. **Cancel** drops the file without changing anything.
+
+### On a new server
+
+For example when moving to another host, or after the old one was lost.
+
+1. **Install the site** on the new server and run the setup guide up to making the **admin account** ([Step 1](#step-1-upload-the-files) and [Step 2](#step-2-follow-the-setup-guide)). Your old password and authenticator code don't carry over: the new account has its own. You can leave the setup guide after the account and finish it later.
+2. **Restore the file** on the new admin area's **Backup** page, as above. The station, layout, look, languages and the rest come back.
+3. **Type again what the file doesn't hold:**
+   - **Database** page: the logins for the history and cache databases (and set up the databases themselves first if they are new, see [Connect your station](#connect-your-station)).
+   - **Keys** page: the Xweather and Windy keys.
+   - **Discord** page: your channels are back with their settings but say **Link no longer works**. Open each one's **Settings** and use **Replace the link** with its webhook link (copy it again in Discord, or make a new webhook there). The **/weather** command has to be set up again with the app's details; its other settings come back after that only with a second restore. Japanese, Korean and Chinese pictures need **Install the fonts** again.
+   - **Scheduled task** page: set up the server's task again (the page shows the command), and, if you used one, make a new **outside timer** address and paste it into the timer service in place of the old one.
+4. **Point your station at the new server:** in CumulusMX, change where the live file is sent ([Live readings](#live-readings)).
+5. **Check:** the admin **Status** page shows what is still missing; when everything is set it says "Everything is working".
 
 ## Security checklist
 
