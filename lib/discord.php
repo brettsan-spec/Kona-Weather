@@ -30,6 +30,7 @@
      dc_warnings()                  warnings in force now [key => {lv, name, jp, note, until}] or null when the feed can't be read
      dc_lt_now()                    lightning within DC_LT_KM of the station from the lightning log, or null without one
      dc_samples($id)                a sample warning and a sample lightning message (admin page)
+     dc_prob_step() / dc_prob_test()  site problems for the owner (health.jsonl lines, 2026-12-24); see the section above dc_run
      dc_run($v)                     tools/every_minute.php, every minute: the cards once a day at their time (up to 2 hours late when the
                                     server was off; a failed send is tried again every 10 minutes in that window), then warnings and lightning:
        warnings   a NEW message when a warning appears or gets stronger (role ping from level 3 = Warning); the same message is EDITED
@@ -76,7 +77,7 @@ function dc_hooks_full(array $h): array {                           // every fie
     'time' => dc_hm_ok($x['time'] ?? '', '07:00'), 'eve' => dc_hm_ok($x['eve'] ?? '', '19:00'), 'units' => isset(DC_UNITS[$x['units'] ?? '']) ? $x['units'] : 'metric', 'lang' => lang_code_ok($x['lang'] ?? '') ? $x['lang'] : 'en',
     'wkday' => isset(DC_DAYS[(int)($x['wkday'] ?? 0)]) ? (int)$x['wkday'] : 1, 'wkt' => dc_hm_ok($x['wkt'] ?? '', '08:00'),
     'quiet' => (bool)($x['quiet'] ?? true), 'qf' => dc_hm_ok($x['qf'] ?? '', '22:00'), 'qt' => dc_hm_ok($x['qt'] ?? '', '07:00'),
-    'role' => preg_match('/^\d{15,22}$/', (string)($x['role'] ?? '')) ? (string)$x['role'] : '', 'added' => (int)($x['added'] ?? 0),
+    'role' => preg_match('/^\d{15,22}$/', (string)($x['role'] ?? '')) ? (string)$x['role'] : '', 'added' => (int)($x['added'] ?? 0), 'prob' => !empty($x['prob']),   // site problems for the owner (2026-12-24), beside any preset
     'gid' => preg_match('/^\d{15,22}$/', (string)($x['gid'] ?? '')) ? (string)$x['gid'] : '', 'cid' => preg_match('/^\d{15,22}$/', (string)($x['cid'] ?? '')) ? (string)$x['cid'] : ''];   // server + channel numbers from the webhook (2026-12-17): "Open in Discord"; not secret
   return $out;
 }
@@ -790,11 +791,44 @@ function dc_samples(string $id): array {
   return [$ok, $ok ? 'Sent a sample warning and a sample lightning message.' : $m];
 }
 
+// ---- site problems for the owner (2026-12-24, release 1.4.0) ----
+// The troubleshooting checks (lib/health.php health_run, the first thing the every-minute task does) write each change to
+// admin_data/health.jsonl: live data stopped / back, history database, an outside service not answering / again, console contact,
+// battery. A channel with 'prob' gets those lines as they happen: one message per run of the task (all new lines together), at most
+// DC_PROB_HOUR messages an hour (more lines wait and go together), silent in the channel's quiet hours (Discord's "silent message": it
+// arrives without a notification sound). In English, like the admin area. What can't be reported this way: the task itself stopping,
+// and Discord or the internet connection being down. State: 'pt' = time of the newest line sent (set to now when the box is ticked,
+// so old lines are never sent), 'psent' = times of the messages in the last hour, 'pat' = the last one.
+const DC_PROB_HOUR = 6;
+const DC_PROB_LINES = 12;                                            // lines in one message (Discord allows 2,000 characters)
+function dc_prob_events(): array { require_once __DIR__ . '/health.php'; return array_reverse(health_read()); }   // oldest first
+function dc_prob_text(array $ev, string $place, int $more, bool $test = false): string {
+  $l = []; foreach ($ev as $e) $l[] = ($e['k'] === 'down' ? '🔴 ' : '🟢 ') . '<t:' . (int)$e['t'] . ':t> ' . str_replace(['@', '<', '>'], ["@\u{200B}", '‹', '›'], (string)$e['what']);   // never a mention or a tag
+  return ($test ? "**Test, not a real problem.**\n" : '') . '**' . ($ev && !array_filter($ev, fn($e) => $e['k'] === 'down') ? 'Fixed' : 'Problem') . " on the $place weather site**\n" . implode("\n", $l)
+    . ($more ? "\n…and $more more: see Recent activity on the admin area's Status page." : '') . "\n-# From the site's every-minute troubleshooting checks. Settings: admin area → Discord.";
+}
+function dc_prob_step(string $id, array $h, array $s, array $ev, string $place, int $min, bool $v): void {
+  if (!isset($s['pt'])) { dc_state_put($id, ['pt' => time()]); return; }   // just ticked: start from now
+  $pt = (int)$s['pt']; $new = array_values(array_filter($ev, fn($e) => (int)$e['t'] > $pt)); if (!$new) return;
+  $sent = array_values(array_filter((array)($s['psent'] ?? []), fn($t) => $t > time() - 3600)); if (count($sent) >= DC_PROB_HOUR) return;   // waits; sent together later
+  $link = dc_link($id); if ($link === '') return;
+  $show = array_slice($new, -DC_PROB_LINES); $more = count($new) - count($show);
+  [$ok, $m] = dc_json('POST', $link, ['content' => dc_prob_text($show, $place, $more), 'allowed_mentions' => ['parse' => []]] + (dc_quiet($h, $min) ? ['flags' => 4096] : []));   // 4096 = silent
+  if ($v) echo "discord: {$h['name']}: problem report " . ($ok ? 'posted (' . count($new) . ' line' . (count($new) > 1 ? 's' : '') . ')' : $m) . "\n";
+  if (!$ok) { dc_state_put($id, ['err' => $m] + (str_contains($m, 'doesn\'t exist') ? ['gone' => true] : [])); return; }
+  $sent[] = time(); dc_state_put($id, ['pt' => max(array_map(fn($e) => (int)$e['t'], $new)), 'psent' => $sent, 'pat' => time()]);
+}
+function dc_prob_test(string $id): array {                          // a sample for the admin page (marked as a test)
+  $link = dc_link($id); if ($link === '') return [false, 'This channel has no webhook link saved.']; $t = time(); $tz = dc_tz();
+  return dc_json('POST', $link, ['content' => dc_prob_text([['t' => $t - 600, 'k' => 'down', 'what' => 'Live data stopped: the last update from CumulusMX was at ' . (new DateTime('@' . ($t - 900)))->setTimezone($tz)->format('H:i') . '.'],
+    ['t' => $t, 'k' => 'up', 'what' => 'Live data is back: updates were missing for about 15 min.']], seo_station()['name'], 0, true), 'allowed_mentions' => ['parse' => []]]);
+}
+
 // ---- every minute ----
 function dc_run(bool $v = false): void {
   $hooks = array_filter(dc_hooks(), fn($h) => $h['on']); if (!$hooks) { if ($v) echo "discord: no channels switched on\n"; return; }
   $now = new DateTime('now', dc_tz()); $today = $now->format('Y-m-d'); $min = (int)$now->format('G') * 60 + (int)$now->format('i'); $st = dc_state();
-  $d = null; $W = false; $LT = false; $WK = false; $place = seo_station()['name']; $did = false;
+  $d = null; $W = false; $LT = false; $WK = false; $EV = false; $place = seo_station()['name']; $did = false;
   foreach ($hooks as $id => $h) {
     $s = (array)($st[$id] ?? []); if (!empty($s['gone'])) continue;
     [$am, $pm, $wn, $lt, $wkw] = dc_wants($h);
@@ -811,7 +845,8 @@ function dc_run(bool $v = false): void {
       $s = (array)(dc_state()[$id] ?? []);
     }
     if ($wn) { if ($W === false) $W = dc_warnings(); dc_warn_step($id, $h, $s, $W, $place, $min, $v); $s = (array)(dc_state()[$id] ?? []); }
-    if ($lt) { if ($LT === false) $LT = dc_lt_now(); dc_lt_step($id, $h, $s, $LT, $place, $min, $v); }
+    if ($lt) { if ($LT === false) $LT = dc_lt_now(); dc_lt_step($id, $h, $s, $LT, $place, $min, $v); $s = (array)(dc_state()[$id] ?? []); }
+    if ($h['prob']) { if ($EV === false) $EV = dc_prob_events(); dc_prob_step($id, $h, $s, $EV, $place, $min, $v); }
   }
   if ($v && !$did) echo 'discord: no card due' . ($W === false ? '' : ($W === null ? '; warnings: feed not readable' : '; warnings in force: ' . count($W))) . ($LT === false ? '' : ($LT === null ? '; no lightning log' : '; last strike within ' . DC_LT_KM . ' km: ' . ($LT['last'] ? date('H:i', $LT['last']) : 'none in the last hour'))) . "\n";
 }

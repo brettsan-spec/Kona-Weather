@@ -221,6 +221,7 @@ if ($p === 'discord') {
     if ($k) $o[] = 'the weekly summary on ' . DC_DAYS[$hk['wkday']] . 's at ' . $hk['wkt'] . (dc_week_avail() ? '' : ' (not available here)');
     if ($w) $o[] = ($hk['adv'] ? 'warnings and advisories' : 'warnings') . (dc_warn_src() === '' ? ' (not available here)' : '');
     if ($l) $o[] = 'lightning nearby' . (dc_lt_avail() ? '' : ' (not available here)');
+    if ($hk['prob']) $o[] = 'site problems (in English)';
     return ($o ? implode(', ', $o) : 'nothing') . ($o && $hk['lang'] !== 'en' ? ', in ' . LANG_ALL[$hk['lang']]['en'] : ''); };
   if ($do === 'pause') {                                               // one click both ways (it is undone by the same button), so no question first
     $HK[$id]['on'] = !$HK[$id]['on']; if (!dc_hooks_save($HK)) { flash('Could not save: is admin_data/ writable?'); go($to); }
@@ -251,10 +252,12 @@ if ($p === 'discord') {
     $new = ['name' => dc_clean_name($hm('name')) ?: $HK[$id]['name'], 'preset' => $pr,   // paused / active is the list's Pause button
       'am' => !empty($_POST['am']), 'pm' => !empty($_POST['pm']), 'warn' => !empty($_POST['warn']), 'lt' => !empty($_POST['lt']), 'wk' => !empty($_POST['wk']), 'adv' => !empty($_POST['adv']),
       'time' => $hm('time'), 'eve' => $hm('eve'), 'wkday' => isset(DC_DAYS[(int)$hm('wkday')]) ? (int)$hm('wkday') : $HK[$id]['wkday'], 'wkt' => $hm('wkt'), 'units' => isset(DC_UNITS[$u]) ? $u : $HK[$id]['units'], 'lang' => lang_code_ok($hm('lang')) ? $hm('lang') : $HK[$id]['lang'],
-      'quiet' => !empty($_POST['quiet']), 'qf' => $hm('qf'), 'qt' => $hm('qt'), 'role' => $role] + $HK[$id];
-    if ($pr === 'custom' && !in_array(true, [$new['am'], $new['pm'], $new['warn'], $new['lt'], $new['wk']], true)) { flash('Custom: tick at least one thing to send, or use Pause in the list to stop this channel for a while. Nothing was changed.'); go($to); }
+      'quiet' => !empty($_POST['quiet']), 'qf' => $hm('qf'), 'qt' => $hm('qt'), 'role' => $role, 'prob' => !empty($_POST['prob'])] + $HK[$id];
+    if ($pr === 'custom' && !in_array(true, [$new['am'], $new['pm'], $new['warn'], $new['lt'], $new['wk'], $new['prob']], true)) { flash('Custom: tick at least one thing to send, or use Pause in the list to stop this channel for a while. Nothing was changed.'); go($to); }
     if ($new === $HK[$id]) { flash('Nothing was changed.'); go($to); }
+    $pon = $new['prob'] && !$HK[$id]['prob'];
     $HK[$id] = $new; if (!dc_hooks_save($HK)) { flash('Could not save: is admin_data/ writable?'); go($to); }
+    if ($pon) dc_state_put($id, ['pt' => time(), 'psent' => []]);   // problems from now on, never the old ones
     admin_log('Discord: changed the settings of "' . $new['name'] . '"');
     flash('Saved. ' . ($new['on'] ? 'This channel now gets ' . $gets($new) . '. Nothing is sent right now: the cards go out at their times, warnings and lightning when they happen. The test buttons show what they look like.' : 'It is paused, so nothing is sent until you press Resume.')); go($to);
   }
@@ -262,6 +265,12 @@ if ($p === 'discord') {
     if (!key_throttle()) { flash('Too many tests in a short time; try again in a few minutes.'); go($to); }
     [$ok, $m] = dc_samples($id); admin_log('Discord: sample alerts to "' . $HK[$id]['name'] . '" (' . ($ok ? 'sent' : 'failed') . ')');
     flash($ok ? $m . ' Have a look in the channel; they say they are tests.' : $m); go($to);
+  }
+  if ($do === 'probtest') {
+    if (!key_throttle()) { flash('Too many tests in a short time; try again in a few minutes.'); go($to); }
+    [$ok, $m] = dc_prob_test($id); dc_state_put($id, ['test' => ['at' => time(), 'ok' => $ok, 'err' => $ok ? 'samples' : $m]] + (!$ok && str_contains($m, 'doesn\'t exist') ? ['gone' => true] : []));
+    admin_log('Discord: sample problem report to "' . $HK[$id]['name'] . '" (' . ($ok ? 'sent' : 'failed') . ')');
+    flash($ok ? 'Sent a sample problem report. Have a look in the channel; it says it is a test.' : $m); go($to);
   }
   if ($do === 'test') {
     if (!key_throttle()) { flash('Too many tests in a short time; try again in a few minutes.'); go($to); }
@@ -309,7 +318,7 @@ if ($p === 'discord') {
     foreach ($HK as $hid => $hk) {
       $s = (array)($st[$hid] ?? []); $link = dc_link($hid); [$wam, $wpm, $wwn, $wlt, $wwk] = dc_wants($hk); $gone = !empty($s['gone']); $chk = max($chk, (int)($s['chk'] ?? 0));
       $badge = $gone ? ['bad', 'Link no longer works'] : ($hk['on'] ? ['ok', 'Active'] : ['info', 'Paused']);
-      $lt = max((int)($s['at'] ?? 0), (int)($s['eat'] ?? 0), (int)($s['wat'] ?? 0), (int)($s['warn']['at'] ?? 0), (int)($s['lt']['start'] ?? 0));
+      $lt = max((int)($s['at'] ?? 0), (int)($s['eat'] ?? 0), (int)($s['wat'] ?? 0), (int)($s['pat'] ?? 0), (int)($s['warn']['at'] ?? 0), (int)($s['lt']['start'] ?? 0));
       $durl = $hk['cid'] !== '' && $hk['gid'] !== '' ? 'https://discord.com/channels/' . $hk['gid'] . '/' . $hk['cid'] : ''; if ($durl === '') $noid = true;
       $last = [];
       if ($wam || !empty($s['at'])) $last[] = !empty($s['at']) ? 'Morning card ' . $when((int)$s['at']) . '.' : 'No morning card sent yet.';
@@ -318,6 +327,7 @@ if ($p === 'discord') {
       if (!empty($s['werr'])) $last[] = $s['werr'];
       if (!empty($s['warn']['set'])) $last[] = count($s['warn']['set']) . ' warning' . (count($s['warn']['set']) > 1 ? 's' : '') . ' in force, posted ' . $when((int)$s['warn']['at']) . '.';
       if (!empty($s['lt']['id']) && empty($s['lt']['done'])) $last[] = 'Lightning message running since ' . $when((int)$s['lt']['start']) . '.';
+      if ($hk['prob']) $last[] = !empty($s['pat']) ? 'Last problem report ' . $when((int)$s['pat']) . '.' : 'No site problems reported yet.';
       if (isset($s['ok']) && !$s['ok'] && !empty($s['err'])) $last[] = 'Last problem: ' . $s['err'];
       $tst = (array)($s['test'] ?? []); $f = fn($n) => 'dc' . $n . '-' . $hid; $nm = h($hk['name']); $sr = '<span class="asr"> ' . $nm . '</span>';
       $do7 = ''; foreach (DC_DAYS as $k => $n) $do7 .= '<option value="' . $k . '"' . ($hk['wkday'] === $k ? ' selected' : '') . '>' . $n . '</option>';
@@ -343,6 +353,9 @@ if ($p === 'discord') {
           . $cb('warn', $hk['warn'], 'Warnings', $wsrc !== '', $wsrc !== '' ? '' : '(not available here)') . $cb('lt', $hk['lt'], 'Lightning nearby', $ltok, $ltok ? '' : '(not available here)')
           . $cb('wk', $hk['wk'], 'Weekly summary', dc_week_avail(), dc_week_avail() ? '' : '(not available here)') . '</div></fieldset>'
         . '<div class="aopts">' . $cb('adv', $hk['adv'], 'Advisories too', true, 'the lighter alerts' . ($wsrc === 'jma' ? ' (注意報), such as dry air or snow on power lines: in winter there are many' : '')) . '</div>'
+        // site problems for the owner (2026-12-24): the troubleshooting checks' lines, beside whatever the preset sends
+        . '<h3>Site problems <span class="amuted wzopt">for you</span></h3><div class="aopts">' . $cb('prob', $hk['prob'], 'Tell me about problems with the site', true, 'and again when each is fixed: ' . (STATION_LIVE ? 'live data from CumulusMX stopping, the history database, ' : '') . 'an outside service not answering' . (STATION_LIVE ? ', contact with the console and its battery' : '') . '. The same lines as Recent activity on the Status page, in English.') . '</div>'
+        . '<p class="ahint">Use a channel only you (and anyone who looks after the site) can see. For a channel with nothing else, choose Custom above and untick the rest. In the quiet hours they arrive without a notification sound. At most ' . DC_PROB_HOUR . ' an hour; more wait and come together. The every-minute task itself stopping, or the server losing its internet connection, can\'t be reported this way.</p>'
         . '<h3>Times, units and language</h3><div class="stgrid dctimes"><div class="stf"><label for="' . $f('n') . '">Name (only you see it)</label><input id="' . $f('n') . '" name="name" maxlength="40" value="' . $nm . '"></div>'
         . '<div class="stf"><label for="' . $f('t') . '">Morning card at (' . h($place) . ' time)</label><input id="' . $f('t') . '" class="stshort" type="time" name="time" required value="' . h($hk['time']) . '"></div>'
         . '<div class="stf"><label for="' . $f('e') . '">Evening card at</label><input id="' . $f('e') . '" class="stshort" type="time" name="eve" required value="' . h($hk['eve']) . '"><span class="ahint">Weather fan, or Custom with the evening card</span></div>'
@@ -358,7 +371,8 @@ if ($p === 'discord') {
         . '<p class="ahint">Members with that role get a notification for warnings (not advisories, cards or lightning). In Discord: User Settings → Advanced → <b>Developer Mode</b> on, then Server Settings → Roles → right-click the role → <b>Copy Role ID</b>. The role must allow being mentioned.</p>'
         . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="save">Save</button>'
         . '<button class="abtn" type="submit" name="do" value="test" formnovalidate' . ($gone ? ' disabled' : '') . '>Send ' . ($wpm || ($wwk && dc_week_avail()) ? 'test cards' : 'a test card') . '</button>'
-        . '<button class="abtn" type="submit" name="do" value="samples" formnovalidate' . ($gone ? ' disabled' : '') . '>Send sample alerts</button></div></form>'
+        . '<button class="abtn" type="submit" name="do" value="samples" formnovalidate' . ($gone ? ' disabled' : '') . '>Send sample alerts</button>'
+        . ($hk['prob'] ? '<button class="abtn" type="submit" name="do" value="probtest" formnovalidate' . ($gone ? ' disabled' : '') . '>Send a sample problem report</button>' : '') . '</div></form>'
         // a new webhook link for this entry: after the webhook was deleted or reset in Discord, or to move everything to another channel
         . '<h3>Replace the link</h3><p class="ahint">Link now: <code class="akmask" aria-label="ends in ' . h(substr($link, -4)) . '">•••• ' . h(substr($link, -4)) . '</code>. Use a new webhook link when this one was deleted or reset in Discord, or to send to another channel. Everything above stays as it is.</p>'
         . '<form method="post" action="./?p=discord&amp;open=' . $hid . '#dc-' . $hid . '" class="akform">' . csrf_field() . '<input type="hidden" name="id" value="' . $hid . '"><input type="hidden" name="do" value="relink">'
