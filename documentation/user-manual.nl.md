@@ -166,9 +166,9 @@ Je kunt het dashboard voor elke plaats ter wereld tonen.
 - **Als de lijst vol is,** vraagt de pagina je eerst een plaats te verwijderen. Er verdwijnt niets vanzelf.
 - **Alleen in deze browser opgeslagen:** je hebt geen account nodig en de lijst wordt nooit naar de server gestuurd. Daarom verschijnt hij niet op je andere apparaten, en raak je hem kwijt als je de browsergegevens wist of een privévenster gebruikt. Safari kan hem ook wissen als je Safari ongeveer 7 dagen gebruikt zonder deze site te openen.
 
-<img src="images/saved-places.webp" alt="De plaatskiezer met drie opgeslagen plaatsen onder het eigen station en een gevulde ster naast de naam Londen" width="880">
+<img src="images/saved-places.webp" alt="De plaatskiezer met drie opgeslagen plaatsen onder het eigen station en een gevulde ster naast de naam Londen; Londen heeft de speld, dus de pagina opent met Londen" width="880">
 
-*Opgeslagen plaatsen: eerst het station, dan je eigen lijst. De ster naast de naam slaat de getoonde plaats op of verwijdert hem.*
+*Opgeslagen plaatsen: eerst het station, dan je eigen lijst. De ster naast de naam slaat de getoonde plaats op of verwijdert hem. De speld kiest de plaats waarmee de pagina opent.*
 
 **Wat er verandert bij een andere plaats:**
 

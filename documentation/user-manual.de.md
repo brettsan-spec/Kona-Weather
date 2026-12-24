@@ -166,9 +166,9 @@ Sie können das Dashboard für jeden Ort der Welt anzeigen.
 - **Wenn die Liste voll ist,** bittet die Seite Sie, zuerst einen Ort zu entfernen. Nichts wird von selbst entfernt.
 - **Nur in diesem Browser gespeichert:** Sie brauchen kein Konto, und die Liste wird nie an den Server gesendet. Sie erscheint deshalb nicht auf Ihren anderen Geräten und geht verloren, wenn Sie die Browserdaten löschen oder ein privates Fenster verwenden. Safari kann sie auch löschen, wenn Sie Safari etwa 7 Tage lang benutzen, ohne diese Seite zu öffnen.
 
-<img src="images/saved-places.webp" alt="Die Ortsauswahl mit drei gespeicherten Orten unter der eigenen Station und einem ausgefüllten Stern neben dem Namen London" width="880">
+<img src="images/saved-places.webp" alt="Die Ortsauswahl mit drei gespeicherten Orten unter der eigenen Station und einem ausgefüllten Stern neben dem Namen London, London ist angeheftet, also öffnet die Seite mit London" width="880">
 
-*Gespeicherte Orte: zuerst die Station, dann Ihre eigene Liste. Der Stern neben dem Namen speichert oder entfernt den angezeigten Ort.*
+*Gespeicherte Orte: zuerst die Station, dann Ihre eigene Liste. Der Stern neben dem Namen speichert oder entfernt den angezeigten Ort. Die Nadel wählt den Ort, mit dem die Seite öffnet.*
 
 **Was sich für einen anderen Ort ändert:**
 

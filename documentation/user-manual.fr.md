@@ -166,9 +166,9 @@ Vous pouvez afficher le tableau de bord pour n'importe quel endroit du monde.
 - **Si la liste est pleine,** la page vous demande de retirer d'abord un lieu. Rien n'est retiré tout seul.
 - **Enregistrés uniquement dans ce navigateur :** aucun compte n'est nécessaire et la liste n'est jamais envoyée au serveur. Elle n'apparaît donc pas sur vos autres appareils, et elle est perdue si vous effacez les données du navigateur ou utilisez une fenêtre privée. Safari peut aussi la supprimer si vous l'utilisez environ 7 jours sans ouvrir ce site.
 
-<img src="images/saved-places.webp" alt="Le choix du lieu avec trois lieux enregistrés sous la station principale et une étoile pleine à côté du nom de Londres" width="880">
+<img src="images/saved-places.webp" alt="Le choix du lieu avec trois lieux enregistrés sous la station principale et une étoile pleine à côté du nom de Londres ; Londres est épinglé, la page s'ouvre donc sur Londres" width="880">
 
-*Lieux enregistrés : la station d'abord, puis votre liste. L'étoile à côté du nom enregistre ou retire le lieu affiché.*
+*Lieux enregistrés : la station d'abord, puis votre liste. L'étoile à côté du nom enregistre ou retire le lieu affiché. L'épingle choisit le lieu sur lequel la page s'ouvre.*
 
 **Ce qui change pour un autre lieu :**
 

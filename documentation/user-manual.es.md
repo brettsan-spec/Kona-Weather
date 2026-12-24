@@ -166,9 +166,9 @@ Puedes mostrar el panel para cualquier lugar del mundo.
 - **Si la lista está llena,** la página te pide que quites antes un lugar. Nada se quita por sí solo.
 - **Se guardan solo en este navegador:** no hace falta ninguna cuenta y la lista nunca se envía al servidor. Por eso no aparece en tus otros dispositivos, y se pierde si borras los datos del navegador o usas una ventana privada. Safari también puede borrarla si lo usas unos 7 días sin abrir este sitio.
 
-<img src="images/saved-places.webp" alt="El selector de lugar con tres lugares guardados bajo la estación principal y una estrella rellena junto al nombre de Londres" width="880">
+<img src="images/saved-places.webp" alt="El selector de lugar con tres lugares guardados bajo la estación principal y una estrella rellena junto al nombre de Londres; Londres tiene la chincheta, así que la página se abre con Londres" width="880">
 
-*Lugares guardados: primero la estación y luego tu lista. La estrella junto al nombre guarda o quita el lugar mostrado.*
+*Lugares guardados: primero la estación y luego tu lista. La estrella junto al nombre guarda o quita el lugar mostrado. La chincheta elige el lugar con el que se abre la página.*
 
 **Qué cambia en otro lugar:**
 

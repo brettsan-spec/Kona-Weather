@@ -161,9 +161,9 @@ You can show the dashboard for anywhere in the world.
 - **If the list is full,** the page asks you to remove a place first. Nothing is removed by itself.
 - **Saved only in this browser:** no account is needed, and the list never goes to the server. It therefore doesn't appear on your other devices, and it is lost if you clear the browser's data or use a private window. Safari may also delete it if you use Safari for about 7 days without opening this site.
 
-<img src="images/saved-places.webp" alt="The place chooser with three saved places under the home station; a filled star beside the name London" width="880">
+<img src="images/saved-places.webp" alt="The place chooser with three saved places under the home station; a filled star beside the name London; London is pinned, so the page opens with it" width="880">
 
-*Saved places: the station first, then your own list. The star beside the name saves or removes the place shown.*
+*Saved places: the station first, then your own list. The star beside the name saves or removes the place shown. The pin chooses the place the page opens with.*
 
 **What changes for another place:**
 

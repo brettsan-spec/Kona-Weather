@@ -166,9 +166,9 @@ Puoi mostrare la dashboard per qualsiasi luogo del mondo.
 - **Se l'elenco è pieno,** la pagina ti chiede di rimuovere prima un luogo. Niente viene rimosso da solo.
 - **Salvati solo in questo browser:** non serve alcun account e l'elenco non viene mai inviato al server. Per questo non compare sugli altri tuoi dispositivi, e si perde se cancelli i dati del browser o usi una finestra privata. Anche Safari può cancellarlo se lo usi per circa 7 giorni senza aprire questo sito.
 
-<img src="images/saved-places.webp" alt="La scelta del luogo con tre luoghi salvati sotto la stazione di casa e una stella piena accanto al nome di Londra" width="880">
+<img src="images/saved-places.webp" alt="La scelta del luogo con tre luoghi salvati sotto la stazione di casa e una stella piena accanto al nome di Londra; Londra ha la puntina, quindi la pagina si apre su Londra" width="880">
 
-*Luoghi salvati: prima la stazione, poi il tuo elenco. La stella accanto al nome salva o rimuove il luogo mostrato.*
+*Luoghi salvati: prima la stazione, poi il tuo elenco. La stella accanto al nome salva o rimuove il luogo mostrato. La puntina sceglie il luogo su cui si apre la pagina.*
 
 **Cosa cambia con un altro luogo:**
 
