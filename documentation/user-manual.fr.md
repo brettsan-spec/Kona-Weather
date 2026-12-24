@@ -47,6 +47,7 @@ Le tableau de bord affiche la météo en direct d'une station météo domestique
 - **Survolez ou touchez pour en savoir plus.** Beaucoup de nombres, libellés et icônes affichent une explication quand vous les survolez avec la souris, ou que vous les touchez sur un téléphone ou une tablette.
 - **Utilisable au clavier.** Vous pouvez atteindre chaque commande avec la touche Tab et l'ouvrir avec Entrée. Échap ferme toute fenêtre ouverte.
 - **Téléphones et tablettes.** Sur les petits écrans, les cartes s'empilent sur une colonne. Sur les écrans plus larges, elles se placent côte à côte.
+- **Sur votre écran d'accueil.** Vous pouvez ajouter la page à l'écran d'accueil du téléphone comme une application : dans Safari sur iPhone ou iPad, touchez Partager puis **Sur l'écran d'accueil** ; dans Chrome sur Android, ouvrez le menu ⋮ puis **Ajouter à l'écran d'accueil** (ou **Installer l'application**). Sur un ordinateur, Chrome et Edge proposent **Installer** dans la barre d'adresse. Elle s'ouvre dans sa propre fenêtre et affiche toujours les dernières données ; rien n'est gardé pour une utilisation hors ligne.
 
 <img src="images/phone-light.webp" alt="Le tableau de bord sur un téléphone avec le thème clair : les boutons de l'en-tête au-dessus de la carte Instant" width="300">
 

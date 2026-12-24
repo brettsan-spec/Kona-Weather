@@ -79,6 +79,14 @@ function seo_tl(string $l, string $s, array $vars = []): string {
   foreach ($vars as $k => $v) $t = str_replace('{' . $k . '}', $v, $t);
   return $t;
 }
+// The station's season now (the same months as season-icon.js and the admin area's icon; reversed south of the equator): app icons
+function seo_season(): string {
+  try { $m = (int)(new DateTime('now', new DateTimeZone(STATION_TZ)))->format('n') - 1; } catch (Throwable $e) { $m = (int)gmdate('n') - 1; }
+  if (STATION_LAT < 0) $m = ($m + 6) % 12;
+  return ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][$m];
+}
+// The name under the app icon on a phone's home screen: the place when it is short enough not to be cut off, else "Weather"
+function seo_short(string $l, string $name): string { return $name !== '' && (int)preg_match_all('/./su', $name) <= 12 ? $name : seo_tl($l, 'Weather'); }
 function seo_tag(string $l): string { return LANG_ALL[$l]['hl'] ?? $l; }        // hreflang / <html lang> (zh = which Chinese)
 // The language this answer is in: ?lang=xx (when on) → the browser's languages → the default (same order as i18n-early.js, minus
 // the visitor's saved choice, which only the browser knows; the page still switches to it and rewrites the title itself)

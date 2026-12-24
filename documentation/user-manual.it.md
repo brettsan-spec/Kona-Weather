@@ -47,6 +47,7 @@ La dashboard mostra il meteo in diretta di una stazione meteo privata a Fujisato
 - **Passa sopra o tocca per saperne di più.** Molti numeri, etichette e icone mostrano una spiegazione quando ci passi sopra con il mouse o li tocchi su telefono o tablet.
 - **Comoda da tastiera.** Raggiungi ogni comando con Tab e lo apri con Invio. Esc chiude qualsiasi finestra aperta.
 - **Telefoni e tablet.** Sugli schermi piccoli i riquadri stanno uno sotto l'altro in una colonna. Sugli schermi più larghi stanno affiancati.
+- **Nella schermata Home.** Puoi aggiungere la pagina alla schermata Home del telefono come un'app: in Safari su iPhone o iPad tocca Condividi, poi **Aggiungi alla schermata Home**; in Chrome su Android apri il menu ⋮, poi **Aggiungi a schermata Home** (o **Installa app**). Su un computer, Chrome ed Edge offrono **Installa** nella barra degli indirizzi. Si apre in una finestra tutta sua e mostra sempre i dati più recenti; non viene salvato nulla per l'uso offline.
 
 <img src="images/phone-light.webp" alt="La dashboard su un telefono nel tema chiaro: pulsanti dell'intestazione sopra il riquadro Ora" width="300">
 

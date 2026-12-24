@@ -18,6 +18,11 @@
      favicon.ico (summer, 16/32/48/256 px) is the fallback for old browsers and bookmarks. Relative paths so it works under /pws/. -->
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 256x256">
 <link rel="icon" id="favicon" href="modern-assets/icons/favicon-summer.svg" type="image/svg+xml">
+<!-- Add to home screen / install (2026-12-24): manifest.php gives the name, colours and seasonal icons; index.php adds ?lang= and picks the
+     season's iPhone icon and the short name under it. No service worker: nothing is kept for offline use. -->
+<link rel="manifest" href="manifest.php">
+<link rel="apple-touch-icon" href="modern-assets/icons/app-summer-180.png">
+<meta name="apple-mobile-web-app-title" content="Weather">
 <script src="modern-assets/js/season-icon.js?v=20261224b"></script><script defer src="modern-assets/js/vendor/lucide.min.js?v=20261224b"></script>
 <!-- ?v=… on every local CSS/JS file: change it (same value everywhere, the date of the change) whenever any of these files changes,
      so browsers fetch the new copy at once instead of mixing old and new files. i18n-early.js passes it on to the language pack. -->

@@ -44,6 +44,7 @@ The dashboard shows live weather from a home weather station in Fujisato, Akita,
 - **Hover or tap for more.** Many numbers, labels and icons show an explanation when you point at them with the mouse, or tap them on a phone or tablet.
 - **Keyboard friendly.** You can reach every control with the Tab key and open it with Enter. Esc closes any open popup.
 - **Phones and tablets.** On small screens the cards stack in one column. On wider screens they sit side by side.
+- **On your home screen.** You can add the page to a phone's home screen like an app: in Safari on an iPhone or iPad tap Share, then **Add to Home Screen**; in Chrome on Android open the ⋮ menu, then **Add to home screen** (or **Install app**). On a computer, Chrome and Edge offer **Install** in the address bar. It opens in its own window and always shows the latest data; nothing is kept for use offline.
 
 <img src="images/phone-light.webp" alt="The dashboard on a phone in the light theme: header chips above the Now card" width="300">
 

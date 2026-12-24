@@ -42,6 +42,10 @@ try {
     '<span id="stmodel">CumulusMX</span>' => '<span id="stmodel">' . seo_h(($st['model'] !== '' ? $st['model'] . ' • ' : '') . 'CumulusMX') . '</span>',
     '<span id="plwtxt" class="plwtxt"></span>' => '<span id="plwtxt" class="plwtxt">' . seo_h($tx['welcome']) . '</span>',
     '<p id="nojs" class="g p-4 text-center">' . SEO_NOJS . '</p>' => '<p id="nojs" class="g p-4 text-center">' . seo_h($tx['nojs']) . '</p>',
+    // add to home screen (manifest.php): the name in this language, the season's iPhone icon, the short name under it
+    '<link rel="manifest" href="manifest.php">' => '<link rel="manifest" href="manifest.php?lang=' . rawurlencode($l) . '">',
+    '<link rel="apple-touch-icon" href="modern-assets/icons/app-summer-180.png">' => '<link rel="apple-touch-icon" href="modern-assets/icons/app-' . seo_season() . '-180.png">',
+    '<meta name="apple-mobile-web-app-title" content="Weather">' => '<meta name="apple-mobile-web-app-title" content="' . seo_h(seo_short($l, $tx['name'])) . '">',
     '<div class="hereonly" id="ftabout"></div>' => '<div class="hereonly" id="ftabout">' . seo_h($tx['desc']) . '</div>',
   ];
   $html = strtr($html, $rep);

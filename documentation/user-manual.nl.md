@@ -47,6 +47,7 @@ Het dashboard toont het actuele weer van een particulier weerstation in Fujisato
 - **Wijs aan of tik voor meer.** Veel getallen, labels en pictogrammen tonen uitleg als je ze met de muis aanwijst of er op een telefoon of tablet op tikt.
 - **Goed met het toetsenbord te gebruiken.** Je bereikt elk bedieningselement met Tab en opent het met Enter. Esc sluit elk open venster.
 - **Telefoons en tablets.** Op kleine schermen staan de kaarten onder elkaar in één kolom. Op bredere schermen staan ze naast elkaar.
+- **Op je beginscherm.** Je kunt de pagina als een app op het beginscherm van je telefoon zetten: tik in Safari op iPhone of iPad op Deel en daarna op **Zet op beginscherm**; open in Chrome op Android het menu ⋮ en kies **Toevoegen aan startscherm** (of **App installeren**). Op een computer bieden Chrome en Edge **Installeren** aan in de adresbalk. Hij opent in een eigen venster en toont altijd de nieuwste gegevens; er wordt niets bewaard voor gebruik zonder internet.
 
 <img src="images/phone-light.webp" alt="Het dashboard op een telefoon in het lichte thema: knoppen van de kop boven de kaart Nu" width="300">
 

@@ -47,6 +47,7 @@ Das Dashboard zeigt Live-Wetterdaten einer privaten Wetterstation in Fujisato, P
 - **Zeigen oder tippen für mehr.** Viele Zahlen, Beschriftungen und Symbole zeigen eine Erklärung, wenn Sie mit der Maus darauf zeigen oder sie auf Smartphone oder Tablet antippen.
 - **Mit der Tastatur bedienbar.** Jedes Bedienelement erreichen Sie mit der Tab-Taste und öffnen es mit der Eingabetaste. Esc schließt jedes geöffnete Fenster.
 - **Smartphones und Tablets.** Auf kleinen Bildschirmen stehen die Karten untereinander in einer Spalte. Auf breiteren Bildschirmen stehen sie nebeneinander.
+- **Auf dem Startbildschirm.** Sie können die Seite wie eine App auf den Startbildschirm des Smartphones legen: in Safari auf iPhone oder iPad auf Teilen und dann **Zum Home-Bildschirm** tippen; in Chrome auf Android das Menü ⋮ öffnen und **Zum Startbildschirm hinzufügen** (oder **App installieren**) wählen. Auf einem Computer bieten Chrome und Edge **Installieren** in der Adressleiste an. Sie öffnet sich in einem eigenen Fenster und zeigt immer die neuesten Daten; für die Nutzung ohne Internet wird nichts gespeichert.
 
 <img src="images/phone-light.webp" alt="Das Dashboard auf einem Smartphone im hellen Design: die Schaltflächen der Kopfzeile über der Jetzt-Karte" width="300">
 

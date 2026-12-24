@@ -47,6 +47,7 @@ El panel muestra el tiempo en directo de una estación meteorológica doméstica
 - **Señala o toca para saber más.** Muchos números, etiquetas e iconos muestran una explicación cuando los señalas con el ratón o los tocas en un móvil o tableta.
 - **Se puede usar con el teclado.** Puedes llegar a cada control con la tecla Tab y abrirlo con Intro. Esc cierra cualquier ventana emergente.
 - **Móviles y tabletas.** En pantallas pequeñas las tarjetas se apilan en una columna. En pantallas más anchas se colocan una al lado de otra.
+- **En tu pantalla de inicio.** Puedes añadir la página a la pantalla de inicio del móvil como una app: en Safari del iPhone o iPad toca Compartir y luego **Añadir a pantalla de inicio**; en Chrome de Android abre el menú ⋮ y luego **Añadir a pantalla de inicio** (o **Instalar aplicación**). En un ordenador, Chrome y Edge ofrecen **Instalar** en la barra de direcciones. Se abre en su propia ventana y siempre muestra los datos más recientes; no se guarda nada para usar sin conexión.
 
 <img src="images/phone-light.webp" alt="El panel en un móvil con el tema claro: los botones de la cabecera sobre la tarjeta Ahora" width="300">
 
