@@ -325,9 +325,9 @@ Beide nutzen dasselbe Zifferblatt: einen Ring aus Teilstrichen (alle 5°, länge
 <a id="7-barometer"></a>
 ## 7. Barometer
 
-<img src="images/barometer.webp" alt="Die Barometerkarte: Luftdruck, Gleichbleibend mit der Änderung über 3 Stunden und ein Diagramm der letzten 12 Stunden" width="300">
+<img src="images/barometer.webp" alt="Die Barometerkarte: 998,6 hPa mit gelbem Badge Fallend (−6,4 in 3 h), ein Diagramm der letzten 12 Stunden, 12-h-Tief und -Hoch und der Balken Letzte 12 Monate von 989,5 (2. Mai) bis 1034,2 (2. Dez.) mit der heutigen Spanne in Blau und einem Punkt für jetzt" width="300">
 
-*Das Barometer mit seinem 12-Stunden-Diagramm.*
+*Das Barometer mit seinem 12-Stunden-Diagramm und dem Balken der letzten 12 Monate, an einem Tag mit schnell fallendem Druck.*
 
 - **Luftdruck:** der aktuelle Druck. Daneben ein Tendenzwort (*Steigend*, *Gleichbleibend* oder *Fallend*) mit Pfeil und darunter, wie stark sich der Druck in den letzten 3 Stunden geändert hat, zum Beispiel „+0.04 in 3 h“ (Meteorologen verwenden diese 3-Stunden-Änderung). Gleichbleibend heißt weniger als etwa 0,5 hPa (0,015 inHg) in 3 Stunden. Die Tendenz steht in einem Badge: in der Akzentfarbe getönt, wenn der Druck steigt, und gelb, wenn er schnell fällt (3,6 hPa, etwa 0,11 inHg, oder mehr in 3 Stunden), was oft stürmischem Wetter vorausgeht.
 - **Diagramm der letzten 12 Stunden:** Es füllt die Karte. Eine gepunktete Linie markiert den Zeitpunkt vor 3 Stunden, von dem aus die obige Änderung gemessen wird.

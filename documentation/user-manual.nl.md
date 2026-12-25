@@ -325,9 +325,9 @@ Beide hebben dezelfde wijzerplaat: een ring van streepjes (elke 5°, langer elke
 <a id="7-barometer"></a>
 ## 7. Barometer
 
-<img src="images/barometer.webp" alt="De kaart Barometer: luchtdruk, Stabiel met de verandering over 3 uur, en een grafiek van de afgelopen 12 uur" width="300">
+<img src="images/barometer.webp" alt="De kaart Barometer: 998,6 hPa met een gele badge Dalend (−6,4 in 3 u), een grafiek van de afgelopen 12 uur, het laagste en hoogste punt van 12 uur en de balk Afgelopen 12 maanden van 989,5 (2 mei) tot 1034,2 (2 dec) met het bereik van vandaag in blauw en een stip voor nu" width="300">
 
-*De barometer met de grafiek van 12 uur.*
+*De barometer met de grafiek van 12 uur en de balk van de afgelopen 12 maanden, op een dag met snel dalende luchtdruk.*
 
 - **Luchtdruk:** de huidige luchtdruk. Ernaast een trendwoord (*Stijgend*, *Stabiel* of *Dalend*) met een pijl, en eronder hoeveel de luchtdruk in de afgelopen 3 uur veranderde, bijvoorbeeld "+1,4 in 3 u" (weervoorspellers gebruiken deze verandering over 3 uur). Stabiel betekent minder dan ongeveer 0,5 hPa (0,015 inHg) in 3 uur. De trend staat in een badge: getint in de accentkleur als de druk stijgt, en geel als hij snel daalt (3,6 hPa, ongeveer 0,11 inHg, of meer in 3 uur), wat vaak voorafgaat aan stormachtig weer.
 - **Grafiek van de afgelopen 12 uur:** die vult de kaart. Een stippellijn markeert 3 uur geleden, het punt waarvandaan de verandering hierboven gemeten wordt.

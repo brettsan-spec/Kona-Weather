@@ -325,9 +325,9 @@ Entrambi hanno lo stesso quadrante: un anello di tacche (ogni 5°, più lunghe o
 <a id="7-barometer"></a>
 ## 7. Barometro
 
-<img src="images/barometer.webp" alt="Il riquadro Barometro: pressione, Stabile con la variazione in 3 ore, e un grafico delle ultime 12 ore" width="300">
+<img src="images/barometer.webp" alt="Il riquadro Barometro: 998,6 hPa con un badge giallo In calo (−6,4 in 3 h), un grafico delle ultime 12 ore, minima e massima delle 12 h e la barra Ultimi 12 mesi da 989,5 (2 mag) a 1034,2 (2 dic) con l’escursione di oggi in blu e un punto per adesso" width="300">
 
-*Il barometro con il grafico di 12 ore.*
+*Il barometro con il grafico di 12 ore e la barra degli ultimi 12 mesi, in un giorno di pressione in rapido calo.*
 
 - **Pressione:** la pressione atmosferica attuale. Accanto una parola di tendenza (*In aumento*, *Stabile* o *In calo*) con una freccia, e sotto quanto è cambiata la pressione nelle ultime 3 ore, per esempio "+1,4 in 3 h" (i previsori usano questa variazione su 3 ore). Stabile significa meno di circa 0,5 hPa (0,015 inHg) in 3 ore. La tendenza è mostrata in un badge: tinto del colore d'accento quando sale, e giallo quando la pressione scende in fretta (3,6 hPa, circa 0,11 inHg, o più in 3 ore), cosa che spesso precede il maltempo.
 - **Grafico delle ultime 12 ore:** riempie il riquadro. Una linea tratteggiata segna 3 ore fa, il punto da cui si misura la variazione sopra.

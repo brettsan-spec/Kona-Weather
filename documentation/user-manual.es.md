@@ -325,9 +325,9 @@ Ambos comparten la misma esfera: un anillo de marcas (cada 5°, más largas cada
 <a id="7-barometer"></a>
 ## 7. Barómetro
 
-<img src="images/barometer.webp" alt="La tarjeta Barómetro: presión, Estable con el cambio en 3 horas y un gráfico de las últimas 12 horas" width="300">
+<img src="images/barometer.webp" alt="La tarjeta Barómetro: 998,6 hPa con una insignia amarilla Bajando (−6,4 en 3 h), un gráfico de las últimas 12 horas, la mínima y máxima de 12 h y la barra Últimos 12 meses de 989,5 (2 may) a 1034,2 (2 dic) con el rango de hoy en azul y un punto para ahora" width="300">
 
-*El barómetro con su gráfico de 12 horas.*
+*El barómetro con su gráfico de 12 horas y la barra de los últimos 12 meses, en un día de presión que baja rápido.*
 
 - **Presión atmosférica:** la presión actual. A su lado una palabra de tendencia (*Subiendo*, *Estable* o *Bajando*) con una flecha y, debajo, cuánto ha cambiado la presión en las últimas 3 horas, por ejemplo «+0.04 en 3 h» (los meteorólogos usan este cambio de 3 horas). Estable significa menos de unos 0,5 hPa (0,015 inHg) en 3 horas. La tendencia aparece como una insignia: con el color de acento cuando sube, y amarilla cuando la presión baja deprisa (3,6 hPa, unas 0,11 inHg, o más en 3 horas), lo que a menudo anuncia mal tiempo.
 - **Gráfico de las últimas 12 horas:** ocupa la tarjeta. Una línea de puntos marca hace 3 horas, desde donde se mide el cambio anterior.

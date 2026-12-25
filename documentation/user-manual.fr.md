@@ -325,9 +325,9 @@ Les deux partagent le même cadran : un anneau de graduations (tous les 5°, plu
 <a id="7-barometer"></a>
 ## 7. Baromètre
 
-<img src="images/barometer.webp" alt="La carte Baromètre : pression, Stable avec la variation sur 3 heures, et un graphique des 12 dernières heures" width="300">
+<img src="images/barometer.webp" alt="La carte Baromètre : 998,6 hPa avec un badge jaune En baisse (−6,4 en 3 h), un graphique des 12 dernières heures, le minimum et le maximum sur 12 h et la barre 12 derniers mois de 989,5 (2 mai) à 1034,2 (2 déc.) avec l’amplitude du jour en bleu et un point pour maintenant" width="300">
 
-*Le baromètre avec son graphique sur 12 heures.*
+*Le baromètre avec son graphique sur 12 heures et la barre des 12 derniers mois, un jour de pression en baisse rapide.*
 
 - **Pression atmosphérique :** la pression actuelle. À côté, un mot de tendance (*En hausse*, *Stable* ou *En baisse*) avec une flèche et, en dessous, de combien la pression a changé au cours des 3 dernières heures, par exemple « +0.04 en 3 h » (les prévisionnistes utilisent cette variation sur 3 heures). Stable signifie moins d'environ 0,5 hPa (0,015 inHg) en 3 heures. La tendance s'affiche dans un badge : teinté de la couleur d'accent quand elle monte, et jaune quand la pression baisse vite (3,6 hPa, environ 0,11 inHg, ou plus en 3 heures), ce qui annonce souvent du mauvais temps.
 - **Graphique des 12 dernières heures :** il remplit la carte. Une ligne pointillée marque le moment d'il y a 3 heures, à partir duquel la variation ci-dessus est mesurée.

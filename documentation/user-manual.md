@@ -316,9 +316,9 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 
 ## 7. Barometer
 
-<img src="images/barometer.webp" alt="The Barometer card: pressure, Steady with the 3-hour change, and a graph of the last 12 hours" width="300">
+<img src="images/barometer.webp" alt="The Barometer card: 998.6 hPa with a yellow Falling badge (−6.4 in 3 h), a graph of the last 12 hours, the 12 h low and high, and the Past 12 months bar from 989.5 (2 May) to 1034.2 (2 Dec) with today's range in blue and a dot for now" width="300">
 
-*The barometer with its 12-hour graph.*
+*The barometer with its 12-hour graph and the past-12-months bar, on a day of quickly falling pressure.*
 
 - **Air pressure:** the current pressure. Beside it a trend word (*Rising*, *Steady* or *Falling*) with an arrow, and under them how much the pressure changed over the last 3 hours, for example "+0.04 in 3 h" (forecasters use this 3-hour change). Steady means less than about 0.5 hPa (0.015 inHg) in 3 hours. The trend is shown as a badge: tinted in the accent colour while rising, and yellow when the pressure is falling quickly (3.6 hPa, about 0.11 inHg, or more in 3 hours), which often comes before stormy weather.
 - **Graph of the last 12 hours:** it fills the card. A dotted line marks 3 hours ago, where the change above is measured from.
