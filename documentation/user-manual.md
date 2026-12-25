@@ -316,7 +316,7 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 
 ## 7. Barometer
 
-<img src="images/barometer.webp" alt="The Barometer card: 995.9 hPa with a yellow Falling badge (−6.4 in 3 h), a graph of the last 12 hours, the 12 h low and high, and the Past 12 months bar from 989.5 (2 May) to 1034.2 (2 Dec) with today's range in blue and a line labelled Now 995.9" width="300">
+<img src="images/barometer.webp" alt="The Barometer card: 995.6 hPa with a yellow Falling badge (−6.4 in 3 h), a graph of the last 12 hours, the 12 h low and high, and the Past 12 months bar from 989.5 (2 May) to 1034.2 (2 Dec) with today's range in blue and a line labelled Now 995.6" width="300">
 
 *The barometer with its 12-hour graph and the past-12-months bar, on a day of quickly falling pressure.*
 

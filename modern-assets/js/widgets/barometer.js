@@ -39,8 +39,8 @@ function drawPress() {
   s += `<line x1="${l}" x2="${w - r}" y1="${h - bt}" y2="${h - bt}" stroke="currentColor" stroke-opacity=".12"/>`;
   const step = 3 * 36e5, off = tzOff(now);   // ticks on the place's 00/03/06… hours
   for (let ms = Math.ceil((t0 + off) / step) * step - off; ms <= now; ms += step) {
-    const x = X(ms).toFixed(1);
-    s += `<line x1="${x}" x2="${x}" y1="${tp}" y2="${h - bt}" stroke="currentColor" stroke-opacity=".07"/><text x="${x}" y="${h - 4}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".4">${locHM(ms)}</text>`;
+    const x = X(ms).toFixed(1), an = x < 15 ? 'start' : x > w - 15 ? 'end' : 'middle';   // a time near either edge is aligned inwards (centred, "21:00" / "09:00" were cut off)
+    s += `<line x1="${x}" x2="${x}" y1="${tp}" y2="${h - bt}" stroke="currentColor" stroke-opacity=".07"/><text x="${x}" y="${h - 4}" text-anchor="${an}" font-size="10" fill="currentColor" opacity=".4">${locHM(ms)}</text>`;
   }
   if (press3h() != null) { const x = X(now - 3 * 36e5).toFixed(1); s += `<line x1="${x}" x2="${x}" y1="${tp}" y2="${h - bt}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="2 2"/>`; }
   const path = pbuf.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(P(p.v)).toFixed(1)).join('');
