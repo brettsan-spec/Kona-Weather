@@ -1338,4 +1338,15 @@ Object.assign(I18N, {
   "Icing Advisory": "Advertencia por engelamiento",
   "Snow Accretion Advisory": "Advertencia por acumulación de nieve",
   "Landslide Advisory": "Advertencia por deslizamientos",
+  // Pressure history (2026-12-25)
+  "Average pressure": "Presión media",
+  "Highest pressure": "Presión más alta",
+  "Lowest pressure": "Presión más baja",
+  "Past 12 months": "Últimos 12 meses",
+  "New high today": "Nuevo máximo hoy",
+  "New low today": "Nuevo mínimo hoy",
+  "Near the high": "Cerca del máximo",
+  "Near the low": "Cerca del mínimo",
+  "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "Últimos 12 meses: mínima {lo} el {ld}, máxima {hi} el {hd}. Ahora {v}.",
+  "The bar runs from the lowest to the highest pressure of the past 12 months. The dot is now, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "La barra va de la presión más baja a la más alta de los últimos 12 meses. El punto es el valor actual y la parte azul, el rango de hoy. La presión baja suele traer tiempo inestable; la alta, tiempo estable.",
 });

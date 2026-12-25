@@ -7,7 +7,7 @@ $cfg = db_cfg('stats');
 if (!$cfg) { http_response_code(500); header('Content-Type: application/json'); exit('{"error":"history database not set up"}'); }
 define('DB_DSN', $cfg['dsn']); define('DB_USER', $cfg['user']); define('DB_PASS', $cfg['pass']); define('DEBUG', !empty($cfg['debug']));
 // Values are returned in station units (°F, mph, in, inHg). The page converts for display.
-//   ?a=live                      today, last 24 h, totals, records, average year   (default)
+//   ?a=live                      today, last 24 h, totals, records, average year, 12-month pressure range   (default)
 //   ?a=period&from=&to=          Dayfile rows; monthly roll-up when the range is > 200 days
 //   ?a=rose&from=&to=            wind-direction x speed-bin counts from the Monthly table
 //   ?a=day&d=YYYY-MM-DD          one day's Monthly readings in 10-minute steps (History card's day view, 2026-12-06)
@@ -32,7 +32,7 @@ if ($a === 'day') {
   if ($from > $to) $fail(400, 'bad range');
 }
 $dir = __DIR__ . '/stats_cache'; if (!is_dir($dir)) @mkdir($dir, 0755);
-$cache = "$dir/" . md5("v9|$a|$from|$to") . '.json';   // v9: totals add sunYday / sunYdayNow (sunshine card compares with yesterday, 2026-12-05); v8: live adds lastYear (newest complete year on its own, shown instead of the average until 3 years exist, 2026-12-03); v7: totals add wetYear, lastRain, rainMonthLY/sunMonthLY, records add sun (2026-12-03); v6: live adds since (first Dayfile day, for "Records since …", 2026-12-03); v5: day24 adds RainRate and Windbearing (2026-12-01); v4: day24 in 5-minute steps (CumulusMX logs every 5 min since 2026-11-30, so the zoomed chart shows every reading); v3 added avgYear
+$cache = "$dir/" . md5("v10|$a|$from|$to") . '.json';   // v10: period rows add MaxPress / MinPress / AvgPress, day rows Pressure, live adds press (12-month range) and records pressHi / pressLo (pressure history, 2026-12-25); v9: totals add sunYday / sunYdayNow (sunshine card compares with yesterday, 2026-12-05); v8: live adds lastYear (newest complete year on its own, shown instead of the average until 3 years exist, 2026-12-03); v7: totals add wetYear, lastRain, rainMonthLY/sunMonthLY, records add sun (2026-12-03); v6: live adds since (first Dayfile day, for "Records since …", 2026-12-03); v5: day24 adds RainRate and Windbearing (2026-12-01); v4: day24 in 5-minute steps (CumulusMX logs every 5 min since 2026-11-30, so the zoomed chart shows every reading); v3 added avgYear
 $ttl = ($a === 'live' || $to >= $today) ? 300 : 86400;
 if (is_file($cache) && time() - filemtime($cache) < $ttl) { readfile($cache); exit; }
 
@@ -46,11 +46,16 @@ try {
     // Wind run (Cumulus column TotWindRun): only requested when the column exists, so a different column name can never break the history.
     $hasRun = (bool)$q("SHOW COLUMNS FROM Dayfile LIKE 'TotWindRun'");
     $runM = $hasRun ? ', SUM(TotWindRun) AS WindRun' : ''; $runD = $hasRun ? ', TotWindRun AS WindRun' : '';
+    // Pressure (Cumulus columns MaxPress / MinPress, the day's extremes; 2026-12-25): same guard. 0 = not logged, never a reading.
+    // AvgPress = midpoint of the day's high and low (Dayfile keeps no average); the month's = the mean of its days' midpoints.
+    $hasP = (bool)$q("SHOW COLUMNS FROM Dayfile LIKE 'MaxPress'");
+    $pM = $hasP ? ', MAX(NULLIF(MaxPress,0)) AS MaxPress, MIN(NULLIF(MinPress,0)) AS MinPress, AVG((NULLIF(MaxPress,0) + NULLIF(MinPress,0)) / 2) AS AvgPress' : '';
+    $pD = $hasP ? ', NULLIF(MaxPress,0) AS MaxPress, NULLIF(MinPress,0) AS MinPress, (NULLIF(MaxPress,0) + NULLIF(MinPress,0)) / 2 AS AvgPress' : '';
     $rows = $month
       ? $q("SELECT DATE_FORMAT(LogDate,'%Y-%m-01') AS LogDate, MAX(MaxTemp) AS MaxTemp, MIN(MinTemp) AS MinTemp, AVG(AvgTemp) AS AvgTemp,
-            SUM(TotRainFall) AS TotRainFall, MAX(HighWindGust) AS HighWindGust, SUM(HoursSun) AS HoursSun" . $runM . "
+            SUM(TotRainFall) AS TotRainFall, MAX(HighWindGust) AS HighWindGust, SUM(HoursSun) AS HoursSun" . $runM . $pM . "
             FROM Dayfile WHERE LogDate BETWEEN ? AND ? GROUP BY DATE_FORMAT(LogDate,'%Y-%m-01') ORDER BY MIN(LogDate)", [$from, $to])
-      : $q("SELECT LogDate, MaxTemp, MinTemp, AvgTemp, TotRainFall, HighWindGust, HoursSun" . $runD . " FROM Dayfile WHERE LogDate BETWEEN ? AND ? ORDER BY LogDate", [$from, $to]);
+      : $q("SELECT LogDate, MaxTemp, MinTemp, AvgTemp, TotRainFall, HighWindGust, HoursSun" . $runD . $pD . " FROM Dayfile WHERE LogDate BETWEEN ? AND ? ORDER BY LogDate", [$from, $to]);
     $out = json_encode(['gran' => $month ? 'month' : 'day', 'from' => $from, 'to' => $to, 'rows' => $rnd($rows)]);
 
   } elseif ($a === 'day') {
@@ -58,7 +63,7 @@ try {
     // sunshine so far today. Cumulative columns (RainSinceMidnight, HrsSunShine) take the step's MAX.
     $lo = "$from 00:00:00"; $hi = date('Y-m-d', strtotime("$from +1 day")) . ' 00:00:00';
     $rows = $rnd($q("SELECT MIN(LogDateTime) AS t, AVG(Temp) AS Temp, AVG(Windspeed) AS Windspeed, MAX(Windgust) AS Windgust,
-        MAX(RainSinceMidnight) AS Rain, MAX(HrsSunShine) AS Sun
+        MAX(RainSinceMidnight) AS Rain, MAX(HrsSunShine) AS Sun, AVG(NULLIF(Pressure,0)) AS Pressure
       FROM Monthly WHERE LogDateTime >= ? AND LogDateTime < ? GROUP BY FLOOR(UNIX_TIMESTAMP(LogDateTime)/600) ORDER BY t", [$lo, $hi]));
     $out = json_encode(['d' => $from, 'rows' => $rows]);
 
@@ -97,8 +102,20 @@ try {
     $yn = $q("SELECT LogDateTime, HrsSunShine FROM Monthly WHERE LogDateTime <= ? AND LogDateTime >= ? ORDER BY LogDateTime DESC LIMIT 1",
              [date('Y-m-d H:i:s', time() - 86400), date('Y-m-d H:i:s', time() - 88200)])[0] ?? null;
     $totals['sunYdayNow'] = $yn && substr($yn['LogDateTime'], 0, 10) === $yd && $yn['HrsSunShine'] !== null ? round((float)$yn['HrsSunShine'], 2) : null;
-    $rec = function ($col, $dir) use ($q) { $r = $q("SELECT LogDate, $col AS v FROM Dayfile WHERE $col IS NOT NULL ORDER BY $col $dir LIMIT 1")[0] ?? null; return $r ? ['v' => (float)$r['v'], 'd' => $r['LogDate']] : null; };
+    // $w = extra condition (pressure: 0 means not logged); $f..$t = only those days (the 12-month pressure range)
+    $rec = function ($col, $dir, $w = '', $a = []) use ($q) { $r = $q("SELECT LogDate, $col AS v FROM Dayfile WHERE $col IS NOT NULL$w ORDER BY $col $dir, LogDate DESC LIMIT 1", $a)[0] ?? null; return $r ? ['v' => (float)$r['v'], 'd' => $r['LogDate']] : null; };
     $records = ['maxTemp' => $rec('MaxTemp', 'DESC'), 'minTemp' => $rec('MinTemp', 'ASC'), 'gust' => $rec('HighWindGust', 'DESC'), 'rain' => $rec('TotRainFall', 'DESC'), 'sun' => $rec('HoursSun', 'DESC')];
+    /* Pressure history (owner's request 2026-12-25): the highest and lowest ever (Records card) and the range of the past 12 months before
+       today (Barometer card's range bar; the page adds today's live high / low, so a new 12-month high shows at once). Rolling 12 months, not
+       the calendar year, so the bar is useful on 2 January too. press = null with fewer than 30 logged days (a range of a few days says little). */
+    $press = null;
+    if ($q("SHOW COLUMNS FROM Dayfile LIKE 'MaxPress'")) {
+      $records['pressHi'] = $rec('MaxPress', 'DESC', ' AND MaxPress > 0'); $records['pressLo'] = $rec('MinPress', 'ASC', ' AND MinPress > 0');
+      $p0 = date('Y-m-d', strtotime('-1 year', strtotime($today))); $pa = [$p0, $today];
+      $pn = (int)($q("SELECT COUNT(*) AS n FROM Dayfile WHERE LogDate >= ? AND LogDate < ? AND MaxPress > 0 AND MinPress > 0", $pa)[0]['n'] ?? 0);
+      if ($pn >= 30) $press = ['hi' => $rec('MaxPress', 'DESC', ' AND MaxPress > 0 AND LogDate >= ? AND LogDate < ?', $pa),
+                              'lo' => $rec('MinPress', 'ASC', ' AND MinPress > 0 AND LogDate >= ? AND LogDate < ?', $pa), 'days' => $pn, 'from' => $p0];
+    }
     /* Extra rows for the Rain and Sunshine panels (owner's request 2026-12-03). Wet day = 0.01 in or more (one tip of a Davis gauge), as for avgYear.
        Last rain = the newest day with rain (today counts). "By this date last year" = the same month last year, day 1 to today's day of
        the month; null unless last year has a row for (almost) every one of those days, so a half-logged month is never compared. */
@@ -122,7 +139,7 @@ try {
     $ly = $yrs ? end($yrs) : null;
     $lastYear = $ly ? ['year' => (int)$ly['y'], 'temp' => round((float)$ly['t'], 2), 'rain' => round((float)$ly['r'], 2), 'sun' => round((float)$ly['s'], 1),
                        'wetDays' => (int)$ly['wet'], 'dryDays' => (int)$ly['n'] - (int)$ly['wet']] : null;
-    $out = json_encode(['generated' => date('c'), 'day24' => $day24, 'days30' => $days30, 'totals' => $totals, 'records' => $records, 'avgYear' => $avgYear, 'since' => $since, 'lastYear' => $lastYear]);
+    $out = json_encode(['generated' => date('c'), 'day24' => $day24, 'days30' => $days30, 'totals' => $totals, 'records' => $records, 'avgYear' => $avgYear, 'since' => $since, 'lastYear' => $lastYear, 'press' => $press]);
   }
   file_put_contents($cache, $out, LOCK_EX);
   foreach (glob("$dir/*.json") ?: [] as $f) if (time() - filemtime($f) > 172800) @unlink($f);   // prune old cache files

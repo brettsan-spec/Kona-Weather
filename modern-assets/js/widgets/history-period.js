@@ -7,12 +7,12 @@
    RELOCATION_LEDGER.md.
    DECLARES (31): H, HM, histPk, hRange, cRange, dailyMock, mockPeriod, loadHist, HSEL, niceScale, hDate, hSpan, hPair, histChart, fmtV, hstats, histSummary, drawPeriod, initHist, hTm, dayMock, hDayLoad, hDaySeries, hDayKey, hDayFocus, hDayOpen, hDayClose, dayChart, hDims, hDayNext, hDayStep
    NEEDS AT LOAD TIME (must already be loaded):
-      core.js: R, T, W, rainU
+      core.js: P, R, T, W, rainU
       shared/range-picker.js: rangePicker
    USES AT RUN TIME (from other files):
       widgets/rain-sunshine.js: sunHM (sunshine values in fmtV)
       site-early.js: cardOn
-      core.js: $, R, T, U, UTCd, W, addD, addY, esc, fetchJ, lc, mkTabs, monthsBack, rainU, set, span, locToday, val, atHome, placeKey, statsUrl, tl
+      core.js: $, P, R, T, U, UTCd, W, addD, addY, esc, fetchJ, lc, mkTabs, monthsBack, rainU, set, span, locToday, val, atHome, placeKey, statsUrl, tl
       config.js: CFG
       widgets/wind-rose.js: loadRose
       app.js: clock12 (12 / 24 h times in the day view)
@@ -26,7 +26,10 @@ const HM = {
   rain:{ n:'Rain',       hi:'TotRainFall',  sum:1, lc:['#bfdbfe', '#1d4ed8'], cv:R, u:rainU, dp:() => U.t === 'C' ? 1 : 2, c:'#60a5fa' },
   gust:{ n:'Peak gust',  hi:'HighWindGust', cv:W, u:() => U.w, dp:0, c:'#fbbf24' },
   sun: { n:'Sunshine',   hi:'HoursSun',     sum:1, lc:['#fef08a', '#d97706'], cv:v => v, u:() => 'h', dp:1, c:'#facc15' },
-  run: { n:'Wind run',   hi:'WindRun',      sum:1, lc:['#ddd6fe', '#6d28d9'], cv:v => U.w === 'mph' ? v : v * 1.609344, u:() => U.w === 'mph' ? 'mi' : 'km', dp:0, c:'#a78bfa' }   // Dayfile TotWindRun, in miles (station mph); hidden when stats.php does not return it
+  run: { n:'Wind run',   hi:'WindRun',      sum:1, lc:['#ddd6fe', '#6d28d9'], cv:v => U.w === 'mph' ? v : v * 1.609344, u:() => U.w === 'mph' ? 'mi' : 'km', dp:0, c:'#a78bfa' },   // Dayfile TotWindRun, in miles (station mph); hidden when stats.php does not return it
+  // Pressure (owner's request 2026-12-25): each day's low→high like temperature, the same blue as the Barometer card's graph; hidden when
+  // stats.php has no MaxPress (older Dayfile, visitor places: Open-Meteo's daily data has no pressure)
+  press:{ n:'Pressure',  hi:'MaxPress', lo:'MinPress', cv:P, u:() => U.p, dp:() => U.p === 'hPa' ? 1 : 2, c:'#38bdf8' }
 };
 const histPk = rangePicker('hpick', { get:() => H.custom || [addD(locToday(), -29), locToday()], apply:(f, t) => { H.custom = [f, t]; loadHist(); }, keep:['hp'] });
 function hRange() {
@@ -41,14 +44,15 @@ function cRange(f, t) { if (H.cmp === 'year') return [addY(f, -1), addY(t, -1)];
 function dailyMock(date, k) {
   const doy = (UTCd(date) - UTCd(date.slice(0, 4) + '-01-01')) / 864e5, se = Math.sin((doy - 110) / 365 * 2 * Math.PI), yr = +date.slice(0, 4), n = Math.sin(doy * 7.3 + yr);
   const av = 50 + 25 * se + 3 * n + k * 2;
-  return { LogDate:date, MaxTemp:av + 8 + 2 * Math.sin(doy * 3), MinTemp:av - 8 + 2 * Math.cos(doy * 3), AvgTemp:av, TotRainFall:Math.max(0, .5 * Math.sin(doy * 1.7 + yr) * (k ? 1.3 : 1)), HighWindGust:14 + 12 * Math.abs(Math.sin(doy * .9 + yr)), HoursSun:Math.max(0, 6 + 4 * se + 3 * Math.sin(doy * 2.1)), WindRun:60 + 50 * Math.abs(Math.sin(doy * .7 + yr)) };
+  const ph = 29.95 + .28 * Math.sin(doy * .41 + yr) + .08 * k, pl = ph - .08 - .22 * Math.abs(Math.sin(doy * 1.3 + yr));   // demo pressure, inHg
+  return { LogDate:date, MaxTemp:av + 8 + 2 * Math.sin(doy * 3), MinTemp:av - 8 + 2 * Math.cos(doy * 3), AvgTemp:av, TotRainFall:Math.max(0, .5 * Math.sin(doy * 1.7 + yr) * (k ? 1.3 : 1)), HighWindGust:14 + 12 * Math.abs(Math.sin(doy * .9 + yr)), HoursSun:Math.max(0, 6 + 4 * se + 3 * Math.sin(doy * 2.1)), WindRun:60 + 50 * Math.abs(Math.sin(doy * .7 + yr)), MaxPress:ph, MinPress:pl, AvgPress:(ph + pl) / 2 };
 }
 function mockPeriod(f, t, k) {
   const n = span(f, t), rows = []; for (let i = 0; i < n; i++) rows.push(dailyMock(addD(f, i), k));
   if (n <= 200) return { gran:'day', rows };
   const g = {}; rows.forEach(r => (g[r.LogDate.slice(0, 7)] ||= []).push(r));
   const sum = (a, c) => a.reduce((x, r) => x + r[c], 0);
-  return { gran:'month', rows:Object.entries(g).map(([m, a]) => ({ LogDate:m + '-01', MaxTemp:Math.max(...a.map(r => r.MaxTemp)), MinTemp:Math.min(...a.map(r => r.MinTemp)), AvgTemp:sum(a, 'AvgTemp') / a.length, TotRainFall:sum(a, 'TotRainFall'), HighWindGust:Math.max(...a.map(r => r.HighWindGust)), HoursSun:sum(a, 'HoursSun'), WindRun:sum(a, 'WindRun') })) };
+  return { gran:'month', rows:Object.entries(g).map(([m, a]) => ({ LogDate:m + '-01', MaxTemp:Math.max(...a.map(r => r.MaxTemp)), MinTemp:Math.min(...a.map(r => r.MinTemp)), AvgTemp:sum(a, 'AvgTemp') / a.length, TotRainFall:sum(a, 'TotRainFall'), HighWindGust:Math.max(...a.map(r => r.HighWindGust)), HoursSun:sum(a, 'HoursSun'), WindRun:sum(a, 'WindRun'), MaxPress:Math.max(...a.map(r => r.MaxPress)), MinPress:Math.min(...a.map(r => r.MinPress)), AvgPress:sum(a, 'AvgPress') / a.length })) };
 }
 async function loadHist() {
   if (!cardOn('history')) return;   // card hidden in the admin area: fetch nothing
@@ -79,7 +83,7 @@ function niceScale(lo, hi, n = 4) {   // round tick values: steps of 1, 2, 2.5 o
   const raw = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p, st = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
   const a = Math.floor(lo / st + 1e-9) * st, b = Math.ceil(hi / st - 1e-9) * st, ticks = [];
   for (let v = a; v <= b + st / 2; v += st) ticks.push(+v.toFixed(10));
-  return { a, b, ticks, dp:st >= 1 ? 0 : st >= .1 ? 1 : 2 };
+  return { a, b, ticks, dp:(String(+st.toFixed(10)).split('.')[1] || '').length };   // decimals of the step itself: a 0.25 or 2.5 step showed as 29.3 / 29.5 or 3 / 5 (found 2026-12-25)
 }
 const hDate = (s, o) => UTCd(s.slice(0, 10)).toLocaleDateString(lc('en-GB'), Object.assign({ timeZone:'UTC' }, o));
 function hSpan(f, t) {   // "4 Nov – 3 Dec 2026" (the year once when both ends share it)
@@ -193,7 +197,8 @@ function dayMock(r, d) {   // demo day (stats.php not reachable, e.g. on the own
   for (let m = 0; m < 1440; m += 10) {
     const dy = m < 300 ? .1 * (1 - m / 300) : .5 - .5 * Math.cos(2 * Math.PI * (m - 300) / 1440), g = (+r.HighWindGust || 10) * (.45 + .55 * Math.abs(Math.sin(m / 1440 * Math.PI * (1.5 + n))));
     o.push({ t:`${d} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`, Temp:lo + (hi - lo) * dy, Windspeed:g * .45, Windgust:g,
-      Rain:(+r.TotRainFall || 0) * Math.min(1, Math.max(0, (m - 400 * n) / 600)), Sun:r.HoursSun == null ? null : (+r.HoursSun || 0) * Math.min(1, Math.max(0, (m - 360) / 720)) });
+      Rain:(+r.TotRainFall || 0) * Math.min(1, Math.max(0, (m - 400 * n) / 600)), Sun:r.HoursSun == null ? null : (+r.HoursSun || 0) * Math.min(1, Math.max(0, (m - 360) / 720)),
+      Pressure:r.MaxPress == null ? null : +r.MinPress + (r.MaxPress - r.MinPress) * (.5 + .5 * Math.cos(m / 1440 * Math.PI * (1 + n))) });
   }
   return o;
 }
@@ -212,7 +217,7 @@ function hDaySeries(rows, metric) {   // [{m (minutes after midnight), v (displa
     if (!r || typeof r.t !== 'string') continue;
     const m = +r.t.slice(11, 13) * 60 + +r.t.slice(14, 16), n = k => r[k] == null || r[k] === '' ? null : +r[k];
     let v = null;
-    if (metric === 'temp') v = n('Temp'); else if (metric === 'rain') v = n('Rain'); else if (metric === 'gust') v = n('Windgust'); else if (metric === 'sun') v = n('Sun');
+    if (metric === 'temp') v = n('Temp'); else if (metric === 'rain') v = n('Rain'); else if (metric === 'gust') v = n('Windgust'); else if (metric === 'sun') v = n('Sun'); else if (metric === 'press') v = n('Pressure');
     else if (metric === 'run') { const w = n('Windspeed'); if (w != null) run += w * (pm == null ? 0 : m - pm) / 60; v = w == null ? null : run; }   // miles = mph × hours
     pm = m; if (v != null && isFinite(v)) o.push({ m, v:metric === 'sun' ? v : d.cv(v) });
   }
@@ -261,7 +266,9 @@ async function dayChart() {
   const [Wd, H0] = hDims(el), Hh = Math.max(150, H0 - hd), L = 46, Rm = 14, Tp = 22, Bm = 26, pb = Hh - Bm;
   const fs = Wd > 700 ? 12 : 11, X = m => L + m / 1440 * (Wd - L - Rm);
   const vv = [...A, ...B].map(p => p.v), vlo = Math.min(...vv), vhi = Math.max(...vv), pad = metric === 'temp' ? Math.max(1, (vhi - vlo) * .2) : 0;   // temp: room above the highs and below the lows for their labels
-  const s = niceScale(metric === 'temp' ? vlo - pad : 0, metric === 'temp' ? vhi + pad : Math.max(vhi, .01));
+  // pressure: fitted to the day (a scale from 0 would flatten it), at least 2 hPa / 0.06 inHg tall like the Barometer card's graph
+  const pp = metric === 'press' ? Math.max((vhi - vlo) * .15, (U.p === 'hPa' ? 2 : .06) - (vhi - vlo) / 2, 0) : 0;
+  const s = metric === 'press' ? niceScale(vlo - pp, vhi + pp) : niceScale(metric === 'temp' ? vlo - pad : 0, metric === 'temp' ? vhi + pad : Math.max(vhi, .01));
   const Y = v => Tp + (1 - (v - s.a) / (s.b - s.a)) * (pb - Tp);
   let svg = `<text x="4" y="12" font-size="${fs}" fill="currentColor" opacity=".55">${esc(d.sum ? tl('Total ({u})', { u }) : u)}</text>`;
   s.ticks.forEach(v => { const y = Y(v).toFixed(1); svg += `<line x1="${L}" x2="${Wd - Rm}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".1"/><text x="${L - 8}" y="${+y + 4}" text-anchor="end" font-size="${fs}" fill="currentColor" opacity=".55">${v.toFixed(s.dp)}</text>`; });
@@ -327,7 +334,7 @@ async function dayChart() {
 const fmtV = (v, dp, u) => v == null || !isFinite(v) ? '--' : u === 'h' ? sunHM(v) : `${v.toFixed(dp)}${u ? (u[0] === '°' ? '' : ' ') + u : ''}`;
 function hstats(rows) {
   const g = k => rows.map(r => r[k]).filter(v => v != null && v !== '').map(Number), sum = a => a.reduce((x, y) => x + y, 0), mxm = a => a.length ? Math.max(...a) : null, mnm = a => a.length ? Math.min(...a) : null;
-  const t = g('AvgTemp'); return { avg:t.length ? sum(t) / t.length : null, max:mxm(g('MaxTemp')), min:mnm(g('MinTemp')), rain:sum(g('TotRainFall')), sun:sum(g('HoursSun')), gust:mxm(g('HighWindGust')) };
+  const t = g('AvgTemp'), pa = g('AvgPress'); return { pavg:pa.length ? sum(pa) / pa.length : null, avg:t.length ? sum(t) / t.length : null, max:mxm(g('MaxTemp')), min:mnm(g('MinTemp')), rain:sum(g('TotRainFall')), sun:sum(g('HoursSun')), gust:mxm(g('HighWindGust')) };
 }
 /* E: the summary as one compact list in plain words ("1.9° warmer", "27% drier"), coloured warm / cold / wet / dry, saying what it is
    compared with; percentage changes only where they mean something (rain, sunshine), the gust as a difference in its own unit. */
@@ -340,6 +347,8 @@ function histSummary() {
     const p = (x - y) / y * 100; if (Math.abs(p) < 1) return same; return `<span class="hsd ${p > 0 ? cu : cd}">${tl(p > 0 ? up : dn, { v:Math.abs(p).toFixed(0) + '%' })}</span>`; };
   const dW = (x, y) => { if (!b || x == null || y == null) return ''; const v = W(x) - W(y); if (Math.abs(v) < .5) return same;
     return `<span class="hsd m">${tl(v > 0 ? '{v} stronger' : '{v} weaker', { v:Math.abs(v).toFixed(0) + ' ' + U.w })}</span>`; };
+  const dPr = (x, y) => { if (!b || x == null || y == null) return ''; const v = P(x) - P(y), q = U.p === 'hPa' ? 1 : 2; if (Math.abs(v) < (U.p === 'hPa' ? .5 : .015)) return same;
+    return `<span class="hsd m">${tl(v > 0 ? '{v} higher' : '{v} lower', { v:Math.abs(v).toFixed(q) + ' ' + U.p })}</span>`; };
   const item = (l, v, u, dp, dd) => `<div class="hsi"><span class="m">${tl(l)}</span><span class="hsv"><b>${v == null || !isFinite(v) ? '--' : v.toFixed(dp)}</b> <span class="m">${u}</span></span>${dd || '<span></span>'}</div>`;
   const n = span(H.ranges.f, H.ranges.t);
   const fd = x => hDate(x, { weekday:'short', day:'numeric', month:'short', year:'numeric' });
@@ -351,13 +360,15 @@ function histSummary() {
     item('Lowest', c(T, a.min), '°' + U.t, 1, dT(a.min, b && b.min, '{v} higher', '{v} lower')),
     item('Rain total', R(a.rain), rainU(), U.t === 'C' ? 0 : 1, dP(a.rain, b && b.rain, '{v} wetter', '{v} drier', 'hwet', 'hdry')),
     ...(H.cur.rows.some(r => r.HoursSun != null) ? [item('Sunshine', a.sun, 'h', 0, dP(a.sun, b && b.sun, '{v} more sun', '{v} less sun', 'hsunny', 'hdull'))] : []),
-    item('Peak gust', c(W, a.gust), U.w, 0, dW(a.gust, b && b.gust))
+    item('Peak gust', c(W, a.gust), U.w, 0, dW(a.gust, b && b.gust)),
+    // average pressure (mean of each day's midpoint): higher on average = more settled weather; a neutral colour, neither is good or bad
+    ...(H.cur.rows.some(r => r.AvgPress != null) ? [item('Average pressure', c(P, a.pavg), U.p, U.p === 'hPa' ? 1 : 2, dPr(a.pavg, b && b.pavg))] : [])
   ].join('') + `</div>`;
 }
 function drawPeriod() {
   if (!H.cur) return;
-  const runOk = H.cur.rows.some(r => r.WindRun != null), sunOk = H.cur.rows.some(r => r.HoursSun != null);   // model data has no sunshine (wx.php)
-  const tabs = Object.fromEntries(Object.entries(HM).filter(([k]) => (k !== 'run' || runOk) && (k !== 'sun' || sunOk)));
+  const runOk = H.cur.rows.some(r => r.WindRun != null), sunOk = H.cur.rows.some(r => r.HoursSun != null), prOk = H.cur.rows.some(r => r.MaxPress != null);   // model data has no sunshine or daily pressure (wx.php)
+  const tabs = Object.fromEntries(Object.entries(HM).filter(([k]) => (k !== 'run' || runOk) && (k !== 'sun' || sunOk) && (k !== 'press' || prOk)));
   if (!tabs[H.metric]) H.metric = 'temp';
   if (!tabs[H.metric]) H.metric = 'temp';                      // wind run is only offered when stats.php returns it
   mkTabs('tabsH', tabs, H.metric, k => { H.metric = k; if (H.day == null) HSEL.i = -1; drawPeriod(); });   // the day view stays open on another tab

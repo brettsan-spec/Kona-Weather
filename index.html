@@ -8,12 +8,12 @@
      share picture and the station's names here and in the heading/footer, in the visitor's language (lib/seo.php). -->
 <link rel="canonical" href="./">
 <!-- Apply the saved light/dark theme before anything is drawn (prevents a dark flash for light-mode visitors). Keep it first. -->
-<script src="modern-assets/js/theme-early.js?v=20261225"></script>
+<script src="modern-assets/js/theme-early.js?v=20261225b"></script>
 <!-- Admin area settings (admin step 2): site-settings.php declares SITE (card order, hidden cards) from admin_data/site.json;
      site-early.js applies it before the page is drawn. Keep both before the dashboard scripts. -->
-<script src="site-settings.php"></script><script src="modern-assets/js/site-early.js?v=20261225"></script>
+<script src="site-settings.php"></script><script src="modern-assets/js/site-early.js?v=20261225b"></script>
 <!-- Page language: picks it and loads only that language's pack (modern-assets/js/lang/), before the dashboard scripts. -->
-<script src="modern-assets/js/i18n-early.js?v=20261225"></script>
+<script src="modern-assets/js/i18n-early.js?v=20261225b"></script>
 <!-- Site icon: season-icon.js swaps in the spring/summer/autumn/winter SVG from modern-assets/icons/ (summer is the default).
      favicon.ico (summer, 16/32/48/256 px) is the fallback for old browsers and bookmarks. Relative paths so it works under /pws/. -->
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 256x256">
@@ -23,16 +23,16 @@
 <link rel="manifest" href="manifest.php">
 <link rel="apple-touch-icon" href="modern-assets/icons/app-summer-180.png">
 <meta name="apple-mobile-web-app-title" content="Weather">
-<script src="modern-assets/js/season-icon.js?v=20261225"></script><script defer src="modern-assets/js/vendor/lucide.min.js?v=20261225"></script>
+<script src="modern-assets/js/season-icon.js?v=20261225b"></script><script defer src="modern-assets/js/vendor/lucide.min.js?v=20261225b"></script>
 <!-- ?v=… on every local CSS/JS file: change it (same value everywhere, the date of the change) whenever any of these files changes,
      so browsers fetch the new copy at once instead of mixing old and new files. i18n-early.js passes it on to the language pack. -->
-<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261225">
+<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261225b">
 <!-- Stage A: the second <style> block now lives in three contiguous files; keep this order. -->
-<link rel="stylesheet" href="modern-assets/css/base.css?v=20261225">
-<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261225">
-<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261225">
+<link rel="stylesheet" href="modern-assets/css/base.css?v=20261225b">
+<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261225b">
+<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261225b">
 <!-- Local Tailwind build (replaces the cdn.tailwindcss.com script and the inline text/tailwindcss block). Keep it LAST so the cascade matches the CDN. -->
-<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261225">
+<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261225b">
 </head>
 <body class="p-3 sm:p-6">
 <div class="max-w-7xl mx-auto flex flex-col gap-4">
@@ -186,6 +186,14 @@
   <div class="flex items-end gap-2"><span id="press" class="text-5xl font-light tracking-tight">--</span><span id="punit" class="m mb-1"></span><div class="p3h text-xs"><span class="p3w tbadge" id="ptbadge" data-tr="steady"><span id="ptxt" class="m">Steady</span><i id="ptrend" data-lucide="minus" class="w-5 h-5"></i></span><span id="p3h" class="m"></span></div></div>
   <div id="pgraph"></div>
   <div class="tpair"><div><div class="m text-xs">12 h low</div><div class="text-sm font-semibold" id="pl">--</div></div><div class="text-right"><div class="m text-xs">12 h high</div><div class="text-sm font-semibold" id="ph">--</div></div></div>
+  <!-- Past 12 months (barometer.js renderPressYear, owner's request 2026-12-25): a bar from the lowest to the highest pressure of the past
+       12 months, today's range on it in blue and a dot for now; under its ends the low and high with their dates, one line each (kept compact:
+       in hPa the trend badge wraps under the reading and the row must stay 402 px at 1280–1440). Home station only, hidden without the history. -->
+  <div id="pyr" class="pyr" hidden>
+    <div class="pyrh text-xs"><span class="m">Past 12 months</span><span id="pyrst"></span></div>
+    <div id="pyrbox" class="pyrbar tip" tabindex="0" role="img" aria-label="" data-tip=""><div class="pyrtrk trk"><i id="pyrday"></i><b id="pyrnow"></b></div></div>
+    <div class="pyrl text-xs"><span><b id="pylo" class="text-sm">--</b> <span id="pylod" class="m"></span></span><span class="text-right"><span id="pyhid" class="m"></span> <b id="pyhi" class="text-sm">--</b></span></div>
+  </div>
 </section>
 <section data-card="rain" class="g">
   <!-- While there is snow (snow.js rainView, owner's choice 2026-12-20): the title is "Rain & snow" and a Rain | Snow switch like the Wind card's
@@ -396,39 +404,39 @@
 <!-- Stage A: the single inline script now lives in these files. ORDER MATTERS - do not reorder.
      All `defer` (audit 2026-12-23: the page is drawn first, then they run in this order, after lucide in <head>). A new dashboard script
      must be `defer` too: a plain one would run BEFORE every deferred one. The <head> scripts before lucide stay plain (document.write). -->
-<script defer src="modern-assets/js/config.js?v=20261225"></script>
-<script defer src="modern-assets/js/core.js?v=20261225"></script>
-<script defer src="modern-assets/js/shared/range-picker.js?v=20261225"></script>
-<script defer src="modern-assets/js/shared/weather-icon.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/wind.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/hero-now.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/rain-sunshine.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/snow.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/uv-solar.js?v=20261225"></script>
-<script defer src="modern-assets/js/render.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/astronomy.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/tides.js?v=20261225"></script>
-<script defer src="modern-assets/js/eclipse-data.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/eclipses.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/forecast.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/outlook.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/lightning-map.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/chip-maps.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/fire-chip.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/radar.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/history-24h.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/hero-sky.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/barometer.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/wind-rose.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/history-period.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/quake-chip.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/airport.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/hero-warnings.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/urgent-banner.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/place-picker.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/pws.js?v=20261225"></script>
-<script defer src="modern-assets/js/widgets/feedback.js?v=20261225"></script>
-<script defer src="modern-assets/js/app.js?v=20261225"></script>
+<script defer src="modern-assets/js/config.js?v=20261225b"></script>
+<script defer src="modern-assets/js/core.js?v=20261225b"></script>
+<script defer src="modern-assets/js/shared/range-picker.js?v=20261225b"></script>
+<script defer src="modern-assets/js/shared/weather-icon.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/wind.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/hero-now.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/rain-sunshine.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/snow.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/uv-solar.js?v=20261225b"></script>
+<script defer src="modern-assets/js/render.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/astronomy.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/tides.js?v=20261225b"></script>
+<script defer src="modern-assets/js/eclipse-data.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/eclipses.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/forecast.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/outlook.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/lightning-map.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/chip-maps.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/fire-chip.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/radar.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/history-24h.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/hero-sky.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/barometer.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/wind-rose.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/history-period.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/quake-chip.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/airport.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/hero-warnings.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/urgent-banner.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/place-picker.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/pws.js?v=20261225b"></script>
+<script defer src="modern-assets/js/widgets/feedback.js?v=20261225b"></script>
+<script defer src="modern-assets/js/app.js?v=20261225b"></script>
 </body>
 </html>

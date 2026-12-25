@@ -11,7 +11,7 @@
    USES AT RUN TIME (from other files):
       widgets/rain-sunshine.js: sunHM (sunshine rows in hours + minutes)
       widgets/snow.js: SNOW, snowOn, snowU, snowV (Snow tab; "Snowfall / Deepest this winter" rows)
-      core.js: $, CB, CH, CL, CR, CT, CW, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, isHome, placeKey, statsUrl, tl, lc, locToday, UTCd, LANG, cbFt, cbDew
+      core.js: $, CB, CH, CL, CR, CT, CW, P, R, T, U, W, locHM, mkTabs, rainU, set, tzOff, val, wall, yAxis, atHome, isHome, placeKey, statsUrl, tl, lc, locToday, UTCd, LANG, cbFt, cbDew
       lucide (icons in the panel titles)
       widgets/wind-rose.js: DIRN (direction names in the Wind chart)
       config.js: CFG
@@ -237,7 +237,7 @@ function recs() {
   const lt = isHome() && typeof LMB !== 'undefined' && LMB && LMB.best ? LMB : null;   // "Most lightning" (lightning-map.js lmBest, home station only)
   // Snow this winter (JMA log, widgets/snow.js; home only, from the first logged snow until 1 August)
   const sw = isHome() && SNOW && SNOW.season && (SNOW.season.total > 0 || SNOW.season.max > 0) ? SNOW.season : null;
-  const has = x => x != null, k = [!!sw, sun, !!a, sunA, yN, U.t, U.w, LANG, has(t.wetYear), has(t.lastRain), has(t.rainMonthLY), has(t.sunMonthLY), has(r.sun), !!lt].join('|'), el = $('recs');
+  const has = x => x != null, k = [!!sw, sun, !!a, sunA, yN, U.t, U.w, LANG, has(t.wetYear), has(t.lastRain), has(t.rainMonthLY), has(t.sunMonthLY), has(r.sun), !!lt, has(r.pressHi), U.p].join('|'), el = $('recs');
   // Records rows (owner's report 2026-12-03: value + unit + "2 Sept 2025" squeezed the right-hand side): the date gets its own aligned middle
   // column (.rc3; the name cell is display:contents there), and goes under the name when the panel is narrow (container query in overlays.css).
   // date: 1 = this row has a date, 2 = an empty date slot so the 3 columns stay aligned
@@ -258,6 +258,8 @@ function recs() {
         + (sunA ? bar('scp') + `<div class="rcl">${row(one ? tl('Total in {y}', { y:yN }) : 'Average year', 'sca', 'h')}</div>` : '') + `</div>` : '')
       + `<div class="rcp">${head('trophy', 'text-amber-400', 'Records')}<div class="rcl rc3">`
         + row('Hottest day', 'rch', '°' + U.t, 1) + row('Coldest day', 'rcc', '°' + U.t, 1) + row('Highest gust', 'rcg', U.w, 1) + row('Wettest day', 'rcw', ru, 1)
+        // highest / lowest pressure ever (stats.php MaxPress / MinPress, home station only; owner's request 2026-12-25)
+        + (has(r.pressHi) ? row('Highest pressure', 'rcph', U.p, 1) : '') + (has(r.pressLo) ? row('Lowest pressure', 'rcpl', U.p, 1) : '')
         // the busiest lightning day; the name is a button that opens the strike map on that day (owner's choice 2026-12-05)
         + (lt ? `<div class="rcn"><button type="button" id="ltrec" class="rclink" aria-haspopup="dialog" aria-expanded="false"><i data-lucide="zap" class="w-3.5 h-3.5"></i><span>${tl('Most lightning')}</span></button><span id="rcltd" class="rcdt"></span></div><div class="rcv"><span id="rclt">--</span> <span class="m">${tl('strikes')}</span></div>` : '')
         + (a ? row(one ? tl('Average temperature in {y}', { y:yN }) : 'Average temperature', 'rcat', '°' + U.t, 2) : '') + `</div><div class="m text-xs rcfoot" id="rcsince"></div></div>`;
@@ -291,6 +293,7 @@ function recs() {
   ['rclyn', 'sclyn'].forEach(id => { const e = $(id); if (e) { e.classList.add('tip'); e.tabIndex = 0; e.dataset.tip = tl('{a} to {b}, to compare with this month so far.', { a:lyTxt(1), b:lyTxt(Math.min(dom1, lyLast)) }); } });
   const g = (id, rec, cv, dp) => { set(id, rec ? fx(cv(rec.v), dp) : '--'); $(id + 'd').textContent = rec ? dt(rec.d) : ''; };
   g('rch', r.maxTemp, T, 1); g('rcc', r.minTemp, T, 1); g('rcg', r.gust, W, 0); g('rcw', r.rain, R, U.t === 'C' ? 1 : 2);
+  if (has(r.pressHi)) g('rcph', r.pressHi, P, U.p === 'hPa' ? 1 : 2); if (has(r.pressLo)) g('rcpl', r.pressLo, P, U.p === 'hPa' ? 1 : 2);
   if (lt) { set('rclt', lt.best.n.toLocaleString(lc('en-GB'))); $('rcltd').textContent = dt(lt.best.d); $('ltrec').title = tl('Show the strike map for {d}', { d:dt(lt.best.d) }); }
   // How much of the year has passed (the place's calendar), for the white mark on the bars
   const y0 = UTCd(yr + '-01-01'), gone = Math.min(1, ((UTCd(td) - y0) / 864e5 + 1) / ((UTCd((+yr + 1) + '-01-01') - y0) / 864e5));
@@ -354,7 +357,8 @@ function mockStats() {
     days30.push({ LogDate:dt, MaxTemp:52-i*.45+6*Math.sin(x), MinTemp:38-i*.4+4*Math.sin(x+1), TotRainFall:Math.max(0,.4*Math.sin(x*1.3)), HighWindGust:15+14*Math.abs(Math.sin(x)), HoursSun:Math.max(0,6*Math.sin(x+2)+2) });
   }
   return { day24, days30, totals:{ rainToday:.26, sunToday:3.2, rainMonth:3.1, rainYear:54.5, sunMonth:61.2, sunYear:1432, wetYear:142, lastRain:{ d:new Date(n).toISOString().slice(0, 10), v:.26 }, rainMonthLY:2.4, sunMonthLY:48, sunYday:5.4, sunYdayNow:2.1 },
-    since:'2023-01-01', records:{ maxTemp:{v:97.2,d:'2026-08-06'}, minTemp:{v:-2.1,d:'2026-02-09'}, gust:{v:58,d:'2026-04-03'}, rain:{v:3.8,d:'2026-07-28'}, sun:{v:11.4,d:'2026-07-12'} },
+    since:'2023-01-01', records:{ maxTemp:{v:97.2,d:'2026-08-06'}, minTemp:{v:-2.1,d:'2026-02-09'}, gust:{v:58,d:'2026-04-03'}, rain:{v:3.8,d:'2026-07-28'}, sun:{v:11.4,d:'2026-07-12'}, pressHi:{v:30.74,d:'2026-01-19'}, pressLo:{v:28.91,d:'2026-10-21'} },
+    press:{ hi:{v:30.61,d:'2026-02-03'}, lo:{v:28.91,d:'2026-10-21'}, days:365 },
     avgYear:{ years:3, from:2023, to:2025, temp:51.8, rain:68.4, sun:1580, wetDays:182, dryDays:183 } };
 }
 

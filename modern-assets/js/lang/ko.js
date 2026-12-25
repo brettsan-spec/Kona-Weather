@@ -1338,4 +1338,15 @@ Object.assign(I18N, {
   "Icing Advisory": "착빙 주의보",
   "Snow Accretion Advisory": "착설 주의보",
   "Landslide Advisory": "산사태 주의보",
+  // Pressure history (2026-12-25)
+  "Average pressure": "평균 기압",
+  "Highest pressure": "최고 기압",
+  "Lowest pressure": "최저 기압",
+  "Past 12 months": "지난 12개월",
+  "New high today": "오늘 최고 경신",
+  "New low today": "오늘 최저 경신",
+  "Near the high": "최고에 가까움",
+  "Near the low": "최저에 가까움",
+  "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "지난 12개월: 최저 {lo}({ld}), 최고 {hi}({hd}). 현재 {v}.",
+  "The bar runs from the lowest to the highest pressure of the past 12 months. The dot is now, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "막대는 지난 12개월의 최저 기압부터 최고 기압까지를 나타냅니다. 점은 현재 값, 파란 부분은 오늘의 변동 폭입니다. 저기압은 날씨가 불안정해지기 쉽고, 고기압은 안정적인 경우가 많습니다.",
 });

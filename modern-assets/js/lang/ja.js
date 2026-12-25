@@ -973,4 +973,15 @@ Object.assign(I18N, {
   "Icing Advisory": "着氷注意報",
   "Snow Accretion Advisory": "着雪注意報",
   "Landslide Advisory": "土砂災害注意報",
+  // Pressure history (2026-12-25)
+  "Average pressure": "平均気圧",
+  "Highest pressure": "最高気圧",
+  "Lowest pressure": "最低気圧",
+  "Past 12 months": "過去12か月",
+  "New high today": "今日最高を更新",
+  "New low today": "今日最低を更新",
+  "Near the high": "最高に近い",
+  "Near the low": "最低に近い",
+  "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "過去12か月：最低 {lo}（{ld}）、最高 {hi}（{hd}）。現在 {v}。",
+  "The bar runs from the lowest to the highest pressure of the past 12 months. The dot is now, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "バーは過去12か月の最低気圧から最高気圧までを表します。点は現在、青い部分は今日の変動幅です。低気圧は天気が崩れやすく、高気圧は安定しやすい傾向があります。",
 });
