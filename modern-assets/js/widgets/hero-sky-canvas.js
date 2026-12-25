@@ -393,11 +393,30 @@
      day); rise and set times and directions stay real, alt 0 = centre on the far ground line. No more pushing aside: the Now card's chips are
      solid (overlays.css), so the sun and moon simply pass behind them like behind a cloud. Plain text has no background, so skyVis() fades a
      body out while it passes behind a text line (phones, long languages, the first minutes after sunrise). */
-  function skyXY(b, r = 20) {
+  function skyXY(b, r = 20, dx = 0, dy = 0) {   // dx / dy: shift from skyClear (a text line in the way)
     const ph = w < 480, x0 = Math.min(w * .58, Math.max(w * (ph ? .5 : .44), TBR + r + 16)), x1 = w - r - 12, yT = Math.max(h * (ph ? .12 : .16), r + 12);
     const az = LOC.lat < 0 ? (b.az + 180) % 360 : b.az, u = Math.min(1, Math.max(0, (az - 45) / 270)), f = Math.max(-.4, Math.min(1, b.alt / Math.min(50, Math.max(15, b.top || 50))));
-    const x = LOC.lat < 0 ? x1 - u * (x1 - x0) : x0 + u * (x1 - x0), yH = hz(x);
-    return [x, yH - (yH - yT) * Math.sign(f) * Math.pow(Math.abs(f), .7)];
+    const x = Math.min(x1, Math.max(r + 12, (LOC.lat < 0 ? x1 - u * (x1 - x0) : x0 + u * (x1 - x0)) + dx)), yH = hz(x);
+    return [x, yH - (yH - yT) * Math.sign(f) * Math.pow(Math.abs(f), .7) - dy];
+  }
+  /* A low sun or moon moves out from behind a text line instead of vanishing (owner's report 2026-12-26: on a winter morning the just-risen sun
+     stood behind "Sunny · Frost / Feels like …" and skyVis faded it to nothing; it showed for a second until obsUpdate had measured the text).
+     First choice: the same height, further along its path (right, or left in the south), to the first spot at least m px clear of plain text
+     and 3 radii from the other body (`avoid`: the sun keeps clear of the moon); else (phones: text lines as wide as the card) straight up until
+     clear. Eased (SHIFT) so it glides there. Nothing clear = stays put and fades as before. Called once per frame per body. */
+  const SHIFT = { sun:[0, 0], moon:[0, 0] };
+  function skyClear(b, r, m, key, k, avoid) {
+    const dir = LOC.lat < 0 ? -1 : 1, ok = p => skyVis(p[0], p[1], r, m) >= 1 && !(avoid && Math.hypot(p[0] - avoid[0], p[1] - avoid[1]) < r * 3);
+    let want = [0, 0];
+    if (!ok(skyXY(b, r))) {
+      let hit = null;
+      for (let d = 4; d <= w * .5 && !hit; d += 4) { const p = skyXY(b, r, d * dir); if (dir > 0 ? p[0] >= w - r - 12 : p[0] <= r + 12) break; if (ok(p)) hit = [d * dir, 0]; }
+      for (let d = 4; d <= h * .6 && !hit; d += 4) { const p = skyXY(b, r, 0, d); if (p[1] < r + 8) break; if (ok(p)) hit = [0, d]; }
+      if (hit) want = hit;
+    }
+    const S = SHIFT[key], e = Math.min(1, k * 3);
+    for (let i = 0; i < 2; i++) { S[i] += (want[i] - S[i]) * e; if (Math.abs(S[i] - want[i]) < .5) S[i] = want[i]; }
+    return skyXY(b, r, S[0], S[1]);
   }
   const skyVis = (x, y, r, m) => Math.min(1, Math.max(0, (OBT.reduce((d, q) => Math.min(d, Math.hypot(Math.max(q[0] - x, 0, x - q[1]), Math.max(q[3] - y, 0, y - q[2]))), 1e9) - r) / m));   // 0 = touching plain text, 1 = at least m px clear of it
   /* The moon's lit part as a path around (0, 0) (as moonSVG draws it: waxing lit on the right; the caller rotates it for the south): the lit
@@ -486,7 +505,7 @@
     // Stars first (2026-12-14): behind the sun's glow, the moon and the clouds; a solar eclipse's moon (the hole below) hides those behind it too
     if (starA > .01) stars.forEach(st => { cx.fillStyle = `rgba(255,255,255,${starA * (.3 + .5 * (.5 + .5 * Math.sin(now / 900 + st.ph))) * (light ? .3 : 1)})`; cx.beginPath(); cx.arc(st.x * w, st.y * h, st.r, 0, TAU); cx.fill(); });
     const BR = Math.round(Math.min(22, Math.max(16, Math.min(w, h) * .042)) * 2) / 2, ss = BR / 18;
-    const [sx, sy] = skyXY(POS.sun, BR), sv = skyVis(sx, sy, BR, light ? 34 : 64), sg = glow * sv, hiS = Math.min(1, Math.max(0, sA) / 15), lowS = 1 - Math.min(1, Math.max(0, sA) / 8), R0 = Math.min(w, h) * .75 * (.65 + .35 * hiS);   // a low sun: smaller glow, warmer colour
+    const MP = moon > .01 ? skyClear(POS.moon, BR, 30, 'moon', k) : null, [sx, sy] = skyClear(POS.sun, BR, light ? 34 : 64, 'sun', k, MP), sv = skyVis(sx, sy, BR, light ? 34 : 64), sg = glow * sv, hiS = Math.min(1, Math.max(0, sA) / 15), lowS = 1 - Math.min(1, Math.max(0, sA) / 8), R0 = Math.min(w, h) * .75 * (.65 + .35 * hiS);   // a low sun: smaller glow, warmer colour
     duskGlow(sA, sx, light, sv);
     if (sg > .01 && !light) {
       /* Dark-theme sun (owner's request 2026-12-06: a pale beige disc in a brownish glow looked dim and muddy): drawn with 'screen' so it ADDS
@@ -538,7 +557,7 @@
          old size (disc r 22, 16 on phones), upside down south of the equator; the glow is weaker for a thin crescent. */
       /* Step 3 (2026-12-07): it moves along its real path (skyXY) and is also drawn by day, as in the real sky: then only its lit part, pale
          (day = 1 from the sun at −2°, 0 below −8°: in between the two looks cross-fade; the dark side is gone in a bright twilight sky), no glow. */
-      const mr = BR, M = moonPic(mr), { ph, ill } = moonPh(), [mx, my] = skyXY(POS.moon, mr), day = Math.min(1, Math.max(0, (sA + 8) / 6)), mv = skyVis(mx, my, mr, 30), fade = Math.min(1, ill * 25) * mv;   // fades out within about a day of new moon, when it can't be seen
+      const mr = BR, M = moonPic(mr), { ph, ill } = moonPh(), [mx, my] = MP, day = Math.min(1, Math.max(0, (sA + 8) / 6)), mv = skyVis(mx, my, mr, 30), fade = Math.min(1, ill * 25) * mv;   // fades out within about a day of new moon, when it can't be seen
       if (day < 1) {   // the halo: pale blue, copper and fainter while Earth's umbra covers the moon (eclipses.js)
         const EL = typeof eclHero === 'function' ? eclHero() : null, red = EL && EL.k === 'l' ? EL.f : 0, hc = `${Math.round(190 + 40 * red)},${Math.round(205 - 110 * red)},${Math.round(255 - 180 * red)}`;
         const g = cx.createRadialGradient(mx, my, 0, mx, my, Math.min(w, h) * .38);
