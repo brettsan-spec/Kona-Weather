@@ -175,7 +175,7 @@ function push_take(array $r, int $now): array {
     'BearingRangeFrom10' => $rng[0] ?? null, 'BearingRangeTo10' => $rng[1] ?? null, 'domwinddir' => $dom,
     'Tbeaufort' => isset($S['aM']) ? 'F' . push_beaufort($S['aM']) : '', 'windrun' => $r1($S['wr'] ?? 0),
     'WindRoseData' => array_map(fn($v) => round($v, 1), $S['rose'] ?? array_fill(0, 16, 0)),
-    'press' => $r2($r['p']), 'pressL' => $r2($S['pL'] ?? null), 'pressH' => $r2($S['pH'] ?? null), 'presstrendval' => round($trend(1, $r['p']), 3),
+    'press' => $r2($r['p']), 'pressTL' => $r2($S['pL'] ?? null), 'pressTH' => $r2($S['pH'] ?? null),   // today's low / high: CumulusMX's names (its pressL / pressH are the all-time record low / high, 2026-12-25) 'presstrendval' => round($trend(1, $r['p']), 3),
     'rfall' => $r2($rf ?? ($S['rf'] ?? null)), 'rrate' => $r2($r['rr']), 'rrateTM' => $r2($S['rrM'] ?? null), 'TrrateTM' => $S['rrMt'] ?? '',
     'rmonth' => $r2($r['rm'] ?? (($S['mb'] ?? 0) + ($S['rf'] ?? 0))), 'ryear' => $r2($r['ry'] ?? (($S['yb'] ?? 0) + ($S['rf'] ?? 0))), 'LastRainTipISO' => $S['lr'] ?? '',
     'SolarRad' => $r['sr'] === null ? null : (int)round($r['sr']), 'SolarTM' => isset($S['srM']) ? (int)round($S['srM']) : null, 'CurrentSolarMax' => (int)round($cs),

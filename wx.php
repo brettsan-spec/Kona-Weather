@@ -203,7 +203,7 @@ if ($a === 'now') {
     'wgustTM' => $g ? $r1(max($g['wind_gusts_10m'], $c['wind_gusts_10m'])) : $r1($c['wind_gusts_10m']), 'TwgustTM' => $g ? $g['hm'] : '',
     'windrun' => $r1(array_sum($nz($col($T, 'wind_speed_10m')))),                                              // miles: one hour at each hourly speed
     'bearing' => $c['wind_direction_10m'], 'avgbearing' => $c['wind_direction_10m'], 'domwinddir' => $dom === null ? '' : DIRS16[dir16($dom)],
-    'press' => $r2($c['pressure_msl'] / HPA_IN), 'pressL' => $press ? $r2(min($press) / HPA_IN) : null, 'pressH' => $press ? $r2(max($press) / HPA_IN) : null,
+    'press' => $r2($c['pressure_msl'] / HPA_IN), 'pressTL' => $press ? $r2(min($press) / HPA_IN) : null, 'pressTH' => $press ? $r2(max($press) / HPA_IN) : null,   // today's low / high under CumulusMX's names (pressL / pressH there are the all-time record low / high, 2026-12-25)
     'presstrendval' => $p3 === null ? 0 : round(($c['pressure_msl'] - $p3) / 3 / HPA_IN, 3),                // inHg per hour
     'rfall' => $r2(array_sum($nz($col($T, 'precipitation')))), 'rrate' => $r2(($c['precipitation'] ?? 0) * 4),   // current = the last 15 minutes
     'rrateTM' => $rp ? $r2($rp['precipitation']) : 0, 'TrrateTM' => $rp && $rp['precipitation'] > 0 ? $rp['hm'] : '',

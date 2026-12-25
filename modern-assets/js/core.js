@@ -9,7 +9,7 @@
    DECLARES (70): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, unitsFor, U0, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, cbFt, cbU, cbV, cbDew, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, UREG, tl, tlc, lc, applyI18n, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, isHome, atHome, xwOn, placeKey, statsUrl, posQs, placeQs, locToday, UTCd, addD, addY, monthsBack, span
    NEEDS AT LOAD TIME (must already be loaded): i18n-early.js: LANG (first-visit units)
    USES AT RUN TIME (from other files):
-      config.js: CFG, K, LOC, LOC_HOME
+      config.js: CFG, K, LOC, LOC_HOME (K also at load time: the pressTL / pressTH fix below the station block)
       site-settings.php: SITE.station (at load time: puts the admin Station page's values over CFG / LOC_HOME), SITE.noxw
       i18n-early.js: I18N, LANG, LANGS
    ============================================================================= */
@@ -24,6 +24,12 @@
   Object.assign(LOC_HOME, { lat:s.lat, lon:s.lon, tz:s.tz, tzAbbr:'', name:s.name, region:s.region, country:s.country, cc:s.cc, horizon:s.horizon });   // tzAbbr: TZ_ABBR below knows JST and KST
   CFG.noStation = !!s.none;   // no weather station (2026-12-16): see atHome below
 })();
+/* Today's pressure low / high are pressTL / pressTH in realtimegauges.txt. pressL / pressH are NOT today's: CumulusMX writes the station's
+   all-time record low / high there (the gauges' scale; Fujisato 2026-12-25: pressH 30.56 inHg = 1034.9 hPa = the 2025-12-23 record, while
+   today's high was 30.26 and the 12-month high 30.54), which made the Barometer card's
+   12-month bar show a false "New high today". config.js mapped them wrongly from the start; a downloaded copy keeps its own config.js
+   through updates (REL_KEEP), so the old mapping is corrected here. */
+if (K.pressHi === 'pressH') K.pressHi = 'pressTH'; if (K.pressLo === 'pressL') K.pressLo = 'pressTL';
 
 /* ================= HELPERS ================= */
 const $ = id => document.getElementById(id);

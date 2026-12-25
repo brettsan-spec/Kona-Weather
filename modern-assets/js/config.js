@@ -55,7 +55,7 @@ const K = {
   temp:'temp', tempHi:'tempTH', tempLo:'tempTL', feels:'feelslike', dew:'dew', hum:'hum', wchill:'wchill',
   tempTrend:'temptrend', wavg:'wspeed', wgust:'wgust', wgustMax:'wgustTM', wgustMaxT:'TwgustTM', windrun:'windrun', wlatest:'wlatest', bearing:'bearing',
   avgBearing:'avgbearing', domDir:'domwinddir', bft:'Tbeaufort', brFrom:'BearingRangeFrom10', brTo:'BearingRangeTo10',
-  press:'press', pressLo:'pressL', pressHi:'pressH', pressTrend:'presstrendval',
+  press:'press', pressLo:'pressTL', pressHi:'pressTH', pressTrend:'presstrendval',
   rain:'rfall', rate:'rrate', rainMonth:'rmonth' /*(*)*/, rainYear:'ryear' /*(*)*/,
   ratePeak:'rrateTM', ratePeakT:'TrrateTM', lastRain:'LastRainTipISO', sunHours:'sunhours' /*(*)*/,
   uv:'UV', uvMax:'UVTH', solar:'SolarRad', solarMax:'SolarTM', solarTheory:'CurrentSolarMax',
@@ -64,5 +64,5 @@ const K = {
 };
 
 /* Demo values (your sample file, plus fields it lacks) */
-const MOCK = {"WindRoseData":[771,230,34,0,0,0,8,0,10,98,487,2732,7785,9500,6658,2161],"date":"15:48","temp":"41.4","tempTL":"41.4","tempTH":"49.1","dew":"30.9","feelslike":"35.3","wchill":"35.3","hum":"66","temptrend":"-0.7","wspeed":"10","wgust":"24","wgustTM":"31","TwgustTM":"14:22","windrun":"96.4","wlatest":"20","bearing":"304","avgbearing":"309","domwinddir":"WNW","Tbeaufort":"F4","press":"29.59","pressL":"29.22","pressH":"30.56","presstrendval":"0.00","rfall":"0.26","rrate":"0.00","rrateTM":"0.33","TrrateTM":"07:07","rmonth":"3.1","ryear":"54.5","sunhours":"3.2","LastRainTipISO":"2026-11-19 12:48","UV":"0.0","UVTH":"1.8","SolarRad":"5","SolarTM":"527","CurrentSolarMax":"10","forecast":"Mostly cloudy and cooler. Precipitation possible within 12 hours, possibly heavy at times. Windy.","version":"5.2.0","build":"5026","tempunit":"F","windunit":"mph","pressunit":"in","rainunit":"in"};
+const MOCK = {"WindRoseData":[771,230,34,0,0,0,8,0,10,98,487,2732,7785,9500,6658,2161],"date":"15:48","temp":"41.4","tempTL":"41.4","tempTH":"49.1","dew":"30.9","feelslike":"35.3","wchill":"35.3","hum":"66","temptrend":"-0.7","wspeed":"10","wgust":"24","wgustTM":"31","TwgustTM":"14:22","windrun":"96.4","wlatest":"20","bearing":"304","avgbearing":"309","domwinddir":"WNW","Tbeaufort":"F4","press":"29.59","pressTL":"29.48","pressTH":"29.71","pressL":"29.22","pressH":"30.56","presstrendval":"0.00","rfall":"0.26","rrate":"0.00","rrateTM":"0.33","TrrateTM":"07:07","rmonth":"3.1","ryear":"54.5","sunhours":"3.2","LastRainTipISO":"2026-11-19 12:48","UV":"0.0","UVTH":"1.8","SolarRad":"5","SolarTM":"527","CurrentSolarMax":"10","forecast":"Mostly cloudy and cooler. Precipitation possible within 12 hours, possibly heavy at times. Windy.","version":"5.2.0","build":"5026","tempunit":"F","windunit":"mph","pressunit":"in","rainunit":"in"};
 
