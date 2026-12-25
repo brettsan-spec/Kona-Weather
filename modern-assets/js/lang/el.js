@@ -1348,5 +1348,5 @@ Object.assign(I18N, {
   "Near the high": "Κοντά στο υψηλό",
   "Near the low": "Κοντά στο χαμηλό",
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "Τελευταίοι 12 μήνες: χαμηλότερη {lo} στις {ld}, υψηλότερη {hi} στις {hd}. Τώρα {v}.",
-  "The bar runs from the lowest to the highest pressure of the past 12 months. The dot is now, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "Η μπάρα πηγαίνει από τη χαμηλότερη ως την υψηλότερη πίεση των τελευταίων 12 μηνών. Η κουκκίδα είναι η τωρινή τιμή, το μπλε τμήμα το σημερινό εύρος. Η χαμηλή πίεση φέρνει συχνά άστατο καιρό, η υψηλή σταθερό.",
+  "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "Η μπάρα πηγαίνει από τη χαμηλότερη ως την υψηλότερη πίεση των τελευταίων 12 μηνών. Η γραμμή «Τώρα» είναι η τωρινή τιμή, το μπλε τμήμα το σημερινό εύρος. Η χαμηλή πίεση φέρνει συχνά άστατο καιρό, η υψηλή σταθερό.",
 });

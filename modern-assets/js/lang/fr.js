@@ -108,7 +108,7 @@ Object.assign(I18N, {
   'Wind': 'Vent',
   'Modern': 'Moderne',
   'Simple': 'Simple',
-  'Now': 'Instant',
+  'Now': 'Instant', 'pyr|Now': 'Maintenant',
   'Average': 'Moyen',
   'Gust': 'Rafale',
   'Peak gust today': 'Rafale max. aujourd\'hui',
@@ -1348,5 +1348,5 @@ Object.assign(I18N, {
   "Near the high": "Proche du maximum",
   "Near the low": "Proche du minimum",
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "12 derniers mois : minimum {lo} le {ld}, maximum {hi} le {hd}. Maintenant {v}.",
-  "The bar runs from the lowest to the highest pressure of the past 12 months. The dot is now, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "La barre va de la pression la plus basse à la plus haute des 12 derniers mois. Le point indique la valeur actuelle, la partie bleue l’amplitude du jour. Une basse pression annonce souvent un temps instable, une haute pression un temps stable.",
+  "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "La barre va de la pression la plus basse à la plus haute des 12 derniers mois. La ligne « Maintenant » indique la valeur actuelle, la partie bleue l’amplitude du jour. Une basse pression annonce souvent un temps instable, une haute pression un temps stable.",
 });

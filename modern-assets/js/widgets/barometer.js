@@ -10,8 +10,8 @@
    USES AT RUN TIME (from other files):
       widgets/history-24h.js: S
       widgets/history-period.js: hDate (dates under the 12-month bar)
-      core.js: $, P, U, f, locHM, num, set, tzOff, tl, atHome, locToday
-   DOM IDs TOUCHED: p3h, pgraph, ph, pl, press, ptbadge, ptrend, ptxt, punit, pyr, pyrst, pyrbox, pyrday, pyrnow, pylo, pylod, pyhi, pyhid
+      core.js: $, P, U, f, locHM, num, set, tzOff, tl, tlc, atHome, locToday
+   DOM IDs TOUCHED: p3h, pgraph, ph, pl, press, ptbadge, ptrend, ptxt, punit, pyr, pyrst, pyrbox, pyrday, pyrnow, pyrnt, pyrnw, pyrnv, pylo, pylod, pyhi, pyhid
    ============================================================================= */
 /* ================= BAROMETER: 12-hour graph =================
    History comes from stats.php (Monthly table, 10-min buckets). Live readings only nudge the newest point and add a
@@ -77,7 +77,7 @@ function renderBarometer(d, c) {
   renderPressYear(pr, p('pressHi'), p('pressLo'));
 }
 /* Past 12 months (owner's request 2026-12-25, UI/UX choice: one bar answers "is this high or low?" without reading a chart): the track runs
-   from the lowest to the highest pressure of the past 12 months, the blue part is today's low → high, the dot is now. stats.php live.press =
+   from the lowest to the highest pressure of the past 12 months, the blue part is today's low → high, the needle labelled "Now {v}" is now (a ball hid the exact place, owner 2026-12-25). stats.php live.press =
    the range BEFORE today; today's live high / low (CumulusMX pressH / pressL) are merged in here, so a new 12-month high or low shows at
    once (status badge, "Today" under that end) and the dot never runs off the bar. Rolling 12 months, not the calendar year, so it means
    something on 2 January too. Home station only: S.press is null for places (Open-Meteo's daily data has no pressure) and with < 30 days. */
@@ -93,10 +93,12 @@ function renderPressYear(now, th, tlo) {
   if (!rec) st = pos >= .85 ? 'Near the high' : pos <= .15 ? 'Near the low' : '';
   el.hidden = false;
   $('pyrday').style.left = (q(tL) * 100).toFixed(2) + '%'; $('pyrday').style.width = ((q(tH) - q(tL)) * 100).toFixed(2) + '%'; $('pyrnow').style.left = (pos * 100).toFixed(2) + '%';
+  const nt = $('pyrnt'); nt.style.left = (pos * 100).toFixed(2) + '%'; nt.style.transform = 'translateX(' + (-pos * 100).toFixed(2) + '%)';   // label over the needle: left-aligned at the low end, centred mid-way, right-aligned at the high end, so it always fits
+  $('pyrnw').textContent = tlc('pyr', 'Now'); set('pyrnv', f(P(now), dp));
   const dt = x => x === td ? tl('Today') : hDate(x, Object.assign({ day:'numeric', month:'short' }, x.slice(0, 4) === td.slice(0, 4) ? {} : { year:'numeric' }));
   set('pylo', f(P(lo.v), dp)); set('pyhi', f(P(hi.v), dp)); $('pylod').textContent = dt(lo.d); $('pyhid').textContent = dt(hi.d);
   const s = $('pyrst'); set('pyrst', st ? tl(st) : ''); s.classList.toggle('m', !rec); s.toggleAttribute('data-rec', rec);   // muted words, or a badge for a new 12-month high / low
   const u = ' ' + U.p, b = $('pyrbox');
   b.setAttribute('aria-label', tl('Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.', { lo:f(P(lo.v), dp) + u, ld:dt(lo.d), hi:f(P(hi.v), dp) + u, hd:dt(hi.d), v:f(P(now), dp) + u }));
-  b.dataset.tip = tl('The bar runs from the lowest to the highest pressure of the past 12 months. The dot is now, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.');
+  b.dataset.tip = tl('The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.');
 }

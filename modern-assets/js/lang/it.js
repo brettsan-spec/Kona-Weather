@@ -1348,5 +1348,5 @@ Object.assign(I18N, {
   "Near the high": "Vicino al massimo",
   "Near the low": "Vicino al minimo",
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "Ultimi 12 mesi: minima {lo} il {ld}, massima {hi} il {hd}. Ora {v}.",
-  "The bar runs from the lowest to the highest pressure of the past 12 months. The dot is now, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "La barra va dalla pressione più bassa alla più alta degli ultimi 12 mesi. Il punto è il valore attuale, la parte blu l’escursione di oggi. La bassa pressione porta spesso tempo instabile, l’alta pressione tempo stabile.",
+  "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "La barra va dalla pressione più bassa alla più alta degli ultimi 12 mesi. La linea «Ora» è il valore attuale, la parte blu l’escursione di oggi. La bassa pressione porta spesso tempo instabile, l’alta pressione tempo stabile.",
 });

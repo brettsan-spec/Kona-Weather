@@ -629,13 +629,14 @@ html.light{--tline:rgba(15,23,42,.1);--tbg:rgba(15,23,42,.04);--tbd:rgba(15,23,4
    part = today's low → high (pressure blue like the graph), the dot = now, in the text colour with a card-coloured ring so it stands out
    on the blue too. A new 12-month high / low turns the status into a badge. */
 .pyr{border-top:1px solid var(--tline);padding-top:.45rem;margin-top:.45rem;display:flex;flex-direction:column;gap:.2rem}
-[data-card=pressure]:has(.pyr:not([hidden])) #pgraph{min-height:4rem}   /* with the 12-month bar the graph may be a little shorter, so the card keeps the row's height */
+[data-card=pressure]:has(.pyr:not([hidden])) #pgraph{min-height:3rem}   /* with the 12-month bar the graph may be a little shorter, so the card keeps the row's height */
 .pyrh{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;min-height:1.25rem}
 #pyrst{text-align:right} #pyrst[data-rec]{padding:0 .5rem;border-radius:9999px;border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acct) 20%,transparent);font-weight:600}
-.pyrbar{padding:.3rem 0;outline-offset:2px;border-radius:4px}
+.pyrbar{padding:0 0 .3rem;outline-offset:2px;border-radius:4px}
+.pyrnl{position:relative;height:1rem;line-height:1rem;margin-bottom:.2rem} #pyrnt{position:absolute;top:0;white-space:nowrap} #pyrnv{font-weight:700}   /* "Now 996.6" above the needle; JS slides it by -pos·100 % so it never leaves the card */
 .pyrtrk{position:relative;height:.5rem;border-radius:999px}
 #pyrday{position:absolute;top:0;bottom:0;min-width:4px;border-radius:999px;background:#38bdf8} html.light #pyrday{background:#0284c7}
-#pyrnow{position:absolute;top:50%;width:.8rem;height:.8rem;margin:-.4rem 0 0 -.4rem;border-radius:50%;background:var(--fg);box-shadow:0 0 0 2px #162033} html.light #pyrnow{box-shadow:0 0 0 2px #fff}
+#pyrnow{position:absolute;top:-.3rem;bottom:-.3rem;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--fg);box-shadow:0 0 0 1.5px #162033} html.light #pyrnow{box-shadow:0 0 0 1.5px #fff}   /* a thin needle (bullet-chart marker), not a ball: its width hid ~2 % of the range (owner 2026-12-25) */
 .pyrl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.75rem;line-height:1.25rem} .pyrl>span{min-width:0;overflow-wrap:anywhere} .pyrl b{font-weight:600}
 .tbadge{display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .6rem;border-radius:9999px;border:1px solid var(--tbd);background:var(--tbg);color:var(--fg);line-height:1.15rem;white-space:nowrap}
 .tbadge.flash,.tbadge .flash{border-radius:9999px}

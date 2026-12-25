@@ -1349,5 +1349,5 @@ Object.assign(I18N, {
   "Near the high": "接近最高",
   "Near the low": "接近最低",
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "過去 12 個月：最低 {lo}（{ld}），最高 {hi}（{hd}）。目前 {v}。",
-  "The bar runs from the lowest to the highest pressure of the past 12 months. The dot is now, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "橫條從過去 12 個月的最低氣壓延伸到最高氣壓。圓點是目前數值，藍色部分是今天的變化範圍。低氣壓常帶來不穩定的天氣，高氣壓則較穩定。",
+  "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "橫條從過去 12 個月的最低氣壓延伸到最高氣壓。標示「現在」的線是目前數值，藍色部分是今天的變化範圍。低氣壓常帶來不穩定的天氣，高氣壓則較穩定。",
 });

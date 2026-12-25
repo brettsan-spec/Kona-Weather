@@ -983,5 +983,5 @@ Object.assign(I18N, {
   "Near the high": "最高に近い",
   "Near the low": "最低に近い",
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "過去12か月：最低 {lo}（{ld}）、最高 {hi}（{hd}）。現在 {v}。",
-  "The bar runs from the lowest to the highest pressure of the past 12 months. The dot is now, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "バーは過去12か月の最低気圧から最高気圧までを表します。点は現在、青い部分は今日の変動幅です。低気圧は天気が崩れやすく、高気圧は安定しやすい傾向があります。",
+  "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "バーは過去12か月の最低気圧から最高気圧までを表します。「現在」の線は現在の値、青い部分は今日の変動幅です。低気圧は天気が崩れやすく、高気圧は安定しやすい傾向があります。",
 });

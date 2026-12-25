@@ -1348,5 +1348,5 @@ Object.assign(I18N, {
   "Near the high": "최고에 가까움",
   "Near the low": "최저에 가까움",
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "지난 12개월: 최저 {lo}({ld}), 최고 {hi}({hd}). 현재 {v}.",
-  "The bar runs from the lowest to the highest pressure of the past 12 months. The dot is now, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "막대는 지난 12개월의 최저 기압부터 최고 기압까지를 나타냅니다. 점은 현재 값, 파란 부분은 오늘의 변동 폭입니다. 저기압은 날씨가 불안정해지기 쉽고, 고기압은 안정적인 경우가 많습니다.",
+  "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "막대는 지난 12개월의 최저 기압부터 최고 기압까지를 나타냅니다. '현재' 선은 현재 값, 파란 부분은 오늘의 변동 폭입니다. 저기압은 날씨가 불안정해지기 쉽고, 고기압은 안정적인 경우가 많습니다.",
 });
