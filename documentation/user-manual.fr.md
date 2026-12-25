@@ -325,7 +325,7 @@ Les deux partagent le même cadran : un anneau de graduations (tous les 5°, plu
 <a id="7-barometer"></a>
 ## 7. Baromètre
 
-<img src="images/barometer.webp" alt="La carte Baromètre : 998,6 hPa avec un badge jaune En baisse (−6,4 en 3 h), un graphique des 12 dernières heures, le minimum et le maximum sur 12 h et la barre 12 derniers mois de 989,5 (2 mai) à 1034,2 (2 déc.) avec l’amplitude du jour en bleu et un point pour maintenant" width="300">
+<img src="images/barometer.webp" alt="La carte Baromètre : 995,9 hPa avec un badge jaune En baisse (−6,4 en 3 h), un graphique des 12 dernières heures, le minimum et le maximum sur 12 h et la barre 12 derniers mois de 989,5 (2 mai) à 1034,2 (2 déc.) avec l’amplitude du jour en bleu et un trait « Maintenant 995,9 »" width="300">
 
 *Le baromètre avec son graphique sur 12 heures et la barre des 12 derniers mois, un jour de pression en baisse rapide.*
 

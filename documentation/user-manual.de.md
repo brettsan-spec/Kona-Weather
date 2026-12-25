@@ -325,7 +325,7 @@ Beide nutzen dasselbe Zifferblatt: einen Ring aus Teilstrichen (alle 5°, länge
 <a id="7-barometer"></a>
 ## 7. Barometer
 
-<img src="images/barometer.webp" alt="Die Barometerkarte: 998,6 hPa mit gelbem Badge Fallend (−6,4 in 3 h), ein Diagramm der letzten 12 Stunden, 12-h-Tief und -Hoch und der Balken Letzte 12 Monate von 989,5 (2. Mai) bis 1034,2 (2. Dez.) mit der heutigen Spanne in Blau und einem Punkt für jetzt" width="300">
+<img src="images/barometer.webp" alt="Die Barometerkarte: 995,9 hPa mit gelbem Badge Fallend (−6,4 in 3 h), ein Diagramm der letzten 12 Stunden, 12-h-Tief und -Hoch und der Balken Letzte 12 Monate von 989,5 (2. Mai) bis 1034,2 (2. Dez.) mit der heutigen Spanne in Blau und einer Linie „Jetzt 995,9“" width="300">
 
 *Das Barometer mit seinem 12-Stunden-Diagramm und dem Balken der letzten 12 Monate, an einem Tag mit schnell fallendem Druck.*
 

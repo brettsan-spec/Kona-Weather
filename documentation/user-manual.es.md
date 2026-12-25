@@ -325,7 +325,7 @@ Ambos comparten la misma esfera: un anillo de marcas (cada 5°, más largas cada
 <a id="7-barometer"></a>
 ## 7. Barómetro
 
-<img src="images/barometer.webp" alt="La tarjeta Barómetro: 998,6 hPa con una insignia amarilla Bajando (−6,4 en 3 h), un gráfico de las últimas 12 horas, la mínima y máxima de 12 h y la barra Últimos 12 meses de 989,5 (2 may) a 1034,2 (2 dic) con el rango de hoy en azul y un punto para ahora" width="300">
+<img src="images/barometer.webp" alt="La tarjeta Barómetro: 995,9 hPa con una insignia amarilla Bajando (−6,4 en 3 h), un gráfico de las últimas 12 horas, la mínima y máxima de 12 h y la barra Últimos 12 meses de 989,5 (2 may) a 1034,2 (2 dic) con el rango de hoy en azul y una línea «Ahora 995,9»" width="300">
 
 *El barómetro con su gráfico de 12 horas y la barra de los últimos 12 meses, en un día de presión que baja rápido.*
 

@@ -325,7 +325,7 @@ Entrambi hanno lo stesso quadrante: un anello di tacche (ogni 5°, più lunghe o
 <a id="7-barometer"></a>
 ## 7. Barometro
 
-<img src="images/barometer.webp" alt="Il riquadro Barometro: 998,6 hPa con un badge giallo In calo (−6,4 in 3 h), un grafico delle ultime 12 ore, minima e massima delle 12 h e la barra Ultimi 12 mesi da 989,5 (2 mag) a 1034,2 (2 dic) con l’escursione di oggi in blu e un punto per adesso" width="300">
+<img src="images/barometer.webp" alt="Il riquadro Barometro: 995,9 hPa con un badge giallo In calo (−6,4 in 3 h), un grafico delle ultime 12 ore, minima e massima delle 12 h e la barra Ultimi 12 mesi da 989,5 (2 mag) a 1034,2 (2 dic) con l’escursione di oggi in blu e una linea «Ora 995,9»" width="300">
 
 *Il barometro con il grafico di 12 ore e la barra degli ultimi 12 mesi, in un giorno di pressione in rapido calo.*
 
