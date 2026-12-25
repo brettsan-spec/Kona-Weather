@@ -766,3 +766,11 @@ html.light .rmb{filter:grayscale(1) brightness(1.04)}          /* a blue sea hid
 /* Room kept from the first paint (scripts are `defer`, audit 2026-12-23): the warnings strip is 36 px once #wbtn exists, the 5-day tiles 136 px */
 #wstrip{min-height:36px}
 #aeris:empty{min-height:8.5rem}
+/* The shared tooltip for every title="" on the page (app.js ttShow; owner's report 2026-12-26: two tooltip looks). Same box as .tip::after
+   (base.css), but fixed and in the top layer (popover), so it is never cut off by a card or hidden behind a popup. */
+.ttip{position:fixed;inset:auto;left:0;top:0;margin:0;z-index:70;width:max-content;max-width:min(17rem,85vw);padding:.6rem .8rem;border-radius:.9rem;background:rgba(15,23,42,.97);color:#e2e8f0;border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 28px rgba(0,0,0,.35);font:400 .75rem/1.45 var(--font,Manrope),sans-serif;white-space:pre-line;text-align:left;pointer-events:none;overflow:visible;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
+.ttip:not([popover]):not(.on){display:none}
+.ttip.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.ttip{transition:none;transform:none}}
+/* The Now card headline is a block <p>: as wide as its text, so its change-flash lights up the words, not the whole card row (owner's iPad report 2026-12-26) */
+#summary{width:fit-content;max-width:100%}

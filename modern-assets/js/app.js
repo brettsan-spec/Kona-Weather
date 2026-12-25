@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (25): poll, liveState, liveTip, reloadForPlace, RM_WBOX, setRadar, labels, fitTip, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
+   DECLARES (31): poll, liveState, liveTip, reloadForPlace, RM_WBOX, setRadar, labels, fitTip, TT, ttBox, ttHide, ttPlace, ttShow, ttFind, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
              themeTick, markTheme, thBusy, markUnits, thAct, thWait, applyCompass, HCH, hcOnly
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
@@ -217,6 +217,61 @@ function fitTip(e) {
   t.style.setProperty('--tipx', Math.round(Math.max(edge, Math.min(left, vw - edge - w)) - left) + 'px');
 }
 document.addEventListener('pointerover', fitTip); document.addEventListener('focusin', fitTip);
+
+/* One tooltip look for the whole page (owner's report 2026-12-26: the road chip showed the browser's own black box while the trend chip showed
+   the site's rounded tooltip). Every element with a title="" (chips, forecast tiles, bars, buttons… about 20 places, also titles set later)
+   gets the same dark rounded box as .tip (base.css). While it shows, the title moves to data-ttl so the browser's own box can't appear
+   too, and the box is the element's aria-describedby (screen readers keep the text). It is a manual popover, so it is drawn in the browser's top
+   layer, above cards and open popups. Mouse/pen hover after 150 ms, or keyboard focus; touch never had title tooltips. Esc, a press, a scroll
+   or the element leaving the page hides it. Never set a title through this box: just set the element's title as before. */
+const TT = { el:null, at:null, tm:0, mo:null };
+function ttBox() {
+  if (TT.el) return TT.el;
+  const b = TT.el = document.createElement('div'); b.id = 'ttip'; b.className = 'ttip'; b.setAttribute('role', 'tooltip');
+  if (b.showPopover) b.popover = 'manual';
+  document.body.appendChild(b); return b;
+}
+function ttHide() {
+  clearTimeout(TT.tm); const a = TT.at; if (!a) return; TT.at = null; if (TT.mo) TT.mo.disconnect();
+  if (a.dataset.ttl != null && !a.hasAttribute('title')) a.setAttribute('title', a.dataset.ttl);
+  delete a.dataset.ttl;
+  const d = (a.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== 'ttip').join(' ');
+  if (d) a.setAttribute('aria-describedby', d); else a.removeAttribute('aria-describedby');
+  const b = TT.el; b.classList.remove('on'); try { b.hidePopover && b.hidePopover(); } catch (e) {}
+}
+function ttPlace() {
+  const a = TT.at, b = TT.el; if (!a || !b) return;
+  const r = a.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = innerHeight, w = b.offsetWidth, h = b.offsetHeight, edge = 8;
+  let top = r.top - h - 8; if (top < edge) top = Math.min(r.bottom + 8, vh - h - edge);   // above like .tip, below when there is no room
+  b.style.left = Math.round(Math.max(edge, Math.min(r.left, vw - edge - w))) + 'px'; b.style.top = Math.round(Math.max(edge, top)) + 'px';
+}
+function ttShow(a) {
+  if (TT.at === a) return; ttHide();
+  const txt = a.getAttribute('title'); if (!txt || !txt.trim()) return;
+  const b = ttBox(); TT.at = a; a.dataset.ttl = txt; a.removeAttribute('title');
+  a.setAttribute('aria-describedby', ((a.getAttribute('aria-describedby') || '') + ' ttip').trim());
+  b.textContent = txt;
+  try { b.showPopover && b.showPopover(); } catch (e) {}
+  ttPlace(); b.classList.add('on');
+  // Code that rewrites the title while the box shows (live values) updates the box instead of bringing the browser's own one back
+  TT.mo = TT.mo || new MutationObserver(() => { const x = TT.at; if (!x) return; if (!x.isConnected) { ttHide(); return; }
+    const t = x.getAttribute('title'); if (t != null) { x.dataset.ttl = t; x.removeAttribute('title'); if (t.trim()) { TT.el.textContent = t; ttPlace(); } else ttHide(); } });
+  TT.mo.observe(a, { attributes:true, attributeFilter:['title'] }); TT.mo.observe(document.body, { childList:true, subtree:true });
+}
+const ttFind = n => n && n.closest ? n.closest('[title]:not(svg title, iframe, html, head, link, style)') : null;
+document.addEventListener('pointerover', e => {
+  if (e.pointerType === 'touch') return;
+  const a = ttFind(e.target);
+  if (!a) { if (TT.at && !TT.at.contains(e.target)) ttHide(); clearTimeout(TT.tm); return; }
+  if (a === TT.at) return;
+  clearTimeout(TT.tm); if (TT.at) ttHide(); TT.tm = setTimeout(() => { if (a.isConnected && a.matches(':hover')) ttShow(a); }, 150);
+});
+document.addEventListener('pointerout', e => { const a = TT.at; if (a && !(e.relatedTarget && a.contains(e.relatedTarget)) && document.activeElement !== a) ttHide(); });
+document.addEventListener('focusin', e => { const a = ttFind(e.target); if (a && a === e.target && a.matches(':focus-visible')) ttShow(a); });
+document.addEventListener('focusout', e => { if (TT.at && e.target === TT.at) ttHide(); });
+document.addEventListener('pointerdown', ttHide, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ttHide(); });
+addEventListener('scroll', ttHide, { passive:true, capture:true }); addEventListener('resize', ttHide);
 
 /* Place name in the title, header, clock and "Now in …" (from LOC in config.js). The HTML already holds the station's text for
    the first paint; this rewrites it whenever the place changes (go-global plan, step 3). */

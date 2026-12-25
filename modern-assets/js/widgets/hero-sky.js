@@ -5,11 +5,13 @@
             and icon, the animation preview menu, and renderHeroSky() which feeds a live reading into the logic.
    STAGE A: original code moved verbatim. STAGE B: added at the end - renderHeroSky() whose body is the
    precipUpdate({...}) call of the old render(), verbatim, plus a destructuring line.
-   DECLARES (16): PV_GROUPS, PV_ALL, PV_MODES, PV_LABEL, pvI, SKY, liveSky, condHint, fogLevel, AQ, loadAQ, HINT, precipUpdate, pvClose, pvDraw, renderHeroSky
+   DECLARES (17): PV_GROUPS, PV_ALL, PV_MODES, PV_LABEL, pvI, SKY, liveSky, condHint, fogLevel, AQ, loadAQ, precipElse, HINT, precipUpdate, pvClose, pvDraw, renderHeroSky
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
       widgets/forecast.js: hourly
+      widgets/outlook.js: XW (nowcast, typeof-checked)
+      widgets/snow.js: SNOW, snowHere (JMA gauges, typeof-checked)
       widgets/hero-warnings.js: WARN, wClose
       config.js: CFG
       app.js: thAuto (typeof-checked: the night look follows the Auto theme)
@@ -77,6 +79,21 @@ async function loadAQ() {
     AQ.pm = Number.isFinite(+pm) && pm !== null ? +pm : null; AQ.dust = Number.isFinite(+du) && du !== null ? +du : null; AQ.at = Date.now();
   } catch (e) { /* keep the last values */ }
 }
+/* Precipitation the rain gauge can miss (owner's report 2026-12-26: "Sunny" under a "Snowing now" chip in heavy snow; snow plugs the Davis gauge,
+   so it reads 0). Other evidence, used only for "now": the Xweather minute-by-minute nowcast (outlook.js XW.nc, the same one the "Snowing now"
+   chip reads; ≤ 15 min old and wet at this minute), and at home in Japan JMA's heated rain gauge / snow gauge (snow.js SNOW: last hour,
+   ≤ 80 min old). Returns null or {mmh (mm/h, for the strength), snow (one of them says snow)}. */
+function precipElse() {
+  const t = Date.now(), out = { mmh:0, snow:false, on:false };
+  const nc = typeof XW !== 'undefined' && XW.nc && XW.nc.ok && t - XW.ncAt < 15 * 60e3 ? XW.nc : null, ts = t / 1000;
+  if (nc && nc.start != null && nc.start <= ts + 30 && (nc.end == null || nc.end > ts)) { out.on = true; out.mmh = Math.max(out.mmh, nc.peakMmh || 0); out.snow = out.snow || !!nc.snow; }
+  if (typeof SNOW !== 'undefined' && SNOW && SNOW.ok && typeof snowHere === 'function' && snowHere()) {
+    const sn = SNOW.snow, pr = SNOW.prec, fresh = x => x && x.at && t - x.at < 80 * 60e3;
+    if (fresh(sn) && sn.n1 > 0) { out.on = true; out.snow = true; out.mmh = Math.max(out.mmh, sn.n1); }        // 1 cm of new snow ≈ 1 mm of water
+    if (fresh(pr) && pr.h1 >= .5) { out.on = true; out.mmh = Math.max(out.mmh, pr.h1); }
+  }
+  return out.on ? out : null;
+}
 const HINT = { thunder:/thunder|lightning|t-?storm/, hail:/\bhail/, sleet:/sleet|ice pellets?|wintry mix|rain and snow|snow and rain|rain\/snow/, frz:/freezing (rain|drizzle)|glaze/, drizzle:/drizzle/ };
 function precipUpdate(o) {
   // Night, or the darkness of a (nearly) total solar eclipse; a ?eclipse= preview shows the sky at the eclipse's time (eclipses.js)
@@ -88,19 +105,21 @@ function precipUpdate(o) {
   const skyPrev = ['sunny', 'partly', 'overcast'].includes(m), fogPrev = m === 'fog' || m === 'dense', clearPrev = ['hot', 'frost', 'haze', 'dust'].includes(m);
   const PV = { light:['rain', 1], heavy:['rain', 3], drizzle:['rain', 1], thunder:['rain', 3], hail:['hail', 2], snow:['snow', 2], blizzard:['snow', 3], sleet:['sleet', 2], frz:['frz', 2] };
   let type = 'none', level = 0, storm = 0, fine = 0;
+  const ex = m ? null : precipElse(), gauge = !m && o.rate > 0, rate = gauge ? o.rate : ex ? ex.mmh / 25.4 : 0;   // in/h
   if (m && PV[m]) { [type, level] = PV[m]; storm = m === 'thunder' ? 1 : 0; fine = m === 'drizzle' ? 1 : 0; }
-  else if (!m && o.rate > 0) {
-    level = o.rate >= .3 ? 3 : o.rate >= .1 ? 2 : 1;
-    // The rain gauge ticking near or below freezing is read as snow unless the hint text says freezing rain or sleet; hail needs the hint text too
-    if (o.tF <= 34) type = HINT.frz.test(hint) ? 'frz' : HINT.sleet.test(hint) ? 'sleet' : 'snow';
+  else if (gauge || ex) {
+    level = rate >= .3 ? 3 : rate >= .1 ? 2 : 1;
+    // The rain gauge ticking near or below freezing is read as snow unless the hint text says freezing rain or sleet; hail needs the hint text too.
+    // Up to 39 °F it is snow too when the nowcast or JMA's snow gauge says snow (wet snow falls at a few degrees above freezing; 34.5 °F said "Rain")
+    if (o.tF <= 34 || (ex && ex.snow && o.tF <= 39)) type = HINT.frz.test(hint) ? 'frz' : HINT.sleet.test(hint) ? 'sleet' : 'snow';
     else if (o.tF <= 40 && HINT.sleet.test(hint)) type = 'sleet';
     else if (HINT.hail.test(hint)) type = 'hail';
     else type = 'rain';
     if (type === 'rain' || type === 'hail') {
-      storm = (HINT.thunder.test(hint) || (WARN.src === 'jma' && WARN.codes.has('14') && o.rate >= .1 && o.gust >= 20)) ? 1 : 0;
+      storm = (HINT.thunder.test(hint) || (WARN.src === 'jma' && WARN.codes.has('14') && rate >= .1 && o.gust >= 20)) ? 1 : 0;
       if (storm) level = Math.max(level, 2);
     }
-    if (type === 'rain' && !storm && level === 1 && (HINT.drizzle.test(hint) || o.rate < .02)) fine = 1;
+    if (type === 'rain' && !storm && level === 1 && (HINT.drizzle.test(hint) || (gauge && o.rate < .02))) fine = 1;
   }
   const fog = fogPrev ? (m === 'dense' ? 2 : 1) : (m || level) ? 0 : fogLevel(o, night);
   const haze = m === 'haze' ? 1 : m === 'dust' ? 2 : (m || level || fog) ? 0 : AQ.dust >= 50 ? 2 : AQ.pm >= 35 ? 1 : 0;
@@ -126,7 +145,7 @@ function precipUpdate(o) {
     : type === 'snow' ? (blz ? 'Blizzard' : wind ? 'Blowing snow' : ['', 'Light snow', 'Snow', 'Heavy snow'][level])
     : type === 'frz' ? ['', 'Light freezing rain', 'Freezing rain', 'Heavy freezing rain'][level]
     : fine ? 'Drizzle' : ['', 'Light rain', 'Rain', 'Heavy rain'][level];
-  let label = level ? pn + (m ? '' : ' · ' + o.rateShown.toFixed(U.t === 'C' ? 1 : 2) + ' ' + rainU() + '/h') : skyN;
+  let label = level ? pn + (m || !gauge ? '' : ' · ' + o.rateShown.toFixed(U.t === 'C' ? 1 : 2) + ' ' + rainU() + '/h') : skyN;
   if (wind && !blz && !(type === 'snow' && level)) label += wind === 2 ? ' · Very windy' : ' · Windy';
   if (m) label += ' (preview)';
   // The Now card's headline (owner's choice 2026-12-01): what is happening now, worked out from the sensors. It replaced the first sentence of
