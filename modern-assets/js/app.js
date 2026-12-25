@@ -39,7 +39,8 @@
       widgets/forecast.js: aerisData, hourly, loadAeris
       widgets/outlook.js: outlookReset, xwTick
       widgets/hero-warnings.js: WARN, jmaHere
-      widgets/hero-sky.js: AQ, loadAQ
+      widgets/hero-sky.js: AQ, loadAQ, skyWaitStart
+      widgets/snow.js: SNOW, SNOWT (reset for a new place)
       widgets/quake-chip.js: QK, loadQuakes
       widgets/fire-chip.js: loadFires
       widgets/airport.js: apForPlace, AP
@@ -97,7 +98,7 @@ function liveState(s) { const e = $('live'); if (s) e.dataset.st = s; else delet
    forget the old place's history, and load the new place's data. */
 // Returns, per card (data-card), a promise that settles when its data for the new place is in (place-picker.js plSwap)
 function reloadForPlace() {
-  S = null; SNOW = null; pbuf = []; ROSE.today = null; ROSE.todayAt = 0; WN.mph = null; poll.model = null; pwsReset();
+  S = null; SNOW = null; SNOWT = 0; skyWaitStart(); pbuf = []; ROSE.today = null; ROSE.todayAt = 0; WN.mph = null; poll.model = null; pwsReset();
   FL.quiet = 1; render({}); FL.quiet = 0;
   const now = poll(true), st = loadStats(), hist = loadHist(), rose = ROSE.mode !== 'today' ? loadRose() : now;
   // Forecast, outlook chips, air quality, quakes, airport and radar for the new place (each drops answers for an old place)

@@ -20,10 +20,10 @@
       config.js: CFG, LOC, LANG (i18n-early.js)
       render.js: last, render
       widgets/hero-sky.js: SKY
-   DECLARES (11): SNOW, snowOn, snowHere, snowU, snowV, loadSnow, renderSnow, snowBars, SNBK, rainView, snowDemo
+   DECLARES (12): SNOW, SNOWT, snowOn, snowHere, snowU, snowV, loadSnow, renderSnow, snowBars, SNBK, rainView, snowDemo
    DOM IDs TOUCHED: hero (class snowy: solid chips), snowp, snowd, snowline, snowsec, sndep, sndch, snn24, snmax, snnorm, snpct, sn24, sn24b, sn24t, sn24x, rhead, rtitle, rainsw, rainpane, jpr, jprlbl, jprrow, jprtip, snowsrc, gaugehint, gaugechip, gaugetxt
    ============================================================================= */
-let SNOW = null;   // snow.php's answer: depths in cm, precipitation in mm, times in ms
+let SNOW = null, SNOWT = 0;   // snow.php's answer: depths in cm, precipitation in mm, times in ms; SNOWT = when loadSnow last finished (0 = not yet; hero-sky.js skyWaiting)
 // Is there anything to show? (snow lying, snow in the last day, or snow logged this week)
 const snowOn = () => !!(SNOW && SNOW.ok && SNOW.snow && (SNOW.snow.depth > 0 || SNOW.snow.n24 > 0 || (SNOW.season && SNOW.season.week > 0)));
 // Snow in cm, or inches with the °F setting (rain follows the temperature switch the same way)
@@ -32,14 +32,15 @@ const snowV = cm => cm == null || !isFinite(cm) ? '--' : U.t === 'F' ? (cm / 2.5
 
 const snowHere = () => isHome() ? CFG.snowJma : LOC.cc === 'JP';
 async function loadSnow() {
-  if (!snowHere()) { SNOW = null; return; }
-  if (isHome() && /[?&]snowdemo=1/.test(location.search)) { SNOW = snowDemo(); render(last); return; }
+  if (!snowHere()) { SNOW = null; SNOWT = Date.now(); return; }
+  if (isHome() && /[?&]snowdemo=1/.test(location.search)) { SNOW = snowDemo(); SNOWT = Date.now(); render(last); return; }
   const key = placeKey();
   try {
     const j = await (await fetch('snow.php' + placeQs().replace('&', '?'), { cache:'no-store' })).json();
     if (key !== placeKey()) return;
     SNOW = j && j.ok ? j : null;
   } catch (e) { if (key === placeKey()) SNOW = null; }
+  if (key === placeKey()) SNOWT = Date.now();
   render(last);   // redraws the cards (values that changed flash), the 24 h tabs and the records card
 }
 function snowDemo() {   // ?snowdemo=1: a snowy day, so the look can be checked any time of year

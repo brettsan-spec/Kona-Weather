@@ -6,10 +6,10 @@
             come from xweather.php (see that file for costs).
    DECLARES: XW, LT_IDS, XW_AQ, hl, ltSlots, ltText, thunderGate, ncGate, roadGate, roadChip, meteorChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
-   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, isHome, xwOn, placeKey, placeQs, posQs, tl, tlc), i18n-early.js (LANG), config.js (CFG, LOC), astronomy.js (astro, meteorInfo), hero-sky.js (SKY), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last), lightning-map.js (LM, lmPlace, lmRender), chip-maps.js (cpSync), fire-chip.js (fireChip)
+   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, isHome, xwOn, placeKey, placeQs, posQs, tl, tlc), i18n-early.js (LANG), config.js (CFG, LOC), astronomy.js (astro, meteorInfo), hero-sky.js (SKY, SKYW: the Now card waiting for the nowcast), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last, render), lightning-map.js (LM, lmPlace, lmRender), chip-maps.js (cpSync), fire-chip.js (fireChip)
    DOM IDs TOUCHED: outlook, ltn5, lthr, ltday, ltchip, aqchip, rdchip, frchip, frac, frpc
    ============================================================================= */
-const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, ty:null, tyAt:0, tyTry:0, html:'' };
+const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, ncDone:false, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, ty:null, tyAt:0, tyTry:0, html:'' };
 const LT_IDS = ['ltn5', 'lthr', 'ltday', 'frac', 'frpc'];   // lightning counts and a wildfire's size / containment inside the chips: written with set() so they flash (kept across chip rebuilds)
 const XW_AQ = { good:'Good', moderate:'Moderate', usg:'Unhealthy for sensitive groups', unhealthy:'Unhealthy', 'very unhealthy':'Very unhealthy', hazardous:'Hazardous' };
 const hl = h => clock12 ? `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}` : String(h).padStart(2, '0') + ':00';
@@ -170,7 +170,7 @@ function renderOutlook(d) {
 }
 
 // After a place switch: forget the old place's chips so they are fetched again for the new one
-function outlookReset() { Object.assign(XW, { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ty:null, tyAt:0, tyTry:0, html:'' }); }
+function outlookReset() { Object.assign(XW, { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, ncDone:false, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ty:null, tyAt:0, tyTry:0, html:'' }); }
 async function xwLoad(a) {
   try {
     // Visitor place: air quality from Open-Meteo (wx.php, free), nowcast and lightning from Xweather for the place
@@ -180,11 +180,11 @@ async function xwLoad(a) {
     const j = await r.json();
     if (key !== placeKey()) return;
     if (a === 'aq') { if (j.ok) { XW.aq = j; XW.aqAt = Date.now(); } }
-    else if (a === 'nowcast') { if (j.ok) { XW.nc = j; XW.ncAt = Date.now(); } }
+    else if (a === 'nowcast') { if (j.ok) { XW.nc = j; XW.ncAt = Date.now(); } XW.ncDone = true; if (typeof SKYW !== 'undefined' && SKYW.until && last) render(last); }   // the Now card's sky may be waiting for it (hero-sky.js skyWaiting): draw at once
     else if (a === 'roads') { if (j.ok) { XW.rd = j; XW.rdAt = Date.now(); } }
     else if (a === 'lttally') { if (j.ok) { XW.ty = j; XW.tyAt = Date.now(); } }
     else { XW.lt = j; if (j.ok) { XW.ltAt = Date.now(); if (j.count > 0) XW.ltSeen = Date.now(); if (j.tally) { XW.ty = Object.assign({ ok:true }, j.tally); XW.tyAt = Date.now(); } } else if (j.reason === 'denied') XW.ltOff = true; }   // plan has no lightning: stop asking
-  } catch (e) { /* proxy missing or unreachable: the strip simply omits this chip */ }
+  } catch (e) { if (a === 'nowcast') XW.ncDone = true; /* proxy missing or unreachable: the strip simply omits this chip */ }
   renderOutlook(last);
 }
 function xwTick() {
@@ -193,6 +193,7 @@ function xwTick() {
   if (now - XW.aqAt > 3600e3 && now - XW.aqTry > 600e3) { XW.aqTry = now; xwLoad('aq'); }
   if (!xwOn()) return;                                                 // no Xweather key: only the air quality (Open-Meteo) is available
   if (ncGate() && now - XW.ncTry > 600e3) { XW.ncTry = now; xwLoad('nowcast'); }
+  else if (!XW.ncTry && !hourly && typeof SKYW !== 'undefined' && SKYW.until > now) setTimeout(xwTick, 1500);   // the hourly forecast (ncGate's input) hasn't come yet: ask again soon, not in a minute, while the Now card's sky waits
   if (roadGate() && now - XW.rdTry > 3600e3) { XW.rdTry = now; xwLoad('roads'); }
   if (!XW.ltOff && thunderGate() && now - XW.ltTry > 300e3) { XW.ltTry = now; xwLoad('lightning'); }
   // Station: today's lightning totals straight from our own log (no Xweather cost), every 5 min unless a lightning answer just brought them

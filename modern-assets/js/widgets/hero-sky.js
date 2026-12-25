@@ -5,13 +5,14 @@
             and icon, the animation preview menu, and renderHeroSky() which feeds a live reading into the logic.
    STAGE A: original code moved verbatim. STAGE B: added at the end - renderHeroSky() whose body is the
    precipUpdate({...}) call of the old render(), verbatim, plus a destructuring line.
-   DECLARES (17): PV_GROUPS, PV_ALL, PV_MODES, PV_LABEL, pvI, SKY, liveSky, condHint, fogLevel, AQ, loadAQ, precipElse, HINT, precipUpdate, pvClose, pvDraw, renderHeroSky
+   DECLARES (20): PV_GROUPS, PV_ALL, PV_MODES, PV_LABEL, pvI, SKY, liveSky, condHint, fogLevel, AQ, loadAQ, precipElse, SKYW, skyWaitStart, skyWaiting, HINT, precipUpdate, pvClose, pvDraw, renderHeroSky
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
       widgets/forecast.js: hourly
-      widgets/outlook.js: XW (nowcast, typeof-checked)
-      widgets/snow.js: SNOW, snowHere (JMA gauges, typeof-checked)
+      widgets/outlook.js: XW, ncGate (nowcast, typeof-checked)
+      core.js: xwOn (typeof-checked)
+      widgets/snow.js: SNOW, SNOWT, snowHere (JMA gauges, typeof-checked)
       widgets/hero-warnings.js: WARN, wClose
       config.js: CFG
       app.js: thAuto (typeof-checked: the night look follows the Auto theme)
@@ -94,6 +95,20 @@ function precipElse() {
   }
   return out.on ? out : null;
 }
+/* Wait for the rain/snow sources before showing the first sky (owner's request 2026-12-26: on a snowy morning the card showed the sun for a few
+   seconds, until the nowcast / JMA snow data arrived and it switched to snow; the station gauge is plugged by snow). Only on cold days
+   (≤ 39 °F), at most 8 s after the page opens or the place changes, and only while a source that could say "snow" hasn't answered: JMA's
+   snow.php where snowHere(), the Xweather nowcast while the hourly forecast hasn't come or says rain/snow is likely (ncGate). Meanwhile the
+   card shows an overcast sky and "—", so it never claims sun first. Nothing on the page waits for it: no layout change, first paint as before. */
+const SKYW = { until:Date.now() + 8000 };
+function skyWaitStart() { SKYW.until = Date.now() + 8000; }
+function skyWaiting(tF) {
+  if (Date.now() > SKYW.until || tF == null || tF > 39) return false;
+  const snowPend = typeof snowHere === 'function' && snowHere() && typeof SNOWT !== 'undefined' && !SNOWT;
+  const ncPend = typeof xwOn === 'function' && xwOn() && typeof XW !== 'undefined' && !XW.ncDone && (!hourly || (typeof ncGate === 'function' && ncGate()));
+  return snowPend || ncPend;
+}
+setInterval(() => { if (SKYW.until && Date.now() > SKYW.until && typeof last !== 'undefined' && last) { SKYW.until = 0; render(last); } }, 1000);   // the wait ran out: draw the real sky now, not at the next poll (10 s)
 const HINT = { thunder:/thunder|lightning|t-?storm/, hail:/\bhail/, sleet:/sleet|ice pellets?|wintry mix|rain and snow|snow and rain|rain\/snow/, frz:/freezing (rain|drizzle)|glaze/, drizzle:/drizzle/ };
 function precipUpdate(o) {
   // Night, or the darkness of a (nearly) total solar eclipse; a ?eclipse= preview shows the sky at the eclipse's time (eclipses.js)
@@ -106,6 +121,7 @@ function precipUpdate(o) {
   const PV = { light:['rain', 1], heavy:['rain', 3], drizzle:['rain', 1], thunder:['rain', 3], hail:['hail', 2], snow:['snow', 2], blizzard:['snow', 3], sleet:['sleet', 2], frz:['frz', 2] };
   let type = 'none', level = 0, storm = 0, fine = 0;
   const ex = m ? null : precipElse(), gauge = !m && o.rate > 0, rate = gauge ? o.rate : ex ? ex.mmh / 25.4 : 0;   // in/h
+  const hold = !m && !gauge && !ex && skyWaiting(o.tF);   // skyWaiting: the snow/rain sources haven't answered yet
   if (m && PV[m]) { [type, level] = PV[m]; storm = m === 'thunder' ? 1 : 0; fine = m === 'drizzle' ? 1 : 0; }
   else if (gauge || ex) {
     level = rate >= .3 ? 3 : rate >= .1 ? 2 : 1;
@@ -126,7 +142,7 @@ function precipUpdate(o) {
   const hot = m === 'hot' ? 1 : (m || level) ? 0 : o.tF >= 95 ? 1 : 0;
   const cold = m === 'frost' ? 1 : (m || level || fog) ? 0 : o.tF <= 28 ? 1 : 0;
   const icy = ['frost', 'snow', 'blizzard', 'frz'].includes(m) ? 1 : m ? 0 : o.tF != null && o.tF <= 32 ? 1 : 0;   // frost crystals on the card edges (canvas): at or below freezing, snowing included (2026-12-06)
-  const kind = skyPrev ? m : (level || fog) ? 'overcast' : clearPrev ? 'sunny' : liveSky(o, night);
+  const kind = skyPrev ? m : (level || fog || hold) ? 'overcast' : clearPrev ? 'sunny' : liveSky(o, night);
   // Wind: Windy ≈ 14+ mph average or 30+ mph gusts; Very windy ≈ 24+ mph average or 45+ mph gusts (a bit lower to stay windy once started)
   const lo = SKY.wind ? .85 : 1;
   const wind = m === 'windy' ? 1 : (m === 'vwindy' || m === 'blizzard') ? 2 : (skyPrev || fogPrev) ? 0 : (o.mph >= 24 * lo || o.gust >= 45 * lo) ? 2 : (o.mph >= 14 * lo || o.gust >= 30 * lo) ? 1 : 0;
@@ -150,6 +166,7 @@ function precipUpdate(o) {
   if (m) label += ' (preview)';
   // The Now card's headline (owner's choice 2026-12-01): what is happening now, worked out from the sensors. It replaced the first sentence of
   // the CumulusMX forecast (that is a forecast, and the Forecast card already shows it) and the small chip that used to sit by the title.
+  if (hold) label = '—';
   set('summary', label.replace(/ \(preview\)$/, '').split(' · ').map(x => tl(x)).join(' · ') + (m ? ' ' + tl('(preview)') : ''));
   const hero = $('hero'); hero.dataset.sky = kind + (night ? '-night' : ''); hero.dataset.fog = fog; hero.dataset.ptype = type; hero.dataset.storm = storm; hero.dataset.haze = haze; hero.dataset.hot = hot; hero.dataset.cold = cold;
   hero.classList.toggle('wet', level > 0); hero.classList.toggle('nite', !!night);   // night sky in the light theme too (hero.css #hero.nite, hero-sky-canvas.js; owner's request 2026-12-07) set('pvl', tl(PV_LABEL[pvI]));
