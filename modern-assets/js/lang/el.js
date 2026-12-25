@@ -1342,6 +1342,7 @@ Object.assign(I18N, {
   "Average pressure": "Μέση πίεση",
   "Highest pressure": "Υψηλότερη πίεση",
   "Lowest pressure": "Χαμηλότερη πίεση",
+  "pyr|Low": "Ελάχ.", "pyr|High": "Μέγ.",
   "Past 12 months": "Τελευταίοι 12 μήνες",
   "New high today": "Νέο υψηλό σήμερα",
   "New low today": "Νέο χαμηλό σήμερα",

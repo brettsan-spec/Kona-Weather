@@ -1342,6 +1342,7 @@ Object.assign(I18N, {
   "Average pressure": "평균 기압",
   "Highest pressure": "최고 기압",
   "Lowest pressure": "최저 기압",
+  "pyr|Low": "최저", "pyr|High": "최고",
   "Past 12 months": "지난 12개월",
   "New high today": "오늘 최고 경신",
   "New low today": "오늘 최저 경신",

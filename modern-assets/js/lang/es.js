@@ -1342,6 +1342,7 @@ Object.assign(I18N, {
   "Average pressure": "Presión media",
   "Highest pressure": "Presión más alta",
   "Lowest pressure": "Presión más baja",
+  "pyr|Low": "Mín.", "pyr|High": "Máx.",
   "Past 12 months": "Últimos 12 meses",
   "New high today": "Nuevo máximo hoy",
   "New low today": "Nuevo mínimo hoy",

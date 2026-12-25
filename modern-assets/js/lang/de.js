@@ -1342,6 +1342,7 @@ Object.assign(I18N, {
   "Average pressure": "Mittlerer Luftdruck",
   "Highest pressure": "Höchster Luftdruck",
   "Lowest pressure": "Tiefster Luftdruck",
+  "pyr|Low": "Tief", "pyr|High": "Hoch",
   "Past 12 months": "Letzte 12 Monate",
   "New high today": "Heute neuer Höchstwert",
   "New low today": "Heute neuer Tiefstwert",

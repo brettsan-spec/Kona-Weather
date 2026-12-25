@@ -634,10 +634,10 @@ html.light{--tline:rgba(15,23,42,.1);--tbg:rgba(15,23,42,.04);--tbd:rgba(15,23,4
 #pyrst{text-align:right} #pyrst[data-rec]{padding:0 .5rem;border-radius:9999px;border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);background:color-mix(in srgb,var(--acct) 20%,transparent);font-weight:600}
 .pyrbar{padding:0 0 .3rem;outline-offset:2px;border-radius:4px}
 .pyrnl{position:relative;height:1rem;line-height:1rem;margin-bottom:.2rem} #pyrnt{position:absolute;top:0;white-space:nowrap} #pyrnv{font-weight:700}   /* "Now 996.6" above the needle; JS slides it by -pos·100 % so it never leaves the card */
-.pyrtrk{position:relative;height:.5rem;border-radius:999px}
-#pyrday{position:absolute;top:0;bottom:0;min-width:4px;border-radius:999px;background:#38bdf8} html.light #pyrday{background:#0284c7}
+.pyrtrk{position:relative;height:.625rem;border-radius:999px}
+#pyrday{position:absolute;top:.19rem;bottom:.19rem;min-width:4px;border-radius:999px;background:#38bdf8} html.light #pyrday{background:#0284c7}   /* today = a thin strip INSIDE the grey 12-month bar, so the grey reads as the main bar (owner took the full-height blue for the records, 2026-12-25) */
 #pyrnow{position:absolute;top:-.3rem;bottom:-.3rem;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--fg);box-shadow:0 0 0 1.5px #162033} html.light #pyrnow{box-shadow:0 0 0 1.5px #fff}   /* a thin needle (bullet-chart marker), not a ball: its width hid ~2 % of the range (owner 2026-12-25) */
-.pyrl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.75rem;line-height:1.25rem} .pyrl>span{min-width:0;overflow-wrap:anywhere} .pyrl b{font-weight:600}
+.pyrl{display:flex;justify-content:space-between;flex-wrap:wrap;column-gap:.5rem;line-height:1.25rem} .pyrl>span{min-width:0;overflow-wrap:anywhere} .pyrl>span:last-child{margin-left:auto}   /* the two ends share the whole width (fixed halves made "Lowest 989.5 2 May" wrap); with very large text the high end wraps under, right-aligned */ .pyrl b{font-weight:600}
 .tbadge{display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .6rem;border-radius:9999px;border:1px solid var(--tbd);background:var(--tbg);color:var(--fg);line-height:1.15rem;white-space:nowrap}
 .tbadge.flash,.tbadge .flash{border-radius:9999px}
 .tbadge .m{opacity:.8} html.light .tbadge .m{opacity:.82}   /* label inside a badge: ≥ 4.5:1 on the tint in both themes */

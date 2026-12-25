@@ -1343,6 +1343,7 @@ Object.assign(I18N, {
   "Average pressure": "平均氣壓",
   "Highest pressure": "最高氣壓",
   "Lowest pressure": "最低氣壓",
+  "pyr|Low": "最低", "pyr|High": "最高",
   "Past 12 months": "過去 12 個月",
   "New high today": "今天創新高",
   "New low today": "今天創新低",

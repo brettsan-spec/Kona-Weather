@@ -11,7 +11,7 @@
       widgets/history-24h.js: S
       widgets/history-period.js: hDate (dates under the 12-month bar)
       core.js: $, P, U, f, locHM, num, set, tzOff, tl, tlc, atHome, locToday
-   DOM IDs TOUCHED: p3h, pgraph, ph, pl, press, ptbadge, ptrend, ptxt, punit, pyr, pyrst, pyrbox, pyrday, pyrnow, pyrnt, pyrnw, pyrnv, pylo, pylod, pyhi, pyhid
+   DOM IDs TOUCHED: p3h, pgraph, ph, pl, press, ptbadge, ptrend, ptxt, punit, pyr, pyrst, pyrbox, pyrday, pyrnow, pyrnt, pyrnw, pyrnv, pylw, pyhw, pylo, pylod, pyhi, pyhid
    ============================================================================= */
 /* ================= BAROMETER: 12-hour graph =================
    History comes from stats.php (Monthly table, 10-min buckets). Live readings only nudge the newest point and add a
@@ -96,7 +96,7 @@ function renderPressYear(now, th, tlo) {
   const nt = $('pyrnt'); nt.style.left = (pos * 100).toFixed(2) + '%'; nt.style.transform = 'translateX(' + (-pos * 100).toFixed(2) + '%)';   // label over the needle: left-aligned at the low end, centred mid-way, right-aligned at the high end, so it always fits
   $('pyrnw').textContent = tlc('pyr', 'Now'); set('pyrnv', f(P(now), dp));
   const dt = x => x === td ? tl('Today') : hDate(x, Object.assign({ day:'numeric', month:'short' }, x.slice(0, 4) === td.slice(0, 4) ? {} : { year:'numeric' }));
-  set('pylo', f(P(lo.v), dp)); set('pyhi', f(P(hi.v), dp)); $('pylod').textContent = dt(lo.d); $('pyhid').textContent = dt(hi.d);
+  set('pylo', f(P(lo.v), dp)); set('pyhi', f(P(hi.v), dp)); $('pylod').textContent = dt(lo.d); $('pylw').textContent = tlc('pyr', 'Low'); $('pyhw').textContent = tlc('pyr', 'High'); $('pyhid').textContent = dt(hi.d);   // short words: ~120 px a side at 1280 ("Lowest" wrapped)
   const s = $('pyrst'); set('pyrst', st ? tl(st) : ''); s.classList.toggle('m', !rec); s.toggleAttribute('data-rec', rec);   // muted words, or a badge for a new 12-month high / low
   const u = ' ' + U.p, b = $('pyrbox');
   b.setAttribute('aria-label', tl('Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.', { lo:f(P(lo.v), dp) + u, ld:dt(lo.d), hi:f(P(hi.v), dp) + u, hd:dt(hi.d), v:f(P(now), dp) + u }));
