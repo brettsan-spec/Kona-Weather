@@ -167,8 +167,11 @@ For now this is a **test**: what arrives is only compared with CumulusMX's own f
   4. Set **Interval (seconds)** to **30** and press **Save** at the bottom of the page.
 - **Ecowitt and similar:** in the WS View Plus or Ecowitt app choose **Customized**, protocol **Ecowitt**, your site's name as the server, the path shown on the page, port 80. These consoles send plain `http` only.
 - **Weather Underground style** (Ambient's custom server, WeeWX, Meteobridge): send to the address; the code may also go in the password field.
+- **WiFiLogger / WiFiLogger2** (in a Davis console): on the logger's own page open **Setup → Custom Export Setup**. Under **HTTP -> PHP -> MySQL export settings** set **Mode** to **WFLEXP JSON**, paste the address the Station link page shows for the WiFiLogger (the one ending in `station-in.php/<code>`) into **Your Server**, set **Interval** to **60** seconds and press **Save**. The logger also sends the console's own highs and lows for the day, and the site uses those.
+  - **If CumulusMX reads the same logger:** with the logger's **TCP Port** setting on **Pause** (its System page), a connected CumulusMX stops all of the logger's own work, so it sends nothing and its own pages show frozen readings and an old time. In CumulusMX set **Settings → Station settings → Davis VP/VP2/Vue → TCP/IP settings → Disconnect period** to **10**. Once a minute CumulusMX then lets go for 10 seconds and the logger takes its turn.
+  - Use one sender at a time: switch CumulusMX's Custom HTTP test off while the logger sends.
 
-A message with a wrong or missing code is refused, and the page says so. **Make a new address** stops the old one at once; **Switch off** also deletes the test results.
+A message with a wrong or missing code is refused, and the page says so. If a station's format isn't recognised, open **The last messages exactly as they came** under "Readings received": it shows what arrived, with the code, passwords and the device's own addresses blanked. **Make a new address** stops the old one at once; **Switch off** also deletes the test results.
 
 ## Running without a weather station
 

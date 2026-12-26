@@ -836,13 +836,16 @@ if ($p === 'link') {
   $html .= '</section>';
   if ($K) {
     // what arrived
-    $fmtN = ['ecowitt' => 'Ecowitt format', 'wu' => 'Weather Underground format', 'plain' => 'CumulusMX template (plain names)', 'other' => 'Unknown format'];
+    $fmtN = ['wfl' => 'WiFiLogger (Davis console)', 'ecowitt' => 'Ecowitt format', 'wu' => 'Weather Underground format', 'plain' => 'CumulusMX template (plain names)', 'other' => 'Unknown format'];
     $at = (int)($I['at'] ?? 0); $fresh = $at && time() - $at < 600;
     $html .= '<section class="acard" id="plin"><h2>Readings received</h2><p class="wzres"><span class="ast ast-' . ($fresh ? 'ok' : ($at ? 'warn' : 'info')) . '">' . ($fresh ? 'Arriving' : ($at ? 'Stopped' : 'Nothing yet')) . '</span> <span>'
       . ($at ? 'Last reading ' . h(ago_txt($at)) . ', ' . h($fmtN[$I['fmt'] ?? 'other'] ?? '') . '. ' . (int)($I['c'] ?? 0) . ' today.' : 'Waiting for the first reading.') . '</span></p>'
       . (!empty($I['bad']) && time() - (int)$I['bad'] < 86400 ? '<p class="ahint">A reading with a wrong or missing code arrived ' . h(ago_txt((int)$I['bad'])) . ' and was refused. Check the address in your station or CumulusMX.</p>' : '')
       . (!empty($I['empty']) && (int)$I['empty'] >= $at ? '<p class="ahint">The last message had the right code but no readings this site recognises. The list below shows what came.</p>' : '')
       . (!empty($I['f']) ? '<details class="adet amethod"><summary>What the last message contained</summary><dl class="akv">' . implode('', array_map(fn($k, $v) => '<dt><code>' . h($k) . '</code></dt><dd>' . h($v) . '</dd>', array_keys($I['f']), $I['f'])) . '</dl><p class="ahint">The code and the station\'s own ID and password are never kept.</p></details>' : '')
+      . (($RW = array_values(array_filter(push_read('push-raw.json'), 'is_array'))) ? '<details class="adet amethod"><summary>The last ' . count($RW) . ' messages exactly as they came</summary><p class="ahint">Useful when a station sends in a format this page doesn\'t recognise yet. The code, passwords, keys and the device\'s own addresses are blanked (•).</p>'
+        . implode('', array_map(fn($x) => '<p><b>' . h(ago_txt((int)($x['at'] ?? 0))) . '</b>: ' . (!empty($x['ok']) ? 'accepted' : 'refused (wrong or missing code)') . ', ' . h($x['m'] ?? '') . ($x['ct'] ?? '' ? ', ' . h($x['ct']) : '') . '</p>'
+          . ($x['q'] ?? '' ? '<pre class="asql">' . h($x['q']) . '</pre>' : '') . ($x['b'] ?? '' ? '<pre class="asql">' . h($x['b']) . '</pre>' : ''), $RW)) . '</details>' : '')
       . '<p><a class="abtn asmall" href="./?p=link#plin">Refresh</a></p></section>';
     // the comparison
     $cmx = json_decode((string)@file_get_contents(dirname(__DIR__) . '/data/realtimegauges.txt'), true);
@@ -883,7 +886,7 @@ if ($p === 'link') {
         $tr .= '<tr><th scope="row">' . h($lab) . '</th><td>' . ($cu ? $fmt($a, $k) . $tm($cmx) : '—') . '</td><td>' . $fmt($b, $k) . $tm($O) . '</td><td>' . $diff . '</td></tr>';
       }
       $html .= '<section class="acard" id="plcmp"><h2>Compared with CumulusMX</h2>'
-        . ($cu ? '<p class="ahint">CumulusMX\'s file is from ' . h($cmx['date'] ?? '?') . ', the received reading from ' . h($O['date'] ?? '?') . ' (station time). Readings a few seconds apart can differ a little, especially wind. Highs, lows and totals start at the first reading received today, so they are only comparable on the first full day. The 10-minute direction range is usually a little narrower here: CumulusMX sees the console\'s reading every 2.5 seconds, this site only what is sent (every 30 seconds).</p>'
+        . ($cu ? '<p class="ahint">CumulusMX\'s file is from ' . h($cmx['date'] ?? '?') . ', the received reading from ' . h($O['date'] ?? '?') . ' (station time). Readings a few seconds apart can differ a little, especially wind. ' . (($I['fmt'] ?? '') === 'wfl' ? 'Today\'s highs and lows come from the console itself, so they can be compared at once; wind run, sunshine and the wind rose start at the first reading received today. Rain this year is worked out here from the first day received: the console\'s own year total isn\'t used, because its rain year can start in any month.' : 'Highs, lows and totals start at the first reading received today, so they are only comparable on the first full day.') . ' The 10-minute direction range is usually a little narrower here: CumulusMX sees the console\'s reading every 2.5 seconds, this site only what is sent.</p>'
           : '<p class="ahint">CumulusMX\'s own file (data/realtimegauges.txt) can\'t be read, so only the received figures are shown.</p>')
         . '<div class="atblwrap"><table class="fctbl plcmp"><thead><tr><th scope="col">Reading</th><th scope="col">CumulusMX</th><th scope="col">Received here</th><th scope="col">Difference</th></tr></thead><tbody>' . $tr . '</tbody></table></div></section>';
     }
@@ -896,6 +899,13 @@ if ($p === 'link') {
       . '<li>Under <b>HTTP URLs</b>: paste the line above into the <b>URL</b> box. Leave <b>Use POST rather than GET</b> unticked (either works, GET is simpler). Set <b>Interval (seconds)</b> to <b>30</b> (a typical station sends every 16 to 60 seconds).</li>'
       . '<li>Press <b>Save</b>. Within a minute "Readings received" above shows <b>Arriving</b>, and the comparison appears.</li></ol>'
       . '<p class="ahint">Your real data keeps coming from CumulusMX\'s files as before. To stop the test, untick Enabled in CumulusMX or switch the address off here.</p></section>'
+      . '<section class="acard" id="plwfl"><h2>Sending from a WiFiLogger</h2><p>A <b>WiFiLogger</b> or <b>WiFiLogger2</b> in a Davis console can send its readings, including the console\'s own highs and lows for the day, straight to this site.</p>'
+      . '<div class="wzcmd"><code id="plwurl">' . h($base . 'station-in.php/' . $K['key']) . '</code><button type="button" class="abtn asmall" data-copy="plwurl">Copy</button></div>'
+      . '<ol class="asteps"><li>Open the logger\'s own page in a browser (its address on your home network) and go to <b>Setup → Custom Export Setup</b>.</li>'
+      . '<li>Under <b>HTTP -&gt; PHP -&gt; MySQL export settings</b>: set <b>Mode</b> to <b>WFLEXP JSON</b>, paste the address above into <b>Your Server</b> and set <b>Interval</b> to <b>60</b> seconds.</li>'
+      . '<li>Press <b>Save</b>. Within a minute or two "Readings received" above shows <b>Arriving</b>. If it says the format isn\'t recognised, open "The last messages exactly as they came".</li></ol>'
+      . '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>Is CumulusMX connected to the same logger?</b></p><p>With the logger\'s <b>TCP Port</b> setting on <b>Pause</b> (System page), a connected CumulusMX stops all of the logger\'s own work: its readings freeze and it sends nothing. In CumulusMX, set <b>Settings → Station settings → Davis VP/VP2/Vue → TCP/IP settings → Disconnect period</b> to <b>10</b>: once a minute CumulusMX then lets go for 10 seconds and the logger takes its turn.</p></div></div>'
+      . '<p class="ahint">Only one sender at a time: switch CumulusMX\'s Custom HTTP test off while the logger sends, or the two mix in the results.</p></section>'
       . '<section class="acard"><h2>Other stations</h2><dl class="akv">'
       . '<dt>Ecowitt and similar</dt><dd>In the WS View Plus or Ecowitt app: <b>Customized</b>, protocol <b>Ecowitt</b>, server = your site\'s name, path = <code>' . h(parse_url($base, PHP_URL_PATH) . 'station-in.php/' . $K['key']) . '</code>, port 80, every 60 seconds. These consoles can only send plain http, not https.</dd>'
       . '<dt>Weather Underground style</dt><dd>Ambient\'s custom server, WeeWX, Meteobridge and others: send to the address above; the code may also go in the password field.</dd></dl>'

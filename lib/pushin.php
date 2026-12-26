@@ -17,6 +17,15 @@
      Plain names in any unit (the CumulusMX Custom HTTP template on the admin page): temp hum dew wlatest wspeed wgust bearing avgbearing
        press rfall rrate rmonth ryear solarrad uv feelslike wchill, with tunit=C|F wunit=mph|km/h|m/s|kts|kph punit=hPa|mb|in|kPa runit=mm|in
        (default F, mph, in, in).
+     WiFiLogger / WiFiLogger2 (Davis consoles; its Custom Export Setup → "HTTP -> PHP -> MySQL export", modes Wflexp.json / WFLEXP JSON,
+       2026-12-26): a JSON body (or a form field holding JSON) shaped like the logger's own wflexp.json / wflexpj.json: tempout humout cdew|dew
+       windspd windavg10 gust winddir bar rainr raind rainmon solar uv, always in Davis's own units (°F mph inHg in, whatever the console
+       shows), plus the CONSOLE's own today's highs/lows with times (hltempout hlhumout hldew hlbar hlwind hlsolar hluv hlrainr; both the
+       export's [low, high, low time, high time, …] layout and wflhilow.json's [time, low, time, high] are read). Those are used instead of
+       our own extremes: the logger reads the console only once a minute while CumulusMX holds its TCP port, so it would miss short peaks.
+       Its rainyear is NOT used (the console's rain year can start in any month, Fujisato's in July); its clock fields are ignored like
+       everyone's. Found 2026-12-26: with the logger's "TCP Port" on Pause, CumulusMX holding the port freezes all of the logger's own data
+       and exports; CumulusMX's "Disconnect period" (10 s once a minute) gives the logger its turn.
    The secret code (32 hex, admin_data/push.json, made on the admin page) comes as ?k=, as the last part of the path
    (station-in.php/<code>, for consoles whose "path" box takes no "?"), or as WU's PASSWORD field. Everything is kept in station units
    (°F, mph, inHg, in) like realtimegauges.txt. Readings are timed by the SERVER's clock (consoles' clocks drift); the day is the
@@ -25,7 +34,9 @@
    TEST MODE (this step): the result goes to admin_data/push-test.json, never to data/realtimegauges.txt, so CumulusMX stays the source
    while the admin page compares the two. Using it as the real source, and logging history, are the next steps.
    Files (admin_data/, web-blocked): push.json {key, made}; push-state.json (running day: extremes, buffers; under push.lock);
-   push-in.json {at, fmt, n, f (the last fields received, secrets removed), bad (last wrong code), bn}; push-test.json (the result).
+   push-in.json {at, fmt, n, f (the last fields received, secrets removed), bad (last wrong code), bn}; push-test.json (the result);
+   push-raw.json [newest first, ≤ PUSH_RAW: {at, ok, m method, ct content type, q query, b body}] = messages exactly as they came (code,
+   passwords, keys, MAC/Wi-Fi names blanked; body ≤ 3000 characters), so a new sender's format can be seen on the admin page.
    ============================================================================= */
 require_once __DIR__ . '/station.php';
 require_once __DIR__ . '/wxcalc.php';
@@ -40,7 +51,25 @@ function push_write(string $n, array $v): bool {
 // ---- the secret code (same idea as lib/tick.php) ----
 function push_key(): array { $j = push_read('push.json'); return preg_match('/^[a-f0-9]{32}$/', (string)($j['key'] ?? '')) ? $j : []; }
 function push_make(): bool { return push_write('push.json', ['key' => bin2hex(random_bytes(16)), 'made' => time()]); }
-function push_off(): bool { foreach (['push.json', 'push-state.json', 'push-in.json', 'push-test.json'] as $n) @unlink(push_dir() . "/$n"); return !is_file(push_dir() . '/push.json'); }
+function push_off(): bool { foreach (['push.json', 'push-state.json', 'push-in.json', 'push-test.json', 'push-raw.json'] as $n) @unlink(push_dir() . "/$n"); return !is_file(push_dir() . '/push.json'); }
+
+// A JSON object in the request body, or in a POST form field (senders differ), as fields; [] when there is none
+function push_json(string $body, array $post): array {
+  $try = [trim($body)]; foreach ($post as $v) if (is_string($v)) $try[] = trim($v);
+  foreach ($try as $t) if ($t !== '' && $t[0] === '{' && is_array($j = json_decode($t, true))) return $j;
+  return [];
+}
+// The message as it came, for the admin page: secrets and the device's own identifiers blanked
+const PUSH_RAW = 5;
+function push_blank(string $s): string {
+  $s = preg_replace('~(/station-in\.php/)[A-Fa-f0-9]{32}~', '$1•', $s);
+  return preg_replace('/("?\b(?:k|key|passkey|password|pass|pwd|mac|apmac|ssid|wid|id|ip)\b"?\s*[:=]\s*"?)[^"&,\s}\]]*/i', '$1•', $s);
+}
+function push_raw_note(array $raw, bool $ok, int $now): void {
+  $L = push_read('push-raw.json'); $L = array_values(array_filter($L, "is_array"));
+  array_unshift($L, ['at' => $now, 'ok' => $ok, 'm' => push_cut($raw['m'] ?? '', 8), 'ct' => push_cut($raw['ct'] ?? '', 80), 'q' => push_cut(push_blank(urldecode((string)($raw['q'] ?? ''))), 1000), 'b' => push_cut(push_blank(stripos((string)($raw['ct'] ?? ''), 'urlencoded') !== false ? urldecode((string)($raw['b'] ?? '')) : (string)($raw['b'] ?? '')), 3000)]);
+  push_write('push-raw.json', array_slice($L, 0, PUSH_RAW));
+}
 
 // ---- units → station units ----
 function push_tf(float $v, string $u): float { return strtoupper($u) === 'C' ? $v * 9 / 5 + 32 : $v; }
@@ -54,10 +83,19 @@ function push_in(float $v, string $u): float { return strtolower($u) === 'mm' ? 
 // Fields of one request → normalised reading (null = not sent or not believable) + the format it looks like
 function push_parse(array $in): array {
   $f = []; foreach ($in as $k => $v) if (is_string($k) && is_scalar($v) && strlen($k) <= 40) $f[strtolower($k)] = trim((string)$v);
+  $orig = $f;                                                          // as sent, for the admin page's list
+  $wfl = isset($f['tempout']) || isset($f['wflver']);                 // WiFiLogger: Davis's own units, its own names
+  if ($wfl) {
+    foreach (['tempout' => 'temp', 'humout' => 'hum', 'windspd' => 'wlatest', 'windavg10' => 'wspeed', 'gust' => 'wgust', 'winddir' => 'bearing', 'bar' => 'press',
+      'rainr' => 'rrate', 'raind' => 'rfall', 'rainmon' => 'rmonth', 'solar' => 'solarrad'] as $a => $b) if (isset($f[$a]) && !isset($f[$b])) $f[$b] = $f[$a];
+    if (!isset($f['rfall']) && isset($f['raindly'])) $f['rfall'] = $f['raindly'];
+    $f['dew'] = $f['cdew'] ?? ($f['dew'] ?? '');                          // cdew has tenths, dew is whole degrees
+  }
   $num = function (string ...$names) use ($f): ?float {
     foreach ($names as $n) { $v = $f[$n] ?? ''; if ($v === '' || $v === '-' || $v === '--' || $v === 'N/A') continue; $v = str_replace(',', '.', $v); if (is_numeric($v) && abs((float)$v) < 1e6 && (float)$v !== -9999.0) return (float)$v; }
     return null;
   };
+  if ($wfl) unset($f['tunit'], $f['wunit'], $f['punit'], $f['runit']);   // Davis units only
   $tu = $f['tunit'] ?? 'F'; $wu = $f['wunit'] ?? 'mph'; $pu = $f['punit'] ?? 'in'; $ru = $f['runit'] ?? 'in';
   $T = fn($imp, $plain) => ($x = $num($imp)) !== null ? $x : (($y = $num($plain)) !== null ? push_tf($y, $tu) : null);
   $W = fn($imp, $plain) => ($x = $imp ? $num($imp) : null) !== null ? $x : (($y = $num($plain)) !== null ? push_mph($y, $wu) : null);
@@ -77,11 +115,27 @@ function push_parse(array $in): array {
   if ($r['b'] !== null && $r['b'] >= 360) $r['b'] = 0.0;
   if ($r['ba'] !== null && $r['ba'] >= 360) $r['ba'] = 0.0;
   if ($r['wl'] === null && $r['wa'] !== null) $r['wl'] = $r['wa'];                  // only an average sent: use it as "now" too
-  $fmt = isset($f['passkey']) || isset($f['stationtype']) ? 'ecowitt' : (isset($f['password']) || isset($f['action']) || isset($f['baromin']) ? 'wu' : (isset($f['tunit']) || isset($f['temp']) ? 'plain' : 'other'));
+  if ($wfl) $r['x'] = push_console($in);
+  $fmt = $wfl ? 'wfl' : (isset($f['passkey']) || isset($f['stationtype']) ? 'ecowitt' : (isset($f['password']) || isset($f['action']) || isset($f['baromin']) ? 'wu' : (isset($f['tunit']) || isset($f['temp']) ? 'plain' : 'other')));
   // what the admin page may show: every field but the secrets and the station's own ids
-  $show = array_diff_key($f, array_flip(['k', 'passkey', 'password', 'id', 'mac', 'key']));
+  $show = array_diff_key($orig, array_flip(['k', 'passkey', 'password', 'id', 'mac', 'key', 'apmac', 'ssid', 'wid', 'ip']));
+  $show = array_filter($show, fn($v) => $v === '' || $v[0] !== '{');   // a form field holding the whole JSON message: its fields are listed one by one
   $show = array_map(fn($v) => push_cut($v, 40), array_slice($show, 0, 60, true));
   return [$r, $fmt, $show];
+}
+// The console's own today's extremes from a WiFiLogger message: [kind => [low, low time, high, high time]] (null = not given), Davis units
+function push_console(array $in): array {
+  $in = array_change_key_case($in); $x = [];
+  $num = fn($v) => is_numeric($v) && abs((float)$v) < 1e5 ? (float)$v : null;
+  $tm = fn($v) => is_string($v) && preg_match('/^(\d{1,2}):(\d\d)$/', $v, $m) && $m[1] < 24 ? sprintf('%02d:%s', $m[1], $m[2]) : null;
+  foreach (['t' => 'hltempout', 'h' => 'hlhumout', 'd' => 'hldew', 'p' => 'hlbar', 'g' => 'hlwind', 'sr' => 'hlsolar', 'uv' => 'hluv', 'rr' => 'hlrainr'] as $k => $n) {
+    $a = $in[$n] ?? null; if (!is_array($a) || !$a) continue; $a = array_values($a);
+    if ($tm($a[0] ?? null) !== null) {                                  // wflhilow.json: [time, value] pairs, low first when there are two (only a high for wind, sun, UV, rain rate)
+      $pairs = [[$num($a[1] ?? null), $tm($a[0])], [$num($a[3] ?? null), $tm($a[2] ?? null)]];
+      $x[$k] = count($a) >= 4 ? [$pairs[0][0], $pairs[0][1], $pairs[1][0], $pairs[1][1]] : (in_array($k, ['g', 'sr', 'uv', 'rr'], true) ? [null, null, $pairs[0][0], $pairs[0][1]] : [$pairs[0][0], $pairs[0][1], null, null]);
+    } else $x[$k] = [$num($a[0] ?? null), $tm($a[2] ?? null), $num($a[1] ?? null), $tm($a[3] ?? null)];   // the export: [day low, day high, low time, high time, month…, year…]
+  }
+  return $x;
 }
 function push_cut(string $s, int $n): string { return preg_match('/^.{0,' . $n . '}/su', $s, $m) ? $m[0] : substr($s, 0, $n); }
 
@@ -144,6 +198,15 @@ function push_take(array $r, int $now): array {
   if ($wg !== null && (!isset($S['gM']) || $wg > $S['gM'])) { $S['gM'] = $wg; $S['gMt'] = $hm; }
   if ($wa !== null && (!isset($S['aM']) || $wa > $S['aM'])) $S['aM'] = $wa;
   $hiLo('t', $t); $hiLo('h', $h); $hiLo('d', $d); $hiLo('p', $r['p']);
+  // the console's own extremes win (it sees every reading, a sender only some); not in the first 2 minutes of the day, when a message may still carry yesterday's
+  if (!empty($r['x']) && $hm >= '00:02') foreach ($r['x'] as $k => [$lo, $lt, $hi, $ht]) {
+    $hiOk = $hi !== null && $ht !== null; $loOk = $lo !== null && $lt !== null;
+    if (in_array($k, ['t', 'h', 'd', 'p'], true)) { if ($hiOk) { $S[$k . 'H'] = $hi; $S[$k . 'Ht'] = $ht; } if ($loOk) { $S[$k . 'L'] = $lo; $S[$k . 'Lt'] = $lt; } }
+    elseif ($k === 'g' && $hiOk) { $S['gM'] = $hi; $S['gMt'] = $ht; }
+    elseif ($k === 'sr' && $hi !== null) $S['srM'] = $hi;
+    elseif ($k === 'uv' && $hi !== null) $S['uvM'] = $hi;
+    elseif ($k === 'rr' && $hi !== null) { $S['rrM'] = $hi; $S['rrMt'] = $hi > 0 && $ht !== null ? $ht : ''; }
+  }
   // rain: today's total as sent; month/year as sent, else our own sums of finished days + today
   $rf = $r['rf'];
   if ($rf !== null) { if (isset($S['rf']) && $rf > (float)$S['rf'] + 0.001) $S['lr'] = $dt->format('Y-m-d H:i'); $S['rf'] = $rf; }   // only a RISE counts: the first reading of a day (or of the test) already holding rain is not 'rain now'
@@ -175,7 +238,7 @@ function push_take(array $r, int $now): array {
     'BearingRangeFrom10' => $rng[0] ?? null, 'BearingRangeTo10' => $rng[1] ?? null, 'domwinddir' => $dom,
     'Tbeaufort' => isset($S['aM']) ? 'F' . push_beaufort($S['aM']) : '', 'windrun' => $r1($S['wr'] ?? 0),
     'WindRoseData' => array_map(fn($v) => round($v, 1), $S['rose'] ?? array_fill(0, 16, 0)),
-    'press' => $r2($r['p']), 'pressTL' => $r2($S['pL'] ?? null), 'pressTH' => $r2($S['pH'] ?? null),   // today's low / high: CumulusMX's names (its pressL / pressH are the all-time record low / high, 2026-12-25) 'presstrendval' => round($trend(1, $r['p']), 3),
+    'press' => $r2($r['p']), 'pressTL' => $r2($S['pL'] ?? null), 'pressTH' => $r2($S['pH'] ?? null),   'presstrendval' => round($trend(1, $r['p']), 3),   // pressTL / pressTH = today's low / high: CumulusMX's names (its pressL / pressH are the all-time record low / high, 2026-12-25); presstrendval sat inside this comment until 2026-12-26 and was never sent
     'rfall' => $r2($rf ?? ($S['rf'] ?? null)), 'rrate' => $r2($r['rr']), 'rrateTM' => $r2($S['rrM'] ?? null), 'TrrateTM' => $S['rrMt'] ?? '',
     'rmonth' => $r2($r['rm'] ?? (($S['mb'] ?? 0) + ($S['rf'] ?? 0))), 'ryear' => $r2($r['ry'] ?? (($S['yb'] ?? 0) + ($S['rf'] ?? 0))), 'LastRainTipISO' => $S['lr'] ?? '',
     'SolarRad' => $r['sr'] === null ? null : (int)round($r['sr']), 'SolarTM' => isset($S['srM']) ? (int)round($S['srM']) : null, 'CurrentSolarMax' => (int)round($cs),
@@ -187,18 +250,19 @@ function push_take(array $r, int $now): array {
 }
 
 // The receiving address's whole job: check the code, take the reading, save the result. Returns the HTTP status.
-function push_receive(array $fields, string $pathCode): int {
+function push_receive(array $fields, string $pathCode, array $raw = []): int {
   $key = push_key(); if (!$key) return 404;                            // switched off
   $code = strtolower($pathCode !== '' ? $pathCode : (string)($fields['k'] ?? $fields['K'] ?? $fields['PASSWORD'] ?? $fields['password'] ?? ''));
   $lf = push_dir() . '/push.lock'; $lk = @fopen($lf, 'c'); if ($lk) flock($lk, LOCK_EX);
   $I = push_read('push-in.json'); $now = time();
   if (!preg_match('/^[a-f0-9]{32}$/', $code) || !hash_equals($key['key'], $code)) {
-    if ($now - (int)($I['bad'] ?? 0) >= 10) { $I['bad'] = $now; $I['bn'] = ($I['bn'] ?? 0) + 1; push_write('push-in.json', $I); }   // shown on the admin page, at most every 10 s
+    if ($now - (int)($I['bad'] ?? 0) >= 10) { $I['bad'] = $now; $I['bn'] = ($I['bn'] ?? 0) + 1; push_write('push-in.json', $I); if ($raw) push_raw_note($raw, false, $now); }   // shown on the admin page, at most every 10 s
     return 404;
   }
   if ($now - (int)($I['at'] ?? 0) < 2) return 200;                     // faster than every 2 seconds: thanked, not used
+  if ($raw) push_raw_note($raw, true, $now);
   [$r, $fmt, $show] = push_parse($fields);
-  if (count(array_filter($r, fn($v) => $v !== null)) === 0) { $I['empty'] = $now; push_write('push-in.json', $I); return 200; }
+  if (count(array_filter($r, fn($v) => $v !== null && $v !== [])) === 0) { $I['empty'] = $now; push_write('push-in.json', $I); return 200; }
   $out = push_take($r, $now);
   push_write('push-test.json', $out);
   $I = array_merge($I, ['at' => $now, 'fmt' => $fmt, 'f' => $show]);
