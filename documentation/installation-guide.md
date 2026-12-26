@@ -160,7 +160,7 @@ If the admin Status page names tables the site could not make, its user has no C
 
 For now this is a **test**: what arrives is only compared with CumulusMX's own figures on the same page, and the weather page keeps using CumulusMX.
 
-- **CumulusMX:** the page shows a ready-made line. In CumulusMX open **Settings → Third Party Settings → Custom HTTP**, then:
+- **CumulusMX:** the page shows a ready-made line. In CumulusMX open **Settings → Third Party Uploads → Custom HTTP**, then:
   1. Open **Custom HTTP call - Seconds Interval** and tick **Enabled**.
   2. Under **HTTP URLs**, paste the line into the **URL** box.
   3. Leave **Use POST rather than GET** unticked (the site accepts both, GET is simpler).

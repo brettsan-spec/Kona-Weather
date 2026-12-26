@@ -894,7 +894,7 @@ if ($p === 'link') {
     $tpl = $base . 'station-in.php?k=' . $K['key'] . '&tunit=<#tempunitnodeg>&wunit=<#windunit>&punit=<#pressunit>&runit=<#rainunit>&temp=<#temp rc=y>&hum=<#hum>&dew=<#dew rc=y>&wlatest=<#wlatest rc=y>&wgust=<#wgust rc=y>&bearing=<#bearing>&press=<#press rc=y>&rfall=<#rfall rc=y>&rrate=<#rrate rc=y>&solarrad=<#SolarRad>&uv=<#UV rc=y>';
     $html .= '<section class="acard" id="plcmx"><h2>Sending from CumulusMX</h2><p>CumulusMX can send its readings with its <b>Custom HTTP</b> upload. The line below sends only what a weather station\'s console would, so the test shows how well this site works out the rest by itself.</p>'
       . '<div class="wzcmd"><code id="pltpl">' . h($tpl) . '</code><button type="button" class="abtn asmall" data-copy="pltpl">Copy</button></div>'
-      . '<ol class="asteps"><li>In CumulusMX open <b>Settings → Third Party Settings → Custom HTTP</b>.</li>'
+      . '<ol class="asteps"><li>In CumulusMX open <b>Settings → Third Party Uploads → Custom HTTP</b>.</li>'
       . '<li>Open <b>Custom HTTP call - Seconds Interval</b> and tick <b>Enabled</b>.</li>'
       . '<li>Under <b>HTTP URLs</b>: paste the line above into the <b>URL</b> box. Leave <b>Use POST rather than GET</b> unticked (either works, GET is simpler). Set <b>Interval (seconds)</b> to <b>30</b> (a typical station sends every 16 to 60 seconds).</li>'
       . '<li>Press <b>Save</b>. Within a minute "Readings received" above shows <b>Arriving</b>, and the comparison appears.</li></ol>'
