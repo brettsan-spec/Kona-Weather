@@ -18,7 +18,8 @@
        press rfall rrate rmonth ryear solarrad uv feelslike wchill, with tunit=C|F wunit=mph|km/h|m/s|kts|kph punit=hPa|mb|in|kPa runit=mm|in
        (default F, mph, in, in).
      WiFiLogger / WiFiLogger2 (Davis consoles; its Custom Export Setup → "HTTP -> PHP -> MySQL export", modes Wflexp.json / WFLEXP JSON,
-       2026-12-26): a JSON body (or a form field holding JSON) shaped like the logger's own wflexp.json / wflexpj.json: tempout humout cdew|dew
+       2026-12-26): a JSON body sent with PUT (Content-Type application/json, User-Agent WiFilogger; its "Your Server" box takes a plain
+       address on port 80: a ":port" is looked up as a server name and fails), or a form field holding JSON, shaped like the logger's own wflexp.json / wflexpj.json: tempout humout cdew|dew
        windspd windavg10 gust winddir bar rainr raind rainmon solar uv, always in Davis's own units (°F mph inHg in, whatever the console
        shows), plus the CONSOLE's own today's highs/lows with times (hltempout hlhumout hldew hlbar hlwind hlsolar hluv hlrainr; both the
        export's [low, high, low time, high time, …] layout and wflhilow.json's [time, low, time, high] are read). Those are used instead of
