@@ -202,7 +202,10 @@ function push_take(array $r, int $now): array {
   // the console's own extremes win (it sees every reading, a sender only some); not in the first 2 minutes of the day, when a message may still carry yesterday's
   if (!empty($r['x']) && $hm >= '00:02') foreach ($r['x'] as $k => [$lo, $lt, $hi, $ht]) {
     $hiOk = $hi !== null && $ht !== null; $loOk = $lo !== null && $lt !== null;
-    if (in_array($k, ['t', 'h', 'd', 'p'], true)) { if ($hiOk) { $S[$k . 'H'] = $hi; $S[$k . 'Ht'] = $ht; } if ($loOk) { $S[$k . 'L'] = $lo; $S[$k . 'Lt'] = $lt; } }
+    if (in_array($k, ['t', 'h', 'd', 'p'], true)) {
+      // a Davis console keeps dew point extremes in WHOLE degrees: when our own (worked out to 0.1°) rounds to the same, keep ours (21.3 not 21, like CumulusMX), with the console's time
+      $own = fn($v, $o) => $k === 'd' && $o !== null && $v == round($v) && round($o) == $v ? $o : $v;
+      if ($hiOk) { $S[$k . 'H'] = $own($hi, $S[$k . 'H'] ?? null); $S[$k . 'Ht'] = $ht; } if ($loOk) { $S[$k . 'L'] = $own($lo, $S[$k . 'L'] ?? null); $S[$k . 'Lt'] = $lt; } }
     elseif ($k === 'g' && $hiOk) { $S['gM'] = $hi; $S['gMt'] = $ht; }
     elseif ($k === 'sr' && $hi !== null) $S['srM'] = $hi;
     elseif ($k === 'uv' && $hi !== null) $S['uvM'] = $hi;
@@ -210,7 +213,7 @@ function push_take(array $r, int $now): array {
   }
   // rain: today's total as sent; month/year as sent, else our own sums of finished days + today
   $rf = $r['rf'];
-  if ($rf !== null) { if (isset($S['rf']) && $rf > (float)$S['rf'] + 0.001) $S['lr'] = $dt->format('Y-m-d H:i'); $S['rf'] = $rf; }   // only a RISE counts: the first reading of a day (or of the test) already holding rain is not 'rain now'
+  if ($rf !== null) { if (isset($S['rfM']) && $rf > (float)$S['rfM'] + 0.001) $S['lr'] = $dt->format('Y-m-d H:i'); $S['rf'] = $rf; $S['rfM'] = max($rf, (float)($S['rfM'] ?? $rf)); }   // only a rise above the day's HIGHEST total counts: the first reading of a day (or of the test) already holding rain is not 'rain now', nor is a sender that restarts, sends 0 once, then the real total again (gave a false 'last rain' at 15:53 on 2026-12-26)
   if ($r['rr'] !== null && (!isset($S['rrM']) || $r['rr'] > $S['rrM'])) { $S['rrM'] = $r['rr']; $S['rrMt'] = $r['rr'] > 0 ? $hm : ''; }
   // sun: highest light, UV, and sunshine time (light above 75 % of the clear-sky figure and at least 30 W/m², CumulusMX's defaults SunThreshold / SolarMinimum)
   $cs = clear_sky(STATION_LAT, STATION_LON, $now);
@@ -241,7 +244,7 @@ function push_take(array $r, int $now): array {
     'WindRoseData' => array_map(fn($v) => round($v, 1), $S['rose'] ?? array_fill(0, 16, 0)),
     'press' => $r2($r['p']), 'pressTL' => $r2($S['pL'] ?? null), 'pressTH' => $r2($S['pH'] ?? null),   'presstrendval' => round($trend(1, $r['p']), 3),   // pressTL / pressTH = today's low / high: CumulusMX's names (its pressL / pressH are the all-time record low / high, 2026-12-25); presstrendval sat inside this comment until 2026-12-26 and was never sent
     'rfall' => $r2($rf ?? ($S['rf'] ?? null)), 'rrate' => $r2($r['rr']), 'rrateTM' => $r2($S['rrM'] ?? null), 'TrrateTM' => $S['rrMt'] ?? '',
-    'rmonth' => $r2($r['rm'] ?? (($S['mb'] ?? 0) + ($S['rf'] ?? 0))), 'ryear' => $r2($r['ry'] ?? (($S['yb'] ?? 0) + ($S['rf'] ?? 0))), 'LastRainTipISO' => $S['lr'] ?? '',
+    'rmonth' => $r2($r['rm'] ?? (($S['mb'] ?? 0) + ($S['rf'] ?? 0))), 'ryear' => $r2(max($r['ry'] ?? (($S['yb'] ?? 0) + ($S['rf'] ?? 0)), $r['rm'] ?? 0)), 'LastRainTipISO' => $S['lr'] ?? '',   // ryear: our own year sum only covers the days since the link started (needs the history step), so never less than the month the console sends
     'SolarRad' => $r['sr'] === null ? null : (int)round($r['sr']), 'SolarTM' => isset($S['srM']) ? (int)round($S['srM']) : null, 'CurrentSolarMax' => (int)round($cs),
     'sunhours' => !empty($S['hs']) ? round(($S['sun'] ?? 0) / 3600, 1) : null,
     'UV' => $r1($r['uv']), 'UVTH' => $r1($S['uvM'] ?? null),
