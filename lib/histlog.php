@@ -88,11 +88,14 @@ function hist_flush(array $H): void {
   $H['q'] = array_values($q); hist_wr('hist-state.json', $H);
 }
 function hist_insert(PDO $db, string $tb, array $rows): int {
-  if (!$rows) return 0; $cols = $tb === 'Dayfile' ? HIST_D : HIST_M;
-  $ph = '(' . implode(',', array_fill(0, count($cols), '?')) . ')'; $args = [];
-  foreach ($rows as $r) foreach ($cols as $c) $args[] = $r[$c] ?? null;
-  $s = $db->prepare("INSERT IGNORE INTO $tb (" . implode(',', $cols) . ') VALUES ' . implode(',', array_fill(0, count($rows), $ph)));
-  $s->execute($args); return $s->rowCount();
+  if (!$rows) return 0; $cols = $tb === 'Dayfile' ? HIST_D : HIST_M; $n = 0;
+  $ph = '(' . implode(',', array_fill(0, count($cols), '?')) . ')';
+  foreach (array_chunk($rows, 500) as $part) {                             // 500 rows × ≤ 30 columns stays under every database's placeholder limit (MySQL 65,535 with real prepares, SQLite 32,766)
+    $args = []; foreach ($part as $r) foreach ($cols as $c) $args[] = $r[$c] ?? null;
+    $s = $db->prepare("INSERT IGNORE INTO $tb (" . implode(',', $cols) . ') VALUES ' . implode(',', array_fill(0, count($part), $ph)));
+    $s->execute($args); $n += $s->rowCount();
+  }
+  return $n;
 }
 
 // ---- the one-time copy of CumulusMX's old history ----
@@ -126,12 +129,14 @@ function hist_import_start(): string {
   if (!db_cfg('stats')) return 'There is no CumulusMX history database to copy from (Database page).';
   if (empty(hist_rd('hist-state.json')['first'])) return 'The site hasn\'t written its own first row yet (one comes every 5 minutes while readings arrive). Try again in a few minutes.';   // the copy stops just before it
   if (!hist_units()) return 'CumulusMX\'s live file (data/realtimegauges.txt) isn\'t there, so its units are unknown. Copy while CumulusMX still uploads it.';
-  $old = hist_rd('hist-import.json'); $go = $old && empty($old['done']) ? $old : ['m' => '', 'd' => '', 'nm' => 0, 'nd' => 0];   // stopped half-way: go on from there; finished: copy again from the start (fills only gaps)
-  hist_wr('hist-import.json', ['on' => 1, 'done' => 0, 'err' => '', 'u' => hist_units()['say'], 'start' => time(), 'at' => time()] + $go);
+  $old = hist_rd('hist-import.json'); $go = $old && empty($old['done']) ? $old : ['m' => '', 'd' => '', 'nm' => 0, 'nd' => 0, 'am' => 0, 'ad' => 0, 'mdone' => 0, 'ddone' => 0];   // stopped half-way: go on from there; finished: copy again from the start (fills only gaps)
+  $tot = hist_counts();                                                // how many rows there are to copy, for the progress bar (Move page)
+  hist_wr('hist-import.json', ['on' => 1, 'done' => 0, 'err' => '', 'u' => hist_units()['say'], 'start' => time(), 'at' => time(), 'tm' => $tot['cm'] ?? null, 'td' => $tot['cd'] ?? null, 'chk' => null] + $go);
   return '';
 }
 // One step: as many 5000-row batches as fit in $sec seconds. Returns rows copied (0 when nothing to do)
 function hist_import_step(int $sec = 20): int {
+  $lk = @fopen(hist_dir() . '/hist-import.lock', 'c'); if ($lk && !flock($lk, LOCK_EX | LOCK_NB)) return 0;   // the Move page and the every-minute task never copy at the same time
   $I = hist_rd('hist-import.json'); if (empty($I['on']) || !empty($I['done'])) return 0;
   $u = hist_units(); $to = hist_db(); $c = db_cfg('stats'); $n = 0; $t0 = microtime(true);
   if (!$u || !$to || !$c) { $I['err'] = 'waiting: ' . (!$to ? 'cache database' : (!$c ? 'CumulusMX database login' : 'CumulusMX units')); $I['at'] = time(); hist_wr('hist-import.json', $I); return 0; }
@@ -140,24 +145,39 @@ function hist_import_step(int $sec = 20): int {
     $H = hist_rd('hist-state.json'); $mEnd = (string)($H['first'] ?? '9999-12-31 00:00:00'); $dEnd = substr($mEnd, 0, 10);   // only what lies before our own first row
     $have = fn(string $tb) => array_map('strval', $from->query("SHOW COLUMNS FROM $tb")->fetchAll(PDO::FETCH_COLUMN));
     $mc = array_values(array_intersect(HIST_M, $have('Monthly'))); $dc = array_values(array_intersect(HIST_D, $have('Dayfile')));
-    while (microtime(true) - $t0 < $sec) {
+    do {                                                                 // at least one batch, then as many as fit in $sec
       $step = 0;
       if (empty($I['mdone'])) {
         $s = $from->prepare('SELECT ' . implode(',', $mc) . ' FROM Monthly WHERE LogDateTime > ? AND LogDateTime < ? ORDER BY LogDateTime LIMIT 5000');
         $s->execute([$I['m'] ?: '1900-01-01 00:00:00', $mEnd]); $rows = $s->fetchAll(PDO::FETCH_ASSOC);
-        if ($rows) { $I['nm'] += hist_insert($to, 'Monthly', array_map(fn($r) => hist_conv($r, 'Monthly', $u), $rows)); $I['m'] = end($rows)['LogDateTime']; $step = count($rows); }
+        if ($rows) { $I['am'] = ($I['am'] ?? 0) + hist_insert($to, 'Monthly', array_map(fn($r) => hist_conv($r, 'Monthly', $u), $rows)); $I['nm'] += count($rows);   // nm = rows gone through (the progress bar), am = rows that were new here
+        $I['m'] = end($rows)['LogDateTime']; $step = count($rows); }
         if (count($rows) < 5000) $I['mdone'] = 1;
       } elseif (empty($I['ddone'])) {
         $s = $from->prepare('SELECT ' . implode(',', $dc) . ' FROM Dayfile WHERE LogDate > ? AND LogDate < ? ORDER BY LogDate LIMIT 5000');
         $s->execute([$I['d'] ?: '1900-01-01', $dEnd]); $rows = $s->fetchAll(PDO::FETCH_ASSOC);
-        if ($rows) { $I['nd'] += hist_insert($to, 'Dayfile', array_map(fn($r) => hist_conv($r, 'Dayfile', $u), $rows)); $I['d'] = end($rows)['LogDate']; $step = count($rows); }
+        if ($rows) { $I['ad'] = ($I['ad'] ?? 0) + hist_insert($to, 'Dayfile', array_map(fn($r) => hist_conv($r, 'Dayfile', $u), $rows)); $I['nd'] += count($rows);
+        $I['d'] = end($rows)['LogDate']; $step = count($rows); }
         if (count($rows) < 5000) $I['ddone'] = 1;
       }
-      $n += $step; if (!empty($I['mdone']) && !empty($I['ddone'])) { $I['done'] = time(); break; }
-    }
+      $n += $step; if (!empty($I['mdone']) && !empty($I['ddone'])) { $I['done'] = time(); $I['chk'] = hist_counts(); break; }   // chk: both databases counted once more, shown as the proof
+    } while (microtime(true) - $t0 < $sec);
     $I['err'] = '';
   } catch (Throwable $e) { $I['err'] = substr($e->getMessage(), 0, 200); }
   $I['at'] = time(); hist_wr('hist-import.json', $I); return $n;
+}
+// Rows before our own first one, in CumulusMX's database (cm, cd) and in ours (om, od): what the copy should end with, and the proof that it did
+function hist_counts(): ?array {
+  $H = hist_rd('hist-state.json'); $mEnd = (string)($H['first'] ?? ''); $c = db_cfg('stats'); $to = hist_db(); if ($mEnd === '' || !$c || !$to) return null;
+  try {
+    $from = new PDO($c['dsn'], $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 8]); $o = ['at' => time(), 'before' => $mEnd];
+    foreach (['c' => $from, 'o' => $to] as $k => $db) {
+      $s = $db->prepare('SELECT COUNT(*) FROM Monthly WHERE LogDateTime < ?'); $s->execute([$mEnd]); $o[$k . 'm'] = (int)$s->fetchColumn();
+      $s = $db->prepare('SELECT COUNT(*) FROM Dayfile WHERE LogDate < ?'); $s->execute([substr($mEnd, 0, 10)]); $o[$k . 'd'] = (int)$s->fetchColumn();
+    }
+    $s = $to->prepare('SELECT MIN(LogDate) FROM Dayfile'); $s->execute(); $o['from'] = $s->fetchColumn() ?: null;
+    return $o;
+  } catch (Throwable $e) { return null; }
 }
 // For the admin pages: {db (bool), m {n, first, last}, d {n, first, last}, q (rows waiting), err, ok, own (our first row), imp (hist-import.json)}
 function hist_info(): array {

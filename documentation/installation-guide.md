@@ -158,7 +158,17 @@ If the admin Status page names tables the site could not make, its user has no C
 
 Many stations (Ecowitt, Ambient, Froggit and others) can't write files like CumulusMX, but they can **send** their readings to a web address. The admin area's **Station link** page makes such an address for your site: a secret link like `https://your-site/station-in.php?k=…`. The site then works out the rest itself (highs and lows, average wind, gusts, wind run, pressure trend, rain for the month and year, feels-like and so on).
 
-At first it is a **test**: what arrives is only compared with CumulusMX's own figures on the same page, and the weather page keeps using CumulusMX. When the figures look right, open the **Station** page, choose **My own weather station, sending directly** under "Where does the weather come from?" and press **Save**. (The site only accepts that choice once readings have arrived in the last 10 minutes.) From then on:
+At first it is a **test**: what arrives is only compared with CumulusMX's own figures on the same page, and the weather page keeps using CumulusMX.
+
+**Moving away from CumulusMX.** The admin page **Move from CumulusMX** (Site group) takes you through it in five steps, each marked Done, To do, Waiting or Not needed from what the site really sees:
+
+1. **Your station sends to this site:** readings arrive at the Station link address (the step says how often).
+2. **Live readings match CumulusMX:** how many of the site's own figures are close to CumulusMX's at this moment.
+3. **Bring your history across:** press **Copy my history**. A progress bar shows the readings and days copied while the page is open; if you close it, the every-minute task carries on. When it is finished, the step shows how many readings and days each database holds, so you can see nothing is missing. **Copy again** fills only gaps.
+4. **Compare whole days:** each finished day next to CumulusMX's; three close days are a good sign (or press **These look right to me**).
+5. **Make the site the main feed:** one button. Afterwards the step lists what is left: stop CumulusMX and, for a WiFiLogger, set its interval to 5 seconds. **Go back to CumulusMX** undoes it.
+
+Choosing **My own weather station, sending directly** on the **Station** page does the same as step 5. (The site only accepts it once readings have arrived in the last 10 minutes.) From then on:
 
 - The weather page shows the readings your station sends, and the header and footer no longer name CumulusMX.
 - History (graphs, records, totals) comes from the site's own history (below) instead of CumulusMX's database.
@@ -170,7 +180,7 @@ To go back, choose **My own weather station** (CumulusMX) on the Station page.
 **The site's own history.** While readings arrive, the site also writes its own history into the cache database: a row every 5 minutes and a summary of each day, in tables called `Monthly` and `Dayfile` shaped like CumulusMX's (always in °F, mph, inHg and inches; the page converts them). It does this from the start, even while CumulusMX is still the source, so the **History** section of the Station link page can show each finished day next to CumulusMX's.
 
 - **The tables:** the site makes them itself when its database account may create tables. If the History section says they aren't there, it shows one line to paste in phpMyAdmin as the database administrator (`GRANT CREATE ON pws_cache.* TO 'pws_cache_rw'@'localhost';`). Pasting the `Monthly` and `Dayfile` parts of `tools/cache_setup.sql` works too.
-- **Your older history:** press **Copy the older history** in the same section. The every-minute task then copies everything CumulusMX recorded before the site's own first row, a part each minute, and converts CumulusMX's units. CumulusMX's database isn't changed. Copy while CumulusMX still uploads its live file: the copy reads CumulusMX's units from it.
+- **Your older history:** step 3 of **Move from CumulusMX** copies everything CumulusMX recorded before the site's own first row, and converts CumulusMX's units. CumulusMX's database isn't changed. Copy while CumulusMX still uploads its live file: the copy reads CumulusMX's units from it.
 - If the cache database can't be reached for a while, the rows wait (up to about two days) and are written when it is back.
 
 - **CumulusMX:** the page shows a ready-made line. In CumulusMX open **Settings → Third Party Uploads → Custom HTTP**, then:
@@ -390,6 +400,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
   <img src="images/admin-notice.webp" alt="The admin Notice page: a text box with B, I and U buttons, the characters left, and a preview of the notice" width="720">
 - **Feedback:** messages visitors sent with the **Send feedback** link at the bottom of the weather page (a bug, an idea, a translation, or something else), newest first, with the time, the language, the place they were looking at, their browser and the page version. A number beside **Feedback** in the menu shows how many are new; messages from your own home network are marked. **Reply to …** opens your email program when the visitor left an address. **Delete** removes one message, **Delete all messages** the lot. Messages stay until you delete them (the newest 500 are kept) in `admin_data/feedback.json`, blocked from the web; nothing is e-mailed or sent to another service. Against floods, one visitor can send 5 messages a day and everyone together 100; robots and other sites are ignored. Switch the form off under **Layout** (Extras: Feedback form). At the bottom, **A problem with the software itself?** links to the project's GitHub page to report a bug (your version and PHP version are filled in) or suggest an idea or better translation.
 - **Station link**: a secret address a station can send its readings to, with a comparison against CumulusMX. Choose it as the source on the Station page. See [Stations that send their readings](#stations-that-send-their-readings).
+- **Move from CumulusMX** (only with a station): five guided steps from CumulusMX to the station sending directly, with the history copy and its progress. Same section.
 - **Layout:** which cards your visitors see and in what order (tick boxes, ↑/↓ buttons or drag), with a preview for wide screens and tablets that warns when a hidden card leaves an empty space. Also the extras: the earthquake chip, the wildfire chip (USA), whether visitors may look at other places, tides for visitor places near the sea (Astronomy card), and the feedback form. A hidden card also stops fetching its data (for example no airport reports while the airport card is hidden). Press **Save layout**; visitors get it on their next page load. **Back to the original layout** undoes everything.
 
   <img src="images/admin-layout.webp" alt="The admin Layout page: a list of cards with tick boxes and up and down buttons, and a preview" width="720">

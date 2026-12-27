@@ -808,13 +808,18 @@ if ($p === 'keys') {
 // ---------------- station link: the address a station SENDS readings to (our own data interface; 2026-12-24, first step = test mode; lib/pushin.php, station-in.php) ----------------
 // The results go to admin_data/push-live.json and are compared here with CumulusMX's own data/realtimegauges.txt. They are the weather page's
 // live reading only when the Station page's source is 'link' (2026-12-27, STATION_SRC); else this is a test. Logging history is the next step.
+// ---------------- move away from CumulusMX: one guided page of 5 steps (2026-12-27, admin/lib/movepage.php) ----------------
+if ($p === 'move') {
+  require_once __DIR__ . '/lib/movepage.php'; $GLOBALS['ADMIN_CUR'] = 'move';
+  // the progress call (do=step) needs no session: closing it keeps other admin tabs from waiting
+  if ($post) { $do = (string)($_POST['do'] ?? ''); if ($do === 'step') session_write_close(); mv_post($do); }
+  page('Move from CumulusMX', mv_page());
+}
 if ($p === 'link') {
-  require_once dirname(__DIR__) . '/lib/pushin.php'; require_once __DIR__ . '/lib/histpage.php';
+  require_once dirname(__DIR__) . '/lib/pushin.php'; require_once __DIR__ . '/lib/histpage.php'; require_once __DIR__ . '/lib/linkcmp.php';
   $GLOBALS['ADMIN_CUR'] = 'link';
   if ($post) {
     $do = (string)($_POST['do'] ?? ''); $had = (bool)push_key();
-    if ($do === 'histcopy') { $e = hist_import_start(); if ($e) flash($e); else { admin_log('Station link: started copying the older history from CumulusMX'); flash('Started. The every-minute task copies a part each minute.'); } go('./?p=link#plhist'); }
-    if ($do === 'histstop') { $im = hist_rd('hist-import.json'); $im['on'] = 0; hist_wr('hist-import.json', $im); admin_log('Station link: stopped copying the older history'); flash('Stopped. What was copied stays; starting again goes on from there.'); go('./?p=link#plhist'); }
     if ($do === 'make') { if (!push_make()) { flash('Could not save: is admin_data/ writable?'); go('./?p=link#plk'); }
       admin_log($had ? 'Station link: made a new receiving address (the old one stopped working)' : 'Station link: made a receiving address');
       flash($had ? 'Made a new address. The old one no longer works: put the new one into your station or CumulusMX.' : 'Made. Now give the address to your station or CumulusMX (steps below).'); }
@@ -854,41 +859,7 @@ if ($p === 'link') {
     // the comparison
     $cmx = json_decode((string)@file_get_contents(dirname(__DIR__) . '/data/realtimegauges.txt'), true);
     if ($O) {
-      $cu = is_array($cmx) ? [(string)($cmx['tempunit'] ?? 'F'), (string)($cmx['windunit'] ?? 'mph'), (string)($cmx['pressunit'] ?? 'in'), (string)($cmx['rainunit'] ?? 'in')] : null;
-      $num = fn($v) => is_numeric($v) ? (float)$v : null;
-      // everything to metric for showing: [label, key, kind, time key]
-      $rows = [['Temperature', 'temp', 't'], ['Highest today', 'tempTH', 't', 'TtempTH'], ['Lowest today', 'tempTL', 't', 'TtempTL'], ['Humidity', 'hum', 'n'], ['Dew point', 'dew', 't'], ['Feels like', 'feelslike', 't'], ['Wind chill', 'wchill', 't'],
-        ['Temperature trend (per hour)', 'temptrend', 'td'], ['Wind now', 'wlatest', 'w'], ['Wind average', 'wspeed', 'w'], ['Gust (10 min)', 'wgust', 'w'], ['Strongest gust today', 'wgustTM', 'w', 'TwgustTM'],
-        ['Direction now', 'bearing', 'deg'], ['Average direction', 'avgbearing', 'deg'], ['10-minute range from', 'BearingRangeFrom10', 'deg'], ['10-minute range to', 'BearingRangeTo10', 'deg'], ['Dominant today', 'domwinddir', 's'],
-        ['Beaufort', 'Tbeaufort', 's'], ['Wind run today', 'windrun', 'run'], ['Pressure', 'press', 'p'], ['Pressure trend (per hour)', 'presstrendval', 'pd'],
-        ['Rain today', 'rfall', 'r'], ['Rain rate', 'rrate', 'r'], ['Highest rain rate today', 'rrateTM', 'r', 'TrrateTM'], ['Rain this month', 'rmonth', 'r'], ['Rain this year', 'ryear', 'r'], ['Last rain', 'LastRainTipISO', 'ts'],
-        ['Solar', 'SolarRad', 'n'], ['Highest solar today', 'SolarTM', 'n'], ['Clear-sky solar maximum', 'CurrentSolarMax', 'n'], ['UV', 'UV', 'n'], ['Highest UV today', 'UVTH', 'n'], ['Sunshine today (h)', 'sunhours', 'n'], ['Cloud base (ft)', 'cloudbasevalue', 'cb']];
-      $tol = ['t' => .3, 'td' => .3, 'n' => 2, 'w' => 2, 'run' => 3, 'p' => .5, 'pd' => .3, 'r' => .3, 'deg' => 15, 'cb' => 50];   // cloud base: worked out from temperatures rounded to 0.1°, so ±0.1° = ±40 ft
-      $unit = ['t' => ' °C', 'td' => ' °C', 'w' => ' km/h', 'run' => ' km', 'p' => ' hPa', 'pd' => ' hPa', 'r' => ' mm', 'deg' => '°', 'n' => '', 'cb' => '', 's' => '', 'ts' => ''];
-      // station units → metric; $fromU = [temp, wind, press, rain] units of the value
-      $met = function ($v, string $k, array $u) use ($num) {
-        if (in_array($k, ['s', 'ts'], true)) return $v === null || $v === '' ? null : (string)$v;
-        $x = $num($v); if ($x === null) return null;
-        return match ($k) {
-          't' => (push_tf($x, $u[0]) - 32) * 5 / 9, 'td' => (strtoupper($u[0]) === 'C' ? $x : $x * 5 / 9),
-          'w' => push_mph($x, $u[1]) * 1.609344, 'run' => (in_array(strtolower($u[1]), ['mph'], true) ? $x * 1.609344 : (in_array(strtolower($u[1]), ['kts', 'kt', 'knots'], true) ? $x * 1.852 : $x)),
-          'p', 'pd' => push_inhg($x, $u[2]) * HPA_IN, 'r' => push_in($x, $u[3]) * 25.4, default => $x };
-      };
-      $fmt = fn($v, $k) => $v === null ? '—' : (is_string($v) ? h($v) : h(number_format($v, in_array($k, ['n', 'deg', 'cb'], true) ? ($k === 'n' && fmod($v, 1) ? 1 : 0) : ($k === 'p' || $k === 'pd' ? 1 : 1))) . $unit[$k]);
-      $tr = '';
-      foreach ($rows as $rw) {
-        [$lab, $key, $k] = $rw; $tk = $rw[3] ?? null;
-        $a = $cu ? $met($cmx[$key] ?? null, $k, $cu) : null; $b = $met($O[$key] ?? null, $k, ['F', 'mph', 'in', 'in']);
-        $diff = ''; $cls = '';
-        if ($a !== null && $b !== null && !is_string($a)) {
-          $dv = $k === 'deg' ? abs(fmod($b - $a + 540, 360) - 180) : $b - $a; $ok = abs($dv) <= $tol[$k];
-          $diff = '<span class="ast ast-' . ($ok ? 'ok' : 'warn') . '">' . ($ok ? 'Close' : 'Differs') . '</span> ' . ($k === 'deg' ? h(round($dv)) . '°' : h(($dv > 0 ? '+' : '') . number_format($dv, $k === 'n' || $k === 'cb' ? 0 : 1)));
-        } elseif ($k === 'ts' && is_string($a) && is_string($b) && ($ta = strtotime($a)) && ($tb = strtotime($b))) {   // times: readings arrive every 30 s or so, a minute or two apart is the same event
-          $ok = abs($tb - $ta) <= 120; $diff = '<span class="ast ast-' . ($ok ? 'ok' : 'warn') . '">' . ($ok ? 'Close' : 'Differs') . '</span>' . ($ta !== $tb ? ' ' . h(($tb > $ta ? '+' : '−') . round(abs($tb - $ta) / 60)) . ' min' : '');
-        } elseif (is_string($a) && is_string($b)) $diff = '<span class="ast ast-' . ($a === $b ? 'ok' : 'warn') . '">' . ($a === $b ? 'Same' : 'Differs') . '</span>';
-        $tm = fn($src) => $tk && !empty($src[$tk]) ? ' <span class="amuted">at ' . h($src[$tk]) . '</span>' : '';
-        $tr .= '<tr><th scope="row">' . h($lab) . '</th><td>' . ($cu ? $fmt($a, $k) . $tm($cmx) : '—') . '</td><td>' . $fmt($b, $k) . $tm($O) . '</td><td>' . $diff . '</td></tr>';
-      }
+      $LC = link_cmp($O, $cmx); $cu = $LC['cu']; $tr = $LC['tr'];   // admin/lib/linkcmp.php
       $html .= '<section class="acard" id="plcmp"><h2>Compared with CumulusMX</h2>'
         . ($cu ? '<p class="ahint">CumulusMX\'s file is from ' . h($cmx['date'] ?? '?') . ', the received reading from ' . h($O['date'] ?? '?') . ' (station time). Readings a few seconds apart can differ a little, especially wind. ' . (($I['fmt'] ?? '') === 'wfl' ? 'Today\'s highs and lows come from the console itself, so they can be compared at once; wind run, sunshine and the wind rose start at the first reading received today. Rain this year is worked out here from the first day received: the console\'s own year total isn\'t used, because its rain year can start in any month.' : 'Highs, lows and totals start at the first reading received today, so they are only comparable on the first full day.') . ' The 10-minute direction range is usually a little narrower here: CumulusMX sees the console\'s reading every 2.5 seconds, this site only what is sent.</p>'
           : '<p class="ahint">CumulusMX\'s own file (data/realtimegauges.txt) can\'t be read, so only the received figures are shown.</p>')

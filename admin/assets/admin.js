@@ -29,7 +29,7 @@
     }));
     otp();
     document.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
-    layout(); langs(); look(); conChip(); notice(); station(); setup(); menu();
+    layout(); langs(); look(); conChip(); notice(); station(); setup(); menu(); move();
     // Discord page: the Custom boxes show only while Custom is chosen (without script they are always shown, and only used with Custom)
     document.querySelectorAll('.dcform').forEach(f => { const c = f.querySelector('.dccustom'); if (!c) return;
       const up = () => { c.hidden = !f.querySelector('[name=preset][value=custom]').checked; };
@@ -214,6 +214,28 @@
   }
 
   // ---------------- Sidebar on phones / tablets: "Menu" opens the grouped page list under it; Esc or a click outside closes it ----------------
+  // Move from CumulusMX (2026-12-27): while the history copy runs, the open page copies too (a part every call, ~4 s) and fills the
+  // two progress bars; the every-minute task carries on when the page is closed (a lock keeps them apart). Finished or failed → the page
+  // is loaded again, so the step shows its result card. A failed call (expired form, server busy) waits 20 s and tries again.
+  function move() {
+    const box = document.querySelector('[data-mvcopy]'); if (!box) return;
+    const nf = new Intl.NumberFormat('en-GB'), $ = id => document.getElementById(id), t0 = Date.now(); let n0 = null;
+    const show = (bar, txt, n, t) => { if (t) $(bar).max = t; $(bar).value = Math.min(n, t || n); $(txt).textContent = nf.format(n) + ' of ' + (t ? nf.format(t) : '?'); };
+    const step = async () => {
+      let j = null;
+      try { const f = new FormData(); f.append('csrf', box.dataset.csrf); f.append('do', 'step');
+        const r = await fetch('./?p=move', { method: 'POST', body: f, credentials: 'same-origin', headers: { Accept: 'application/json' } }); j = r.ok ? await r.json() : null; } catch (e) { j = null; }
+      if (!j) { $('mveta').textContent = 'The server didn\'t answer just now. Trying again in 20 seconds (the every-minute task keeps copying meanwhile).'; return setTimeout(step, 20000); }
+      show('mvpm', 'mvpmt', j.nm, j.tm); show('mvpd', 'mvpdt', j.nd, j.td);
+      if (j.done || !j.on) { $('mvsay').textContent = j.done ? 'The copy has finished.' : 'The copy has stopped.'; return setTimeout(() => location.replace('./?p=move#mv3'), 1200); }
+      if (j.err) { $('mveta').textContent = j.err + ' Trying again in 20 seconds.'; return setTimeout(step, 20000); }
+      if (n0 === null) n0 = j.nm;
+      const rate = (j.nm - n0) / ((Date.now() - t0) / 1000), left = j.tm - j.nm;
+      $('mveta').textContent = rate > 0 && left > 0 ? 'About ' + (left / rate < 90 ? Math.max(5, Math.round(left / rate / 5) * 5) + ' seconds' : Math.round(left / rate / 60) + ' minutes') + ' left.' : 'Working out how long it will take…';
+      setTimeout(step, j.n ? 300 : 3000);   // nothing copied = the every-minute task holds the lock just now: ask less often
+    };
+    step();
+  }
   function menu() {
     const nav = document.getElementById('aside'), b = document.getElementById('amtog'); if (!nav || !b) return;
     const set = o => { nav.classList.toggle('open', o); b.setAttribute('aria-expanded', String(o)); };

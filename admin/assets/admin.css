@@ -607,3 +607,33 @@ html:not(.js) .jsonly{display:none}
 input[name=otp][aria-invalid=true]{border-color:var(--bad)!important;box-shadow:0 0 0 2px var(--bad)}
 /* Station link page (2026-12-24): the comparison table may wrap its row names, so phones scroll less sideways */
 .plcmp{min-width:30rem}.plcmp tbody th{white-space:normal;font-weight:500}
+/* Move from CumulusMX (2026-12-27, admin/lib/movepage.php): step bar (numbers, ✓ for done; the state is also written out for screen
+   readers and as a badge in each step, never colour alone), one <details> per step (done ones closed), progress bars of the copy */
+.mvsum{margin:.4rem 0 .2rem}
+.mvsteps{list-style:none;margin:.6rem 0 1rem;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}
+.mvsteps a{display:flex;gap:.45rem;align-items:center;min-height:var(--hit);padding:.35rem .5rem;border-radius:var(--r2);border:1px solid var(--line);background:var(--card);color:var(--fg);text-decoration:none;font-size:.85rem;line-height:1.25}
+.mvsteps a:hover{background:var(--hover)}
+.mvsteps a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mvsteps [aria-current] a{border:2px solid var(--acc);font-weight:700}
+.mvn{flex:none;display:inline-grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;font-weight:800;font-size:.8rem;border:2px solid var(--line2);color:var(--fg)}
+.mv-done .mvn{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.mv-now .mvn{background:var(--acc);border-color:var(--acc);color:var(--accfg)}
+.mv-skip .mvn{border-style:dashed}
+.mvstep{padding:0;margin:.6rem 0}
+.mvstep>summary{display:flex;gap:.7rem;align-items:center;cursor:pointer;padding:.8rem 1rem;min-height:var(--hit);list-style:none}
+.mvstep>summary::-webkit-details-marker{display:none}
+.mvstep>summary::after{content:'▾';margin-left:.2rem;color:var(--muted)}
+.mvstep[open]>summary::after{content:'▴'}
+.mvstep>summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:var(--r2)}
+.mvt{flex:1;display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.mvs{color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}
+.mvstep>summary .ast{flex:none}
+.mvbody{padding:0 1rem .9rem 3.3rem}
+.mvbody>p:first-child{margin-top:0}
+.mvacts{display:flex;flex-wrap:wrap;gap:.5rem .8rem;align-items:center;margin:.7rem 0 0}
+.acall.mvok{background:var(--okbg);border-left-color:var(--ok)}.acall.mvok .acic{background:var(--ok);color:var(--okbg)}
+.mvmsg{margin-top:0}
+.mvcopy progress{display:block;width:100%;height:.9rem;margin:.25rem 0 .7rem;accent-color:var(--acc)}
+.mvbar{display:flex;justify-content:space-between;gap:1rem;font-size:.9rem;font-variant-numeric:tabular-nums}
+@media (max-width:760px){.mvsteps a{justify-content:center}.mvsteps .mvl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.mvbody{padding-left:1rem}}   /* phones: five numbered circles; the names stay for screen readers and the line above names the next step */
+.acall.mvok .ahint{color:var(--fg)}   /* the muted grey was 4.08:1 on the dark green */
