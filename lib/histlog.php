@@ -124,13 +124,25 @@ function hist_conv(array $row, string $tb, array $u): array {
   }
   return $o;
 }
-function hist_import_start(): string {
+// $note = an answer that isn't a fault (nothing to copy, already copying). Checks for a SECOND copy (owner's request 2026-12-27):
+// a copy already running isn't restarted (double press, an old tab); after a finished copy it starts only when CumulusMX really has rows
+// this site lacks (counted, both before our first row: ours there only ever come from copies, so equal counts = complete), and never
+// with other units than the first copy read (CumulusMX's units changed since: its older rows may be in the old ones)
+function hist_import_start(?string &$note = null): string {
+  $note = null;
   if (!hist_db()) return 'The cache database or its Monthly / Dayfile tables can\'t be reached yet (see the history section on this page).';
   if (!db_cfg('stats')) return 'There is no CumulusMX history database to copy from (Database page).';
   if (empty(hist_rd('hist-state.json')['first'])) return 'The site hasn\'t written its own first row yet (one comes every 5 minutes while readings arrive). Try again in a few minutes.';   // the copy stops just before it
   if (!hist_units()) return 'CumulusMX\'s live file (data/realtimegauges.txt) isn\'t there, so its units are unknown. Copy while CumulusMX still uploads it.';
-  $old = hist_rd('hist-import.json'); $go = $old && empty($old['done']) ? $old : ['m' => '', 'd' => '', 'nm' => 0, 'nd' => 0, 'am' => 0, 'ad' => 0, 'mdone' => 0, 'ddone' => 0];   // stopped half-way: go on from there; finished: copy again from the start (fills only gaps)
+  $old = hist_rd('hist-import.json');
+  if ($old && !empty($old['on']) && empty($old['done']) && time() - (int)($old['at'] ?? 0) < 600) { $note = 'The copy is already running.'; return ''; }
   $tot = hist_counts();                                                // how many rows there are to copy, for the progress bar (Move page)
+  if ($old && !empty($old['done'])) {
+    if (!$tot) return 'The two databases couldn\'t be counted just now, so a second copy wasn\'t started. Try again in a few minutes.';
+    if ($tot['om'] >= $tot['cm'] && $tot['od'] >= $tot['cd']) { $old['chk'] = $tot; hist_wr('hist-import.json', $old); $note = 'Nothing to copy: this site already has all ' . number_format($tot['cm']) . ' readings and ' . number_format($tot['cd']) . ' days CumulusMX has.'; return ''; }
+    if (!empty($old['u']) && $old['u'] !== hist_units()['say']) return 'CumulusMX\'s units have changed since the first copy (then ' . $old['u'] . ', now ' . hist_units()['say'] . '), so its older rows may be in the old units. Nothing was copied. Set CumulusMX back to the units it had, then copy again.';
+  }
+  $go = $old && empty($old['done']) ? $old : ['m' => '', 'd' => '', 'nm' => 0, 'nd' => 0, 'am' => 0, 'ad' => 0, 'mdone' => 0, 'ddone' => 0];   // stopped half-way: go on from there; finished: copy again from the start (fills only gaps)
   hist_wr('hist-import.json', ['on' => 1, 'done' => 0, 'err' => '', 'u' => hist_units()['say'], 'start' => time(), 'at' => time(), 'tm' => $tot['cm'] ?? null, 'td' => $tot['cd'] ?? null, 'chk' => null] + $go);
   return '';
 }

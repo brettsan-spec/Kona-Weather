@@ -218,6 +218,8 @@
   // two progress bars; the every-minute task carries on when the page is closed (a lock keeps them apart). Finished or failed → the page
   // is loaded again, so the step shows its result card. A failed call (expired form, server busy) waits 20 s and tries again.
   function move() {
+    // a button pressed once is greyed out (after the form has taken its name/value: disabling first would drop it), so a double press sends one form
+    document.querySelectorAll('.mvacts').forEach(f => f.addEventListener('submit', () => setTimeout(() => f.querySelectorAll('button').forEach(b => { b.disabled = true; }), 0)));
     const box = document.querySelector('[data-mvcopy]'); if (!box) return;
     const nf = new Intl.NumberFormat('en-GB'), $ = id => document.getElementById(id), t0 = Date.now(); let n0 = null;
     const show = (bar, txt, n, t) => { if (t) $(bar).max = t; $(bar).value = Math.min(n, t || n); $(txt).textContent = nf.format(n) + ' of ' + (t ? nf.format(t) : '?'); };

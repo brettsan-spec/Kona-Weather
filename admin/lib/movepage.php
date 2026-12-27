@@ -37,7 +37,7 @@ function mv_post(string $do): void {
     @set_time_limit(30); $got = hist_import_step(4); $I = hist_rd('hist-import.json');
     echo json_encode(['n' => $got, 'nm' => (int)($I['nm'] ?? 0), 'tm' => (int)($I['tm'] ?? 0), 'nd' => (int)($I['nd'] ?? 0), 'td' => (int)($I['td'] ?? 0), 'done' => !empty($I['done']), 'on' => !empty($I['on']), 'err' => (string)($I['err'] ?? '')]); exit;
   }
-  if ($do === 'copy') { $e = hist_import_start(); if ($e) mv_say(3, $e, false); else admin_log('Move from CumulusMX: started copying the older history'); go('./?p=move#mv3'); }
+  if ($do === 'copy') { $e = hist_import_start($note); if ($e) mv_say(3, $e, false); elseif ($note) mv_say(3, $note); else admin_log('Move from CumulusMX: started copying the older history'); go('./?p=move#mv3'); }
   if ($do === 'stop') { $im = hist_rd('hist-import.json'); $im['on'] = 0; hist_wr('hist-import.json', $im); admin_log('Move from CumulusMX: stopped the copy'); mv_say(3, 'Stopped. What was copied stays; starting again goes on from there.'); go('./?p=move#mv3'); }
   if ($do === 'check') { $im = hist_rd('hist-import.json'); $im['chk'] = hist_counts(); hist_wr('hist-import.json', $im); mv_say(3, $im['chk'] ? 'Counted again.' : 'Couldn\'t count: is the database reachable?', (bool)$im['chk']); go('./?p=move#mv3'); }
   if ($do === 'acc4') { $m = mv_rd(); $m['acc4'] = time(); mv_wr($m); admin_log('Move from CumulusMX: the compared days look right to the owner'); mv_say(4, 'Noted. On to the last step.'); go('./?p=move#mv5'); }
@@ -103,8 +103,11 @@ function mv_page(): string {
       . '<p class="ahint">Copied ' . h(hist_local((int)$im['done'], 'j M Y H:i')) . ', CumulusMX\'s units ' . h($im['u'] ?? '?') . (strpos((string)($im['u'] ?? ''), '°F, mph, in') === 0 ? ' (the same as the site\'s, nothing to convert)' : ', converted to °F, mph, inHg and inches') . '. Counted ' . h($ck ? ago_txt((int)$ck['at']) : '—') . '.'
       . (isset($im['am']) && ($im['am'] < $im['nm'] || $im['ad'] < $im['nd']) ? ' The last copy went through ' . $n($im['nm']) . ' readings and ' . $days($im['nd']) . '; ' . $n($im['am']) . ' readings and ' . $days($im['ad']) . ' of them were new here, the rest were already copied.' : '') . '</p>'
       . '</div></div>'
-      . '<form method="post" action="./?p=move#mv3" class="mvacts">' . csrf_field() . '<button class="abtn' . ($same ? '' : ' aprimary') . '" type="submit" name="do" value="copy">Copy again</button><button class="abtn" type="submit" name="do" value="check">Count again</button>'
-      . '<span class="ahint">Copy again fills only what is missing (for example after CumulusMX filled a gap). Nothing is copied twice.</span></form>'];
+      . '<form method="post" action="./?p=move#mv3" class="mvacts">' . csrf_field()
+      . ($same || !$ck ? '' : '<button class="abtn aprimary" type="submit" name="do" value="copy">Copy what is missing</button>')
+      . '<button class="abtn" type="submit" name="do" value="check">Count again</button>'
+      . '<span class="ahint">' . ($same ? 'Nothing to copy again. If CumulusMX fills a gap in its history later, press Count again: a button to copy what is missing then appears.'
+          : ($ck ? 'Missing here: ' . $n(max(0, $ck['cm'] - $ck['om'])) . ' readings and ' . $days(max(0, $ck['cd'] - $ck['od'])) . '. Copying fills only those; nothing is copied twice.' : 'Press Count again when the databases can be reached.')) . '</span></form>'];
   } elseif (!empty($im['on'])) {
     $tm = (int)($im['tm'] ?? 0); $td = (int)($im['td'] ?? 0); $nm = (int)($im['nm'] ?? 0); $nd = (int)($im['nd'] ?? 0);
     $S[3] = ['Bring your history across', 'now', 'Copying now: ' . $n($nm) . ' of ' . ($tm ? $n($tm) : '?') . ' readings so far.',

@@ -164,7 +164,7 @@ At first it is a **test**: what arrives is only compared with CumulusMX's own fi
 
 1. **Your station sends to this site:** readings arrive at the Station link address (the step says how often).
 2. **Live readings match CumulusMX:** how many of the site's own figures are close to CumulusMX's at this moment.
-3. **Bring your history across:** press **Copy my history**. A progress bar shows the readings and days copied while the page is open; if you close it, the every-minute task carries on. When it is finished, the step shows how many readings and days each database holds, so you can see nothing is missing. **Copy again** fills only gaps.
+3. **Bring your history across:** press **Copy my history**. A progress bar shows the readings and days copied while the page is open; if you close it, the every-minute task carries on. When it is finished, the step shows how many readings and days each database holds, so you can see nothing is missing. A second copy is offered (**Copy what is missing**) only when CumulusMX has readings or days the site lacks, for example after CumulusMX filled a gap (press **Count again** to check); it fills only those. The site refuses a second copy if CumulusMX's units have changed since the first one, and never starts one while a copy is running.
 4. **Compare whole days:** each finished day next to CumulusMX's; three close days are a good sign (or press **These look right to me**).
 5. **Make the site the main feed:** one button. Afterwards the step lists what is left: stop CumulusMX and, for a WiFiLogger, set its interval to 5 seconds. **Go back to CumulusMX** undoes it.
 
