@@ -80,7 +80,7 @@ function mv_page(): string {
     $LC = link_cmp($O, $cmx); $pct = $LC['n'] ? $LC['ok'] / $LC['n'] : 0;
     $S[2] = ['Live readings match CumulusMX', $pct >= .85 ? 'done' : 'now', ($LC['bad'] ? $n($LC['ok']) . ' of ' . $n($LC['n']) . ' readings close. Differ: ' . implode(', ', array_slice($LC['bad'], 0, 4)) . (count($LC['bad']) > 4 ? '…' : '') : 'All ' . $n($LC['n']) . ' readings close') . '.',
       '<p>Right now, ' . $n($LC['ok']) . ' of the ' . $n($LC['n']) . ' readings this site works out are close to CumulusMX\'s own' . ($pct >= .85 ? '' : '; this step is done from 85 %') . '.</p>'
-      . '<p>Not counted: wind now, the 10-minute gust, the direction now and the 10-minute direction range. These are single moments, and CumulusMX reads the console every few seconds while your station sends every half minute or minute, so the two catch different gusts. A difference there is expected and doesn\'t mean anything is wrong' . ($LC['xp'] ? ' (right now: ' . h(implode(', ', $LC['xp'])) . ')' : '') . '.</p>'
+      . '<p>Not counted: wind now, the 10-minute gust, the direction now, the 10-minute direction range and solar now. These are single moments, and CumulusMX reads the console every few seconds while your station sends every half minute or minute, so the two catch different gusts and clouds. Wind chill isn\'t counted either while the average wind is close to the speed where wind chill starts. A difference there is expected and doesn\'t mean anything is wrong' . ($LC['xp'] ? ' (right now: ' . h(implode(', ', $LC['xp'])) . ')' : '') . '.</p>'
       . '<p><a href="./?p=link#plcmp">See every reading side by side</a></p>'];
   }
 
