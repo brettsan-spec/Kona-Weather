@@ -5,7 +5,7 @@
    sends straight to station-in.php (Station link, lib/pushin.php) and the site keeps its own history (lib/histlog.php).
    Five steps; each step's state comes from real data, never from ticking a box (except "these days look right" in step 4):
      1 Readings arrive       push.json + push-live.json < 10 min old; how often (push-raw.json times)
-     2 Live check            link_cmp() (admin/lib/linkcmp.php) against CumulusMX's live file, ≥ 85 % close = done; not blocking
+     2 Live check            link_cmp() (admin/lib/linkcmp.php) against CumulusMX's live file, ≥ 85 % close = done (moment wind readings not counted); not blocking
      3 Bring your history    tables (hist_tables_help), CumulusMX database, the copy: started here, run by the OPEN PAGE (POST do=step,
                              JSON, ~4 s a call, admin.js mvCopy()) and by the every-minute task when the page is closed (hist-import.lock
                              keeps them apart); done = hist-import.json done, with the proof hist_counts() (both databases counted)
@@ -78,8 +78,9 @@ function mv_page(): string {
   elseif (!$cm || $cm < time() - 900 || !$O) $S[2] = ['Live readings match CumulusMX', 'skip', 'Not compared: CumulusMX\'s live file isn\'t up to date.', '<p>CumulusMX\'s live file is ' . ($cm ? 'from ' . h(ago_txt($cm)) : 'missing') . ', so there is nothing to compare at this moment. That is fine if CumulusMX is already switched off.</p>'];
   else {
     $LC = link_cmp($O, $cmx); $pct = $LC['n'] ? $LC['ok'] / $LC['n'] : 0;
-    $S[2] = ['Live readings match CumulusMX', $pct >= .85 ? 'done' : 'now', $n($LC['ok']) . ' of ' . $n($LC['n']) . ' readings close' . ($LC['bad'] ? '. Differ: ' . implode(', ', array_slice($LC['bad'], 0, 4)) . (count($LC['bad']) > 4 ? '…' : '') : '') . '.',
-      '<p>Right now, ' . $n($LC['ok']) . ' of the ' . $n($LC['n']) . ' readings this site works out are close to CumulusMX\'s own. Wind direction and the 10-minute wind range often differ a little, because the two read the wind at slightly different moments.</p>'
+    $S[2] = ['Live readings match CumulusMX', $pct >= .85 ? 'done' : 'now', ($LC['bad'] ? $n($LC['ok']) . ' of ' . $n($LC['n']) . ' readings close. Differ: ' . implode(', ', array_slice($LC['bad'], 0, 4)) . (count($LC['bad']) > 4 ? '…' : '') : 'All ' . $n($LC['n']) . ' readings close') . '.',
+      '<p>Right now, ' . $n($LC['ok']) . ' of the ' . $n($LC['n']) . ' readings this site works out are close to CumulusMX\'s own' . ($pct >= .85 ? '' : '; this step is done from 85 %') . '.</p>'
+      . '<p>Not counted: wind now, the 10-minute gust, the direction now and the 10-minute direction range. These are single moments, and CumulusMX reads the console every few seconds while your station sends every half minute or minute, so the two catch different gusts. A difference there is expected and doesn\'t mean anything is wrong' . ($LC['xp'] ? ' (right now: ' . h(implode(', ', $LC['xp'])) . ')' : '') . '.</p>'
       . '<p><a href="./?p=link#plcmp">See every reading side by side</a></p>'];
   }
 

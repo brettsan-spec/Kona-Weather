@@ -1,10 +1,13 @@
 <?php
 // The live comparison of the Station link page (moved here 2026-12-27 so the Move page can use it too): the received reading ($O, push-live.json,
 // station units) next to CumulusMX's data/realtimegauges.txt ($cmx), both shown in °C / km/h / hPa / mm. Returns ['cu' => CumulusMX's file readable,
-// 'tr' => the table rows' HTML, 'ok' => rows close or the same, 'bad' => labels of the rows that differ, 'n' => rows compared].
+// 'tr' => the table rows' HTML, 'ok' => rows close or the same, 'bad' => labels of the rows that differ, 'n' => rows compared, 'xp' => labels of
+// MOMENT readings that differ (owner's choice 2026-12-27: wind now, 10-minute gust, direction now, 10-minute range; CumulusMX reads the console
+// every 2.5 s, the station sends every 30-60 s, so these catch different gusts: shown with a neutral 'Expected' badge, left out of ok/bad/n)].
 require_once dirname(__DIR__, 2) . '/lib/pushin.php';
 function link_cmp(array $O, $cmx): array {
-  $nOk = 0; $bad = [];
+  $nOk = 0; $bad = []; $xp = [];
+  $MOM = ['wlatest', 'wgust', 'bearing', 'BearingRangeFrom10', 'BearingRangeTo10'];   // moment readings, see above
   $cu = is_array($cmx) ? [(string)($cmx['tempunit'] ?? 'F'), (string)($cmx['windunit'] ?? 'mph'), (string)($cmx['pressunit'] ?? 'in'), (string)($cmx['rainunit'] ?? 'in')] : null;
   $num = fn($v) => is_numeric($v) ? (float)$v : null;
   // everything to metric for showing: [label, key, kind, time key]
@@ -32,13 +35,14 @@ function link_cmp(array $O, $cmx): array {
     $a = $cu ? $met($cmx[$key] ?? null, $k, $cu) : null; $b = $met($O[$key] ?? null, $k, ['F', 'mph', 'in', 'in']);
     $diff = ''; $cls = '';
     if ($a !== null && $b !== null && !is_string($a)) {
-      $dv = $k === 'deg' ? abs(fmod($b - $a + 540, 360) - 180) : $b - $a; $ok = abs($dv) <= $tol[$k]; $ok ? $nOk++ : $bad[] = $lab;
-      $diff = '<span class="ast ast-' . ($ok ? 'ok' : 'warn') . '">' . ($ok ? 'Close' : 'Differs') . '</span> ' . ($k === 'deg' ? h(round($dv)) . '°' : h(($dv > 0 ? '+' : '') . number_format($dv, $k === 'n' || $k === 'cb' ? 0 : 1)));
+      $dv = $k === 'deg' ? abs(fmod($b - $a + 540, 360) - 180) : $b - $a; $ok = abs($dv) <= $tol[$k]; $mo = in_array($key, $MOM, true);
+      if ($mo) { if (!$ok) $xp[] = $lab; } else $ok ? $nOk++ : $bad[] = $lab;
+      $diff = '<span class="ast ast-' . ($ok ? 'ok' : ($mo ? 'info' : 'warn')) . '">' . ($ok ? 'Close' : ($mo ? 'Expected' : 'Differs')) . '</span> ' . ($k === 'deg' ? h(round($dv)) . '°' : h(($dv > 0 ? '+' : '') . number_format($dv, $k === 'n' || $k === 'cb' ? 0 : 1)));
     } elseif ($k === 'ts' && is_string($a) && is_string($b) && ($ta = strtotime($a)) && ($tb = strtotime($b))) {   // times: readings arrive every 30 s or so, a minute or two apart is the same event
       $ok = abs($tb - $ta) <= 120; $ok ? $nOk++ : $bad[] = $lab; $diff = '<span class="ast ast-' . ($ok ? 'ok' : 'warn') . '">' . ($ok ? 'Close' : 'Differs') . '</span>' . ($ta !== $tb ? ' ' . h(($tb > $ta ? '+' : '−') . round(abs($tb - $ta) / 60)) . ' min' : '');
     } elseif (is_string($a) && is_string($b)) { $a === $b ? $nOk++ : $bad[] = $lab; $diff = '<span class="ast ast-' . ($a === $b ? 'ok' : 'warn') . '">' . ($a === $b ? 'Same' : 'Differs') . '</span>'; }
     $tm = fn($src) => $tk && !empty($src[$tk]) ? ' <span class="amuted">at ' . h($src[$tk]) . '</span>' : '';
     $tr .= '<tr><th scope="row">' . h($lab) . '</th><td>' . ($cu ? $fmt($a, $k) . $tm($cmx) : '—') . '</td><td>' . $fmt($b, $k) . $tm($O) . '</td><td>' . $diff . '</td></tr>';
   }
-  return ['cu' => (bool)$cu, 'tr' => $tr, 'ok' => $nOk, 'bad' => $bad, 'n' => $nOk + count($bad)];
+  return ['cu' => (bool)$cu, 'tr' => $tr, 'ok' => $nOk, 'bad' => $bad, 'n' => $nOk + count($bad), 'xp' => $xp];
 }
