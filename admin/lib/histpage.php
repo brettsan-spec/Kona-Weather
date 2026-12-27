@@ -5,6 +5,8 @@
 require_once dirname(__DIR__, 2) . '/lib/histlog.php';
 
 function hist_section(): string {
+  // tables still missing: look again now instead of waiting up to 10 minutes for the next try (an admin may just have given the right to make them; 2026-12-27)
+  if (($db = cache_db()) && ($cc = db_cfg('cache')) && array_uintersect(['Monthly', 'Dayfile'], cache_tables($db, $cc)['miss'], 'strcasecmp')) cache_tables($db, $cc, true);
   $I = hist_info(); $im = $I['imp']; $c = db_cfg('cache');
   $o = '<section class="acard" id="plhist"><h2>History</h2>'
     . '<p>While readings arrive, the site also keeps its own history: a row every 5 minutes and a summary of each day, in the same shape as CumulusMX\'s database. '
