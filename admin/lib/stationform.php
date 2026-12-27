@@ -35,11 +35,20 @@ function station_parts(array $cur, array $bad = [], bool $wiz = false): array {
   $wf = dirname(__DIR__, 2) . '/windy_config.php'; defined('WINDY_API') || define('WINDY_API', 1);
   $wk = (string)(secrets_apply('windy', is_file($wf) ? (array)(require $wf) : [])['api_key'] ?? ''); $wset = $wk !== '' && strpos($wk, 'PASTE') === false;
   $wst = fn(bool $on) => '<span class="ast ast-' . ($on ? 'ok">Set' : 'info">Not set') . '</span>';
-  $srcs = ''; foreach (['cumulus' => ['My own weather station', 'CumulusMX reads the station and sends its readings to this site.'], 'none' => ['No station', 'The site shows the weather for your place from free weather services. Nothing to install.']] as $k => [$t, $d])
-    $srcs .= '<label class="aopt"><input type="radio" name="source" value="' . $k . '" required' . ($cur['source'] !== '' && ($cur['source'] === 'none') === ($k === 'none') ? ' checked' : '') . '><span><b>' . $t . '</b><span class="ahint">' . $d . '</span></span></label>';
+  // 'link' (2026-12-27): the station sends straight to this site (Station link page). Not offered in the setup guide: it needs that page first
+  $opts = ['cumulus' => ['My own weather station', 'CumulusMX reads the station and sends its readings to this site.']]
+    + ($wiz ? [] : ['link' => ['My own weather station, sending directly', 'The station (or its Wi-Fi logger) sends its readings straight to this site\'s own address. Set up on the Station link page.']])
+    + ['none' => ['No station', 'The site shows the weather for your place from free weather services. Nothing to install.']];
+  $srcs = ''; foreach ($opts as $k => [$t, $d])
+    $srcs .= '<label class="aopt"><input type="radio" name="source" value="' . $k . '" required' . ($cur['source'] === $k ? ' checked' : '') . '><span><b>' . $t . '</b><span class="ahint">' . $d . '</span></span></label>';
+  $lf = dirname(__DIR__, 2) . '/admin_data/push-live.json'; clearstatcache(); $lm = is_file($lf) ? (int)filemtime($lf) : 0;
+  $lnow = !is_file(dirname(__DIR__, 2) . '/admin_data/push.json') ? 'The Station link has no receiving address yet.'
+    : ($lm > time() - 600 ? 'Readings are arriving: the last one came ' . max(0, intdiv(time() - $lm, 60)) . ' min ago.' : ($lm ? 'Nothing has arrived for ' . intdiv(time() - $lm, 60) . ' min.' : 'Nothing has arrived yet.'));
   $P = ['fld' => $fld];
   $P['source'] = ''
-    . '<div class="aopts stsrc" role="radiogroup" aria-label="Where does the weather come from?">' . $srcs . '</div>'
+    . '<div class="aopts stsrc" role="radiogroup" aria-label="Where does the weather come from?"' . (isset($bad['source']) ? ' aria-describedby="sth-source"' : '') . '>' . $srcs . '</div>'
+    . (isset($bad['source']) ? '<p class="ahint" id="sth-source"><span class="aterr">' . h($bad['source']) . '</span></p>' : '')
+    . ($wiz ? '' : '<div class="stlink"><p class="ahint">' . h($lnow) . ' <a href="./?p=link">Open the Station link page</a>. History (the graphs, records and totals) still comes from CumulusMX\'s database while it runs. If nothing arrives for 5 minutes, the page uses CumulusMX\'s live file again by itself.</p></div>')
     . '<div class="stcum"><p class="ahint">CumulusMX must send its live file and history to this site: ' . ($wiz ? 'the next step shows how, and whether they arrive.' : 'the <a href="./?p=setup&amp;s=connect">setup guide</a> shows how, and whether they arrive.') . '</p></div>'
     . '<div class="stnone"><p>This works at once, without any key: current weather, forecast and history are estimates from computer models (Open-Meteo), and the page says "Estimated". Two optional keys add more:</p>'
     . '<ul class="stkeys"><li>' . $wst($wset) . ' <span><b>Windy</b> (free): temperature and humidity measured by a personal weather station near you, when there is one within 5 km.</span></li>'
@@ -82,7 +91,7 @@ function station_parts(array $cur, array $bad = [], bool $wiz = false): array {
 // What changed, in words, for the log; [] = nothing
 function station_changes(array $new, array $was): array {
   $what = [];
-  if ($new['source'] !== $was['source']) $what[] = 'weather from: ' . ($new['source'] === 'none' ? 'outside services (no station)' : 'a CumulusMX station');
+  if ($new['source'] !== $was['source']) $what[] = 'weather from: ' . ($new['source'] === 'none' ? 'outside services (no station)' : ($new['source'] === 'link' ? 'the station sending directly (Station link)' : 'a CumulusMX station'));
   foreach (['name' => 'name', 'region' => 'region', 'country' => 'country', 'cc' => 'country code', 'lat' => 'latitude', 'lon' => 'longitude', 'tz' => 'time zone', 'model' => 'station model', 'horizon' => 'skyline text', 'airport' => 'airport',
             'jma_area' => 'JMA town', 'jma_feed' => 'JMA feed', 'jma_snow' => 'JMA snow station', 'jma_precip' => 'JMA rain gauge'] as $k => $l)
     if ((string)$new[$k] !== (string)($k === 'lat' || $k === 'lon' ? round((float)$was[$k], 2) : $was[$k])) $what[] = $l . ': ' . ($new[$k] === '' ? 'none' : $new[$k]);

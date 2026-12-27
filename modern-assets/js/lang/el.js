@@ -885,6 +885,7 @@ Object.assign(I18N, {
   // Distribution prep: station name / model from config.js (2026-12-02)
   'JMA has nothing issued for {p} right now.': 'Η JMA δεν έχει εκδώσει τίποτα για {p} αυτή τη στιγμή.',
   '{m} station (CumulusMX) ·': 'Σταθμός {m} (CumulusMX) ·',
+  '{m} station ·': 'Σταθμός {m} ·',
   'Weather station': 'Μετεωρολογικός σταθμός',
   // Forecast: Hourly view (2026-12-02)
   'Hourly': 'Ωριαία',

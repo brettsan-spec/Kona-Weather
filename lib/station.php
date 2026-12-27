@@ -9,6 +9,9 @@
 // index.php shows "not set up yet" instead of somebody else's weather.
 // source (2026-12-16): 'cumulus' = a station read by CumulusMX, 'none' = no station: the site runs on outside weather services only (STATION_LIVE = false;
 // the page then fills its cards from wx.php / pws.php like for a visitor's place, but keeps the home page's share of the request limits).
+// 'link' (2026-12-27) = the station sends its readings straight to station-in.php (admin Station link page, lib/pushin.php): the live reading is
+// admin_data/push-live.json, served to the page by live.php; history still comes from the CumulusMX database while there is one. STATION_SRC = the
+// source, station_live_file() = the file holding the live reading in realtimegauges.txt's shape (for every server-side reader).
 const STATION_FIELDS = ['source', 'name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport', 'jma_feed', 'jma_area', 'jma_snow', 'jma_precip'];
 const JMA_FEED_RE = '#^https://www\.jma\.go\.jp/bosai/warning/data/r8/\d{6}\.json$#';
 // Checks every value (the names reach the page's HTML, so no < > & " or control characters). Returns [clean values, [field => what is wrong]]
@@ -19,7 +22,7 @@ function station_check(array $in): array {
     if (!preg_match('//u', $o[$k]) || (int)preg_match_all('/./su', $o[$k]) > $max) $bad[$k] = "Please keep $nm to $max characters or fewer.";
     elseif (preg_match('/[<>&"`\x00-\x1F\x7F]/', $o[$k])) $bad[$k] = 'Please leave out < > & " and line breaks.';
   }
-  $o['source'] = $t('source') === 'none' ? 'none' : 'cumulus';             // anything else, also a file saved before this existed = a CumulusMX station
+  $o['source'] = in_array($t('source'), ['none', 'link'], true) ? $t('source') : 'cumulus';   // anything else, also a file saved before this existed = a CumulusMX station
   if ($o['name'] === '') $bad['name'] = 'Please type a name.';
   foreach (['lat' => ['latitude', 90], 'lon' => ['longitude', 180]] as $k => [$nm, $max]) {
     $v = $t($k); $o[$k] = is_numeric($v) ? round((float)$v, 2) : 0.0;      // 0.01° (about 1 km): the page is public, so never the exact house
@@ -49,6 +52,7 @@ if (!defined('STATION_LAT')) {
   define('STATION_SAVED', $__sv !== null);
   define('STATION_UNSET', $__sv === null && ($__st['name'] ?? '') === 'Fujisato' && (float)$__st['lat'] === 40.30 && (float)$__st['lon'] === 140.27);
   define('STATION_LIVE', ($__sv['source'] ?? '') !== 'none');
+  define('STATION_SRC', (string)($__sv['source'] ?? 'cumulus'));
   if ($__sv) {
     $__st = ['name' => $__sv['name'], 'lat' => $__sv['lat'], 'lon' => $__sv['lon'], 'timezone' => $__sv['tz'], 'jma_feed' => $__sv['jma_feed'], 'jma_area' => $__sv['jma_area'],
       'jma_snow' => $__sv['jma_snow'], 'jma_precip' => $__sv['jma_precip'],
@@ -71,4 +75,11 @@ if (!defined('STATION_LAT')) {
   if (is_array($__ac) && isset($__ac['from'])) $__af = $__ac['from'];
   define('ADMIN_FROM', $__af === 'anywhere' ? 'anywhere' : (is_array($__af) ? array_values(array_filter(array_map('strval', $__af), fn($r) => (bool)preg_match('~^[0-9a-fA-F.:]+(/\d{1,3})?$~', $r))) : 'home'));
   unset($__st, $__sv, $__af, $__ac);
+}
+// The file holding the station's live reading (realtimegauges.txt's shape): the Station link's own while that is the source and has sent within 5 minutes,
+// else CumulusMX's (so a quiet link falls back by itself while CumulusMX still uploads; live.php does the same for the page).
+function station_live_file(): string {
+  $root = dirname(__DIR__); $cmx = "$root/data/realtimegauges.txt"; if (STATION_SRC !== 'link') return $cmx;
+  $lk = "$root/admin_data/push-live.json"; clearstatcache(); $lm = is_file($lk) ? (int)filemtime($lk) : 0; $cm = is_file($cmx) ? (int)filemtime($cmx) : 0;
+  return $lm < time() - 300 && $cm > $lm ? $cmx : $lk;
 }

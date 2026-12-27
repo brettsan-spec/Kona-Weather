@@ -453,7 +453,8 @@ html:not(.js) .jsonly{display:none}
 .stsrc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));margin-bottom:.8rem}
 .stsrc .aopt{align-items:flex-start;padding:.8rem .9rem}.stsrc .aopt input{margin-top:.25rem;flex:none}
 .stsrc .aopt>span{min-width:0}.stsrc .ahint{display:block;margin:.15rem 0 0}
-#stform:has([name="source"][value="none"]:checked) .stcum,#stform:not(:has([name="source"][value="none"]:checked)) .stnone{display:none}
+#stform:has([name="source"]:not([value="cumulus"]):checked) .stcum,#stform:not(:has([name="source"][value="none"]:checked)) .stnone,#stform:not(:has([name="source"][value="link"]:checked)) .stlink{display:none}
+.stlink>.ahint{margin:0}
 .stcum>.ahint{margin:0}.stnone p{margin:.5rem 0}
 .stkeys{list-style:none;margin:.5rem 0;padding:0}
 .stkeys li{display:grid;grid-template-columns:5.2rem minmax(0,1fr);gap:.2rem .7rem;align-items:start;padding:.5rem 0;border-top:1px solid var(--line)}

@@ -59,6 +59,7 @@ function render(d) {
 
   // Footer / status
   set('upd', str(d,'time')); set('ver', str(d,'build') ? `${str(d,'version')} (b${str(d,'build')})` : str(d,'version'));   // e.g. 5.2.1 (b5027)
+  $('ver').parentNode.hidden = !str(d,'version');   // " • CumulusMX 5.3.3": not when the station sends directly (no version in that reading)
   renderAeris(); drawHist(); drawPeriod(); drawRose(); drawPress(); lucide.createIcons();
 }
 

@@ -55,11 +55,18 @@ function status_sections(): array {
   $rt = "$root/data/realtimegauges.txt";
   // No station (admin Station page, 2026-12-16): nothing arrives from CumulusMX and no history database is needed; say where the weather comes from instead
   if (!STATION_LIVE) $L[] = st_item('Weather from', 'ok', 'outside services (no station)', 'Current weather and history come from Open-Meteo, and temperature and humidity from a nearby station when a Windy or Xweather key is set. Change it on the Station page.');
+  if (STATION_LIVE && STATION_SRC === 'link') {                          // the station sends directly (2026-12-27): that is the live source; CumulusMX's file below is only the fallback
+    $lf = dirname($rt, 2) . '/admin_data/push-live.json'; $lm = is_file($lf) ? (int)filemtime($lf) : 0;
+    $L[] = st_item('Live readings (Station link)', $lm ? st_age_state($lm, 180, 900) : 'bad', $lm ? 'last reading ' . ago_txt($lm) . ' (' . st_time($lm, 'H:i:s') . ')' : 'nothing has arrived yet',
+      $lm && st_age_state($lm, 180, 900) === 'ok' ? 'If nothing arrives for 5 minutes, the page uses CumulusMX\'s live file below while it is up to date.' : 'Check the Station link page: is the station (or its Wi-Fi logger) sending?');
+  }
+  if (!STATION_LIVE) {}                                                     // said above
   elseif (!is_file($rt)) $L[] = st_item('CumulusMX live file', 'bad', 'data/realtimegauges.txt not found', 'CumulusMX uploads this file every few seconds; check its "Internet → Web/FTP" settings.');
   else {
     $m = filemtime($rt); $j = json_decode((string)@file_get_contents($rt), true);
-    $L[] = st_item('CumulusMX live file', st_age_state($m, 120, 900), 'updated ' . ago_txt($m) . ' (' . st_time($m, 'H:i:s') . ')',
-      st_age_state($m, 120, 900) === 'ok' ? '' : 'Normally updated every few seconds. Is CumulusMX running, and can it reach the NAS?');
+    $cs = st_age_state($m, 120, 900); $ln = STATION_SRC === 'link';     // with the Station link this file is only the fallback: an old one is no problem
+    $L[] = st_item('CumulusMX live file', $ln && $cs !== 'ok' ? 'info' : $cs, 'updated ' . ago_txt($m) . ' (' . st_time($m, 'H:i:s') . ')',
+      $cs === 'ok' ? '' : ($ln ? 'Only needed while the Station link is quiet.' : 'Normally updated every few seconds. Is CumulusMX running, and can it reach the NAS?'));
     if (is_array($j) && !empty($j['version'])) {
       $mine = trim($j['version'] . ' (b' . ($j['build'] ?? '?') . ')'); $rel = st_cmx_latest(); $b = (int)($j['build'] ?? 0);
       if (!$rel || !$b) $L[] = st_item('CumulusMX version', 'info', $mine . ($rel ? '' : ' · could not check GitHub for a newer version just now'));

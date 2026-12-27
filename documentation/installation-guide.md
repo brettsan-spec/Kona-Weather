@@ -154,11 +154,18 @@ With phpMyAdmin as the administrator, you can instead paste part 1 of `tools/cac
 
 If the admin Status page names tables the site could not make, its user has no CREATE right: give it that right, or paste part 2 of `tools/cache_setup.sql`.
 
-### Stations that send their readings (test)
+### Stations that send their readings
 
-*Being built.* Many stations (Ecowitt, Ambient, Froggit and others) can't write files like CumulusMX, but they can **send** their readings to a web address. The admin area's **Station link** page makes such an address for your site: a secret link like `https://your-site/station-in.php?k=…`. The site then works out the rest itself (highs and lows, average wind, gusts, wind run, pressure trend, rain for the month and year, feels-like and so on).
+Many stations (Ecowitt, Ambient, Froggit and others) can't write files like CumulusMX, but they can **send** their readings to a web address. The admin area's **Station link** page makes such an address for your site: a secret link like `https://your-site/station-in.php?k=…`. The site then works out the rest itself (highs and lows, average wind, gusts, wind run, pressure trend, rain for the month and year, feels-like and so on).
 
-For now this is a **test**: what arrives is only compared with CumulusMX's own figures on the same page, and the weather page keeps using CumulusMX.
+At first it is a **test**: what arrives is only compared with CumulusMX's own figures on the same page, and the weather page keeps using CumulusMX. When the figures look right, open the **Station** page, choose **My own weather station, sending directly** under "Where does the weather come from?" and press **Save**. (The site only accepts that choice once readings have arrived in the last 10 minutes.) From then on:
+
+- The weather page shows the readings your station sends, and the header and footer no longer name CumulusMX.
+- History (graphs, records, totals) still comes from CumulusMX's database, so keep CumulusMX running for now. Logging history without CumulusMX is the next step.
+- If nothing arrives for 5 minutes while CumulusMX still uploads its live file, the page uses that file by itself until your station sends again.
+- While CumulusMX still uploads, the Forecast card keeps the console's forecast sentence from it. A Davis console only sends a rule number, and the table that turns it into words belongs to CumulusMX.
+
+To go back, choose **My own weather station** (CumulusMX) on the Station page.
 
 - **CumulusMX:** the page shows a ready-made line. In CumulusMX open **Settings → Third Party Uploads → Custom HTTP**, then:
   1. Open **Custom HTTP call - Seconds Interval** and tick **Enabled**.
@@ -171,7 +178,7 @@ For now this is a **test**: what arrives is only compared with CumulusMX's own f
   - **If CumulusMX reads the same logger:** with the logger's **TCP Port** setting on **Pause** (its System page), a connected CumulusMX stops all of the logger's own work, so it sends nothing and its own pages show frozen readings and an old time. In CumulusMX set **Settings → Station settings → Davis VP/VP2/Vue → TCP/IP settings → Disconnect period** to **10**. Once a minute CumulusMX then lets go for 10 seconds and the logger takes its turn.
   - Use one sender at a time: switch CumulusMX's Custom HTTP test off while the logger sends.
 
-A message with a wrong or missing code is refused, and the page says so. If a station's format isn't recognised, open **The last messages exactly as they came** under "Readings received": it shows what arrived, with the code, passwords and the device's own addresses blanked. **Make a new address** stops the old one at once; **Switch off** also deletes the test results.
+A message with a wrong or missing code is refused, and the page says so. If a station's format isn't recognised, open **The last messages exactly as they came** under "Readings received": it shows what arrived, with the code, passwords and the device's own addresses blanked. **Make a new address** stops the old one at once; **Switch off** also deletes the received readings (the weather page then uses CumulusMX's file while it still uploads one).
 
 ## Running without a weather station
 
@@ -376,7 +383,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
 
   <img src="images/admin-notice.webp" alt="The admin Notice page: a text box with B, I and U buttons, the characters left, and a preview of the notice" width="720">
 - **Feedback:** messages visitors sent with the **Send feedback** link at the bottom of the weather page (a bug, an idea, a translation, or something else), newest first, with the time, the language, the place they were looking at, their browser and the page version. A number beside **Feedback** in the menu shows how many are new; messages from your own home network are marked. **Reply to …** opens your email program when the visitor left an address. **Delete** removes one message, **Delete all messages** the lot. Messages stay until you delete them (the newest 500 are kept) in `admin_data/feedback.json`, blocked from the web; nothing is e-mailed or sent to another service. Against floods, one visitor can send 5 messages a day and everyone together 100; robots and other sites are ignored. Switch the form off under **Layout** (Extras: Feedback form). At the bottom, **A problem with the software itself?** links to the project's GitHub page to report a bug (your version and PHP version are filled in) or suggest an idea or better translation.
-- **Station link** (test): a secret address a station can send its readings to, with a comparison against CumulusMX. See [Stations that send their readings](#stations-that-send-their-readings-test).
+- **Station link**: a secret address a station can send its readings to, with a comparison against CumulusMX. Choose it as the source on the Station page. See [Stations that send their readings](#stations-that-send-their-readings).
 - **Layout:** which cards your visitors see and in what order (tick boxes, ↑/↓ buttons or drag), with a preview for wide screens and tablets that warns when a hidden card leaves an empty space. Also the extras: the earthquake chip, the wildfire chip (USA), whether visitors may look at other places, tides for visitor places near the sea (Astronomy card), and the feedback form. A hidden card also stops fetching its data (for example no airport reports while the airport card is hidden). Press **Save layout**; visitors get it on their next page load. **Back to the original layout** undoes everything.
 
   <img src="images/admin-layout.webp" alt="The admin Layout page: a list of cards with tick boxes and up and down buttons, and a preview" width="720">

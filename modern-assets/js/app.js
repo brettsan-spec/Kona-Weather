@@ -284,7 +284,7 @@ function showPlace() {
   if (isHome()) $('ftabout').textContent = tl(CFG.noStation ? 'Weather for {p}: temperature, wind, rain, forecast, radar, warnings, history and records.'
     : 'Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.', { p:full });   // = index.php's meta description (lib/seo.php SEO_DESC / SEO_DESC_NS); .hereonly
   $('nowtitle').textContent = tl('Now in {p}', { p:nm });
-  if (CFG.stationModel) { $('stmodel').textContent = `${CFG.stationModel} • CumulusMX`; $('ftmodel').textContent = tl('{m} station (CumulusMX) ·', { m:CFG.stationModel }) + ' '; }   // config.js, not written into the page
+  if (CFG.stationModel) { $('stmodel').textContent = CFG.viaLink ? CFG.stationModel : `${CFG.stationModel} • CumulusMX`; $('ftmodel').textContent = tl(CFG.viaLink ? '{m} station ·' : '{m} station (CumulusMX) ·', { m:CFG.stationModel }) + ' '; }   // config.js, not written into the page; no CumulusMX when the station sends directly (CFG.viaLink)
   $('clocktz').textContent = tzAb();
   $('clockchip').setAttribute('aria-label', tl('Current time in {p}. Hover or focus to switch between 12 and 24 hour display.', { p:nm }));
   clockF = null;   // the clock formatter is tied to the old time zone

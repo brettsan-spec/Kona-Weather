@@ -885,6 +885,7 @@ Object.assign(I18N, {
   // Distribution prep: station name / model from config.js (2026-12-02)
   'JMA has nothing issued for {p} right now.': 'La JMA no ha emitido nada para {p} en este momento.',
   '{m} station (CumulusMX) ·': 'Estación {m} (CumulusMX) ·',
+  '{m} station ·': 'Estación {m} ·',
   'Weather station': 'Estación meteorológica',
   // Forecast: Hourly view (2026-12-02)
   'Hourly': 'Por horas',

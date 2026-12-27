@@ -146,8 +146,8 @@ function dc_data(): array {
     'now' => $now->getTimestamp(), 'live' => null, 'fc' => [], 'fcsrc' => '', 'day24' => [], 'yday' => null, 'url' => ''];
   $sun = date_sun_info($now->getTimestamp(), STATION_LAT, STATION_LON);
   $d['night'] = is_int($sun['sunrise'] ?? null) && ($now->getTimestamp() < $sun['sunrise'] || $now->getTimestamp() > $sun['sunset']);
-  // CumulusMX's live file, in the station's own units (normalised here to °C, km/h, mm)
-  $f = "$root/data/realtimegauges.txt"; $j = STATION_LIVE && is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
+  // CumulusMX's live file (or the Station link's, station_live_file), in the station's own units (normalised here to °C, km/h, mm)
+  $f = station_live_file(); $j = STATION_LIVE && is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
   $tc = fn($v, $u) => $v === null ? null : ($u === 'F' ? ($v - 32) * 5 / 9 : $v);
   $wk = function ($v, $u) { if ($v === null) return null; $u = strtolower($u); return $u === 'mph' ? $v * 1.609344 : ($u === 'm/s' ? $v * 3.6 : ($u === 'kts' || $u === 'knots' ? $v * 1.852 : $v)); };
   if (is_array($j) && dc_num($j['temp'] ?? null) !== null) {

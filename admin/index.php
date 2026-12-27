@@ -806,8 +806,8 @@ if ($p === 'keys') {
 // Opening the page really connects (db_check), so the badge is today's truth; a password is never shown. Both databases are always listed:
 // without a station the history one says that it isn't needed and why, instead of being left out without a word.
 // ---------------- station link: the address a station SENDS readings to (our own data interface; 2026-12-24, first step = test mode; lib/pushin.php, station-in.php) ----------------
-// Test mode only: the results go to admin_data/push-test.json and are compared here with CumulusMX's own data/realtimegauges.txt.
-// Nothing on the weather page changes yet. Using it as the real source and logging history are the next steps.
+// The results go to admin_data/push-live.json and are compared here with CumulusMX's own data/realtimegauges.txt. They are the weather page's
+// live reading only when the Station page's source is 'link' (2026-12-27, STATION_SRC); else this is a test. Logging history is the next step.
 if ($p === 'link') {
   require_once dirname(__DIR__) . '/lib/pushin.php';
   $GLOBALS['ADMIN_CUR'] = 'link';
@@ -816,13 +816,15 @@ if ($p === 'link') {
     if ($do === 'make') { if (!push_make()) { flash('Could not save: is admin_data/ writable?'); go('./?p=link#plk'); }
       admin_log($had ? 'Station link: made a new receiving address (the old one stopped working)' : 'Station link: made a receiving address');
       flash($had ? 'Made a new address. The old one no longer works: put the new one into your station or CumulusMX.' : 'Made. Now give the address to your station or CumulusMX (steps below).'); }
-    elseif ($do === 'off') { push_off(); admin_log('Station link: switched the receiving address off'); flash('Switched off. The address no longer works and the test results were deleted.'); }
+    elseif ($do === 'off') { push_off(); admin_log('Station link: switched the receiving address off'); flash('Switched off. The address no longer works and the received readings were deleted.' . (STATION_SRC === 'link' ? ' The weather page now uses CumulusMX\'s file while it still uploads one; choose CumulusMX on the Station page to make that permanent.' : '')); }
     go('./?p=link#plk');
   }
-  $K = push_key(); $I = push_read('push-in.json'); $O = push_read('push-test.json');
+  $K = push_key(); $I = push_read('push-in.json'); $O = push_read('push-live.json');
   $base = (admin_https() ? 'https' : 'http') . '://' . preg_replace('/[^A-Za-z0-9.:\[\]-]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'your-site')) . rtrim(str_replace('\\', '/', dirname(dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php')))), '/') . '/';
   $html = '<p class="amuted">Many weather stations can\'t write files like CumulusMX does, but they can <b>send</b> their readings to an address. This page gives your site such an address. The site then works out the rest itself: today\'s highs and lows, average wind and gusts, wind run, the wind rose, pressure trend, rain for the month and year, feels-like and so on.</p>'
-    . '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><p><b>Test mode.</b> What arrives here is only compared with CumulusMX\'s own figures below. The weather page keeps using CumulusMX, so nothing visitors see changes.</p></div></div>';
+    . (STATION_SRC === 'link'
+      ? '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><p><b>In use.</b> The weather page shows the readings that arrive here (chosen on the <a href="./?p=station">Station page</a>). While CumulusMX still uploads its own file, its figures are compared below, and the page goes back to them by itself if nothing arrives here for 5 minutes.</p></div></div>'
+      : '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><p><b>Test mode.</b> What arrives here is only compared with CumulusMX\'s own figures below. The weather page keeps using CumulusMX, so nothing visitors see changes. When the figures look right, choose <b>Sending directly</b> on the <a href="./?p=station">Station page</a>.</p></div></div>');
   // the address
   $html .= '<section class="acard" id="plk"><h2>Receiving address</h2>';
   if (!$K) $html .= '<p>Make a secret address first. Only senders that know it can deliver readings.</p><form method="post" action="./?p=link#plk">' . csrf_field() . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="make">Make a receiving address</button></div></form>';
@@ -1521,6 +1523,10 @@ if ($p === 'station') {
   }
   if ($post) {
     [$new, $bad] = station_check($_POST);
+    if ($new['source'] === 'link' && $was['source'] !== 'link') {         // switching to the Station link: only once readings are really arriving
+      $lf = dirname(__DIR__) . '/admin_data/push-live.json'; clearstatcache();
+      if (!is_file($lf) || filemtime($lf) < time() - 600) $bad['source'] = 'Nothing has arrived through the Station link in the last 10 minutes. Set it up on the Station link page first, then choose this again.';
+    }
     if ($new['airport'] === '' && !isset($bad['airport'])) $bad['airport'] = 'Please enter an airport code. You can hide the airport card on the Layout page.';
     if ($bad) { $_SESSION['stform'] = [array_intersect_key(array_map(fn($v) => is_string($v) ? substr($v, 0, 300) : '', $_POST), array_flip(STATION_FIELDS)), $bad]; go('./?p=station'); }
     if (!station_changes($new, $was) && STATION_SAVED) { flash('Nothing was changed.'); go('./?p=station'); }

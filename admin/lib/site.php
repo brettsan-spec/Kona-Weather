@@ -132,7 +132,7 @@ function site_public(array $s, string $dataDir): array {
   if ($fc = site_clean_fc($s['fc'] ?? [])['src']) $o['fc'] = $fc;        // the home forecast comes from forecast.php (one Open-Meteo model) instead of aeris.php
   // The station saved on the admin Station page (admin_data/station.json); core.js siteStation() puts it over config.js. Nothing secret: it is all shown on the page.
   if ($st = station_saved()) $o['station'] = array_intersect_key($st, array_flip(['name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport']))
-    + ($st['source'] === 'none' ? ['none' => 1] : []) + ['warnJma' => $st['jma_feed'], 'warnArea' => $st['jma_area'], 'snow' => $st['jma_snow'] !== '' || $st['jma_precip'] !== ''];
+    + ($st['source'] === 'none' ? ['none' => 1] : []) + ($st['source'] === 'link' ? ['link' => 1] : []) + ['warnJma' => $st['jma_feed'], 'warnArea' => $st['jma_area'], 'snow' => $st['jma_snow'] !== '' || $st['jma_precip'] !== ''];
   require_once dirname(__DIR__, 2) . '/lib/secrets.php'; if (!secrets_xw_set()) $o['noxw'] = 1;   // no Xweather key: the page uses Open-Meteo and leaves the Xweather-only parts out
   return $o;
 }

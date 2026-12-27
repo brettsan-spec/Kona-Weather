@@ -23,6 +23,7 @@
   if (CFG.radar) CFG.radar = CFG.radar.replace(/([?&]lat=)[^&]*/, '$1' + s.lat.toFixed(2)).replace(/([?&]lon=)[^&]*/, '$1' + s.lon.toFixed(2));
   Object.assign(LOC_HOME, { lat:s.lat, lon:s.lon, tz:s.tz, tzAbbr:'', name:s.name, region:s.region, country:s.country, cc:s.cc, horizon:s.horizon });   // tzAbbr: TZ_ABBR below knows JST and KST
   CFG.noStation = !!s.none;   // no weather station (2026-12-16): see atHome below
+  CFG.viaLink = !!s.link; if (s.link) CFG.dataUrl = 'live.php';   // the station sends straight to this site (admin Station link, 2026-12-27): live.php serves that reading (CumulusMX's file when the link is quiet)
 })();
 /* Today's pressure low / high are pressTL / pressTH in realtimegauges.txt. pressL / pressH are NOT today's: CumulusMX writes the station's
    all-time record low / high there (the gauges' scale; Fujisato 2026-12-25: pressH 30.56 inHg = 1034.9 hPa = the 2025-12-23 record, while
