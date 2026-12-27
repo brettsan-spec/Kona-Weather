@@ -227,7 +227,13 @@
         const r = await fetch('./?p=move', { method: 'POST', body: f, credentials: 'same-origin', headers: { Accept: 'application/json' } }); j = r.ok ? await r.json() : null; } catch (e) { j = null; }
       if (!j) { $('mveta').textContent = 'The server didn\'t answer just now. Trying again in 20 seconds (the every-minute task keeps copying meanwhile).'; return setTimeout(step, 20000); }
       show('mvpm', 'mvpmt', j.nm, j.tm); show('mvpd', 'mvpdt', j.nd, j.td);
-      if (j.done || !j.on) { $('mvsay').textContent = j.done ? 'The copy has finished.' : 'The copy has stopped.'; return setTimeout(() => location.replace('./?p=move#mv3'), 1200); }
+      if ($('mvs3')) $('mvs3').textContent = 'Copying now: ' + nf.format(j.nm) + ' of ' + (j.tm ? nf.format(j.tm) : '?') + ' readings so far.';
+      if (j.done || !j.on) {                                             // finished (or stopped elsewhere): no "Stop copying" any more, say so, then show the result card
+        const msg = j.done ? 'Finished. Showing the result…' : 'The copy has stopped.'; $('mvstop')?.remove(); $('mveta').textContent = msg; $('mvsay').textContent = msg;
+        if ($('mvs3')) $('mvs3').textContent = msg;
+        // a real reload: location.replace() to the same address with only a different #part (the Copy button already lands on #mv3) just jumps, it doesn't load (owner's report 2026-12-27)
+        return setTimeout(() => { history.replaceState(null, '', './?p=move#mv3'); location.reload(); }, 1200);
+      }
       if (j.err) { $('mveta').textContent = j.err + ' Trying again in 20 seconds.'; return setTimeout(step, 20000); }
       if (n0 === null) n0 = j.nm;
       const rate = (j.nm - n0) / ((Date.now() - t0) / 1000), left = j.tm - j.nm;

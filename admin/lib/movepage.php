@@ -117,7 +117,7 @@ function mv_page(): string {
       . '<p class="ahint" id="mveta">' . (!empty($im['err']) ? h($im['err']) : 'Started ' . h(ago_txt((int)($im['start'] ?? time()))) . '. Working out how long it will take…') . '</p>'
       . '<p class="asr" role="status" id="mvsay"></p>'
       . '<noscript><p><a href="./?p=move#mv3">Reload to see how far it is</a></p></noscript></div>'
-      . '<form method="post" action="./?p=move#mv3" class="mvacts">' . csrf_field() . '<button class="abtn" type="submit" name="do" value="stop">Stop copying</button></form>'];
+      . '<form method="post" action="./?p=move#mv3" class="mvacts" id="mvstop">' . csrf_field() . '<button class="abtn" type="submit" name="do" value="stop">Stop copying</button></form>'];
   } else {
     $ck = hist_counts();
     $S[3] = ['Bring your history across', 'now', 'Not copied yet.',
@@ -164,7 +164,7 @@ function mv_page(): string {
     $m = $msg && $msg[0] === $i ? '<p class="acall ' . ($msg[2] ? 'mvok' : 'acall-warn') . ' mvmsg" role="status"><span class="acic" aria-hidden="true">' . ($msg[2] ? '✓' : '!') . '</span><span>' . h($msg[1]) . '</span></p>' : '';
     $open = $i === $cur || $m !== '' || ($i === 3 && !empty($im['on']) && (empty($im['done']) || time() - (int)$im['done'] < 900));   // a copy that just finished stays open: its result card is the proof
     $o .= '<details class="acard mvstep mv-' . $st . '" id="mv' . $i . '"' . ($open ? ' open' : '') . '><summary><span class="mvn" aria-hidden="true">' . ($st === 'done' ? '✓' : $i) . '</span>'
-      . '<span class="mvt"><b>' . h($title) . '</b><span class="mvs">' . h($sum) . '</span></span><span class="ast ast-' . ['done' => 'ok', 'now' => 'warn', 'wait' => 'info', 'skip' => 'info'][$st] . '">' . $word[$st] . '</span></summary>'
+      . '<span class="mvt"><b>' . h($title) . '</b><span class="mvs" id="mvs' . $i . '">' . h($sum) . '</span></span><span class="ast ast-' . ['done' => 'ok', 'now' => 'warn', 'wait' => 'info', 'skip' => 'info'][$st] . '">' . $word[$st] . '</span></summary>'
       . '<div class="mvbody">' . $m . $body . '</div></details>';
   }
   return $o;
