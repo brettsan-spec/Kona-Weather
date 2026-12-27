@@ -85,3 +85,65 @@ CREATE TABLE IF NOT EXISTS snow_hour (
   prec1h DECIMAL(5,1)      NULL,
   PRIMARY KEY (st, ts)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- The station's own history when it sends its readings straight to this site (Station link, 2026-12-27; lib/histlog.php). Same table
+-- and column names as CumulusMX's MySQL tables (only the columns this site reads or can work out), so stats.php and the other history
+-- readers run the same queries on either database. ALWAYS in station units °F, mph, inHg, in, miles (rows copied from a CumulusMX
+-- database in other units are converted). Times are the station's local time, like CumulusMX's. Never cleaned (about 105,000 rows a
+-- year in Monthly).
+-- Monthly: one row every 5 minutes (LogDateTime = the end of the 5 minutes). Windspeed = 10-minute average, Windgust = 10-minute highest,
+-- Windbearing = 10-minute average direction, CurrWindBearing = the latest; RainSinceMidnight = TodayRainSoFar = rain since midnight.
+CREATE TABLE IF NOT EXISTS Monthly (
+  LogDateTime       DATETIME     NOT NULL PRIMARY KEY,
+  Temp              DECIMAL(5,1) NULL,
+  Humidity          DECIMAL(4,0) NULL,
+  Dewpoint          DECIMAL(5,1) NULL,
+  Windspeed         DECIMAL(5,1) NULL,
+  Windgust          DECIMAL(5,1) NULL,
+  Windbearing       VARCHAR(3)   NULL,
+  RainRate          DECIMAL(5,2) NULL,
+  TodayRainSoFar    DECIMAL(5,2) NULL,
+  Pressure          DECIMAL(6,3) NULL,
+  LatestWindGust    DECIMAL(5,1) NULL,
+  WindChill         DECIMAL(5,1) NULL,
+  UVindex           DECIMAL(4,1) NULL,
+  SolarRad          DECIMAL(5,1) NULL,
+  MaxSolarRad       DECIMAL(5,1) NULL,
+  HrsSunShine       DECIMAL(4,2) NULL,
+  CurrWindBearing   VARCHAR(3)   NULL,
+  RainSinceMidnight DECIMAL(5,2) NULL,
+  FeelsLike         DECIMAL(5,1) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Dayfile: one row a day, written at the first reading after midnight (the T… columns are the times, "HH:MM").
+CREATE TABLE IF NOT EXISTS Dayfile (
+  LogDate       DATE         NOT NULL PRIMARY KEY,
+  HighWindGust  DECIMAL(5,1) NULL,
+  HWindGBear    VARCHAR(3)   NULL,
+  THWindG       VARCHAR(5)   NULL,
+  MinTemp       DECIMAL(5,1) NULL,
+  TMinTemp      VARCHAR(5)   NULL,
+  MaxTemp       DECIMAL(5,1) NULL,
+  TMaxTemp      VARCHAR(5)   NULL,
+  MinPress      DECIMAL(6,3) NULL,
+  TMinPress     VARCHAR(5)   NULL,
+  MaxPress      DECIMAL(6,3) NULL,
+  TMaxPress     VARCHAR(5)   NULL,
+  MaxRainRate   DECIMAL(5,2) NULL,
+  TMaxRR        VARCHAR(5)   NULL,
+  TotRainFall   DECIMAL(6,2) NULL,
+  AvgTemp       DECIMAL(5,1) NULL,
+  TotWindRun    DECIMAL(6,1) NULL,
+  HighAvgWSpeed DECIMAL(5,1) NULL,
+  LowHum        DECIMAL(4,0) NULL,
+  TLowHum       VARCHAR(5)   NULL,
+  HighHum       DECIMAL(4,0) NULL,
+  THighHum      VARCHAR(5)   NULL,
+  HoursSun      DECIMAL(4,2) NULL,
+  HighDewPoint  DECIMAL(5,1) NULL,
+  THighDewPoint VARCHAR(5)   NULL,
+  LowDewPoint   DECIMAL(5,1) NULL,
+  TLowDewPoint  VARCHAR(5)   NULL,
+  DomWindDir    VARCHAR(3)   NULL,
+  HighSolarRad  DECIMAL(5,1) NULL,
+  HighUV        DECIMAL(4,1) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

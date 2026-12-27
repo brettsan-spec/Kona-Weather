@@ -42,6 +42,7 @@
    ============================================================================= */
 require_once __DIR__ . '/station.php';
 require_once __DIR__ . '/wxcalc.php';
+require_once __DIR__ . '/histlog.php';
 
 function push_dir(): string { return dirname(__DIR__) . '/admin_data'; }
 function push_read(string $n): array { $f = push_dir() . "/$n"; $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null; return is_array($j) ? $j : []; }
@@ -165,6 +166,7 @@ function push_take(array $r, int $now): array {
   if (($S['v'] ?? 0) !== 1) $S = ['v' => 1];
   if (($S['day'] ?? '') !== $day) {                                   // a new day: keep the month/year rain totals and the last rain, reset the rest
     $yrf = (float)($S['rf'] ?? 0); $old = (string)($S['day'] ?? '');
+    hist_day($S, $old);                                                // the finished day's Dayfile row (lib/histlog.php)
     $mb = $old !== '' && substr($old, 0, 7) === substr($day, 0, 7) ? (float)($S['mb'] ?? 0) + $yrf : 0.0;
     $yb = $old !== '' && substr($old, 0, 4) === substr($day, 0, 4) ? (float)($S['yb'] ?? 0) + $yrf : 0.0;
     $S = ['v' => 1, 'day' => $day, 'mb' => $mb, 'yb' => $yb, 'lr' => $S['lr'] ?? '', 'wb' => $S['wb'] ?? [], 'pb' => $S['pb'] ?? [], 'last' => $S['last'] ?? 0, 'hs' => $S['hs'] ?? false];
@@ -197,9 +199,10 @@ function push_take(array $r, int $now): array {
   $mn = intdiv($now, 60);
   if (!isset($S['dm']) || $mn < $S['dm']) $S['dm'] = $mn;
   elseif ($mn > $S['dm']) { if ($ba !== null && $wa) { $k = min(5, $mn - $S['dm']) * $wa; $S['dx'] = ($S['dx'] ?? 0) + $k * sin(deg2rad($ba)); $S['dy'] = ($S['dy'] ?? 0) + $k * cos(deg2rad($ba)); } $S['dm'] = $mn; }
-  if ($wg !== null && (!isset($S['gM']) || $wg > $S['gM'])) { $S['gM'] = $wg; $S['gMt'] = $hm; }
+  if ($wg !== null && (!isset($S['gM']) || $wg > $S['gM'])) { $S['gM'] = $wg; $S['gMt'] = $hm; if ($r['b'] !== null) $S['gMb'] = (int)round($r['b']) % 360 ?: 360; }   // gMb: direction then (Dayfile HWindGBear)
   if ($wa !== null && (!isset($S['aM']) || $wa > $S['aM'])) $S['aM'] = $wa;
   $hiLo('t', $t); $hiLo('h', $h); $hiLo('d', $d); $hiLo('p', $r['p']);
+  if ($t !== null && $gap) { $S['tA'] = ($S['tA'] ?? 0) + $t * $gap; $S['tG'] = ($S['tG'] ?? 0) + $gap; }   // the day's average temperature, by time (Dayfile AvgTemp)
   // the console's own extremes win (it sees every reading, a sender only some); not in the first 2 minutes of the day, when a message may still carry yesterday's
   if (!empty($r['x']) && $hm >= '00:02') foreach ($r['x'] as $k => [$lo, $lt, $hi, $ht]) {
     $hiOk = $hi !== null && $ht !== null; $loOk = $lo !== null && $lt !== null;
@@ -270,6 +273,7 @@ function push_receive(array $fields, string $pathCode, array $raw = []): int {
   if (count(array_filter($r, fn($v) => $v !== null && $v !== [])) === 0) { $I['empty'] = $now; push_write('push-in.json', $I); return 200; }
   $out = push_take($r, $now);
   push_write('push-live.json', $out); if (is_file(push_dir() . '/push-test.json')) @unlink(push_dir() . '/push-test.json');   // the old test file's name
+  try { hist_note($now); } catch (Throwable $e) {}                    // the history rows (lib/histlog.php); never stops a reading being taken
   $I = array_merge($I, ['at' => $now, 'fmt' => $fmt, 'f' => $show]);
   $d = (new DateTime('now', new DateTimeZone(STATION_TZ)))->format('Y-m-d'); $I['c'] = ($I['cd'] ?? '') === $d ? ($I['c'] ?? 0) + 1 : 1; $I['cd'] = $d;
   push_write('push-in.json', $I);

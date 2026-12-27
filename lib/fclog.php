@@ -43,7 +43,8 @@ function fc_write(string $n, array $a): bool {
   return true;
 }
 // The station's units, from CumulusMX's own live file ("F"/"C", "in"/"mm"); the Dayfile is in the same units.
-function fc_units(): array {
+function fc_units(): array {   // the history's units: CumulusMX's (from its live file), or ours (°F, in) when the station sends directly (lib/histlog.php)
+  if (defined('STATION_SRC') && STATION_SRC === 'link') return ['F', 'in'];
   $f = dirname(__DIR__) . '/data/realtimegauges.txt'; $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
   return [strtoupper((string)($j['tempunit'] ?? 'F')) === 'C' ? 'C' : 'F', strtolower((string)($j['rainunit'] ?? 'in')) === 'mm' ? 'mm' : 'in'];
 }
@@ -109,7 +110,7 @@ function fc_snapshot(array $days): array {
 
 // ---- the station's real days ----
 function fc_actuals(array $dates): array {   // [date => [hi °C, lo °C, rain mm, JMA gauge mm|null]] for the dates that have a Dayfile row
-  $root = dirname(__DIR__); require_once __DIR__ . '/secrets.php'; if (!$dates || !($c = db_cfg('stats'))) return [];
+  $root = dirname(__DIR__); require_once __DIR__ . '/secrets.php'; if (!$dates || !($c = db_hist())) return [];
   [$tu, $ru] = fc_units(); $r1 = $GLOBALS['FC_R1'];
   $db = new PDO((string)$c['dsn'], (string)$c['user'], (string)$c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
   $q = $db->prepare('SELECT LogDate, MaxTemp, MinTemp, TotRainFall FROM Dayfile WHERE LogDate BETWEEN ? AND ?'); $q->execute([min($dates), max($dates)]);

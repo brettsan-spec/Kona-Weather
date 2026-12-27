@@ -76,7 +76,7 @@ function status_sections(): array {
       else $L[] = st_item('CumulusMX version', 'ok', $mine . ' · the newest version');
     }
   }
-  $sc = STATION_LIVE ? db_cfg('stats') : null;
+  $sc = STATION_LIVE ? db_hist() : null;
   if (!STATION_LIVE) $L[] = st_item('History database', 'info', 'not needed without a station');
   elseif ($sc === null) $L[] = st_item('History database', 'bad', 'not set up', 'Type its login on the Database page (installation guide, "Connect your station").');
   else {

@@ -17,6 +17,9 @@ const DB_HOST_RE = '/^[A-Za-z0-9._-]{1,120}(:\d{1,5})?$/';                    //
 const DB_NAME_RE = '/^[A-Za-z0-9_$-]{1,64}$/';
 
 function db_dsn(array $a): string { [$h, $p] = explode(':', $a['host'] . ':', 3); return "mysql:host=$h;" . ($p !== '' ? "port=$p;" : '') . "dbname={$a['name']};charset=utf8mb4"; }
+// The weather HISTORY's database (2026-12-27): ours (cache database, tables Monthly / Dayfile written by lib/histlog.php) while the Station
+// page's source is 'link' (the station sends directly), else CumulusMX's. Every reader of Monthly / Dayfile goes through this.
+function db_hist(): ?array { return defined('STATION_SRC') && STATION_SRC === 'link' ? db_cfg('cache') : db_cfg('stats'); }
 function db_cfg(string $w): ?array {
   $a = secrets_admin()["db_$w"] ?? null;
   if (is_array($a) && preg_match(DB_HOST_RE, (string)($a['host'] ?? '')) && preg_match(DB_NAME_RE, (string)($a['name'] ?? '')) && (string)($a['user'] ?? '') !== '')

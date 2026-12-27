@@ -809,10 +809,12 @@ if ($p === 'keys') {
 // The results go to admin_data/push-live.json and are compared here with CumulusMX's own data/realtimegauges.txt. They are the weather page's
 // live reading only when the Station page's source is 'link' (2026-12-27, STATION_SRC); else this is a test. Logging history is the next step.
 if ($p === 'link') {
-  require_once dirname(__DIR__) . '/lib/pushin.php';
+  require_once dirname(__DIR__) . '/lib/pushin.php'; require_once __DIR__ . '/lib/histpage.php';
   $GLOBALS['ADMIN_CUR'] = 'link';
   if ($post) {
     $do = (string)($_POST['do'] ?? ''); $had = (bool)push_key();
+    if ($do === 'histcopy') { $e = hist_import_start(); if ($e) flash($e); else { admin_log('Station link: started copying the older history from CumulusMX'); flash('Started. The every-minute task copies a part each minute.'); } go('./?p=link#plhist'); }
+    if ($do === 'histstop') { $im = hist_rd('hist-import.json'); $im['on'] = 0; hist_wr('hist-import.json', $im); admin_log('Station link: stopped copying the older history'); flash('Stopped. What was copied stays; starting again goes on from there.'); go('./?p=link#plhist'); }
     if ($do === 'make') { if (!push_make()) { flash('Could not save: is admin_data/ writable?'); go('./?p=link#plk'); }
       admin_log($had ? 'Station link: made a new receiving address (the old one stopped working)' : 'Station link: made a receiving address');
       flash($had ? 'Made a new address. The old one no longer works: put the new one into your station or CumulusMX.' : 'Made. Now give the address to your station or CumulusMX (steps below).'); }
@@ -892,6 +894,7 @@ if ($p === 'link') {
           : '<p class="ahint">CumulusMX\'s own file (data/realtimegauges.txt) can\'t be read, so only the received figures are shown.</p>')
         . '<div class="atblwrap"><table class="fctbl plcmp"><thead><tr><th scope="col">Reading</th><th scope="col">CumulusMX</th><th scope="col">Received here</th><th scope="col">Difference</th></tr></thead><tbody>' . $tr . '</tbody></table></div></section>';
     }
+    $html .= hist_section();                                             // our own history: tables, rows, copy of CumulusMX's, day-by-day comparison (admin/lib/histpage.php)
     // how to send
     $tpl = $base . 'station-in.php?k=' . $K['key'] . '&tunit=<#tempunitnodeg>&wunit=<#windunit>&punit=<#pressunit>&runit=<#rainunit>&temp=<#temp rc=y>&hum=<#hum>&dew=<#dew rc=y>&wlatest=<#wlatest rc=y>&wgust=<#wgust rc=y>&bearing=<#bearing>&press=<#press rc=y>&rfall=<#rfall rc=y>&rrate=<#rrate rc=y>&solarrad=<#SolarRad>&uv=<#UV rc=y>';
     $html .= '<section class="acard" id="plcmx"><h2>Sending from CumulusMX</h2><p>CumulusMX can send its readings with its <b>Custom HTTP</b> upload. The line below sends only what a weather station\'s console would, so the test shows how well this site works out the rest by itself.</p>'

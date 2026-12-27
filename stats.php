@@ -3,7 +3,7 @@ require_once __DIR__ . '/lib/station.php';   // station position, time zone, Use
 // Read-only history API for the dashboard (fixed queries only, validated inputs, cached).
 // Settings (database login, debug): typed in the admin area, or in stats_config.php (lib/secrets.php db_cfg), so updating this file never overwrites them.
 require_once __DIR__ . '/lib/secrets.php';
-$cfg = db_cfg('stats');
+$cfg = db_hist();   // CumulusMX's database, or ours when the station sends directly (lib/secrets.php)
 if (!$cfg) { http_response_code(500); header('Content-Type: application/json'); exit('{"error":"history database not set up"}'); }
 define('DB_DSN', $cfg['dsn']); define('DB_USER', $cfg['user']); define('DB_PASS', $cfg['pass']); define('DEBUG', !empty($cfg['debug']));
 // Values are returned in station units (°F, mph, in, inHg). The page converts for display.

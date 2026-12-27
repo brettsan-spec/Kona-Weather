@@ -55,7 +55,7 @@ function cache_db(): ?PDO {
 // account without that right (like the owner's) keeps working: everything is there already, or the Status page says what to paste.
 // The result is kept in xw_cache/_tables.json, so normal visits don't ask; after a failure it is tried again every 10 minutes.
 const CACHE_CORE = ['api_cache', 'api_budget', 'rate_ip'];                                     // saved copies, counters, per-visitor limit
-const CACHE_TABLES = ['api_cache', 'api_budget', 'rate_ip', 'lightning_strike', 'lightning_check', 'snow_hour'];
+const CACHE_TABLES = ['api_cache', 'api_budget', 'rate_ip', 'lightning_strike', 'lightning_check', 'snow_hour', 'Monthly', 'Dayfile'];   // Monthly / Dayfile: the Station link's own history (lib/histlog.php, 2026-12-27)
 // ['miss' => tables that aren't there, 'made' => made just now, 'err' => why not, 'at' => unix]; $force asks the database even when the answer is saved
 function cache_tables(PDO $db, array $c, bool $force = false): array {
   $f = dirname(__DIR__) . '/xw_cache/_tables.json'; $k = md5(($c['dsn'] ?? '') . '|' . ($c['user'] ?? '') . '|' . implode(',', CACHE_TABLES));
@@ -64,7 +64,7 @@ function cache_tables(PDO $db, array $c, bool $force = false): array {
   $o = ['k' => $k, 'miss' => [], 'made' => [], 'err' => null, 'at' => time()];
   $have = function () use ($db): array { return array_map('strtolower', $db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN)); };
   try {
-    $o['miss'] = array_values(array_diff(CACHE_TABLES, $have()));
+    $o['miss'] = array_values(array_udiff(CACHE_TABLES, $have(), 'strcasecmp'));
     if ($o['miss']) {
       $sql = (string)@file_get_contents(dirname(__DIR__) . '/tools/cache_setup.sql');
       preg_match_all('/^CREATE TABLE IF NOT EXISTS (\w+) \(.*?^\) ENGINE=[^;]*;/ms', $sql, $m, PREG_SET_ORDER);
@@ -72,7 +72,7 @@ function cache_tables(PDO $db, array $c, bool $force = false): array {
       foreach ($m as $q) if (in_array($q[1], $o['miss'], true)) {
         try { $db->exec($q[0]); $o['made'][] = $q[1]; } catch (Throwable $e) { $o['err'] = $e->getMessage(); }
       }
-      $o['miss'] = array_values(array_diff(CACHE_TABLES, $have()));
+      $o['miss'] = array_values(array_udiff(CACHE_TABLES, $have(), 'strcasecmp'));
     }
   } catch (Throwable $e) { $o['err'] = $e->getMessage(); if (!$o['miss'] && !$force) return $o; }   // couldn't even look: carry on, ask again next time
   $t = $f . '.' . getmypid() . '.tmp';                                                        // a new file swapped in: the task (root) and the web server both write it

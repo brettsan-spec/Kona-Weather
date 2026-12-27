@@ -12,6 +12,8 @@
 //     console loses contact / reports a low battery. Runs also without an Xweather key or lightning tables.
 //  2. Snow log (lib/jmasnow.php, 2026-12-05; Japan only): JMA's hourly snow depth / new snow / rain gauge into pws_cache.snow_hour.
 //  2b. Forecast check (lib/fclog.php, 2026-12-13): this morning's forecasts from several sources and, after each day, the real values.
+//  2c. History copy (lib/histlog.php, 2026-12-27): while the admin Station link page has started it, up to 20 s a minute of copying the
+//      OLD history from CumulusMX's database into the site's own Monthly / Dayfile tables, until done.
 //  3. At the very end, so they never delay the rest: the Discord weather cards (lib/discord.php, 2026-12-17), the strike map background (lib/ltmap.php), built once when lightning_data/map.json
 //     is missing or the station moved; the airport list, once a month, and Windy's station list, once a day with a Windy key
 //     (lib/lists.php, 2026-12-16; they used to need their own monthly and daily tasks).
@@ -40,6 +42,8 @@ if ($v) ob_start();                 // hold the printed lines until the end, so 
 // Troubleshooting log first (2026-12-05, lib/health.php): live uploads, history rows, outside services, console. Runs every minute,
 // also without an Xweather key or lightning tables, and a failure there never stops the lightning check.
 try { require_once "$root/lib/health.php"; health_run($v, defined('EM_OLD_NAME')); } catch (Throwable $e) { if ($v) echo 'health: ' . $e->getMessage() . "\n"; }
+// History copy (2026-12-27): only while started on the admin Station link page; nothing to do = no database connection at all
+try { require_once "$root/lib/histlog.php"; if (($hi = hist_rd('hist-import.json')) && !empty($hi['on']) && empty($hi['done'])) { $hn = hist_import_step(20); if ($v) echo "history copy: $hn rows\n"; } } catch (Throwable $e) { if ($v) echo 'history copy: ' . $e->getMessage() . "\n"; }
 // Snow log (2026-12-05, lib/jmasnow.php): asks JMA at most every 5 min (saved answer) and writes new hourly rows to snow_hour, so
 // "Snowfall this winter" keeps counting with no page open. Off when station_config has no jma_snow / jma_precip.
 try { require_once "$root/lib/jmasnow.php"; $sn = snow_data(); if ($v) echo 'snow: ' . (!empty($sn['off']) ? 'off' : (!empty($sn['ok']) ? 'depth ' . ($sn['snow']['depth'] ?? '-') . ' cm' . (!empty($sn['season']) ? ', logged since ' . $sn['season']['from'] : ' (log empty or no snow_hour table)') : 'no answer')) . "\n"; } catch (Throwable $e) { if ($v) echo 'snow: ' . $e->getMessage() . "\n"; }

@@ -160,7 +160,7 @@ function dc_data(): array {
   // so cards may go to other people's servers; Xweather's terms were uncertain there). The page's own tiles still use Xweather.
   $d['fc'] = dc_openmeteo(); if ($d['fc']) $d['fcsrc'] = 'Open-Meteo';
   // the last 24 hours and yesterday, from CumulusMX's history database (only with a station)
-  if (STATION_LIVE && ($c = db_cfg('stats'))) {
+  if (STATION_LIVE && ($c = db_hist())) {
     try {
       $db = new PDO((string)$c['dsn'], (string)$c['user'], (string)$c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
       require_once __DIR__ . '/fclog.php'; $tu = $d['live']['tu'] ?? fc_units()[0];
@@ -479,11 +479,11 @@ function dc_send(string $id, bool $test = false, ?array $d = null, bool $eve = f
 // The 7 finished days before the day it is sent (sent on Monday = Monday to Sunday), from CumulusMX's Dayfile, plus the 7 before that
 // for the comparison. Normalised to °C, mm, km/h. null without a station / history database or with fewer than 4 days of the 7 logged.
 function dc_week(?int $at = null): ?array {
-  if (!STATION_LIVE || !($c = db_cfg('stats'))) return null;
+  if (!STATION_LIVE || !($c = db_hist())) return null;
   $tz = dc_tz(); $now = (new DateTime('@' . ($at ?? time())))->setTimezone($tz); $now->setTime(0, 0);
   $to = (clone $now)->modify('-1 day'); $from = (clone $now)->modify('-7 days'); $pfrom = (clone $now)->modify('-14 days');
   require_once __DIR__ . '/fclog.php'; [$tu, $ru] = fc_units();
-  $f = dirname(__DIR__) . '/data/realtimegauges.txt'; $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null; $wu = strtolower((string)($j['windunit'] ?? 'mph'));
+  $f = dirname(__DIR__) . '/data/realtimegauges.txt'; $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null; $wu = STATION_SRC === 'link' ? 'mph' : strtolower((string)($j['windunit'] ?? 'mph'));   // our own history is always mph
   $T = fn($v) => $v === null ? null : ($tu === 'F' ? ($v - 32) * 5 / 9 : $v); $R = fn($v) => $v === null ? null : ($ru === 'in' ? $v * 25.4 : $v);
   $G = fn($v) => $v === null ? null : ($wu === 'mph' ? $v * 1.609344 : ($wu === 'm/s' ? $v * 3.6 : ($wu === 'kts' || $wu === 'knots' ? $v * 1.852 : $v)));
   try {
@@ -503,7 +503,7 @@ function dc_week(?int $at = null): ?array {
   if (preg_match('~^https?://[^\s<>"]+$~', $u)) $wk['url'] = rtrim($u, '/') . '/';
   return $wk;
 }
-function dc_week_avail(): bool { return STATION_LIVE && db_cfg('stats') !== null; }   // a station with a history database (the week may still be too short)
+function dc_week_avail(): bool { return STATION_LIVE && db_hist() !== null; }   // a station with a history database (the week may still be too short)
 function dc_wsum(array $days): array {                                 // a week in numbers: warmest/coldest day, rain total + wet days, sunshine, top gust, mean temperature
   $ok = array_values(array_filter($days, fn($x) => $x['hi'] !== null && $x['lo'] !== null)); $s = ['n' => count($ok)];
   if (!$ok) return $s;

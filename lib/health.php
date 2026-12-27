@@ -100,7 +100,7 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
 
   // 2. History database (every 5 minutes is enough)
   require_once __DIR__ . '/secrets.php';
-  if (STATION_LIVE && $now - (int)($S['histAt'] ?? 0) >= 290 && ($c = db_cfg('stats'))) {
+  if (STATION_LIVE && $now - (int)($S['histAt'] ?? 0) >= 290 && ($c = db_hist())) {
     $S['histAt'] = $now; $ts = null; $err = false;
     try {
       $db = new PDO((string)$c['dsn'], (string)$c['user'], (string)$c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 3]);

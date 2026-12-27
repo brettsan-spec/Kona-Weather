@@ -161,11 +161,17 @@ Many stations (Ecowitt, Ambient, Froggit and others) can't write files like Cumu
 At first it is a **test**: what arrives is only compared with CumulusMX's own figures on the same page, and the weather page keeps using CumulusMX. When the figures look right, open the **Station** page, choose **My own weather station, sending directly** under "Where does the weather come from?" and press **Save**. (The site only accepts that choice once readings have arrived in the last 10 minutes.) From then on:
 
 - The weather page shows the readings your station sends, and the header and footer no longer name CumulusMX.
-- History (graphs, records, totals) still comes from CumulusMX's database, so keep CumulusMX running for now. Logging history without CumulusMX is the next step.
+- History (graphs, records, totals) comes from the site's own history (below) instead of CumulusMX's database.
 - If nothing arrives for 5 minutes while CumulusMX still uploads its live file, the page uses that file by itself until your station sends again.
 - While CumulusMX still uploads, the Forecast card keeps the console's forecast sentence from it. A Davis console only sends a rule number, and the table that turns it into words belongs to CumulusMX.
 
 To go back, choose **My own weather station** (CumulusMX) on the Station page.
+
+**The site's own history.** While readings arrive, the site also writes its own history into the cache database: a row every 5 minutes and a summary of each day, in tables called `Monthly` and `Dayfile` shaped like CumulusMX's (always in °F, mph, inHg and inches; the page converts them). It does this from the start, even while CumulusMX is still the source, so the **History** section of the Station link page can show each finished day next to CumulusMX's.
+
+- **The tables:** the site makes them itself when its database account may create tables. If the History section says they aren't there, it shows one line to paste in phpMyAdmin as the database administrator (`GRANT CREATE ON pws_cache.* TO 'pws_cache_rw'@'localhost';`). Pasting the `Monthly` and `Dayfile` parts of `tools/cache_setup.sql` works too.
+- **Your older history:** press **Copy the older history** in the same section. The every-minute task then copies everything CumulusMX recorded before the site's own first row, a part each minute, and converts CumulusMX's units. CumulusMX's database isn't changed. Copy while CumulusMX still uploads its live file: the copy reads CumulusMX's units from it.
+- If the cache database can't be reached for a while, the rows wait (up to about two days) and are written when it is back.
 
 - **CumulusMX:** the page shows a ready-made line. In CumulusMX open **Settings → Third Party Uploads → Custom HTTP**, then:
   1. Open **Custom HTTP call - Seconds Interval** and tick **Enabled**.
