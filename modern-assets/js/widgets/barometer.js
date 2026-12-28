@@ -31,7 +31,9 @@ function pressPush(v) {
    stays 10 px whatever the shape; redrawn on resize. A dotted line marks 3 hours ago, the start of the change shown in the header. */
 function drawPress() {
   const el = $('pgraph'); if (!el || pbuf.length < 2) return;
-  const w = Math.round(el.clientWidth) || 240, h = Math.max(84, Math.round(el.clientHeight) || 84);
+  // Real box height (floor 40): a fixed 84 px minimum was scaled down whole into the 3rem box the 12-month bar allows, so the graph
+  // came out narrow and centred (owner's report 2026-12-28).
+  const w = Math.round(el.clientWidth) || 240, h = Math.max(40, Math.round(el.clientHeight) || 84);
   const now = Date.now(), t0 = now - PWIN, l = 4, r = 8, tp = 8, bt = 16, dp = U.p === 'hPa' ? 1 : 2;
   const vs = pbuf.map(p => P(p.v)), lo0 = Math.min(...vs), hi0 = Math.max(...vs), mid = (lo0 + hi0) / 2, sp = Math.max(hi0 - lo0, U.p === 'hPa' ? 2 : .06);
   const lo = mid - sp * .6, hi = mid + sp * .6, X = t => l + (t - t0) / PWIN * (w - l - r), Y = v => tp + (1 - (v - lo) / (hi - lo)) * (h - tp - bt);
