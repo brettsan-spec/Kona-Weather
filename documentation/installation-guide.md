@@ -188,12 +188,31 @@ To go back, choose **My own weather station** (CumulusMX) on the Station page.
 - **Your older history:** step 3 of **Move from CumulusMX** copies everything CumulusMX recorded before the site's own first row, and converts CumulusMX's units. CumulusMX's database isn't changed. Copy while CumulusMX still uploads its live file: the copy reads CumulusMX's units from it.
 - If the cache database can't be reached for a while, the rows wait (up to about two days) and are written when it is back.
 
-<a id="uploads"></a>**Sending your readings on to weather sites.** CumulusMX could upload to sites such as PWSweather. Once your station sends directly to this site, the admin page **Uploads** (Site group) does that for **PWSweather**, **Weather Underground** and **Windy**, whatever make your station is.
+<a id="uploads"></a>**Sending your readings on to weather sites.** CumulusMX could upload to sites such as PWSweather. Once your station sends directly to this site, the admin page **Uploads** (Site group) does that, whatever make your station is. From most to least widely used (our estimate):
+
+| Site | What you type | How often | Sun / UV |
+|---|---|---|---|
+| Weather Underground | station ID, station key | Rapid Fire, 1–30 minutes | both |
+| Windy | station ID, station password | 5–30 minutes | both |
+| PWSweather | station ID, password or API key | 5–30 minutes | both |
+| Weathercloud | Weathercloud ID, key | 10–30 minutes | both |
+| CWOP / APRS | station ID (passcode only for licensed radio amateurs) | 5–30 minutes | sun |
+| AWEKAS | user name, password | 1–30 minutes | both |
+| OpenWeatherMap | API key (the station ID is looked up) | 5–30 minutes | neither |
+| Windguru | station UID, upload password | 1–30 minutes | neither |
+| WOW-BE (Belgium) | site ID, authentication key | 5–30 minutes | sun |
+| Neverin (Croatia) | station key | 5–30 minutes | both |
+
+The British Met Office's WOW closed in 2026, so it isn't on the list.
 
 - **Connect:** open **Connect …** under the site's name, type the station ID and the password or key, add your authenticator code and press **Check and connect**. The login is checked with that site first and isn't saved when it is refused. The page says where to find each value. CumulusMX's `Cumulus.ini` holds the station IDs, but its passwords are scrambled.
 - **Windy** needs the **station password** shown with your station under My Stations. The older kind of upload (an API key and a station number, used by some loggers) stops at the end of 2026.
 - **PWSweather** matters if you use the free Xweather "PWS contributor" plan: that plan is for stations that share their readings.
-- **How often:** every 5, 10, 15 or 30 minutes. Readings go out as they arrive from your station, so this doesn't depend on the scheduled task. Old readings are never sent, and readings missed while your station or server was off are not sent later.
+- **How often:** choose it under each site. Readings go out as they arrive from your station, so this doesn't depend on the scheduled task. Sun and UV go along by themselves when your station has them and the site takes them.
+- **Rapid Fire** (Weather Underground): choose it under **How often**. Every reading then goes out as it arrives, so it is as fast as your station sends to this site.
+- **Missed readings** (Weather Underground, PWSweather, OpenWeatherMap): after a break, for example no internet, the readings in the site's own history are sent afterwards with their own times. To fill an earlier gap, up to 7 days back, use **Missed readings** under the site's name. This needs the site's database, and the weather site decides whether it shows them. Times when this server or your station was off can't be filled.
+- **CWOP / APRS** never confirms a reading; the page links to where you can see what arrived. The station's position is part of each reading, rounded to about 1 km. The connection uses port 14580, which some rented web space blocks.
+- **OpenWeatherMap** has no page to add a station. If your account has none, tick **Make the station** and the site adds it with your station's name, rounded position and height. A new API key can take up to two hours to work.
 - **Only one sender for each site:** switch the same upload off in your logger, console or CumulusMX when you connect it here.
 - **Pause**, **Resume**, **Send now** and **Disconnect** (forgets the password) are beside each site. A site that keeps refusing or not answering is shown on the Status page and in Recent activity and, with **Site problems** on, in Discord.
 - The web server must be able to open `https` addresses (PHP's `openssl`). While CumulusMX is the source, the page sends nothing: use CumulusMX's own uploads.
@@ -417,7 +436,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
   <img src="images/admin-notice.webp" alt="The admin Notice page: a text box with B, I and U buttons, the characters left, and a preview of the notice" width="720">
 - **Feedback:** messages visitors sent with the **Send feedback** link at the bottom of the weather page (a bug, an idea, a translation, or something else), newest first, with the time, the language, the place they were looking at, their browser and the page version. A number beside **Feedback** in the menu shows how many are new; messages from your own home network are marked. **Reply to …** opens your email program when the visitor left an address. **Delete** removes one message, **Delete all messages** the lot. Messages stay until you delete them (the newest 500 are kept) in `admin_data/feedback.json`, blocked from the web; nothing is e-mailed or sent to another service. Against floods, one visitor can send 5 messages a day and everyone together 100; robots and other sites are ignored. Switch the form off under **Layout** (Extras: Feedback form). At the bottom, **A problem with the software itself?** links to the project's GitHub page to report a bug (your version and PHP version are filled in) or suggest an idea or better translation.
 - **Station link**: a secret address a station can send its readings to, with a comparison against CumulusMX. Choose it as the source on the Station page. See [Stations that send their readings](#stations-that-send-their-readings).
-- **Uploads** (only with a station): sends your readings on to PWSweather, Weather Underground and Windy. See [Sending your readings on](#uploads).
+- **Uploads** (only with a station): sends your readings on to ten weather sites such as Weather Underground, Windy and PWSweather. See [Sending your readings on](#uploads).
 - **Move from CumulusMX** (only with a station): five guided steps from CumulusMX to the station sending directly, with the history copy and its progress. Same section.
 - **Layout:** which cards your visitors see and in what order (tick boxes, ↑/↓ buttons or drag), with a preview for wide screens and tablets that warns when a hidden card leaves an empty space. Also the extras: the earthquake chip, the wildfire chip (USA), whether visitors may look at other places, tides for visitor places near the sea (Astronomy card), and the feedback form. A hidden card also stops fetching its data (for example no airport reports while the airport card is hidden). Press **Save layout**; visitors get it on their next page load. **Back to the original layout** undoes everything.
 
