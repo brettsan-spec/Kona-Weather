@@ -15,7 +15,7 @@ function cl_json(): array {
   $f = $_FILES['json'] ?? null; $e = is_array($f) ? (int)($f['error'] ?? 4) : 4; if ($e === UPLOAD_ERR_NO_FILE) return ['', ''];
   if ($e !== UPLOAD_ERR_OK || !is_uploaded_file((string)$f['tmp_name']) || (int)$f['size'] > 20000) return ['', '', 'That file could not be read. It should be the small JSON file from Google\'s "OAuth client created" window.'];
   $j = json_decode((string)file_get_contents((string)$f['tmp_name']), true); $c = is_array($j) ? ($j['installed'] ?? null) : null;
-  if (!is_array($c) && isset($j['web'])) return ['', '', 'This client has another type. Make a new one of the type "TVs and Limited Input devices" and choose its file.'];
+  if (!is_array($c) && isset($j['web'])) return ['', '', 'This client has another type. Make a new one of the type "Desktop app" and choose its file.'];
   if (!is_string($c['client_id'] ?? null) || !is_string($c['client_secret'] ?? null)) return ['', '', 'That isn\'t Google\'s client file. Its name starts with client_secret_ and ends in .json.'];
   return [trim($c['client_id']), trim($c['client_secret'])];
 }
@@ -45,7 +45,7 @@ function cl_post(string $do): void {
     $p = cl_pending($s); if (!$p) $say('That took longer than half an hour. Start again.', false);
     if (!key_throttle()) $say('Too many tries in a short time; try again in a few minutes.', false);
     if ($s === 'dropbox') { $c = $g('code'); if (!preg_match('/^[\w-]{8,500}$/', $c)) $say('Paste the whole code Dropbox shows after you press Allow.', false); [$new, $why] = dbx_finish($p, $c); }
-    else { [$new, $why, $again] = god_finish($p); if ($again) unset($_SESSION['cl'][$s]); }
+    else { [$new, $why, $again] = god_finish($p, substr($g('addr'), 0, 3000)); if ($again) unset($_SESSION['cl'][$s]); }
     if (!$new) $say($why, false);
     $all = secrets_admin(true); $all[$s] = $new; if (!ad_write('keys.json', $all)) $say('Connected, but it could not be saved: is admin_data/ writable?', false);
     secrets_admin(true); unset($_SESSION['cl'][$s], $_SESSION['clv'][$s]); admin_log("Backup: connected $n");
@@ -91,13 +91,12 @@ function cl_step1(string $s, string $n, bool $open): string { $v = ' value="' . 
       'Choose <b>Scoped access</b>, then <b>App folder</b>, and type any name nobody else uses, such as your town and "weather backup".',
       'On the <b>Permissions</b> tab tick <b>files.metadata.read</b> and <b>files.content.write</b>, then press <b>Submit</b>.',
       'On the <b>Settings</b> tab copy the <b>App key</b> into the box below. The app secret isn\'t needed.']
-    : ['Open the ' . $a('https://console.cloud.google.com/projectcreate', 'Google Cloud console') . ', log in and make a project with any name.',
-      'Open the ' . $a('https://console.cloud.google.com/apis/library/drive.googleapis.com', 'Google Drive API') . ' and press <b>Enable</b>.',
-      'Open the ' . $a('https://console.cloud.google.com/auth/overview', 'Google Auth Platform') . ', press <b>Get started</b> and go through the four parts: a name and your e-mail address, <b>External</b>, your e-mail address again, and the tick to agree. Then press <b>Create</b>.',
-      '<b>Don\'t skip this one:</b> open the ' . $a('https://console.cloud.google.com/auth/audience', 'Audience page') . ' (also in the menu on the left), press <b>Publish app</b> and confirm, so that it says <b>In production</b>. While it says "Testing", Google answers "Access blocked".',
-      'Open the ' . $a('https://console.cloud.google.com/auth/clients', 'Clients page') . ', press <b>Create client</b>, choose the type <b>TVs and Limited Input devices</b>, type any name and press <b>Create</b>.',
-      'In the window "OAuth client created" press <b>Download JSON</b> and choose that file below. Google shows it only this once. Delete the file from your computer when you are connected: it holds a secret.'];
-  return '<details class="adet amethod" name="clset"' . ($open ? ' open' : '') . '><summary>Connect ' . $n . '</summary><p>You make a free "app" of your own at ' . ($s === 'dropbox' ? 'Dropbox' : 'Google') . ' once, about ' . ($s === 'dropbox' ? '5' : '10') . ' minutes. Then nobody else has anything to do with your copies. The buttons there may be named a little differently.</p>'
+    : ['Open Google\'s ' . $a('https://console.cloud.google.com/auth/overview/personal', 'quick setup for personal use') . ' and log in with the account whose Drive you want to use. Let it make a <b>new</b> project.',
+      'As <b>Application type</b> choose <b>Desktop app</b>, type any name, tick the terms and press <b>Continue</b>.',
+      'In the window "OAuth client created" press <b>Download JSON</b>. Google offers it only this once.',
+      'Open the ' . $a('https://console.cloud.google.com/apis/library/drive.googleapis.com', 'Google Drive API') . ', check that the new project is chosen at the top (Google calls it <b>personal-mode-app</b> unless you changed it) and press <b>Enable</b>.',
+      'Choose the JSON file below. Delete it from your computer when you are connected: it holds a secret.'];
+  return '<details class="adet amethod" name="clset"' . ($open ? ' open' : '') . '><summary>Connect ' . $n . '</summary><p>You make a free "app" of your own at ' . ($s === 'dropbox' ? 'Dropbox' : 'Google') . ' once, about 5 minutes. Then nobody else has anything to do with your copies. The buttons there may be named a little differently.</p>'
     . '<ol class="asteps"><li>' . implode('</li><li>', $L) . '</li></ol>'
     . cl_form($s, '<div class="stgrid">' . ($s === 'dropbox' ? cl_box('cl-key', 'key', 'App key', ' required maxlength="40"' . $v) : '<div class="stf"><label for="cl-json">JSON file from Google</label><input id="cl-json" type="file" name="json" accept=".json,application/json">' . (($k = cl_kept()) ? '<p class="ahint">Your file was read (client ' . h(substr($k['id'], 0, 14)) . '…): you don\'t need to choose it again.</p>' : '') . '</div>') . '</div>'
       . ($s === 'dropbox' ? '' : '<details class="adet amethod"><summary>No file? Type the two values instead</summary><div class="stgrid">' . cl_box('cl-id', 'id', 'Client ID', ' maxlength="230"') . cl_box('cl-sec', 'secret', 'Client secret', ' type="password" maxlength="200"') . '</div></details>')
@@ -107,6 +106,9 @@ function cl_step2(string $s, array $p): string {
   $stop = '<button class="abtn" type="submit" name="do" value="clstop" formnovalidate>Cancel</button>';
   if ($s === 'dropbox') return '<ol class="asteps"><li><a href="' . h($p['url']) . '" target="_blank" rel="noopener">Open Dropbox</a>, press <b>Continue</b> and <b>Allow</b>.</li><li>Copy the code it shows and paste it here.</li></ol>'
     . cl_form($s, '<div class="stgrid">' . cl_box('cl-code', 'code', 'Code from Dropbox', ' required maxlength="500"') . '</div><div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="clfin">Connect</button>' . $stop . '</div>');
+  if (isset($p['ver'])) return '<ol class="asteps"><li><a href="' . h($p['url']) . '" target="_blank" rel="noopener">Open Google</a>, choose the account you made the app with and allow access.</li>'
+    . '<li>Then your browser says that a page <b>can\'t be reached</b>. That is meant to happen: the address of that page holds the code.</li><li>Copy the <b>whole address</b> from the address bar (it starts with <code>127.0.0.1</code> or <code>' . GO_BACK . '</code>) and paste it here.</li></ol>'
+    . cl_form($s, '<div class="stgrid">' . cl_box('cl-addr', 'addr', 'Address of the page that can\'t be reached', ' required maxlength="3000"') . '</div><div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="clfin">Connect</button>' . $stop . '</div>');
   return '<ol class="asteps"><li>Open <a href="' . h($p['url']) . '" target="_blank" rel="noopener">' . h(preg_replace('#^https://(www\.)?#', '', $p['url'])) . '</a> on any device.</li><li>Type this code: <code class="clcode" id="clcode">' . h($p['code']) . '</code> <button type="button" class="abtn asmall" data-copy="clcode">Copy</button></li>'
     . '<li>Choose your account and allow access. Google may warn that it hasn\'t checked this app: it is the one you just made, so you can go on (<b>Advanced</b>, then <b>Go to …</b>).</li><li>Come back here and press the button.</li></ol><p class="ahint">Does Google say "Access blocked"? Then the app is still in testing: press <b>Publish app</b> on the <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener">Audience page</a>, then open the link above again.</p>'
     . cl_form($s, '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="clfin">I have allowed it</button>' . $stop . '</div>');

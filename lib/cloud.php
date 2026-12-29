@@ -6,8 +6,12 @@
    Every site owner registers an app of their own (free), so nobody's backups pass through somebody else's account:
      dropbox  "App folder" app: sees only its own folder Apps/<app name>. Code flow with PKCE, no redirect address: the owner allows the app and
               pastes a code, so no app secret is needed and it also works on a site without a public address.
-     gdrive   OAuth client of the type "TVs and Limited Input devices" (device flow: the owner types a short code at google.com/device), scope
-              drive.file = only files this site made. The app must be published, or Google ends the connection after 7 days.
+     gdrive   scope drive.file = only files this site made. Recommended: a project in Google's "Personal" mode (only the owner can use it: no
+              publishing, no verification, no 7-day limit) with the "Desktop app" client its quick setup makes: Google sends the browser to
+              GO_BACK, where nothing answers, and the owner pastes that page's address, which holds the code (PKCE + state).
+              Also works: a client of the type "TVs and Limited Input devices" (device flow: a short code typed at google.com/device).
+              god_start() tries the device flow first; Google refuses it for a Desktop client, and then the other way is used. A project of
+              the type External must be published, or Google blocks it / ends the connection after 7 days (owner's test 2026-12-29).
    Secrets: admin_data/keys.json 'dropbox' {key, refresh, at} and 'gdrive' {id, secret, refresh, at}; short-lived access tokens are never saved.
    What is sent: the newest weekly copy of each set (admin_data/db-backups/), once; or, with "Send a copy now", one made at that moment. The
    answer must carry the right checksum. The newest CLOUD_KEEP of each set stay there; only files with our own names are ever removed
@@ -21,6 +25,7 @@ const CLOUD = ['dropbox' => 'Dropbox', 'gdrive' => 'Google Drive'];
 const CLOUD_KEEP = 12;                                                // copies kept there of each set (about 3 months of weekly ones)
 const CLOUD_MAX = 100 * 1048576;                                      // the file is held in memory while it is sent; a year of readings is about 1 MB
 const CLOUD_RETRY = 6 * 3600;
+const GO_BACK = 'http://127.0.0.1:47871';                              // the loopback address a Desktop client may use, any port; nothing listens there
 const CLOUD_RE = '/^(weather|cumulusmx)-history-\d{4}-\d\d-\d\d\.sql\.gz$/';
 foreach (['DBX_API' => 'https://api.dropboxapi.com', 'DBX_CONTENT' => 'https://content.dropboxapi.com', 'GO_AUTH' => 'https://oauth2.googleapis.com', 'GO_API' => 'https://www.googleapis.com'] as $k => $u) if (!defined($k)) define($k, $u);   // a test can point them at a stand-in
 
@@ -174,14 +179,26 @@ function dbx_finish(array $p, string $code): array {                  // [what g
     return [null, 'The Dropbox app may not write files yet. On its Permissions tab tick files.metadata.read and files.content.write and press Submit; then open the Dropbox link here again and paste the new code.'];
   return [['key' => $p['key'], 'refresh' => (string)$j['refresh_token'], 'at' => time()], ''];
 }
-function god_start(string $id, string $sec): array {                  // [{id, secret, dev, code, url, end}|null, why not]
+function god_start(string $id, string $sec): array {                  // [{id, secret, end, url} + {dev, code} (device flow) or {ver, st} (Desktop client)|null, why not]
   [$st, $j] = cloud_form(GO_AUTH . '/device/code', ['client_id' => $id, 'scope' => 'https://www.googleapis.com/auth/drive.file']);
   if ($st === 0) return [null, 'Google could not be reached. Try again.'];
-  if ($st !== 200 || !preg_match('/^[A-Z0-9-]{4,20}$/i', (string)($j['user_code'] ?? '')) || empty($j['device_code'])) return [null, 'Google didn\'t accept this client ID. Its type must be "TVs and Limited Input devices", and both values must be copied completely.'];
+  if ($st !== 200 || !preg_match('/^[A-Z0-9-]{4,20}$/i', (string)($j['user_code'] ?? '')) || empty($j['device_code'])) {
+    $v = cloud_b64(random_bytes(48)); $s = cloud_b64(random_bytes(18));   // a Desktop client (a wrong ID shows on Google's own page)
+    return [['id' => $id, 'secret' => $sec, 'ver' => $v, 'st' => $s, 'end' => time() + 1800, 'url' => 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query(['client_id' => $id, 'redirect_uri' => GO_BACK, 'response_type' => 'code',
+      'scope' => 'https://www.googleapis.com/auth/drive.file', 'access_type' => 'offline', 'prompt' => 'consent', 'state' => $s, 'code_challenge' => cloud_b64(hash('sha256', $v, true)), 'code_challenge_method' => 'S256'])], ''];
+  }
   $u = (string)($j['verification_url'] ?? $j['verification_uri'] ?? ''); if (!preg_match('#^https://(www\.|accounts\.)?google\.com/#', $u)) $u = 'https://www.google.com/device';
   return [['id' => $id, 'secret' => $sec, 'dev' => (string)$j['device_code'], 'code' => (string)$j['user_code'], 'url' => $u, 'end' => time() + max(60, min(1800, (int)($j['expires_in'] ?? 1800)))], ''];
 }
-function god_finish(array $p): array {                                // [keys.json entry|null, why not, start again?]
+function god_finish(array $p, string $addr = ''): array {             // [keys.json entry|null, why not, start again?]; $addr = the pasted address (Desktop client)
+  if (isset($p['ver'])) {
+    parse_str((string)parse_url($addr, PHP_URL_QUERY), $q); $c = is_string($q['code'] ?? null) ? $q['code'] : '';
+    if (($q['error'] ?? '') === 'access_denied') return [null, 'The request was refused on Google\'s page. Open the Google link again if that wasn\'t what you wanted.', false];
+    if ($c === '') return [null, 'That isn\'t the right address. After you allow access, copy the whole address of the page that can\'t be opened: it starts with ' . GO_BACK . ' and has "code=" in it.', false];
+    if (!hash_equals($p['st'], is_string($q['state'] ?? null) ? $q['state'] : '')) return [null, 'That address is from an earlier try. Open the Google link here again and paste the new address.', false];
+    [$st, $j] = cloud_form(GO_AUTH . '/token', ['client_id' => $p['id'], 'client_secret' => $p['secret'], 'code' => $c, 'code_verifier' => $p['ver'], 'redirect_uri' => GO_BACK, 'grant_type' => 'authorization_code']);
+    if (($j['error'] ?? '') === 'invalid_grant') return [null, 'Google didn\'t accept the code in that address. It works once and only for a few minutes: open the Google link again and paste the new address.', false];
+  } else
   [$st, $j] = cloud_form(GO_AUTH . '/token', ['client_id' => $p['id'], 'client_secret' => $p['secret'], 'device_code' => $p['dev'], 'grant_type' => 'urn:ietf:params:oauth:grant-type:device_code']);
   $e = (string)($j['error'] ?? '');
   if ($st === 200 && !empty($j['refresh_token'])) return strpos((string)($j['scope'] ?? 'drive.file'), 'drive.file') === false ? [null, 'Google Drive wasn\'t ticked when you allowed the app. Start again and tick it.', true]

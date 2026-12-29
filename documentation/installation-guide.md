@@ -622,11 +622,13 @@ Under **Send copies to the cloud** each weekly copy also goes to your own accoun
 
 **Google Drive:**
 
-1. In the [Google Cloud console](https://console.cloud.google.com/) make a project, and in it enable the **Google Drive API**.
-2. In **Google Auth Platform** press **Get started** and go through the four parts (a name and your e-mail address, **External**, your e-mail address again, the tick to agree), then press **Create**.
-3. Open **Audience** in the menu on the left, press **Publish app** and confirm, so that it says **In production**. While it says "Testing", Google answers "Access blocked", and a connection made by a test user ends after 7 days.
-4. Open **Clients**, press **Create client**, choose the type **TVs and Limited Input devices**, type any name and press **Create**. In the window that opens press **Download JSON** (Google shows it only once).
-5. On the Backup page open **Connect Google Drive**, choose that JSON file (or type the client ID and client secret), type your authenticator code and press **Next**. Type the code it shows at `google.com/device`, allow access (Google may warn that it hasn't checked the app; it is your own), and press **I have allowed it**. Then delete the JSON file from your computer: it holds a secret.
+1. Open Google's [quick setup for personal use](https://console.cloud.google.com/auth/overview/personal) with the account whose Drive you want to use, and let it make a new project. In this **Personal** mode only you can use the app, so nothing has to be published or checked by Google.
+2. Choose the application type **Desktop app**, type any name, tick the terms and press **Continue**. In the window that opens press **Download JSON** (Google offers it only once).
+3. Open the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com), check that the new project is chosen at the top (`personal-mode-app` unless you changed the name) and press **Enable**.
+4. On the Backup page open **Connect Google Drive**, choose the JSON file (or type the client ID and client secret), type your authenticator code and press **Next**.
+5. Press **Open Google**, choose the same account and allow access. Your browser then says that a page can't be reached: that is meant to happen. Copy the whole address of that page (it starts with `http://127.0.0.1`), paste it on the Backup page and press **Connect**. The first copy is sent at once. Then delete the JSON file from your computer: it holds a secret.
+
+A project you set up earlier as **External** can't be changed to Personal; make a new one. An External project works only after **Publish app** on Google's Audience page, which asks for a home page and a privacy policy first. While it says "Testing", Google answers "Access blocked", or ends the connection after 7 days. A client of the type **TVs and Limited Input devices** works too; the Backup page then shows a short code to type at Google.
 
 Good to know: the site can only see files it put there itself. The newest 12 copies stay, older ones go to the service's bin. **Send a copy now** sends one made at that moment. A failed upload is tried again after 6 hours; if nothing gets through for 9 days, or the connection was ended, the Status page says so. **Disconnect** stops it and leaves the copies where they are. The connection is saved in `admin_data/keys.json`, and is not in the settings file.
 
