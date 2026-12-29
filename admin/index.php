@@ -969,7 +969,8 @@ if ($p === 'task') {
 if ($p === 'backup') {
   require_once __DIR__ . '/lib/keys.php'; require_once __DIR__ . '/lib/backup.php'; require_once __DIR__ . '/lib/dbbackup.php';
   $GLOBALS['ADMIN_CUR'] = 'backup'; $to = './?p=backup#bkr';
-  if (!$post && in_array($_GET['db'] ?? '', ['own', 'cumulus'], true)) { flash(dbk_send($_GET['db'])); go('./?p=backup'); }   // a database as .sql.gz (2026-12-29); comes back only with the reason it failed
+  if (!$post && in_array($_GET['db'] ?? '', ['own', 'cumulus'], true)) { flash(dbk_send($_GET['db'])); go('./?p=backup'); }
+  if (!$post && is_string($_GET['copy'] ?? null)) { flash(dbk_send_copy($_GET['copy'])); go('./?p=backup'); }   // a database as .sql.gz (2026-12-29); comes back only with the reason it failed
   if (!$post && isset($_GET['dl'])) {                                  // the file itself (no secrets in it)
     admin_log('Backup: downloaded the settings file');
     header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
@@ -977,6 +978,7 @@ if ($p === 'backup') {
   }
   if ($post) {
     $do = (string)($_POST['do'] ?? '');
+    if ($do === 'dbset') dbk_post();                                     // weekly copy and reminder (admin/lib/dbbackup.php)
     if ($do === 'cancel') { unset($_SESSION['bk']); go($to); }
     if ($do === 'read') {
       $f = $_FILES['f'] ?? null; $e = is_array($f) ? (int)($f['error'] ?? 4) : 4;
@@ -1762,7 +1764,7 @@ elseif (STATION_SRC === 'link') $chip = '<details class="acon" id="acon"><summar
 else $chip = '<details class="acon" id="acon"><summary class="ast ast-info">Console: no details yet</summary><div class="aconpop"><p>Battery and reception details appear here once CumulusMX sends the small extra file <code>data/console.txt</code>. '
     . 'The template is <code>tools/cumulusmx/console.txt</code>; the installation guide ("Console details for the admin area") shows the few settings in CumulusMX.</p></div></details>';
 $wz = ad_read('setup.json');                                                // started, not finished: offer to go on
-$html = admin_fc_notice() . $html;                                          // another forecast is clearly closer (2026-12-18)
+require_once __DIR__ . '/lib/dbbackup.php'; $html = dbk_notice(true) . admin_fc_notice() . $html;                                          // another forecast is clearly closer (2026-12-18)
 if (!empty($wz['open'])) $html = '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><b>Setup isn\'t finished</b><p>Pick up where you left off. <a href="./?p=setup">Continue the setup guide</a></p></div></div>' . $html;
 $html = '<div class="asumrow"><p class="asum ast-' . ($counts['bad'] ? 'bad' : ($counts['warn'] ? 'warn' : 'ok')) . '">' . h($sum) . '</p>' . $chip . '</div>' . $html;
 

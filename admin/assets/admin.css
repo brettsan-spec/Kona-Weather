@@ -603,6 +603,8 @@ html:not(.js) .jsonly{display:none}
 .xwcap input{font:inherit;width:10rem;max-width:100%;min-height:var(--hit);box-sizing:border-box;padding:.45rem .65rem;border:1px solid var(--line);border-radius:.6rem;background:var(--card);color:var(--fg)}
 .xwcap input::placeholder{color:var(--muted);opacity:1}
 .xwlim .akv{margin-bottom:.6rem}
+/* Backup page: weekly copy and reminder */
+.bkform{gap:.8rem}.bkform .ahint{margin:0}.bkform .xwcap{padding-left:1.75rem}.bkform .xwcap input{width:5.5rem}
 /* a refused authenticator code, shown just above the code box of the form that was sent (admin.js otp(), 2026-12-24) */
 .aotperr{flex-basis:100%;border-left:4px solid var(--bad);background:var(--badbg);color:var(--fg);padding:.6rem .8rem;border-radius:.5rem;margin:.75rem 0 .6rem;line-height:1.45}
 .aotperr b{color:var(--bad)}

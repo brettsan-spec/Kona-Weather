@@ -19,7 +19,7 @@ require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 require_once dirname(__DIR__, 2) . '/lib/release.php';      // the Updates page, and the version in the admin bar
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261229');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261229b');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -225,6 +225,7 @@ function admin_nav(): string {
       $o .= '<li><a href="' . $v[1] . '"' . ($cur === $k ? ' aria-current="page"' : '') . '><span>' . h($v[0]) . '</span>'
         . ($k === 'feedback' && ($fn = admin_fb_unread()) ? '<span class="atabn">' . $fn . '<span class="asr"> new</span></span>' : '')
         . ($k === 'fccheck' && admin_fc_advice()['show'] ? '<span class="anupd anrec" aria-hidden="true"></span><span class="asr"> (a closer forecast is recommended)</span>' : '')
+        . ($k === 'backup' && admin_bk_due() ? '<span class="anupd anrec" aria-hidden="true"></span><span class="asr"> (backup has not been done)</span>' : '')
         . ($k === 'update' && $upd ? '<span class="anupd" aria-hidden="true"></span><span class="asr"> (a new version is available)</span>' : '') . '</a></li>'; }
     $o .= '</ul></div>';
   }
@@ -237,6 +238,7 @@ function admin_fb_unread(): int { try { require_once dirname(__DIR__, 2) . '/lib
 // Is another forecast source clearly closer than the one on the page? (lib/fclog.php fc_advice(), 2026-12-18): a dot in the menu and a notice
 // on the Status and Forecast check pages, with Switch and Not now. Never switches by itself.
 function admin_fc_advice(): array { try { require_once dirname(__DIR__, 2) . '/lib/fclog.php'; return fc_advice(); } catch (Throwable $e) { return ['show' => false]; } }
+function admin_bk_due(): bool { try { require_once dirname(__DIR__, 2) . '/lib/dbcopy.php'; return (bool)dbk_due(); } catch (Throwable $e) { return false; } }
 function admin_fc_notice(bool $F = false): string {
   $a = admin_fc_advice(); if (!$a['show']) return '';
   $n = FCS_NAMES[$a['lead']]; $c = FCS_NAMES[$a['cur']]; $deg = fn($x) => number_format($F ? $x * 1.8 : $x, 1) . '°' . ($F ? 'F' : 'C'); $pc = fn($x) => round($x * 100) . ' %';

@@ -591,7 +591,7 @@ New tables in the cache database are made by the site itself. Should a release n
   ```
 
 - **A copy of your settings:** now and then, and before big changes, press **Download the settings file** on the admin **Backup** page and keep the file somewhere safe (it holds no passwords or keys). How to use it: [Restoring your settings](#restoring-your-settings).
-- **A copy of your weather history:** on the same page, press **Download the weather history** now and then (once a month, say) and keep the file on another computer: [Saving and restoring your weather history](#saving-and-restoring-your-weather-history).
+- **A copy of your weather history:** on the same page, press **Download the weather history** now and then and keep the file on another computer (the page reminds you after 30 days, or the number you choose): [Saving and restoring your weather history](#saving-and-restoring-your-weather-history).
 - **Cleaning up:** old cache rows delete themselves; nothing needs doing.
 
 ## Saving and restoring your weather history
@@ -602,6 +602,13 @@ The admin **Backup** page saves the databases as files, under **Save your weathe
 - **Download CumulusMX's database** appears while a history database is set up on the **Database** page. If you moved away from CumulusMX, one copy is enough: it doesn't change any more.
 
 Each file ends in `.sql.gz` and is small (a year and a half of readings is about 1 to 2 MB). It holds no passwords. The page shows when you last downloaded each one.
+
+**Weekly copy and reminder** (same page, both on to start with):
+
+- **Keep a copy every week:** the scheduled task saves the weather history once a week between 3 and 5 in the morning, in `admin_data/db-backups/` on the server, and keeps the newest 4. The first one is made at the task's next run. The copies are listed on the page and can be downloaded there. They help after a mistake or a database fault, but not when the server itself is lost, so download one now and then. If the weekly copy keeps failing, the Status page says so.
+- **Remind me to download:** when the newest downloaded copy is older than the number of days you choose (1 to 365, 30 to start with), **Backup has not been done** appears on the Status page and a dot beside **Backup** in the menu. It also goes to Discord channels that get **Site problems**. The reminder goes away after a download.
+
+A download counts once the server has sent the whole file. Whether your browser really saved it can't be seen from the server, so look in your downloads folder.
 
 **Putting a file back:**
 
