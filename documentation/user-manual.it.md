@@ -511,6 +511,16 @@ La legenda sotto il grafico dice quali date copre ogni colore o linea. La scala 
 
 **Riassunto:** un elenco sotto il grafico dà la temperatura media, la massima, la minima, la pioggia totale, il sole e la raffica più forte del periodo, ognuno con un semplice confronto come "1,1° più caldo", "27% più asciutto" o "Più o meno uguale" (arancio = più caldo, blu = più freddo o più piovoso, giallo-arancio = più asciutto). Alla stazione propria l’elenco dà anche la **pressione media** (il punto medio tra massima e minima di ogni giorno), per esempio «2.7 hPa più alta»; una pressione media più alta di solito significa tempo più stabile.
 
+### Rapporti climatici
+
+Il pulsante **Rapporti climatici** in alto in questa scheda (solo la stazione di casa) apre una pagina con le registrazioni della stazione in tabelle:
+
+- **Mese** mostra ogni giorno: temperatura media, massima e minima con gli orari, pioggia, sole, vento e raffica massima. **Anno** mostra ogni mese allo stesso modo; fai clic su un mese per aprirlo. I valori estremi del periodo sono evidenziati.
+- Scegli con l’elenco e **Mostra**, oppure scorri con **‹ ›**. °C/°F e l’unità del vento sono quelli della pagina meteo e si possono cambiare anche qui.
+- I **gradi giorno** indicano quanto riscaldamento o raffrescamento richiedeva il tempo: ogni giorno aggiunge i gradi di cui la sua media è stata sotto (riscaldamento) o sopra (raffrescamento) 18,3 °C (65 °F).
+- **Stampa** mette un mese o un anno su un foglio A4. **Scarica come testo** salva il classico riepilogo climatico in testo semplice (sempre in inglese), nella forma usata da molti programmi meteo.
+- Oggi viene aggiunto dopo mezzanotte.
+
 <a id="15-totals-records-and-average-year"></a>
 ## 15. Totali, record e anno medio
 

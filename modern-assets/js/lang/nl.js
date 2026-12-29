@@ -1351,4 +1351,5 @@ Object.assign(I18N, {
   "Near the low": "Dicht bij het laagste",
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "Afgelopen 12 maanden: laagste {lo} op {ld}, hoogste {hi} op {hd}. Nu {v}.",
   "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "De balk loopt van de laagste tot de hoogste luchtdruk van de afgelopen 12 maanden. De lijn ‘Nu’ is de huidige stand, het blauwe deel het bereik van vandaag. Lage druk brengt vaak wisselvallig weer, hoge druk rustig weer.",
+  "Climate reports": "Klimaatrapporten",   // link in the History card (reports.php has its own words, lib/reports-lang.php)
 });

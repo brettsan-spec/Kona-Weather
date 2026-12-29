@@ -1,0 +1,49 @@
+/* modern-assets/css/reports.css — reports.php only (climate reports, 2026-12-29). Colours, fonts and accent come from base.css; no Tailwind here. */
+*{box-sizing:border-box}
+.rp{margin:0;line-height:1.5;padding:1rem;--rpm:color-mix(in srgb,var(--fg) 68%,var(--rpcard));--rpcard:#182132;--rpln:rgba(148,163,184,.25);--rpin:#1f2a3d}
+html:not(.light){color-scheme:dark}
+html.light .rp{--rpcard:#fff;--rpln:rgba(15,23,42,.14);--rpin:#eef2f8;--rpm:color-mix(in srgb,var(--fg) 76%,var(--rpcard))}
+.rpw{max-width:80rem;margin:0 auto;display:flex;flex-direction:column;gap:1rem}
+.rp main{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.rp h1{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;margin:.5rem 0 0;line-height:1.25}
+.rp h2{font-size:1.1rem;font-weight:700;margin:0}
+.rp p{margin:0}.rp a{color:var(--acc)}
+.rpm{color:var(--rpm);font-size:.85rem;font-weight:400}
+.rp .rpback{color:var(--fg);font-weight:600}.rpback{display:inline-flex;align-items:center;gap:.4rem;min-height:36px;text-decoration:none}.rpback:hover{text-decoration:underline}
+.rpc{background:var(--rpcard);border:1px solid var(--rpln);border-radius:1.25rem;padding:1.1rem;display:flex;flex-direction:column;gap:.75rem;min-width:0}
+.rpbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.rppick,.rpend,.rpact{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:0}.rpend{margin-left:auto}
+.rpb,.rp select{font:inherit;font-size:.9rem;min-height:38px;padding:.35rem .9rem;border-radius:999px;border:1px solid color-mix(in srgb,var(--fg) 45%,transparent);background:var(--rpcard);color:var(--fg)!important;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer;max-width:100%}
+.rpb:hover,.rp select:hover{border-color:var(--acc)}.rpb[hidden]{display:none}
+.rpno{opacity:.35;cursor:default;border-color:var(--rpln)!important}
+.rpseg{display:inline-flex;border:1px solid color-mix(in srgb,var(--fg) 45%,transparent);border-radius:999px;background:var(--rpcard);padding:2px}
+.rpseg a{min-height:34px;display:inline-flex;align-items:center;padding:0 .8rem;border-radius:999px;font-size:.9rem;color:var(--fg);text-decoration:none}
+.rpseg a:hover{background:var(--rpin)}.rpseg a[aria-current]{background:var(--accb);color:#fff;font-weight:600}
+.rphd{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between;align-items:center}.rp .rphd h2{font-size:1.35rem}
+.rptiles{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9.5rem,100%),1fr));gap:.6rem}
+.rptiles>div{background:var(--rpin);border-radius:.9rem;padding:.7rem .85rem;min-width:0}
+.rptiles dt{font-size:.82rem;color:color-mix(in srgb,var(--fg) 78%,var(--rpin))}.rptiles dd{margin:0;font-size:.95rem}.rptiles b{font-size:1.35rem;font-weight:700}.rptiles .rpm{display:block;color:color-mix(in srgb,var(--fg) 78%,var(--rpin))}
+.rp table,.rptiles,.rpcnt{font-variant-numeric:tabular-nums}
+.rpx{overflow-x:auto;margin:0 -1.1rem;padding:0 1.1rem}
+.rp table{border-collapse:separate;border-spacing:0;width:100%;font-size:.88rem}
+.rp th,.rp td{text-align:right;padding:.4rem .6rem;border-bottom:1px solid var(--rpln);vertical-align:top;white-space:nowrap}
+.rp thead th{font-weight:600;vertical-align:bottom;white-space:normal;word-break:keep-all;min-width:3.4rem;line-height:1.25;border-bottom-width:2px}
+.rpy th,.rpy td{padding:.4rem .32rem}
+.rp th .rpm,.rp td .rpm{display:block;font-size:.78rem;line-height:1.25}
+.rp th:first-child{text-align:left;position:sticky;left:-1.1rem;background:var(--rpcard);z-index:1}
+.rp tbody tr:hover>*{background:var(--rpin)}
+.rp tfoot>tr>*{font-weight:700;border-bottom:0;border-top:2px solid var(--rpln)}
+.rptop{font-weight:800;color:var(--acc)}
+.rpcnt{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:0 2rem}
+.rpcnt>div{display:flex;justify-content:space-between;gap:1rem;padding:.4rem 0;border-bottom:1px solid var(--rpln)}.rpcnt dd{margin:0;font-weight:700}
+@media (max-width:640px){.rp{padding:.75rem}.rpend{margin-left:0}.rp th,.rp td{padding:.4rem .5rem}}
+@media print{
+  @page{size:A4 landscape;margin:7mm 9mm}@page rpmonth{size:A4 portrait;margin:9mm}.rp:has(.rpdy){page:rpmonth}   /* a month (31 lines) fits one upright page, a year (15 columns) one sideways */
+  html,html.light{--fg:#000;--acc:#000;color-scheme:light}
+  .rp,html.light .rp{--rpcard:#fff;--rpin:#fff;--rpln:#999;--rpm:#333;background:#fff;padding:0;min-height:0;font-size:9pt}
+  .rpbar,.rpback,.rpact{display:none}.rpw,.rp main{gap:3mm}.rpc{border:0;padding:0;border-radius:0;gap:1.5mm}.rp h1{font-size:13pt;margin:0}.rp h2,.rp .rphd h2{font-size:11pt}
+  .rptiles{grid-template-columns:repeat(6,1fr);gap:2mm}.rptiles>div{border:1px solid #999;padding:1.5mm;border-radius:1mm}.rptiles b{font-size:11pt}
+  .rpx{overflow:visible;margin:0;padding:0}.rp table{font-size:7.5pt}.rp th,.rp td{padding:.25mm 1.5mm}.rpdy td .rpm{display:inline;margin-left:1mm}.rp th .rpm,.rp td .rpm,.rpm{font-size:7pt}.rp th:first-child{position:static}.rp a{text-decoration:none}
+  .rp:not(:has(.rpdy)) table{line-height:1.2}.rp:not(:has(.rpdy)) main{gap:2mm}
+  .rp thead{display:table-header-group}.rp tfoot{display:table-row-group}.rp thead th{min-width:0}.rpdy th,.rpdy td{padding:.25mm .8mm!important}.rp table{border-collapse:collapse}.rpcnt>div{padding:.5mm 0}.rpcnt{grid-template-columns:repeat(3,1fr)}.rp tr{break-inside:avoid}
+}

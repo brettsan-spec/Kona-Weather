@@ -511,6 +511,16 @@ Die Legende unter dem Diagramm sagt, welche Daten jede Farbe oder Linie umfasst.
 
 **Zusammenfassung:** Eine Liste unter dem Diagramm nennt die mittlere Temperatur des Zeitraums, das Höchste, das Tiefste, die Regensumme, die Sonne und die stärkste Böe, jeweils mit einem einfachen Vergleich wie „1,9° wärmer“, „27 % trockener“ oder „Etwa gleich“ (orange = wärmer, blau = kälter oder nasser, bernstein = trockener). An der eigenen Station nennt die Liste auch den **mittleren Luftdruck** (die Mitte zwischen Hoch und Tief jedes Tages), zum Beispiel „2.7 hPa höher“; ein höherer mittlerer Druck bedeutet meist beständigeres Wetter.
 
+### Klimaberichte
+
+Der Knopf **Klimaberichte** oben auf dieser Karte (nur eigene Station) öffnet eine Seite mit den Aufzeichnungen der Station als Tabellen:
+
+- **Monat** zeigt jeden Tag: mittlere, höchste und tiefste Temperatur mit den Uhrzeiten, Regen, Sonne, Wind und die stärkste Böe. **Jahr** zeigt ebenso jeden Monat; ein Klick auf einen Monat öffnet ihn. Die Spitzenwerte des Zeitraums sind hervorgehoben.
+- Wählen Sie mit der Liste und **Anzeigen** oder blättern Sie mit **‹ ›**. °C/°F und die Windeinheit werden von der Wetterseite übernommen und lassen sich auch hier ändern.
+- **Gradtage** zeigen, wie viel Heizen oder Kühlen das Wetter verlangte: Jeder Tag zählt die Grade, um die sein Mittel unter (Heizen) oder über (Kühlen) 18,3 °C (65 °F) lag.
+- **Drucken** bringt einen Monat oder ein Jahr auf ein A4-Blatt. **Als Text herunterladen** speichert die klassische Klimaübersicht als reinen Text (immer auf Englisch), in der Form, die viele Wetterprogramme verwenden.
+- Der heutige Tag kommt nach Mitternacht dazu.
+
 <a id="15-totals-records-and-average-year"></a>
 ## 15. Summen, Rekorde und Durchschnittsjahr
 

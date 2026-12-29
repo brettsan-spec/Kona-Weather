@@ -511,6 +511,16 @@ La légende sous le graphique indique quelles dates couvre chaque couleur ou lig
 
 **Résumé :** une liste sous le graphique donne la température moyenne de la période, le maximum, le minimum, le cumul de pluie, le soleil et la rafale max., chacun avec une comparaison simple comme « 1,9° plus chaud », « 27 % plus sec » ou « À peu près pareil » (orange = plus chaud, bleu = plus froid ou plus humide, ambre = plus sec). À la station du site, la liste donne aussi la **pression moyenne** (le milieu entre le maximum et le minimum de chaque jour), par exemple « 2.7 hPa plus haute » ; une pression moyenne plus haute signifie en général un temps plus stable.
 
+### Rapports climatiques
+
+Le bouton **Rapports climatiques** en haut de cette carte (station d’origine uniquement) ouvre une page avec les relevés de la station sous forme de tableaux :
+
+- **Mois** montre chaque jour : température moyenne, maximale et minimale avec les heures, pluie, soleil, vent et rafale maximale. **Année** montre chaque mois de la même façon ; cliquez sur un mois pour l’ouvrir. Les valeurs extrêmes de la période sont mises en évidence.
+- Choisissez avec la liste et **Afficher**, ou avancez avec **‹ ›**. °C/°F et l’unité du vent sont repris de la page météo et peuvent aussi être changés ici.
+- Les **degrés-jours** indiquent le besoin de chauffage ou de climatisation : chaque jour ajoute les degrés de sa moyenne en dessous (chauffage) ou au-dessus (climatisation) de 18,3 °C (65 °F).
+- **Imprimer** met un mois ou une année sur une feuille A4. **Télécharger en texte** enregistre le résumé climatique classique en texte brut (toujours en anglais), dans la présentation utilisée par de nombreux logiciels météo.
+- La journée en cours est ajoutée après minuit.
+
 <a id="15-totals-records-and-average-year"></a>
 ## 15. Totaux, records et année moyenne
 

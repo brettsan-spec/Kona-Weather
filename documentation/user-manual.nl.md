@@ -511,6 +511,16 @@ De legenda onder de grafiek zegt welke data elke kleur of lijn beslaat. De schaa
 
 **Samenvatting:** een lijst onder de grafiek geeft de gemiddelde temperatuur, de hoogste, de laagste, de totale regen, de zon en de hoogste windstoot van de periode, elk met een eenvoudige vergelijking zoals "1,1° warmer", "27% droger" of "Ongeveer gelijk" (oranje = warmer, blauw = kouder of natter, oranjegeel = droger). Bij het eigen station geeft de lijst ook de **gemiddelde luchtdruk** (het midden tussen het hoogste en laagste punt van elke dag), bijvoorbeeld „2.7 hPa hoger”; een hogere gemiddelde druk betekent meestal rustiger weer.
 
+### Klimaatrapporten
+
+De knop **Klimaatrapporten** boven aan deze kaart (alleen het eigen station) opent een pagina met de metingen van het station in tabellen:
+
+- **Maand** toont elke dag: gemiddelde, hoogste en laagste temperatuur met de tijden, regen, zon, wind en de zwaarste windstoot. **Jaar** toont elke maand op dezelfde manier; klik op een maand om die te openen. De uitersten van de periode zijn gemarkeerd.
+- Kies met de lijst en **Tonen**, of blader met **‹ ›**. °C/°F en de windeenheid worden overgenomen van de weerpagina en zijn hier ook te wijzigen.
+- **Graaddagen** laten zien hoeveel verwarming of koeling het weer vroeg: elke dag telt de graden dat het gemiddelde onder (verwarmen) of boven (koelen) 18,3 °C (65 °F) lag.
+- **Afdrukken** zet een maand of een jaar op één A4. **Downloaden als tekst** bewaart het klassieke klimaatoverzicht als platte tekst (altijd in het Engels), in de vorm die veel weerprogramma’s gebruiken.
+- Vandaag wordt na middernacht toegevoegd.
+
 <a id="15-totals-records-and-average-year"></a>
 ## 15. Totalen, records en gemiddeld jaar
 

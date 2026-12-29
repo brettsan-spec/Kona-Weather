@@ -495,6 +495,16 @@ The key under the chart says which dates each colour or line covers. The scale s
 
 **Summary:** a list under the chart gives the period's average temperature, highest, lowest, rain total, sunshine and peak gust, each with a plain comparison such as "1.9° warmer", "27% drier" or "About the same" (orange = warmer, blue = colder or wetter, amber = drier). At the home station the list also gives the **average pressure** (the middle of each day's high and low), for example "2.7 hPa higher"; higher pressure on average usually means more settled weather.
 
+### Climate reports
+
+The **Climate reports** button at the top of this card (home station only) opens a page with the station's record as tables:
+
+- **Month** shows every day: average, highest and lowest temperature with the times, rain, sunshine, wind and the strongest gust. **Year** shows every month the same way; click a month to open it. The best values of the period are marked.
+- Choose with the list and **Show**, or step with **‹ ›**. °C/°F and the wind unit follow the weather page and can be changed here too.
+- **Degree days** show how much heating or cooling the weather called for: each day adds the degrees its average was below (heating) or above (cooling) 18.3 °C (65 °F).
+- **Print** puts a month or a year on one A4 sheet. **Download as text** saves the classic plain-text climate summary (always in English), the layout many weather programs use.
+- Today is added after midnight.
+
 ## 15. Totals, records and average year
 
 <img src="images/records.webp" alt="The Totals and records card: Rain, Sunshine and Records panels side by side" width="880">

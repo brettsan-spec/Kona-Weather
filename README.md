@@ -10,7 +10,7 @@ It was built for a Davis Vantage Pro2 in Fujisato, Akita, Japan, and works for a
 - **Forecast:** 5 days or 2 weeks, with an hour-by-hour view, plus a radar map that shows rain, snow and a mix in their own colours and plays the last 2 hours.
 - **Station cards:** wind (two compass styles), barometer, rain and snow, sun and UV.
 - **Astronomy:** sunrise and sunset, a sun-and-moon sky chart, moon phase, aurora outlook and meteor showers.
-- **History:** a zoomable last-24-hours chart, a barometer bar for the past 12 months, history and comparison charts (click a day to see it hour by hour next to the same day last year), a wind rose, records and the "average year".
+- **History:** a zoomable last-24-hours chart, a barometer bar for the past 12 months, history and comparison charts (click a day to see it hour by hour next to the same day last year), a wind rose, records and the "average year", and climate reports for any month or year (print or save as text).
 - **Snow (stations in Japan):** in winter, snow on the ground and new snow from the nearest JMA station, its heated rain gauge's total (and a hint when snow seems to block your own gauge), a Snow tab in the 24-hour chart, this winter's snowfall and deepest snow, and snowy ground in the sky animation. Places visitors choose in Japan show the snow depth at the best JMA gauge nearby.
 - **Warnings and alerts:** from the Japan Meteorological Agency (stations in Japan), the US National Weather Service (USA), MeteoAlarm (Europe) or Xweather (elsewhere, and first choice in Europe with a key), with a red banner for life-threatening ones.
 - **Extras:** an earthquake chip, a wildfire chip (places in the USA) and a local airport card, with METAR and TAF reports, a delay outlook and a runway estimate.

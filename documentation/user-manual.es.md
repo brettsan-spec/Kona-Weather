@@ -511,6 +511,16 @@ La leyenda bajo el gráfico indica qué fechas cubre cada color o línea. La esc
 
 **Resumen:** una lista bajo el gráfico da la temperatura media del periodo, la más alta, la más baja, el total de lluvia, el sol y la racha máxima, cada uno con una comparación sencilla como «1,9° más cálido», «27 % más seco» o «Casi igual» (naranja = más cálido, azul = más frío o más húmedo, ámbar = más seco). En la estación propia la lista también da la **presión media** (el punto medio entre la máxima y la mínima de cada día), por ejemplo «2.7 hPa más alta»; una presión media más alta suele significar un tiempo más estable.
 
+### Informes climáticos
+
+El botón **Informes climáticos** de la parte superior de esta tarjeta (solo la estación propia) abre una página con los registros de la estación en tablas:
+
+- **Mes** muestra cada día: temperatura media, máxima y mínima con sus horas, lluvia, sol, viento y la racha máxima. **Año** muestra cada mes de la misma forma; haz clic en un mes para abrirlo. Los valores extremos del período están resaltados.
+- Elige con la lista y **Mostrar**, o avanza con **‹ ›**. °C/°F y la unidad del viento son las de la página del tiempo y también se pueden cambiar aquí.
+- Los **grados día** indican cuánta calefacción o refrigeración pedía el tiempo: cada día suma los grados que su media estuvo por debajo (calefacción) o por encima (refrigeración) de 18,3 °C (65 °F).
+- **Imprimir** pone un mes o un año en una hoja A4. **Descargar como texto** guarda el resumen climático clásico en texto sin formato (siempre en inglés), con la disposición que usan muchos programas meteorológicos.
+- El día de hoy se añade después de medianoche.
+
 <a id="15-totals-records-and-average-year"></a>
 ## 15. Totales, récords y año medio
 

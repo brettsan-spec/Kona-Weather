@@ -774,3 +774,5 @@ html.light .rmb{filter:grayscale(1) brightness(1.04)}          /* a blue sea hid
 @media (prefers-reduced-motion:reduce){.ttip{transition:none;transform:none}}
 /* The Now card headline is a block <p>: as wide as its text, so its change-flash lights up the words, not the whole card row (owner's iPad report 2026-12-26) */
 #summary{width:fit-content;max-width:100%}
+.hrep{display:inline-flex;align-items:center;gap:.4rem;min-height:36px;font-weight:600;color:var(--fg);text-decoration:none}   /* History card: opens the climate reports page (2026-12-29) */
+.hrep:hover{border-color:var(--acc)}
