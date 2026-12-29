@@ -14,4 +14,9 @@ require_once __DIR__ . '/lib/pushin.php';
 $path = trim((string)($_SERVER['PATH_INFO'] ?? ''), '/'); $path = preg_match('/^[A-Fa-f0-9]{32}$/', $path) ? $path : '';
 $body = (string)@file_get_contents('php://input', false, null, 0, 16384);
 $st = push_receive(array_merge($_GET, $_POST, push_json($body, $_POST)), $path, ['m' => (string)($_SERVER['REQUEST_METHOD'] ?? 'GET'), 'ct' => (string)($_SERVER['CONTENT_TYPE'] ?? ''), 'q' => (string)($_SERVER['QUERY_STRING'] ?? ''), 'b' => $body]);
-http_response_code($st); echo $st === 200 ? "success\n" : "Not found\n";
+$out = $st === 200 ? "success\n" : "Not found\n"; http_response_code($st);
+if ($st !== 200) { echo $out; exit; }
+// Answer the station first, then pass the reading on to the weather sites chosen on the admin Uploads page (lib/uploads.php, 2026-12-29)
+ignore_user_abort(true); @set_time_limit(60); header('Content-Length: ' . strlen($out)); header('Connection: close'); echo $out;
+if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) litespeed_finish_request(); else { while (ob_get_level()) ob_end_flush(); flush(); }
+try { require_once __DIR__ . '/lib/uploads.php'; up_run(); } catch (Throwable $e) {}

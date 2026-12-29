@@ -815,6 +815,13 @@ if ($p === 'move') {
   if ($post) { $do = (string)($_POST['do'] ?? ''); if ($do === 'step') session_write_close(); mv_post($do); }
   page('Move from CumulusMX', mv_page());
 }
+// ---------------- uploads: the readings go on to PWSweather, Weather Underground and Windy (2026-12-29, admin/lib/uploadpage.php, lib/uploads.php) ----------------
+if ($p === 'uploads') {
+  if (!STATION_LIVE) go('./');
+  require_once __DIR__ . '/lib/uploadpage.php'; $GLOBALS['ADMIN_CUR'] = 'uploads';
+  if ($post) upl_post((string)($_POST['do'] ?? ''));
+  page('Uploads', upl_page());
+}
 if ($p === 'link') {
   require_once dirname(__DIR__) . '/lib/pushin.php'; require_once __DIR__ . '/lib/histpage.php'; require_once __DIR__ . '/lib/linkcmp.php'; require_once dirname(__DIR__) . '/lib/rxcheck.php';
   $GLOBALS['ADMIN_CUR'] = 'link';
@@ -1005,7 +1012,7 @@ if ($p === 'backup') {
   $html = bk_top() . dbk_cards();
   $html .= '<h2 class="bkh" id="bks">Settings</h2><section class="acard"><h3>Download the settings</h3><p>One small file with the layout, look, languages and your own wording, the notice, search, forecast source, Xweather limits, station and Discord settings.</p>'
     . '<div class="akfoot bkgo"><a class="abtn aprimary" href="./?p=backup&amp;dl=1" download>Download the settings file</a></div>'
-    . '<details class="adet amethod"><summary>What isn\'t in it</summary><p>Nothing secret: no password or authenticator key, no API keys or database logins, no Discord links, no cloud connections, no timer address. Those are typed again on a new server.</p><p>No weather readings, and no logs, visitor counts, feedback or forecast check either.</p>'
+    . '<details class="adet amethod"><summary>What isn\'t in it</summary><p>Nothing secret: no password or authenticator key, no API keys or database logins, no Discord links, no cloud connections, no weather-site passwords (Uploads page), no timer address. Those are typed again on a new server.</p><p>No weather readings, and no logs, visitor counts, feedback or forecast check either.</p>'
     . '<p>Each change made in the admin area also keeps the file before it in <code>admin_data/backups/</code> (the newest 20 of each), on the server itself.</p></details></section>';
   $html .= '<section class="acard" id="bkr"><h3>Restore the settings</h3>' . bk_msg('bkr');
   $bk = $_SESSION['bk'] ?? null;

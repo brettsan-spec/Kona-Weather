@@ -159,6 +159,10 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
   health_flip($S, 'backup', (bool)$bd, $now, $bd ? 'Backup has not been done. ' . dbk_due_txt($bd) . ' Save it on the admin Backup page.' : '', fn($d) => 'The backup is up to date again (or the reminder was changed).', $v);
   health_flip($S, 'dbcopy', $bb !== '', $now, $bb, fn($d) => 'The weekly copy of the weather history works again.', $v);
   $bc = cloud_bad(); health_flip($S, 'cloud', $bc !== '', $now, $bc, fn($d) => 'Backup copies reach the cloud again (or it was disconnected).', $v);   // lib/cloud.php, loaded by dbk_due
+  // 7. Readings sent on to weather sites (lib/uploads.php): one that keeps refusing or not answering
+  require_once __DIR__ . '/uploads.php'; $ub = up_on();
+  foreach (UP_SITES as $us => $un) { if (!in_array($us, $ub, true)) { unset($S['c']["up:$us"]); continue; } $ut = up_bad($us); $ux = up_state($us);
+    if ($ut !== '' || !$ux['n']) health_flip($S, "up:$us", $ut !== '', $ux['ok'] ?: $now, $ut, fn($d) => "Readings reach $un again (after about $d).", $v); }
   health_state_save($S);
   if ($v) echo "health: checked (" . (!STATION_LIVE ? 'no station' : 'live file ' . ($m ? ($now - $m) . ' s old' : 'missing')) . ")\n";
 }

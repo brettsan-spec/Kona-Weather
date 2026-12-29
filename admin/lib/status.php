@@ -69,6 +69,10 @@ function status_sections(): array {
       elseif (!$cm) $L[] = st_item('Reception check', $bad ? 'warn' : ($why || empty($rx['at']) ? 'info' : 'ok'), empty($rx['at']) ? 'no answer yet' : 'last answer ' . ago_txt((int)$rx['at']) . ' (' . st_time((int)$rx['at'], 'H:i') . ')' . ($why ? ', the last try failed' : ''), $why);
     }
   }
+  // readings sent on to weather sites (admin Uploads page, lib/uploads.php, 2026-12-29)
+  require_once "$root/lib/uploads.php";
+  if ($uo = up_on()) { $ub = trim(implode(' ', array_map('up_bad', $uo)));
+    $L[] = st_item('Uploads to weather sites', $ub !== '' ? 'warn' : 'ok', implode(' · ', array_map(fn($s) => UP_SITES[$s] . ' ' . (($t = up_state($s)['ok']) ? ago_txt($t) : 'nothing accepted yet'), $uo)), $ub); }
   if (!STATION_LIVE || STATION_SRC === 'link') {}                           // said above
   elseif (!is_file($rt)) $L[] = st_item('CumulusMX live file', 'bad', 'data/realtimegauges.txt not found', 'CumulusMX uploads this file every few seconds; check its "Internet → Web/FTP" settings.');
   else {

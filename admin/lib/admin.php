@@ -19,7 +19,7 @@ require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 require_once dirname(__DIR__, 2) . '/lib/release.php';      // the Updates page, and the version in the admin bar
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20261229c');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20261229d');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -212,8 +212,8 @@ function ago_txt(int $ts): string {
 // ---- page frame: admin bar (indigo accent and the word "Admin" so it never looks like the public site), then the content ----
 // admin pages: key => [label, address]; $GLOBALS['ADMIN_CUR'] marks the open one. Shown in a sidebar in three groups (owner's choice 2026-12-14:
 // eleven tabs in one row ran off the screen); phones/tablets get the same list behind a "Menu" button (admin.js; without script it is simply shown)
-const ADMIN_PAGES = ['status' => ['Status', './'], 'visits' => ['Visitors', './?p=visits'], 'feedback' => ['Feedback', './?p=feedback'], 'fccheck' => ['Forecast check', './?p=fccheck'], 'station' => ['Station', './?p=station'], 'link' => ['Station link', './?p=link'], 'move' => ['Move from CumulusMX', './?p=move'], 'layout' => ['Layout', './?p=layout'], 'look' => ['Look', './?p=look'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'seo' => ['Search', './?p=seo'], 'discord' => ['Discord', './?p=discord'], 'task' => ['Scheduled task', './?p=task'], 'db' => ['Database', './?p=db'], 'keys' => ['Keys', './?p=keys'], 'backup' => ['Backup', './?p=backup'], 'update' => ['Updates', './?p=update']];
-const ADMIN_GROUPS = ['Monitor' => ['status', 'visits', 'feedback', 'fccheck'], 'Site' => ['station', 'link', 'move', 'layout', 'look', 'notice', 'lang', 'seo', 'discord'], 'System' => ['task', 'db', 'keys', 'backup', 'update']];
+const ADMIN_PAGES = ['status' => ['Status', './'], 'visits' => ['Visitors', './?p=visits'], 'feedback' => ['Feedback', './?p=feedback'], 'fccheck' => ['Forecast check', './?p=fccheck'], 'station' => ['Station', './?p=station'], 'link' => ['Station link', './?p=link'], 'move' => ['Move from CumulusMX', './?p=move'], 'uploads' => ['Uploads', './?p=uploads'], 'layout' => ['Layout', './?p=layout'], 'look' => ['Look', './?p=look'], 'notice' => ['Notice', './?p=notice'], 'lang' => ['Languages', './?p=lang'], 'seo' => ['Search', './?p=seo'], 'discord' => ['Discord', './?p=discord'], 'task' => ['Scheduled task', './?p=task'], 'db' => ['Database', './?p=db'], 'keys' => ['Keys', './?p=keys'], 'backup' => ['Backup', './?p=backup'], 'update' => ['Updates', './?p=update']];
+const ADMIN_GROUPS = ['Monitor' => ['status', 'visits', 'feedback', 'fccheck'], 'Site' => ['station', 'link', 'move', 'uploads', 'layout', 'look', 'notice', 'lang', 'seo', 'discord'], 'System' => ['task', 'db', 'keys', 'backup', 'update']];
 // the sidebar: group name, then its pages; Feedback shows how many messages are new, Updates a dot when the saved GitHub answer
 // (admin_data/rel-latest.json, read only: no request from here) names a newer version than the installed one
 function admin_nav(): string {
@@ -221,7 +221,7 @@ function admin_nav(): string {
   $upd = false; try { $lat = rel_jr(REL_DATA . '/rel-latest.json'); $upd = !empty($lat['v']) && rel_newer(rel_installed(), $lat); } catch (Throwable $e) {}
   foreach (ADMIN_GROUPS as $g => $keys) {
     $id = 'ang' . (++$gi); $o .= '<div class="angrp"><p class="angh" id="' . $id . '">' . h($g) . '</p><ul aria-labelledby="' . $id . '">';
-    foreach ($keys as $k) { $v = ADMIN_PAGES[$k]; if ($k === 'move' && defined('STATION_LIVE') && !STATION_LIVE) continue;   // nothing to move away from without a station
+    foreach ($keys as $k) { $v = ADMIN_PAGES[$k]; if (in_array($k, ['move', 'uploads'], true) && defined('STATION_LIVE') && !STATION_LIVE) continue;   // nothing to move away from, or to send, without a station
       $o .= '<li><a href="' . $v[1] . '"' . ($cur === $k ? ' aria-current="page"' : '') . '><span>' . h($v[0]) . '</span>'
         . ($k === 'feedback' && ($fn = admin_fb_unread()) ? '<span class="atabn">' . $fn . '<span class="asr"> new</span></span>' : '')
         . ($k === 'fccheck' && admin_fc_advice()['show'] ? '<span class="anupd anrec" aria-hidden="true"></span><span class="asr"> (a closer forecast is recommended)</span>' : '')
