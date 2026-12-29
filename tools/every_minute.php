@@ -64,7 +64,8 @@ register_shutdown_function(function () use ($root, $v) { try { require_once "$ro
 // The airport list (monthly) and Windy's station list (daily), after the map: lib/lists.php, 2026-12-16.
 register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/lists.php"; lists_auto($v); } catch (Throwable $e) { if ($v) echo 'lists: ' . $e->getMessage() . "\n"; } });
 // The weekly copy of the databases into admin_data/db-backups/ (2026-12-29, lib/dbcopy.php): last of all, it can take a while with many years of readings
-register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/dbcopy.php"; dbk_auto($v); } catch (Throwable $e) { if ($v) echo 'history copy to file: ' . $e->getMessage() . "\n"; } });
+register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/dbcopy.php"; dbk_auto($v); } catch (Throwable $e) { if ($v) echo 'history copy to file: ' . $e->getMessage() . "\n"; }
+  try { require_once "$root/lib/cloud.php"; cloud_auto($v); } catch (Throwable $e) { if ($v) echo 'cloud copy: ' . $e->getMessage() . "\n"; } });   // and on to Dropbox / Google Drive when connected (lib/cloud.php)
 $cfg = secrets_apply('xweather', is_file("$root/xweather_config.php") ? (array)(require "$root/xweather_config.php") : []);
 $id = $cfg['client_id'] ?? ''; $secret = $cfg['client_secret'] ?? '';
 if ($id === '' || $secret === '' || strpos($id . $secret, 'PASTE') !== false) exit(0);

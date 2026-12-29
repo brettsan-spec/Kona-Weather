@@ -213,11 +213,11 @@ function status_sections(): array {
            'The site could not make ' . (count($di['miss']) === 1 ? 'this table' : 'these tables') . ' itself. Give its database user the CREATE right, or paste part 2 of tools/cache_setup.sql into phpMyAdmin (as the administrator).'
            . (array_intersect(CACHE_CORE, $di['miss']) ? ' Until then the site uses files in xw_cache/.' : ''))
          : st_item('Cache database', 'bad', 'cannot connect', 'Check its login on the Database page, or in cache_config.php if you use that file, and that the database exists.')));
-  require_once "$root/lib/dbcopy.php";
+  require_once "$root/lib/dbcopy.php"; require_once "$root/lib/cloud.php";
   if (db_cfg('cache') || db_cfg('stats')) {                              // the weekly copy and the last download (2026-12-29); the reminder itself is the callout above and counts here
-    $bA = dbk_rd('dbbackup-auto.json'); $bJ = dbk_rd('dbbackup.json')[dbk_main()] ?? []; $bD = dbk_due(); $bB = dbk_auto_bad();
-    $V[] = st_item('Weather history backup', $bD || $bB ? 'warn' : (empty($bJ['at']) ? 'info' : 'ok'), (empty($bJ['at']) ? 'not downloaded yet' : 'downloaded ' . ago_txt((int)$bJ['at'])) . (!dbk_set()['auto'] ? ' · no weekly copies' : (empty($bA['ok']) ? ' · first weekly copy not made yet' : ' · weekly copy made ' . ago_txt((int)$bA['ok']))),
-      trim(($bB !== '' ? $bB . ' ' : '') . ($bD ? 'Download it on the Backup page.' : '')));
+    $bA = dbk_rd('dbbackup-auto.json'); $bJ = dbk_rd('dbbackup.json')[dbk_main()] ?? []; $bD = dbk_due(); $bB = trim(dbk_auto_bad() . ' ' . cloud_bad()); $bC = array_filter(array_map(fn($s) => ($t = cloud_state($s)['ok']) ? 'sent to ' . CLOUD[$s] . ' ' . ago_txt($t) : '', cloud_on()));
+    $V[] = st_item('Weather history backup', $bD || $bB ? 'warn' : (empty($bJ['at']) && !$bC ? 'info' : 'ok'), implode(' · ', array_merge($bC, !empty($bJ['at']) ? ['downloaded ' . ago_txt((int)$bJ['at'])] : ($bC ? [] : ['not downloaded yet']))) . (!dbk_set()['auto'] ? ' · no weekly copies' : (empty($bA['ok']) ? ' · first weekly copy not made yet' : ' · weekly copy made ' . ago_txt((int)$bA['ok']))),
+      trim(($bB !== '' ? $bB . ' ' : '') . ($bD ? 'Save it on the Backup page.' : '')));
   }
   $V[] = st_item('Station location', STATION_SAVED ? 'ok' : 'info', STATION_NAME . ' · ' . STATION_PLACE . ' · ' . STATION_TZ, STATION_SAVED ? '' : 'From station_config.php and config.js. Save it once on the Station page and you no longer need to edit those files.');
   foreach (['xw_cache', 'airport_cache', 'stats_cache', 'admin_data'] as $d) {

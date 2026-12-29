@@ -155,9 +155,10 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
   if (!$wfl || rx_set() === '') unset($S['c']['rx']);
   elseif (!rx_cmx()) health_flip($S, 'rx', ($rx['n'] ?? 0) >= RX_FAILS, (int)($rx['at'] ?? $now) ?: $now, 'The console doesn\'t answer the reception check. ' . rx_why($rx), fn($d) => "The console answers the reception check again (after about $d).", $v);
   // 6. The weather history's backup (lib/dbcopy.php): the owner's reminder, and a weekly copy that keeps failing. One entry each, not one a day
-  require_once __DIR__ . '/dbcopy.php'; $bd = dbk_due(); $bb = dbk_auto_bad();
-  health_flip($S, 'backup', (bool)$bd, $now, $bd ? 'Backup has not been done. ' . dbk_due_txt($bd) . ' Download it on the admin Backup page.' : '', fn($d) => 'The backup is up to date again (or the reminder was changed).', $v);
+  require_once __DIR__ . '/dbcopy.php'; require_once __DIR__ . '/cloud.php'; $bd = dbk_due(); $bb = dbk_auto_bad();
+  health_flip($S, 'backup', (bool)$bd, $now, $bd ? 'Backup has not been done. ' . dbk_due_txt($bd) . ' Save it on the admin Backup page.' : '', fn($d) => 'The backup is up to date again (or the reminder was changed).', $v);
   health_flip($S, 'dbcopy', $bb !== '', $now, $bb, fn($d) => 'The weekly copy of the weather history works again.', $v);
+  $bc = cloud_bad(); health_flip($S, 'cloud', $bc !== '', $now, $bc, fn($d) => 'Backup copies reach the cloud again (or it was disconnected).', $v);   // lib/cloud.php, loaded by dbk_due
   health_state_save($S);
   if ($v) echo "health: checked (" . (!STATION_LIVE ? 'no station' : 'live file ' . ($m ? ($now - $m) . ' s old' : 'missing')) . ")\n";
 }

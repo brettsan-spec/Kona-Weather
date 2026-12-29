@@ -967,52 +967,52 @@ if ($p === 'task') {
 
 // ---------------- backup: the admin area's settings as one file, and restoring them (2026-12-24, release 1.4.0; admin/lib/backup.php) ----------------
 if ($p === 'backup') {
-  require_once __DIR__ . '/lib/keys.php'; require_once __DIR__ . '/lib/backup.php'; require_once __DIR__ . '/lib/dbbackup.php';
-  $GLOBALS['ADMIN_CUR'] = 'backup'; $to = './?p=backup#bkr';
-  if (!$post && in_array($_GET['db'] ?? '', ['own', 'cumulus'], true)) { flash(dbk_send($_GET['db'])); go('./?p=backup'); }
-  if (!$post && is_string($_GET['copy'] ?? null)) { flash(dbk_send_copy($_GET['copy'])); go('./?p=backup'); }   // a database as .sql.gz (2026-12-29); comes back only with the reason it failed
+  require_once __DIR__ . '/lib/keys.php'; require_once __DIR__ . '/lib/backup.php'; require_once __DIR__ . '/lib/dbbackup.php'; require_once __DIR__ . '/lib/cloudpage.php';
+  $GLOBALS['ADMIN_CUR'] = 'backup'; $to = './?p=backup#bkr'; $say = fn(string $t, bool $ok = false) => bk_say('bkr', $t, $ok);
+  if (!$post && in_array($_GET['db'] ?? '', ['own', 'cumulus'], true)) bk_say('bkdb', dbk_send($_GET['db']), false);
+  if (!$post && is_string($_GET['copy'] ?? null)) bk_say('bkset', dbk_send_copy($_GET['copy']), false);   // a database as .sql.gz (2026-12-29); comes back only with the reason it failed
   if (!$post && isset($_GET['dl'])) {                                  // the file itself (no secrets in it)
-    admin_log('Backup: downloaded the settings file');
+    admin_log('Backup: downloaded the settings file'); $J = ad_read('dbbackup.json') ?? []; $J['settings'] = ['at' => time()]; ad_write('dbbackup.json', $J);
     header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
     header('Content-Disposition: attachment; filename="weather-settings-' . (new DateTime('now', new DateTimeZone(STATION_TZ)))->format('Y-m-d') . '.json"'); echo bk_file(); exit;
   }
   if ($post) {
     $do = (string)($_POST['do'] ?? '');
     if ($do === 'dbset') dbk_post();                                     // weekly copy and reminder (admin/lib/dbbackup.php)
+    if (in_array($do, ['clstart', 'clfin', 'clstop', 'clnow', 'clend'], true)) cl_post($do);   // Dropbox / Google Drive (admin/lib/cloudpage.php)
     if ($do === 'cancel') { unset($_SESSION['bk']); go($to); }
     if ($do === 'read') {
       $f = $_FILES['f'] ?? null; $e = is_array($f) ? (int)($f['error'] ?? 4) : 4;
-      if ($e === UPLOAD_ERR_NO_FILE) { flash('Choose the settings file first.'); go($to); }
-      if ($e === UPLOAD_ERR_INI_SIZE || $e === UPLOAD_ERR_FORM_SIZE || (int)($f['size'] ?? 0) > BK_MAX) { flash('The file is too large to be a settings file from this site.'); go($to); }
-      if ($e !== UPLOAD_ERR_OK || !is_uploaded_file((string)$f['tmp_name'])) { flash('The file could not be read (upload error ' . $e . '). Try again.'); go($to); }
+      if ($e === UPLOAD_ERR_NO_FILE) $say('Choose the settings file first.');
+      if ($e === UPLOAD_ERR_OK && is_uploaded_file((string)$f['tmp_name']) && (preg_match('/\.(sql|gz)$/i', (string)$f['name']) || file_get_contents((string)$f['tmp_name'], false, null, 0, 2) === "\x1f\x8b")) $say('That is a weather history file, not a settings file. It goes back through phpMyAdmin: see "Restore the weather history" above. Nothing was changed.');
+      if ($e === UPLOAD_ERR_INI_SIZE || $e === UPLOAD_ERR_FORM_SIZE || (int)($f['size'] ?? 0) > BK_MAX) $say('The file is too large to be a settings file from this site.');
+      if ($e !== UPLOAD_ERR_OK || !is_uploaded_file((string)$f['tmp_name'])) $say('The file could not be read (upload error ' . $e . '). Try again.');
       [$bk, $why] = bk_parse((string)file_get_contents((string)$f['tmp_name']));
-      if (!$bk) { flash($why . ' Nothing was changed.'); go($to); }
+      if (!$bk) $say($why . ' Nothing was changed.');
       $_SESSION['bk'] = $bk; go($to);
     }
     if ($do === 'restore') {
-      $bk = $_SESSION['bk'] ?? null; if (!is_array($bk)) { flash('Read the settings file again first.'); go($to); }
-      $pick = array_map('strval', (array)($_POST['part'] ?? [])); if (!$pick) { flash('Tick at least one part to restore. Nothing was changed.'); go($to); }
+      $bk = $_SESSION['bk'] ?? null; if (!is_array($bk)) $say('Read the settings file again first.');
+      $pick = array_map('strval', (array)($_POST['part'] ?? [])); if (!$pick) $say('Tick at least one part to restore. Nothing was changed.');
       key_otp($to, 'Backup');
       [$did, $err] = bk_apply($bk, $pick); unset($_SESSION['bk']);
       if ($did) admin_log('Backup: restored ' . implode(', ', $did) . ' from a settings file' . ($bk['made'] !== '' ? ' made ' . substr($bk['made'], 0, 10) : ''));
-      flash(($did ? 'Restored: ' . implode(', ', $did) . '. The weather page shows it the next time it is loaded. The settings before are kept in admin_data/backups/.' : 'Nothing needed restoring.') . ($err ? ' ' . implode(' ', $err) : '')
-        . (in_array('Discord', $did, true) ? ' Discord channels without a link here say "Link no longer works": open their Settings and use "Replace the link".' : ''));
-      go($to);
+      $say(($did ? 'Restored: ' . implode(', ', $did) . '. The weather page shows it the next time it is loaded. The settings before are kept in admin_data/backups/.' : 'Nothing needed restoring.') . ($err ? ' ' . implode(' ', $err) : '')
+        . (in_array('Discord', $did, true) ? ' Discord channels without a link here say "Link no longer works": open their Settings and use "Replace the link".' : ''), !$err);
     }
     go($to);
   }
-  $html = '<p class="amuted">Your settings and your weather history as files: keep them somewhere safe, or use them to set up the site again on a new server.</p>'
-    . '<section class="acard"><h2>Save your settings</h2><p>The file holds the <b>layout</b>, <b>look</b>, <b>languages</b> and your own wording, the <b>notice</b>, the <b>search</b> settings, the <b>forecast source</b>, the <b>station</b> details and the <b>Discord</b> settings.</p>'
-    . '<p>It never holds anything secret: no password or authenticator key, no API keys or database logins, no Discord links, no timer address. Those are typed again on a new server. Logs, visitor counts, feedback and the forecast check aren\'t in it either.</p>'
-    . '<div class="akfoot"><a class="abtn aprimary" href="./?p=backup&amp;dl=1" download>Download the settings file</a></div>'
-    . '<p class="ahint">Each change made in the admin area also keeps a copy of the file before it in <code>admin_data/backups/</code> (the newest 20 of each), on the server itself.</p></section>';
-  $html .= dbk_card();
-  $html .= '<section class="acard" id="bkr"><h2>Restore from a settings file</h2>';
+  $html = bk_top() . dbk_cards();
+  $html .= '<h2 class="bkh" id="bks">Settings</h2><section class="acard"><h3>Download the settings</h3><p>One small file with the layout, look, languages and your own wording, the notice, search, forecast source, Xweather limits, station and Discord settings.</p>'
+    . '<div class="akfoot bkgo"><a class="abtn aprimary" href="./?p=backup&amp;dl=1" download>Download the settings file</a></div>'
+    . '<details class="adet amethod"><summary>What isn\'t in it</summary><p>Nothing secret: no password or authenticator key, no API keys or database logins, no Discord links, no cloud connections, no timer address. Those are typed again on a new server.</p><p>No weather readings, and no logs, visitor counts, feedback or forecast check either.</p>'
+    . '<p>Each change made in the admin area also keeps the file before it in <code>admin_data/backups/</code> (the newest 20 of each), on the server itself.</p></details></section>';
+  $html .= '<section class="acard" id="bkr"><h3>Restore the settings</h3>' . bk_msg('bkr');
   $bk = $_SESSION['bk'] ?? null;
-  if (!is_array($bk)) $html .= '<p>Choose a file saved here before. Nothing changes yet: the next step shows what is in it and what it would change.</p>'
+  if (!is_array($bk)) $html .= '<p>Puts back the settings from a <b>settings file</b> (<code>weather-settings-….json</code>). Your weather history isn\'t touched.</p><p class="ahint">Nothing changes yet: the next step shows what is in the file, and you choose what to put back.</p>'
     . '<form method="post" action="./?p=backup#bkr" enctype="multipart/form-data" class="akform">' . csrf_field() . '<input type="hidden" name="do" value="read">'
     . '<div class="stgrid"><div class="stf"><label for="bkf">Settings file</label><input id="bkf" type="file" name="f" accept=".json,application/json" required></div></div>'
-    . '<div class="akfoot"><button class="abtn aprimary" type="submit">Read the file</button></div></form>';
+    . '<div class="akfoot"><button class="abtn aprimary" type="submit">Show what is in it</button></div></form>';
   else {
     $D = bk_diff($bk); $made = ''; try { $made = $bk['made'] !== '' ? (new DateTime($bk['made']))->setTimezone(new DateTimeZone(STATION_TZ))->format('j M Y, H:i') : ''; } catch (Throwable $e) {}
     $B = ['change' => ['warn', 'Will change'], 'same' => ['ok', 'Same as now'], 'none' => ['info', 'Not in the file'], 'bad' => ['bad', 'Can\'t be used']]; $any = false; $rows = '';

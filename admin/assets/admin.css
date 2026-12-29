@@ -605,6 +605,16 @@ html:not(.js) .jsonly{display:none}
 .xwlim .akv{margin-bottom:.6rem}
 /* Backup page: weekly copy and reminder */
 .bkform{gap:.8rem}.bkform .ahint{margin:0}.bkform .xwcap{padding-left:1.75rem}.bkform .xwcap input{width:5.5rem}
+.bkform .xwchk .ahint{display:inline}
+.bktop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:.8rem;margin:.8rem 0 0}
+.bktile{display:flex;flex-direction:column;gap:.35rem;padding:.9rem 1.1rem;color:var(--fg);text-decoration:none;background:var(--card);border:1px solid var(--line2);border-radius:var(--r3);box-shadow:var(--sh)}
+.bktile:hover{border-color:var(--acc);background:var(--hover)}.bktile:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bktt{font-size:1.05rem;color:var(--acc)}.bkwh{font-size:.9rem;line-height:1.5}.bkst{font-size:.85rem;color:var(--muted);margin-top:auto;padding-top:.2rem}.bkst .ast{margin-right:.3rem}
+.bkh{font-size:1.35rem;margin:2.2rem 0 .8rem;padding-top:1.4rem;border-top:1px solid var(--line2);scroll-margin-top:0}.bkh+.acall{margin:0 0 1rem}
+.bkh~.acard{scroll-margin-top:1rem}.bkh~.acard>h3{font-size:1.1rem;margin:0 0 .5rem}.bkh~.acard h4{font-size:1rem;margin:1.1rem 0 .3rem}
+.akfoot.bkgo{border-top:0;padding-top:.2rem;margin-bottom:.5rem}
+.clcode{font-size:1.15rem;font-weight:700;letter-spacing:.08em;padding:.15rem .5rem}
+#bkcloud .bkform{margin:.6rem 0}#bkcloud .dcrow{scroll-margin-top:1rem}
 /* a refused authenticator code, shown just above the code box of the form that was sent (admin.js otp(), 2026-12-24) */
 .aotperr{flex-basis:100%;border-left:4px solid var(--bad);background:var(--badbg);color:var(--fg);padding:.6rem .8rem;border-radius:.5rem;margin:.75rem 0 .6rem;line-height:1.45}
 .aotperr b{color:var(--bad)}

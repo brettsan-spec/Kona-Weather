@@ -1,6 +1,6 @@
 <?php
 /* =============================================================================
-   lib/dbcopy.php — the databases as files: the writer, the automatic weekly copy and the "not downloaded" reminder (owner's requests
+   lib/dbcopy.php — the databases as files: the writer, the automatic weekly copy and the "Backup has not been done" reminder (owner's requests
    2026-12-29). Web-blocked by lib/.htaccess. Used by admin/lib/dbbackup.php (Backup page), admin Status page and menu, lib/health.php and
    tools/every_minute.php (dbk_auto). A file is gzipped SQL (.sql.gz) that phpMyAdmin imports as it is. Two sets:
      own      the cache database without its three throw-away tables (DBK_SKIP: saved answers, request counters, visitor limits, all remade
@@ -25,6 +25,7 @@ const DBK_FILE = ['own' => 'weather-history', 'cumulus' => 'cumulusmx-history'];
 const DBK_SKIP = ['api_cache', 'api_budget', 'rate_ip'];
 const DBK_NAMES = ['Monthly' => 'readings, every 5 minutes', 'Dayfile' => 'daily summaries', 'lightning_strike' => 'lightning strikes', 'lightning_check' => 'lightning checks', 'snow_hour' => 'hours of snow and rain gauge data'];
 
+function dbk_memory(): void { $m = trim((string)ini_get('memory_limit')); $n = (int)$m * (['g' => 1024, 'm' => 1, 'k' => 1 / 1024][strtolower(substr($m, -1))] ?? 1 / 1048576); if ($n > 0 && $n < 256) @ini_set('memory_limit', '256M'); }   // a file is sent to the cloud from memory
 function dbk_open(string $w): ?PDO {
   $c = db_cfg($w === 'own' ? 'cache' : 'stats'); if (!$c) return null;
   $db = new PDO($c['dsn'], $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5, PDO::ATTR_STRINGIFY_FETCHES => true]);   // numbers as the database writes them: no rounding on the way
@@ -111,15 +112,17 @@ function dbk_auto(bool $v = false): void {
   } catch (Throwable $e) { $A['err'] = substr($e->getMessage(), 0, 200); foreach (glob("$dir/*.part") ?: [] as $f) @unlink($f); }
   $save($A); if ($v) echo 'history copy to file: ' . ($A['err'] !== '' ? $A['err'] : $A['rows'] . ' rows') . "\n";
 }
-// The reminder: null = fine (or switched off, or nothing to save), else ['days' => since the newest data was downloaded, or since counting began, 'never' => bool, 'after' => the setting]
+// When the data in the newest copy outside this server is from: downloaded, or sent to a connected cloud service (lib/cloud.php). 0 = none
+function dbk_of(string $w): int { require_once __DIR__ . '/cloud.php'; $J = dbk_rd('dbbackup.json')[$w] ?? []; return max((int)($J['of'] ?? $J['at'] ?? 0), cloud_of($w)); }
+// The reminder: null = fine (or switched off, or nothing to save), else ['days' => since the newest data outside this server, or since counting began, 'never' => bool, 'after' => the setting]
 function dbk_due(): ?array {
   $r = dbk_set()['remind']; $w = dbk_main(); if (!$r || !db_cfg($w === 'own' ? 'cache' : 'stats')) return null;
-  $J = dbk_rd('dbbackup.json'); $A = dbk_rd('dbbackup-auto.json'); $of = (int)($J[$w]['of'] ?? $J[$w]['at'] ?? 0);
+  $J = dbk_rd('dbbackup.json'); $A = dbk_rd('dbbackup-auto.json'); $of = dbk_of($w);
   if (!$of && isset($A['rows']) && !$A['rows']) return null;           // the database is still empty
   $from = $of ?: (int)($J['since'] ?? $A['since'] ?? 0); if (!$from) return null;
   $d = intdiv(time() - $from, 86400); return $d >= $r ? ['days' => $d, 'never' => !$of, 'after' => $r] : null;
 }
-function dbk_due_txt(array $D): string { $d = $D['days'] . ($D['days'] === 1 ? ' day' : ' days'); return $D['never'] ? "The weather history has never been downloaded (counting for $d)." : "The newest downloaded copy of the weather history is $d old."; }
+function dbk_due_txt(array $D): string { $d = $D['days'] . ($D['days'] === 1 ? ' day' : ' days'); return $D['never'] ? "No copy of the weather history has ever been saved outside this server (counting for $d)." : "The newest copy of the weather history outside this server is $d old."; }
 // Is the weekly copy in trouble? '' = no
 function dbk_auto_bad(): string {
   $A = dbk_rd('dbbackup-auto.json'); if (!dbk_set()['auto'] || ($A['err'] ?? '') === '') return '';

@@ -476,7 +476,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
   - **Xweather plan and limits** (under the Xweather key): Xweather sends its limits with every answer, so the site reads your plan by itself and shows it here and on the Status page, for example "5,000 a day, 100 a minute; starts again at 09:00" or "15,000 a month; starts again on 2 Jan". A **daily** plan (the free PWSweather contributor plan) can be used in full every day. A **monthly** plan (Xweather's free developer key, or a paid subscription) is spread over the days until it starts again: each day may use what was left that morning divided by the days left, so it never runs out early. Visitors' places may use 70 % of the day; the rest is kept for your own page. **Never go past my plan** is ticked to start with: some paid plans carry on past their limit and Xweather bills what goes past it, so untick it only if you want that. **Most a day** (optional) sets your own ceiling: while the box is ticked it can only lower the day's share; unticked, it becomes the day's amount, also past the plan. Press **Save the limits** (no authenticator code needed; the change log records it). Until the site's first Xweather request it assumes 5,000 a day.
 
   <img src="images/admin-keys.webp" alt="The admin Keys page: Xweather client ID and secret marked Not set, with boxes for new values and the authenticator code" width="720">
-- **Backup:** **Download the settings file** saves the admin area's settings in one file: layout, look, languages and your own wording, the notice, the search settings, the forecast source, the Xweather limits (Keys page), the station (when it was set on the Station page) and each Discord channel's settings. It never holds anything secret: no password, authenticator key, API keys, database logins, Discord links or timer address; logs, visitor counts, feedback and the forecast check aren't in it either. To restore, choose the file under **Restore from a settings file** and press **Read the file**: the page lists each part as **Will change**, **Same as now** or **Not in the file**, with what would change. Untick what should stay as it is, type your authenticator code and press **Restore**. Everything is checked as if typed by hand, and the settings before are copied to `admin_data/backups/` first. On a new server, Discord channels come back with their settings but say **Link no longer works**: open their **Settings** and use **Replace the link**. The /weather settings come back only when the same Discord app is set up there first. Changes made in the admin area also keep the 20 newest earlier copies of each settings file in `admin_data/backups/`, on the server itself. Step by step, also for a new server: [Restoring your settings](#restoring-your-settings). Under **Save your weather history** the same page also saves the databases as files: [Saving and restoring your weather history](#saving-and-restoring-your-weather-history).
+- **Backup:** **Download the settings file** saves the admin area's settings in one file: layout, look, languages and your own wording, the notice, the search settings, the forecast source, the Xweather limits (Keys page), the station (when it was set on the Station page) and each Discord channel's settings. It never holds anything secret: no password, authenticator key, API keys, database logins, Discord links or timer address; logs, visitor counts, feedback and the forecast check aren't in it either. To restore, choose the file under **Restore the settings** (it puts back settings only; the weather history isn't touched) and press **Show what is in it**: the page lists each part as **Will change**, **Same as now** or **Not in the file**, with what would change. Untick what should stay as it is, type your authenticator code and press **Restore**. Everything is checked as if typed by hand, and the settings before are copied to `admin_data/backups/` first. On a new server, Discord channels come back with their settings but say **Link no longer works**: open their **Settings** and use **Replace the link**. The /weather settings come back only when the same Discord app is set up there first. Changes made in the admin area also keep the 20 newest earlier copies of each settings file in `admin_data/backups/`, on the server itself. Step by step, also for a new server: [Restoring your settings](#restoring-your-settings). The other half of the page, **Weather history**, saves the databases as files, every week too, and sends them to your Dropbox or Google Drive if you connect it: [Saving and restoring your weather history](#saving-and-restoring-your-weather-history).
 - **Updates:** the version installed, the newest release with its notes, and the steps to install it or roll back (see [Updating](#updating)). The Status page's "Website version" row shows a red **Update** badge when a newer release exists.
 
 The admin area's settings are saved as data in `admin_data/site.json` (layout, languages, look and the radar map's name) and `admin_data/lang-xx.json` (your own wording for language xx; the built-in translations in `modern-assets/js/lang/` are never changed), with the last 20 versions of each in `admin_data/backups/`. They reach the page through `site-settings.php` and `lang-custom.php`. `admin_data/` is not part of the download, so updates never overwrite your choices. Without the admin area the page simply uses the original layout, look and every language.
@@ -596,21 +596,40 @@ New tables in the cache database are made by the site itself. Should a release n
 
 ## Saving and restoring your weather history
 
-The admin **Backup** page saves the databases as files, under **Save your weather history**. This is the part that can't be downloaded again from anywhere, so keep a copy on another computer.
+The admin **Backup** page has two halves that never touch each other: **Weather history** (the database, this section) and **Settings** (one small file, [Restoring your settings](#restoring-your-settings)). The weather history can't be got back from anywhere else, so keep a copy outside the server.
 
-- **Download the weather history** saves the site's own database: the 5-minute readings and daily summaries (when your station sends directly to the site), the lightning log and the snow log. Saved copies of forecasts, request counters and visitor limits are left out, because the site makes them again.
-- **Download CumulusMX's database** appears while a history database is set up on the **Database** page. If you moved away from CumulusMX, one copy is enough: it doesn't change any more.
+**Download the weather history** saves the site's own database: the 5-minute readings and daily summaries (when your station sends directly to the site), the lightning log and the snow log. Saved copies of forecasts, request counters and visitor limits are left out, because the site makes them again. CumulusMX's database can be downloaded there too while a history database is set up on the **Database** page. If you moved away from CumulusMX, one copy of it is enough: it doesn't change any more.
 
-Each file ends in `.sql.gz` and is small (a year and a half of readings is about 1 to 2 MB). It holds no passwords. The page shows when you last downloaded each one.
+Each file ends in `.sql.gz` and is small (a year and a half of readings is about 1 to 2 MB). It holds no passwords.
 
-**Weekly copy and reminder** (same page, both on to start with):
+**Weekly copy and reminder** (both on to start with):
 
-- **Keep a copy every week:** the scheduled task saves the weather history once a week between 3 and 5 in the morning, in `admin_data/db-backups/` on the server, and keeps the newest 4. The first one is made at the task's next run. The copies are listed on the page and can be downloaded there. They help after a mistake or a database fault, but not when the server itself is lost, so download one now and then. If the weekly copy keeps failing, the Status page says so.
-- **Remind me to download:** when the newest downloaded copy is older than the number of days you choose (1 to 365, 30 to start with), **Backup has not been done** appears on the Status page and a dot beside **Backup** in the menu. It also goes to Discord channels that get **Site problems**. The reminder goes away after a download.
+- **Make a copy of the weather history every week:** the scheduled task saves it between 3 and 5 in the morning in `admin_data/db-backups/` on the server, and keeps the newest 4. The first one is made at the task's next run. The copies can be downloaded from the page. On their own they help after a mistake or a database fault, but not when the server itself is lost.
+- **Remind me when no copy has left this server:** when the newest copy you downloaded, or that reached your cloud, is older than the number of days you choose (1 to 365, 30 to start with), **Backup has not been done** appears on the Status page and a dot beside **Backup** in the menu. It also goes to Discord channels that get **Site problems**.
 
 A download counts once the server has sent the whole file. Whether your browser really saved it can't be seen from the server, so look in your downloads folder.
 
-**Putting a file back:**
+### Sending copies to Dropbox or Google Drive
+
+Under **Send copies to the cloud** each weekly copy also goes to your own account by itself. You make a free "app" of your own there once; the page shows the steps. It works on a site that is only reachable at home too. The buttons at Dropbox and Google may be named a little differently.
+
+**Dropbox:**
+
+1. At <https://www.dropbox.com/developers/apps> press **Create app**, choose **Scoped access**, then **App folder**, and type a name.
+2. On the **Permissions** tab tick `files.metadata.read` and `files.content.write` and press **Submit**. Do this before connecting: a connection made earlier doesn't get the new rights.
+3. On the **Settings** tab copy the **App key**. On the Backup page open **Connect Dropbox**, paste it, type your authenticator code and press **Next**.
+4. Open the Dropbox link shown, press **Allow**, copy the code and paste it on the Backup page. The first copy is sent at once.
+
+**Google Drive:**
+
+1. In the [Google Cloud console](https://console.cloud.google.com/) make a project, and in it enable the **Google Drive API**.
+2. In **Google Auth Platform** press **Get started**, and choose **External**. Under **Audience** press **Publish app**: while it says "Testing", Google ends the connection after 7 days.
+3. Under **Clients** make a client of the type **TVs and Limited Input devices**, and copy the client ID and client secret.
+4. On the Backup page open **Connect Google Drive**, paste both, type your authenticator code and press **Next**. Type the code it shows at `google.com/device`, allow access (Google may warn that it hasn't checked the app; it is your own), and press **I have allowed it**.
+
+Good to know: the site can only see files it put there itself. The newest 12 copies stay, older ones go to the service's bin. **Send a copy now** sends one made at that moment. A failed upload is tried again after 6 hours; if nothing gets through for 9 days, or the connection was ended, the Status page says so. **Disconnect** stops it and leaves the copies where they are. The connection is saved in `admin_data/keys.json`, and is not in the settings file.
+
+**Restoring the weather history:** this is done in phpMyAdmin, not on the Backup page.
 
 1. Open **phpMyAdmin** and log in as the database administrator. On a new server, first make the database ([Connect your station](#connect-your-station)).
 2. Click the database on the left: usually `pws_cache` for the weather history, or CumulusMX's own database for its file.
@@ -629,7 +648,7 @@ The settings file from the admin **Backup** page puts back what you set in the a
 For example after a change you want to undo, or after reinstalling the files.
 
 1. Open the admin area and go to **Backup** (System group).
-2. Under **Restore from a settings file**, press **Choose file**, pick your settings file and press **Read the file**. Nothing changes yet.
+2. Under **Settings**, **Restore the settings**, press **Choose file**, pick your settings file and press **Show what is in it**. Nothing changes yet.
 3. The page lists each part: **Will change** (with what would change), **Same as now** or **Not in the file**. Only the parts that would change are ticked. Untick any you want to keep as they are now.
 4. Type the code from your authenticator app and press **Restore**.
 5. Open the weather page (or reload it): the changes show at once.
