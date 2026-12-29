@@ -11,7 +11,8 @@
    Checks: the CumulusMX live file (missed uploads), new rows in the history database (every 5 min), each outside service's last
    answers (no extra calls: the proxies note every success/failure through cache_note_health() in lib/cache.php), and the console
    details file (data/console.txt, see tools/cumulusmx/console.txt) when CumulusMX sends one: lost contact with the console, low battery.
-   With the Station link as the source (2026-12-29) the batteries come from the WiFiLogger's own messages instead: console_link().
+   With the Station link as the source (2026-12-29) the batteries come from the WiFiLogger's own messages instead: console_link(), reception from
+   lib/rxcheck.php, and two more checks: CumulusMX running at the same time ('overlap'), the console not answering ('rx').
    The task usually runs as root, so the files are made readable for the web server (0644, and owned like the admin_data folder).
    Also read by the admin Status page: console_read() / console_summary() (the console chip) and health_read() (Recent activity).
    ============================================================================= */
@@ -145,6 +146,14 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
     if ($sum['battBad']) $S['battLow'] = $now;
     if ($sum['battBad'] || $now - (int)($S['battLow'] ?? 0) >= HEALTH_BATT_OK) health_flip($S, 'battery', $sum['battBad'], $now, 'Battery low: ' . $sum['battTxt'] . '.', fn($d) => 'Batteries are fine again.', $v);
   }
+  // 5. Station link through a WiFiLogger: only one program at a time can use the logger (lib/rxcheck.php)
+  require_once __DIR__ . '/rxcheck.php';
+  $wfl = STATION_LIVE && $link && (rx_rd('push-in.json')['fmt'] ?? '') === 'wfl'; $rx = rx_rd('rxcheck.json');
+  if (!$wfl) unset($S['c']['overlap']);
+  else health_flip($S, 'overlap', (bool)rx_cmx(), $now, 'CumulusMX is running while this site reads the station directly. Both use the same logger, so readings can stop or go missing. Stop CumulusMX, or go back to it on the Move from CumulusMX page.',
+    fn($d) => "CumulusMX no longer runs beside this site (it did for about $d).", $v);
+  if (!$wfl || rx_set() === '') unset($S['c']['rx']);
+  elseif (!rx_cmx()) health_flip($S, 'rx', ($rx['n'] ?? 0) >= RX_FAILS, (int)($rx['at'] ?? $now) ?: $now, 'The console doesn\'t answer the reception check. ' . rx_why($rx), fn($d) => "The console answers the reception check again (after about $d).", $v);
   health_state_save($S);
   if ($v) echo "health: checked (" . (!STATION_LIVE ? 'no station' : 'live file ' . ($m ? ($now - $m) . ' s old' : 'missing')) . ")\n";
 }
@@ -176,6 +185,8 @@ function console_link(string $root): ?array {
     $o['txbattery'] = $low ? 'low on ' . implode(', ', $low) : 'ok';
   }
   if (!isset($o['battery']) && !isset($o['txbattery'])) return null;
+  require_once __DIR__ . '/rxcheck.php';                               // reception: asked every 15 minutes, not part of the message
+  if ($x = rx_last()) { [$o['packets'], $o['missed'], $o['resyncs'], $o['maxinrow'], $o['crc']] = array_map('strval', $x['v']); $o['rxat'] = (int)$x['at']; }
   if (preg_match('/^-\d{1,3}$/', (string)($f['rssi'] ?? ''))) $o['wifi'] = $f['rssi'] . ' dBm';
   if (preg_match('/^\d{1,10}$/', (string)($f['uptime'] ?? ''))) $o['wflup'] = health_dur((int)$f['uptime']);   // short = it restarted (power, or its settings were saved)
   if (preg_match('/^[\w.]{1,12}$/', (string)($f['wflver'] ?? ''))) $o['wflver'] = $f['wflver'];
@@ -202,7 +213,7 @@ function console_summary(array $c): array {
   $rec = console_num($c['packets'] ?? null); $mis = console_num($c['missed'] ?? null); $pct = null;
   if ($rec !== null && $mis !== null && $rec + $mis > 0) {
     $pct = $rec / ($rec + $mis) * 100; $s = $pct < 75 ? 'bad' : ($pct < 90 ? 'warn' : 'ok'); $worse($s);
-    $rows[] = ['Reception', round($pct) . ' % (' . number_format($rec) . ' received, ' . number_format($mis) . ' missed)', $s]; $bits[] = 'reception ' . floor($pct) . ' %';
+    $rows[] = ['Reception', number_format(floor($pct * 10) / 10, 1) . ' % (' . number_format($rec) . ' received, ' . number_format($mis) . ' missed)', $s]; $bits[] = 'reception ' . floor($pct) . ' %';
   }
   foreach (['maxinrow' => 'Most packets in a row', 'crc' => 'Damaged packets (CRC errors)', 'resyncs' => 'Re-synchronisations'] as $k => $l) if (isset($c[$k])) $rows[] = [$l, $c[$k], 'info'];
   if (isset($c['datastopped']) && preg_match('/^(1|true|on|yes)$/i', $c['datastopped'])) { $worse('bad'); $rows[] = ['Contact with the console', 'lost (data stopped)', 'bad']; }

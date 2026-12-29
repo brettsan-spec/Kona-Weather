@@ -816,8 +816,25 @@ if ($p === 'move') {
   page('Move from CumulusMX', mv_page());
 }
 if ($p === 'link') {
-  require_once dirname(__DIR__) . '/lib/pushin.php'; require_once __DIR__ . '/lib/histpage.php'; require_once __DIR__ . '/lib/linkcmp.php';
+  require_once dirname(__DIR__) . '/lib/pushin.php'; require_once __DIR__ . '/lib/histpage.php'; require_once __DIR__ . '/lib/linkcmp.php'; require_once dirname(__DIR__) . '/lib/rxcheck.php';
   $GLOBALS['ADMIN_CUR'] = 'link';
+  // reception check (2026-12-29, lib/rxcheck.php): save the logger's address and ask at once, ask again, switch off; the answer is shown in its own card
+  if ($post && in_array($_POST['do'] ?? '', ['rx', 'rxoff'], true)) {
+    $say = fn(string $t, bool $ok = true) => $_SESSION['rxmsg'] = [$t, $ok];
+    if ($_POST['do'] === 'rxoff') { @unlink(ad_path('logger.json')); @unlink(ad_path('rxcheck.json')); admin_log('Station link: switched the reception check off'); $say('Switched off.'); go('./?p=link#plrx'); }
+    $ip = rx_ip((string)($_POST['ip'] ?? ''));
+    if ($ip === '') $say('That isn\'t an address on a home network. It looks like 192.168.1.50 (four numbers with dots).', false);
+    elseif ($ip !== rx_set() && !rx_wr('logger.json', ['ip' => $ip])) $say('Could not save: is admin_data/ writable?', false);
+    else {
+      if ($ip !== ($_SESSION['rxip'] ?? '')) { admin_log('Station link: reception check on'); $_SESSION['rxip'] = $ip; }
+      if (STATION_SRC !== 'link') $say('Saved. The check starts when the site reads your station directly.');
+      elseif (rx_cmx()) $say('Saved, but not asked: CumulusMX is running and uses the same logger. The check starts once CumulusMX is stopped.', false);
+      else { $a = rx_now($ip); if ($a === null) $say('Saved. It is being asked right now; reload in a moment.');
+        elseif (isset($a['v'])) $say('It works: ' . number_format($a['v'][0]) . ' packets received and ' . number_format($a['v'][1]) . ' missed today' . (array_sum(array_slice($a['v'], 0, 2)) ? ' (' . number_format($a['v'][0] / ($a['v'][0] + $a['v'][1]) * 100, 1) . ' %)' : '') . '. The Status page shows it from now on.');
+        else $say('Saved, but no answer this time. ' . rx_why(rx_rd('rxcheck.json')) . ' The site tries again every 15 minutes.', false); }
+    }
+    go('./?p=link#plrx');
+  }
   if ($post) {
     $do = (string)($_POST['do'] ?? ''); $had = (bool)push_key();
     if ($do === 'make') { if (!push_make()) { flash('Could not save: is admin_data/ writable?'); go('./?p=link#plk'); }
@@ -828,9 +845,10 @@ if ($p === 'link') {
   }
   $K = push_key(); $I = push_read('push-in.json'); $O = push_read('push-live.json');
   $base = (admin_https() ? 'https' : 'http') . '://' . preg_replace('/[^A-Za-z0-9.:\[\]-]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'your-site')) . rtrim(str_replace('\\', '/', dirname(dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php')))), '/') . '/';
+  $cmOn = STATION_SRC !== 'link' || rx_cmx() > 0;                      // once the site reads the station itself and CumulusMX is off, its last file is only old figures: nothing to compare with
   $html = '<p class="amuted">Many weather stations can\'t write files like CumulusMX does, but they can <b>send</b> their readings to an address. This page gives your site such an address. The site then works out the rest itself: today\'s highs and lows, average wind and gusts, wind run, the wind rose, pressure trend, rain for the month and year, feels-like and so on.</p>'
     . (STATION_SRC === 'link'
-      ? '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><p><b>In use.</b> The weather page shows the readings that arrive here (chosen on the <a href="./?p=station">Station page</a>). While CumulusMX still uploads its own file, its figures are compared below, and the page goes back to them by itself if nothing arrives here for 5 minutes.</p></div></div>'
+      ? '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><p><b>In use.</b> The weather page shows the readings that arrive here (chosen on the <a href="./?p=station">Station page</a>). ' . ($cmOn ? 'CumulusMX is still running: its figures are compared below, and the page uses them if nothing arrives here for 5 minutes.' : '') . '</p></div></div>'
       : '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><p><b>Test mode.</b> What arrives here is only compared with CumulusMX\'s own figures below. The weather page keeps using CumulusMX, so nothing visitors see changes. When the figures look right, choose <b>Sending directly</b> on the <a href="./?p=station">Station page</a>.</p></div></div>');
   // the address
   $html .= '<section class="acard" id="plk"><h2>Receiving address</h2>';
@@ -858,12 +876,22 @@ if ($p === 'link') {
       . '<p><a class="abtn asmall" href="./?p=link#plin">Refresh</a></p></section>';
     // the comparison
     $cmx = json_decode((string)@file_get_contents(dirname(__DIR__) . '/data/realtimegauges.txt'), true);
-    if ($O) {
+    if ($O && $cmOn) {
       $LC = link_cmp($O, $cmx); $cu = $LC['cu']; $tr = $LC['tr'];   // admin/lib/linkcmp.php
       $html .= '<section class="acard" id="plcmp"><h2>Compared with CumulusMX</h2>'
         . ($cu ? '<p class="ahint">CumulusMX\'s file is from ' . h($cmx['date'] ?? '?') . ', the received reading from ' . h($O['date'] ?? '?') . ' (station time). Readings a few seconds apart can differ a little, especially wind: <b>Expected</b> marks a single-moment reading (wind now, 10-minute gust, direction now, 10-minute range, solar now) that differs because the two caught different gusts or clouds, and wind chill while the average wind is near the speed where it starts. ' . (($I['fmt'] ?? '') === 'wfl' ? 'Today\'s highs and lows come from the console itself, so they can be compared at once; wind run, sunshine and the wind rose start at the first reading received today. Rain this year is worked out here from the first day received: the console\'s own year total isn\'t used, because its rain year can start in any month.' : 'Highs, lows and totals start at the first reading received today, so they are only comparable on the first full day.') . ' The 10-minute direction range is usually a little narrower here: CumulusMX sees the console\'s reading every 2.5 seconds, this site only what is sent.</p>'
           : '<p class="ahint">CumulusMX\'s own file (data/realtimegauges.txt) can\'t be read, so only the received figures are shown.</p>')
         . '<div class="atblwrap"><table class="fctbl plcmp"><thead><tr><th scope="col">Reading</th><th scope="col">CumulusMX</th><th scope="col">Received here</th><th scope="col">Difference</th></tr></thead><tbody>' . $tr . '</tbody></table></div></section>';
+    }
+    if (($I['fmt'] ?? '') === 'wfl') {
+      $ipS = rx_set(); $ipL = rx_ip((string)($I['ip'] ?? '')); $rx = rx_rd('rxcheck.json'); $rm = $_SESSION['rxmsg'] ?? null; unset($_SESSION['rxmsg']);
+      $html .= '<section class="acard" id="plrx"><h2>Reception check</h2><p>Every 15 minutes the site asks the console, through the WiFiLogger, how many of the outdoor sensors\' radio messages it received and missed today. The figures appear in the console chip on the <a href="./">Status page</a>. The question only reads and takes a few seconds.</p>'
+        . ($rm ? '<p class="acall ' . ($rm[1] ? 'mvok' : 'acall-warn') . ' mvmsg" role="status"><span class="acic" aria-hidden="true">' . ($rm[1] ? '✓' : '!') . '</span><span>' . h($rm[0]) . '</span></p>' : '')
+        . (rx_cmx() ? '<div class="acall acall-warn"><span class="acic" aria-hidden="true">!</span><div><p><b>Waiting: CumulusMX is running.</b></p><p>Only one program at a time can use the logger, so the site doesn\'t ask while CumulusMX runs. Stop CumulusMX, and the check goes on by itself.</p></div></div>' : '') . '<p class="wzres"><span class="ast ast-' . ($ipS === '' ? 'info">Off' : (!empty($rx['err']) ? 'warn">No answer' : (!empty($rx['at']) ? 'ok">On' : 'info">Waiting'))) . '</span> <span>' . ($ipS === '' ? 'Save the logger\'s address to switch it on.' : (!empty($rx['at']) ? 'Last answer ' . h(ago_txt((int)$rx['at'])) . '.' : 'No answer yet.') . (!$rm && !empty($rx['err']) ? ' ' . h(rx_why($rx)) : '')) . '</span></p>'
+        . '<form method="post" action="./?p=link#plrx" class="akform">' . csrf_field() . '<div class="stgrid"><div class="stf"><label for="rxip">Address of the logger on your home network</label><input id="rxip" type="text" name="ip" required autocomplete="off" spellcheck="false" maxlength="15" placeholder="192.168.1.50" value="' . h($ipL !== '' && ($ipS === '' || !empty($rx['err'])) ? $ipL : $ipS) . '"></div></div>'
+        . ($ipS === '' && $ipL !== '' ? '<p class="ahint">Filled in from the logger\'s own messages.</p>' : '')
+        . '<div class="akfoot"><button class="abtn aprimary" type="submit" name="do" value="rx">' . ($ipS === '' ? 'Switch on and ask now' : 'Save and ask now') . '</button>' . ($ipS !== '' ? '<button class="abtn" type="submit" name="do" value="rxoff">Switch off</button>' : '') . '</div></form>'
+        . '<p class="ahint">This works only when the web server is on the same home network as the logger. While another program, such as CumulusMX or WeatherLink, is connected to the logger, the check gets no answer.</p></section>';
     }
     $html .= hist_section();                                             // our own history: tables, rows, copy of CumulusMX's, day-by-day comparison (admin/lib/histpage.php)
     // how to send
@@ -1726,7 +1754,7 @@ if ($con) {
   $cs = console_summary($con);
   $chip = '<details class="acon" id="acon"><summary class="ast ast-' . h($cs['state']) . '">' . h($cs['chip']) . '</summary><div class="aconpop"><ul class="aconl">'
     . implode('', array_map(fn($r) => '<li><span class="aname2">' . h($r[0]) . '</span><span' . ($r[2] === 'bad' || $r[2] === 'warn' ? ' class="acon-' . $r[2] . '"' : '') . '>' . h($r[1]) . '</span></li>', $cs['rows'])) . '</ul>'
-    . '<p class="ahint">Sent by ' . (STATION_SRC === 'link' ? 'the station\'s logger ' : 'CumulusMX ') . h(ago_txt($con['at'])) . ' (' . h(st_time($con['at'], 'H:i')) . '). Battery red below 3.6 V, amber below 4.0 V' . (STATION_SRC === 'link' ? '; the transmitter only says fine or low.' : '; reception amber below 90 %, red below 75 %.') . '</p></div></details>';
+    . '<p class="ahint">Sent by ' . (STATION_SRC === 'link' ? 'the station\'s logger ' : 'CumulusMX ') . h(ago_txt($con['at'])) . ' (' . h(st_time($con['at'], 'H:i')) . '). Battery red below 3.6 V, amber below 4.0 V' . (STATION_SRC === 'link' ? '; the transmitter only says fine or low.' . (!empty($con['rxat']) ? ' Reception was asked at ' . h(st_time($con['rxat'], 'H:i')) . ' and counts since midnight: amber below 90 %, red below 75 %.' : '') : '; reception amber below 90 %, red below 75 %.') . '</p></div></details>';
 } elseif (!STATION_LIVE) $chip = '';
 elseif (STATION_SRC === 'link') $chip = '<details class="acon" id="acon"><summary class="ast ast-info">Console: no details</summary><div class="aconpop"><p>Your station\'s messages say nothing about its batteries. So far this works with a WiFiLogger in a Davis console.</p></div></details>';
 else $chip = '<details class="acon" id="acon"><summary class="ast ast-info">Console: no details yet</summary><div class="aconpop"><p>Battery and reception details appear here once CumulusMX sends the small extra file <code>data/console.txt</code>. '
@@ -1758,7 +1786,7 @@ $kind = ['adm' => ['info', 'Admin'], 'down' => ['bad', 'Problem'], 'up' => ['ok'
 $chipB = fn($v, $l) => '<button class="abtn" type="submit" name="r" value="' . $v . '" aria-pressed="' . ($r === $v ? 'true' : 'false') . '">' . $l . '</button>';
 $qs = fn($p) => './?' . http_build_query(array_filter(['r' => $r === '' ? null : $r, 'from' => $r === '' ? $from : null, 'to' => $r === '' ? $to : null, 't' => $t ?: null, 'q' => $q ?: null, 'pg' => $p > 1 ? $p : null], fn($x) => $x !== null && $x !== '')) . '#activity';
 $html .= '<section class="acard" id="activity"><h2>Recent activity</h2>'
-  . '<p class="amuted">Changes and sign-ins in the admin area, and problems the every-minute checks noticed: missed uploads from CumulusMX, the history database, outside services that stop answering, the console. Each problem gets a second line when it is fixed.</p>'
+  . '<p class="amuted">Changes and sign-ins in the admin area, and problems the every-minute checks noticed: ' . (STATION_SRC === 'link' ? 'readings that stop' : 'missed uploads from CumulusMX') . ', the history database, outside services that stop answering, the console. Each problem gets a second line when it is fixed.</p>'
   . '<form method="get" action="./#activity" class="asearch afilt" role="search" aria-label="Filter the activity">'
   . '<button type="submit" class="asr" tabindex="-1" aria-hidden="true">Apply</button>'   // first button: Enter in a box applies the dates, not a chip
   . '<div class="aseg achips ajoin" role="group" aria-label="Time period">' . $chipB('today', 'Today') . $chipB('7', '7 days') . $chipB('30', '30 days') . $chipB('all', 'All') . '</div>'

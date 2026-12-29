@@ -36,7 +36,7 @@
    the admin page's comparison and as the fallback). It is the page's live reading only when the admin Station page's source is 'link'
    (STATION_SRC; live.php serves it); otherwise it is a test. Logging history is the next step.
    Files (admin_data/, web-blocked): push.json {key, made}; push-state.json (running day: extremes, buffers; under push.lock);
-   push-in.json {at, fmt, n, f (the last fields received, secrets removed), bad (last wrong code), bn}; push-live.json (the result);
+   push-in.json {at, fmt, n, ip (a WiFiLogger's home address), f (the last fields received, secrets removed), bad (last wrong code), bn}; push-live.json (the result);
    push-raw.json [newest first, ≤ PUSH_RAW: {at, ok, m method, ct content type, q query, b body}] = messages exactly as they came (code,
    passwords, keys, MAC/Wi-Fi names blanked; body ≤ 3000 characters), so a new sender's format can be seen on the admin page.
    ============================================================================= */
@@ -275,6 +275,7 @@ function push_receive(array $fields, string $pathCode, array $raw = []): int {
   push_write('push-live.json', $out); if (is_file(push_dir() . '/push-test.json')) @unlink(push_dir() . '/push-test.json');   // the old test file's name
   try { hist_note($now); } catch (Throwable $e) {}                    // the history rows (lib/histlog.php); never stops a reading being taken
   $I = array_merge($I, ['at' => $now, 'fmt' => $fmt, 'f' => $show]);
+  unset($I['ip']); if ($fmt === 'wfl') { require_once __DIR__ . '/rxcheck.php'; if (($ip = rx_ip((string)($fields['ip'] ?? ''))) !== '') $I['ip'] = $ip; }   // the logger's own home address, to fill in the reception check's box
   $d = (new DateTime('now', new DateTimeZone(STATION_TZ)))->format('Y-m-d'); $I['c'] = ($I['cd'] ?? '') === $d ? ($I['c'] ?? 0) + 1 : 1; $I['cd'] = $d;
   push_write('push-in.json', $I);
   return 200;

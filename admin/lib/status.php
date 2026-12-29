@@ -58,15 +58,24 @@ function status_sections(): array {
   if (STATION_LIVE && STATION_SRC === 'link') {                          // the station sends directly (2026-12-27): that is the live source; CumulusMX's file below is only the fallback
     $lf = dirname($rt, 2) . '/admin_data/push-live.json'; $lm = is_file($lf) ? (int)filemtime($lf) : 0;
     $L[] = st_item('Live readings (Station link)', $lm ? st_age_state($lm, 180, 900) : 'bad', $lm ? 'last reading ' . ago_txt($lm) . ' (' . st_time($lm, 'H:i:s') . ')' : 'nothing has arrived yet',
-      $lm && st_age_state($lm, 180, 900) === 'ok' ? 'If nothing arrives for 5 minutes, the page uses CumulusMX\'s live file below while it is up to date.' : 'Check the Station link page: is the station (or its Wi-Fi logger) sending?');
+      $lm && st_age_state($lm, 180, 900) === 'ok' ? '' : 'Check the Station link page: is the station (or its Wi-Fi logger) sending?');
+    // CumulusMX is only mentioned while it runs beside us (owner 2026-12-29): with a WiFiLogger the two fight over the one connection, elsewhere it is harmless
+    require_once "$root/lib/rxcheck.php"; $pin = ad_read('push-in.json') ?? []; $wfl = ($pin['fmt'] ?? '') === 'wfl';
+    if ($cm = rx_cmx()) $L[] = $wfl ? st_item('CumulusMX is running too', 'warn', 'it sent its file ' . ago_txt($cm), 'It uses the same logger as this site, so readings can stop or go missing. Stop CumulusMX on the computer that runs it (and check that it doesn\'t start by itself), or go back to it on the Move from CumulusMX page. The reception check waits until then.')
+      : st_item('CumulusMX is running too', 'info', 'it sent its file ' . ago_txt($cm), 'Not a problem: the weather page uses its file if your station goes quiet for 5 minutes.');
+    if ($wfl) {
+      $rx = ad_read('rxcheck.json') ?? []; $why = rx_why($rx); $bad = ($rx['n'] ?? 0) >= RX_FAILS;
+      if (rx_set() === '') $L[] = st_item('Reception check', 'info', 'not set up', 'Shows how well the console hears the outdoor sensors. Switch it on on the Station link page.');
+      elseif (!$cm) $L[] = st_item('Reception check', $bad ? 'warn' : ($why || empty($rx['at']) ? 'info' : 'ok'), empty($rx['at']) ? 'no answer yet' : 'last answer ' . ago_txt((int)$rx['at']) . ' (' . st_time((int)$rx['at'], 'H:i') . ')' . ($why ? ', the last try failed' : ''), $why);
+    }
   }
-  if (!STATION_LIVE) {}                                                     // said above
+  if (!STATION_LIVE || STATION_SRC === 'link') {}                           // said above
   elseif (!is_file($rt)) $L[] = st_item('CumulusMX live file', 'bad', 'data/realtimegauges.txt not found', 'CumulusMX uploads this file every few seconds; check its "Internet → Web/FTP" settings.');
   else {
     $m = filemtime($rt); $j = json_decode((string)@file_get_contents($rt), true);
-    $cs = st_age_state($m, 120, 900); $ln = STATION_SRC === 'link';     // with the Station link this file is only the fallback: an old one is no problem
-    $L[] = st_item('CumulusMX live file', $ln && $cs !== 'ok' ? 'info' : $cs, 'updated ' . ago_txt($m) . ' (' . st_time($m, 'H:i:s') . ')',
-      $cs === 'ok' ? '' : ($ln ? 'Only needed while the Station link is quiet.' : 'Normally updated every few seconds. Is CumulusMX running, and can it reach the NAS?'));
+    $cs = st_age_state($m, 120, 900);
+    $L[] = st_item('CumulusMX live file', $cs, 'updated ' . ago_txt($m) . ' (' . st_time($m, 'H:i:s') . ')',
+      $cs === 'ok' ? '' : 'Normally updated every few seconds. Is CumulusMX running, and can it reach the NAS?');
     if (is_array($j) && !empty($j['version'])) {
       $mine = trim($j['version'] . ' (b' . ($j['build'] ?? '?') . ')'); $rel = st_cmx_latest(); $b = (int)($j['build'] ?? 0);
       if (!$rel || !$b) $L[] = st_item('CumulusMX version', 'info', $mine . ($rel ? '' : ' · could not check GitHub for a newer version just now'));
@@ -85,7 +94,7 @@ function status_sections(): array {
       $last = $db->query('SELECT MAX(LogDateTime) FROM Monthly')->fetchColumn();
       $ts = $last ? (new DateTime((string)$last, new DateTimeZone(STATION_TZ)))->getTimestamp() : null;
       $L[] = st_item('History database', st_age_state($ts, 1200, 7200), $ts ? 'newest log entry ' . ago_txt($ts) . ' (' . st_time($ts, 'H:i') . ')' : 'no log entries yet',
-        st_age_state($ts, 1200, 7200) === 'ok' ? '' : 'CumulusMX writes a row every few minutes (MySQL settings → Monthly log). Check that it is enabled and connected.');
+        st_age_state($ts, 1200, 7200) === 'ok' ? '' : (STATION_SRC === 'link' ? 'This site writes a row every 5 minutes while readings arrive. See the History section of the Station link page.' : 'CumulusMX writes a row every few minutes (MySQL settings → Monthly log). Check that it is enabled and connected.'));
     } catch (Throwable $e) { $L[] = st_item('History database', 'bad', 'cannot connect', 'Check its login on the Database page' . ($sc['src'] === 'file' ? ' or in stats_config.php' : '') . ', and that the database server is running.'); }
   }
   $out[] = ['Live data', $L];
