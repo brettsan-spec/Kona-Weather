@@ -11,6 +11,7 @@
    Checks: the CumulusMX live file (missed uploads), new rows in the history database (every 5 min), each outside service's last
    answers (no extra calls: the proxies note every success/failure through cache_note_health() in lib/cache.php), and the console
    details file (data/console.txt, see tools/cumulusmx/console.txt) when CumulusMX sends one: lost contact with the console, low battery.
+   With the Station link as the source (2026-12-29) the batteries come from the WiFiLogger's own messages instead: console_link().
    The task usually runs as root, so the files are made readable for the web server (0644, and owned like the admin_data folder).
    Also read by the admin Status page: console_read() / console_summary() (the console chip) and health_read() (Recent activity).
    ============================================================================= */
@@ -34,6 +35,7 @@ function task_state(?array $S = null): array {
 
 const HEALTH_LIVE_STALE = 300;        // live file older than 5 min = uploads stopped (CumulusMX sends it every few seconds)
 const HEALTH_HIST_STALE = 1800;       // no new history row for 30 min (CumulusMX writes one every 5 min here)
+const HEALTH_BATT_OK = 3600;            // a low battery counts as fine again after 1 h without a low reading
 const HEALTH_FAILS = 3;               // failed requests in a row before an outside service counts as "not answering"
 const HEALTH_SRC_NAMES = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations',
                           'usgs' => 'USGS earthquakes', 'avwx' => 'aviationweather.gov (airport reports)', 'jma' => 'JMA (snow, rain gauge, warnings for places)', 'nws' => 'US National Weather Service (warnings)', 'nifc' => 'US wildfire list (NIFC)', 'meteoalarm' => 'MeteoAlarm (European warnings)'];
@@ -111,7 +113,7 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
     else {
       health_flip($S, 'histdb', false, $now, '', fn($d) => "The history database can be reached again (after about $d).", $v);
       health_flip($S, 'hist', !$ts || $now - $ts > HEALTH_HIST_STALE, $ts ?: $now,
-        $ts ? 'No new rows in the history database since ' . health_when($ts) . ' (CumulusMX normally writes one every few minutes).' : 'The history database has no rows yet.',
+        $ts ? 'No new rows in the history database since ' . health_when($ts) . (STATION_SRC === 'link' ? ' (this site normally writes one every 5 minutes while readings arrive).' : ' (CumulusMX normally writes one every few minutes).') : 'The history database has no rows yet.',
         fn($d) => "New rows in the history database again, after about $d without.", $v);
     }
   }
@@ -131,14 +133,17 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
     } catch (Throwable $e) { if ($v) echo "health: could not read the service notes\n"; }
   }
 
-  // 4. Console details (only when CumulusMX sends data/console.txt, and only while it is fresh)
-  $c = console_read($root);
+  // 4. Console details (from CumulusMX's data/console.txt or, with the Station link, the logger's messages; only while fresh)
+  $c = console_read($root); $link = STATION_SRC === 'link';
+  if ($link) unset($S['c']['console']);                                // CumulusMX's "data stopped" says nothing any more; check 1 notices when readings stop
   if (STATION_LIVE && $c && $now - $c['at'] < 7200) {
-    health_flip($S, 'console', (bool)preg_match('/^(1|true|on|yes)$/i', $c['datastopped'] ?? ''), $c['at'],
+    if (!$link) health_flip($S, 'console', (bool)preg_match('/^(1|true|on|yes)$/i', $c['datastopped'] ?? ''), $c['at'],
       'CumulusMX has lost contact with the station console ("data stopped"). Check the console\'s cable or logger and its power.',
       fn($d) => "CumulusMX gets data from the console again (after about $d).", $v);
     $sum = console_summary($c);
-    health_flip($S, 'battery', $sum['battBad'], $now, 'Battery low: ' . $sum['battTxt'] . '.', fn($d) => 'Batteries are fine again.', $v);
+    // a battery near its limit goes low / fine / low with the cold: "fine again" only after HEALTH_BATT_OK without a low reading (one entry and one Discord message, not dozens)
+    if ($sum['battBad']) $S['battLow'] = $now;
+    if ($sum['battBad'] || $now - (int)($S['battLow'] ?? 0) >= HEALTH_BATT_OK) health_flip($S, 'battery', $sum['battBad'], $now, 'Battery low: ' . $sum['battTxt'] . '.', fn($d) => 'Batteries are fine again.', $v);
   }
   health_state_save($S);
   if ($v) echo "health: checked (" . (!STATION_LIVE ? 'no station' : 'live file ' . ($m ? ($now - $m) . ' s old' : 'missing')) . ")\n";
@@ -147,6 +152,7 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
 // ---------------- console details (data/console.txt, written by CumulusMX from tools/cumulusmx/console.txt) ----------------
 // Lines "name=value". A tag CumulusMX doesn't know stays as "<#…>" and is skipped, so the template works with any station type.
 function console_read(string $root): ?array {
+  if (STATION_SRC === 'link') return console_link($root);              // CumulusMX's file is out of date (or gone) then
   $f = "$root/data/console.txt"; if (!is_file($f)) return null;
   $o = ['at' => (int)filemtime($f)];
   foreach (@file($f, FILE_IGNORE_NEW_LINES) ?: [] as $ln) {
@@ -155,6 +161,23 @@ function console_read(string $root): ?array {
     if (!preg_match('/^[a-z0-9_]{1,20}$/', $k) || $val === '' || str_contains($val, '<#') || !preg_match('//u', $val)) continue;
     $o[$k] = substr($val, 0, 300);
   }
+  return $o;
+}
+// The same details from the Station link's last message (admin_data/push-in.json, 2026-12-29). Only a WiFiLogger (Davis) so far:
+// bat = the console's battery in volts, trbat = Davis's transmitter battery status, one bit per transmitter (bit 0 = no. 1; 0 = all fine).
+// null = nothing about batteries in the message (another sender).
+function console_link(string $root): ?array {
+  $j = json_decode((string)@file_get_contents("$root/admin_data/push-in.json"), true); $f = is_array($j) ? ($j['f'] ?? null) : null;
+  if (!is_array($f) || ($j['fmt'] ?? '') !== 'wfl') return null;
+  $o = ['at' => (int)($j['at'] ?? 0), 'src' => 'link'];
+  if (is_numeric($f['bat'] ?? null) && (float)$f['bat'] > 0) $o['battery'] = (string)$f['bat'];   // 0 = not read yet (just after the logger starts)
+  if (preg_match('/^\d{1,3}$/', (string)($f['trbat'] ?? '')) && ($b = (int)$f['trbat']) < 256) {
+    $low = []; for ($i = 0; $i < 8; $i++) if ($b >> $i & 1) $low[] = 'no. ' . ($i + 1);
+    $o['txbattery'] = $low ? 'low on ' . implode(', ', $low) : 'ok';
+  }
+  if (!isset($o['battery']) && !isset($o['txbattery'])) return null;
+  if (preg_match('/^-\d{1,3}$/', (string)($f['rssi'] ?? ''))) $o['wifi'] = $f['rssi'] . ' dBm';
+  if (preg_match('/^[\w.]{1,12}$/', (string)($f['wflver'] ?? ''))) $o['wflver'] = $f['wflver'];
   return $o;
 }
 function console_num(?string $s): ?float { return $s !== null && preg_match('/-?\d+(?:[.,]\d+)?/', $s, $m) ? (float)str_replace(',', '.', $m[0]) : null; }
@@ -181,7 +204,7 @@ function console_summary(array $c): array {
   }
   foreach (['maxinrow' => 'Most packets in a row', 'crc' => 'Damaged packets (CRC errors)', 'resyncs' => 'Re-synchronisations'] as $k => $l) if (isset($c[$k])) $rows[] = [$l, $c[$k], 'info'];
   if (isset($c['datastopped']) && preg_match('/^(1|true|on|yes)$/i', $c['datastopped'])) { $worse('bad'); $rows[] = ['Contact with the console', 'lost (data stopped)', 'bad']; }
-  foreach (['firmware' => 'Console firmware', 'uptime' => 'CumulusMX running for', 'sysuptime' => 'Computer running for'] as $k => $l) if (isset($c[$k])) $rows[] = [$l, $c[$k], 'info'];
+  foreach (['wifi' => 'Logger\'s Wi-Fi signal', 'wflver' => 'Logger firmware', 'firmware' => 'Console firmware', 'uptime' => 'CumulusMX running for', 'sysuptime' => 'Computer running for'] as $k => $l) if (isset($c[$k])) $rows[] = [$l, $c[$k], 'info'];
   if (!empty($c['error'])) $rows[] = ['Latest CumulusMX message', $c['error'] . (!empty($c['errortime']) ? ' (' . trim(($c['errordate'] ?? '') . ' ' . $c['errortime']) . ')' : ''), 'info'];
   $old = time() - $c['at'] > 7200;
   if ($old) { $st = 'warn'; $rows[] = ['Details sent', health_dur(time() - $c['at']) . ' ago: they may be out of date', 'warn']; }

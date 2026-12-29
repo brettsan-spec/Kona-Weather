@@ -20,6 +20,8 @@
                             until done; only rows BEFORE our own first one (Monthly by time, Dayfile by date); converted from
                             CumulusMX's units (data/realtimegauges.txt tempunit/windunit/pressunit/rainunit) to ours.
                             State admin_data/hist-import.json {on, m (cursor), d (cursor), nm, nd, done, err, u, at}
+     hist_first_avg()       once, after the copy (tools/every_minute.php, 2026-12-29): the day our history began has an average
+                            temperature of only the hours after the link started, so that one figure is taken from CumulusMX's day
      hist_info()            counts and dates for the admin page and the Status page
    ============================================================================= */
 require_once __DIR__ . '/station.php';
@@ -35,7 +37,7 @@ const HIST_D = ['LogDate', 'HighWindGust', 'HWindGBear', 'THWindG', 'MinTemp', '
 
 function hist_dir(): string { return dirname(__DIR__) . '/admin_data'; }
 function hist_rd(string $n): array { $f = hist_dir() . "/$n"; $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null; return is_array($j) ? $j : []; }
-function hist_wr(string $n, array $v): void { $f = hist_dir() . "/$n"; $t = $f . '.' . getmypid() . '.tmp'; if (@file_put_contents($t, json_encode($v)) !== false && @rename($t, $f)) @chmod($f, 0600); else @unlink($t); }
+function hist_wr(string $n, array $v): void { $f = hist_dir() . "/$n"; $t = $f . '.' . getmypid() . '.tmp'; if (@file_put_contents($t, json_encode($v)) !== false && @rename($t, $f)) { @chmod($f, 0600); if (function_exists('posix_geteuid') && posix_geteuid() === 0) @chown($f, (int)@fileowner(hist_dir())); } else @unlink($t); }   // written by the task as root: give it to the folder's owner, else the web pages couldn't read it
 // Our two tables, or null (no cache database, or the tables couldn't be made: an account without CREATE needs the SQL pasted once)
 function hist_db(): ?PDO {
   $db = cache_db(); if (!$db || !($c = db_cfg('cache'))) return null;
@@ -177,6 +179,28 @@ function hist_import_step(int $sec = 20): int {
     $I['err'] = '';
   } catch (Throwable $e) { $I['err'] = substr($e->getMessage(), 0, 200); }
   $I['at'] = time(); hist_wr('hist-import.json', $I); return $n;
+}
+// The first day's average temperature (see the header). Noted in hist-import.json 'avg1' {d, old, new, at}; tried hourly for 10 days
+// (the day must be over, and both databases need its row). Returns what it did for -v, '' = nothing to do.
+function hist_first_avg(): string {
+  $I = hist_rd('hist-import.json'); $d = substr((string)(hist_rd('hist-state.json')['first'] ?? ''), 0, 10); $now = time();
+  if (empty($I['done']) || $d === '' || isset($I['avg1']['new']) || $now - (int)($I['avg1']['at'] ?? 0) < 3600 || $d >= hist_local($now, 'Y-m-d') || $d < hist_local($now - 10 * 86400, 'Y-m-d')) return '';
+  $lk = @fopen(hist_dir() . '/hist-import.lock', 'c'); if ($lk && !flock($lk, LOCK_EX | LOCK_NB)) return '';
+  $I['avg1'] = ['d' => $d, 'at' => $now]; $say = "no average for $d yet";
+  try {
+    $c = db_cfg('stats'); $to = hist_db(); $u = hist_units(); $row = null;
+    if ($c && $to && $u) {
+      $cx = new PDO($c['dsn'], $c['user'], $c['pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
+      $s = $cx->prepare('SELECT AvgTemp FROM Dayfile WHERE LogDate = ?'); $s->execute([$d]); $row = $s->fetch(PDO::FETCH_ASSOC);
+      $new = $row ? hist_conv($row, 'Dayfile', $u)['AvgTemp'] : null;
+      $s = $to->prepare('SELECT AvgTemp FROM Dayfile WHERE LogDate = ?'); $s->execute([$d]); $old = $s->fetch(PDO::FETCH_ASSOC);
+      if ($new !== null && $old) {
+        $to->prepare('UPDATE Dayfile SET AvgTemp = ? WHERE LogDate = ?')->execute([$new, $d]);
+        $I['avg1'] += ['old' => $old['AvgTemp'], 'new' => $new]; $say = "average of $d changed from " . $old['AvgTemp'] . " to $new °F";
+      }
+    }
+  } catch (Throwable $e) { $say = $e->getMessage(); }
+  hist_wr('hist-import.json', $I); return $say;
 }
 // Rows before our own first one, in CumulusMX's database (cm, cd) and in ours (om, od): what the copy should end with, and the proof that it did
 function hist_counts(): ?array {

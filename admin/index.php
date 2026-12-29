@@ -1719,15 +1719,16 @@ foreach (status_sections() as [$title, $items]) {
   $html .= '</ul></section>';
 }
 $sum = $counts['bad'] ? $counts['bad'] . ' problem' . ($counts['bad'] > 1 ? 's' : '') . ($counts['warn'] ? ' and ' . $counts['warn'] . ' to check' : '') : ($counts['warn'] ? $counts['warn'] . ' thing' . ($counts['warn'] > 1 ? 's' : '') . ' to check' : 'Everything is working');
-// console chip (owner's request 2026-12-05): details CumulusMX sends in data/console.txt (tools/cumulusmx/console.txt); a <details> so
+// console chip (owner's request 2026-12-05): details CumulusMX sends in data/console.txt (tools/cumulusmx/console.txt), or the WiFiLogger with the Station link (console_link); a <details> so
 // it opens by click, tap or keyboard without script (admin.js adds hover and closes it on Esc / outside click)
 $con = STATION_LIVE ? console_read(dirname(__DIR__)) : null;
 if ($con) {
   $cs = console_summary($con);
   $chip = '<details class="acon" id="acon"><summary class="ast ast-' . h($cs['state']) . '">' . h($cs['chip']) . '</summary><div class="aconpop"><ul class="aconl">'
     . implode('', array_map(fn($r) => '<li><span class="aname2">' . h($r[0]) . '</span><span' . ($r[2] === 'bad' || $r[2] === 'warn' ? ' class="acon-' . $r[2] . '"' : '') . '>' . h($r[1]) . '</span></li>', $cs['rows'])) . '</ul>'
-    . '<p class="ahint">Sent by CumulusMX ' . h(ago_txt($con['at'])) . ' (' . h(st_time($con['at'], 'H:i')) . '). Battery red below 3.6 V, amber below 4.0 V; reception amber below 90 %, red below 75 %.</p></div></details>';
+    . '<p class="ahint">Sent by ' . (STATION_SRC === 'link' ? 'the station\'s logger ' : 'CumulusMX ') . h(ago_txt($con['at'])) . ' (' . h(st_time($con['at'], 'H:i')) . '). Battery red below 3.6 V, amber below 4.0 V' . (STATION_SRC === 'link' ? '; the transmitter only says fine or low.' : '; reception amber below 90 %, red below 75 %.') . '</p></div></details>';
 } elseif (!STATION_LIVE) $chip = '';
+elseif (STATION_SRC === 'link') $chip = '<details class="acon" id="acon"><summary class="ast ast-info">Console: no details</summary><div class="aconpop"><p>Your station\'s messages say nothing about its batteries. So far this works with a WiFiLogger in a Davis console.</p></div></details>';
 else $chip = '<details class="acon" id="acon"><summary class="ast ast-info">Console: no details yet</summary><div class="aconpop"><p>Battery and reception details appear here once CumulusMX sends the small extra file <code>data/console.txt</code>. '
     . 'The template is <code>tools/cumulusmx/console.txt</code>; the installation guide ("Console details for the admin area") shows the few settings in CumulusMX.</p></div></details>';
 $wz = ad_read('setup.json');                                                // started, not finished: offer to go on
