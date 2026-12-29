@@ -623,9 +623,10 @@ Under **Send copies to the cloud** each weekly copy also goes to your own accoun
 **Google Drive:**
 
 1. In the [Google Cloud console](https://console.cloud.google.com/) make a project, and in it enable the **Google Drive API**.
-2. In **Google Auth Platform** press **Get started**, and choose **External**. Under **Audience** press **Publish app**: while it says "Testing", Google ends the connection after 7 days.
-3. Under **Clients** make a client of the type **TVs and Limited Input devices**, and copy the client ID and client secret.
-4. On the Backup page open **Connect Google Drive**, paste both, type your authenticator code and press **Next**. Type the code it shows at `google.com/device`, allow access (Google may warn that it hasn't checked the app; it is your own), and press **I have allowed it**.
+2. In **Google Auth Platform** press **Get started** and go through the four parts (a name and your e-mail address, **External**, your e-mail address again, the tick to agree), then press **Create**.
+3. Open **Audience** in the menu on the left, press **Publish app** and confirm, so that it says **In production**. While it says "Testing", Google answers "Access blocked", and a connection made by a test user ends after 7 days.
+4. Open **Clients**, press **Create client**, choose the type **TVs and Limited Input devices**, type any name and press **Create**. In the window that opens press **Download JSON** (Google shows it only once).
+5. On the Backup page open **Connect Google Drive**, choose that JSON file (or type the client ID and client secret), type your authenticator code and press **Next**. Type the code it shows at `google.com/device`, allow access (Google may warn that it hasn't checked the app; it is your own), and press **I have allowed it**. Then delete the JSON file from your computer: it holds a secret.
 
 Good to know: the site can only see files it put there itself. The newest 12 copies stay, older ones go to the service's bin. **Send a copy now** sends one made at that moment. A failed upload is tried again after 6 hours; if nothing gets through for 9 days, or the connection was ended, the Status page says so. **Disconnect** stops it and leaves the copies where they are. The connection is saved in `admin_data/keys.json`, and is not in the settings file.
 
