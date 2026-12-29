@@ -513,6 +513,10 @@ La légende sous le graphique indique quelles dates couvre chaque couleur ou lig
 
 ### Rapports climatiques
 
+<img src="images/climate-reports.webp" alt="Un rapport climatique : novembre 2026 jour par jour, avec en haut la moyenne, les extrêmes, la pluie, le soleil et la rafale maximale du mois" width="880">
+
+*Un rapport climatique : novembre 2026 jour par jour, avec en haut la moyenne, les extrêmes, la pluie, le soleil et la rafale maximale du mois.*
+
 Le bouton **Rapports climatiques** en haut de cette carte (station d’origine uniquement) ouvre une page avec les relevés de la station sous forme de tableaux :
 
 - **Mois** montre chaque jour : température moyenne, maximale et minimale avec les heures, pluie, soleil, vent et rafale maximale. **Année** montre chaque mois de la même façon ; cliquez sur un mois pour l’ouvrir. Les valeurs extrêmes de la période sont mises en évidence.

@@ -497,6 +497,10 @@ The key under the chart says which dates each colour or line covers. The scale s
 
 ### Climate reports
 
+<img src="images/climate-reports.webp" alt="A climate report: November 2026 day by day, with the month’s average, extremes, rain, sunshine and strongest gust at the top" width="880">
+
+*A climate report: November 2026 day by day, with the month’s average, extremes, rain, sunshine and strongest gust at the top.*
+
 The **Climate reports** button at the top of this card (home station only) opens a page with the station's record as tables:
 
 - **Month** shows every day: average, highest and lowest temperature with the times, rain, sunshine, wind and the strongest gust. **Year** shows every month the same way; click a month to open it. The best values of the period are marked.

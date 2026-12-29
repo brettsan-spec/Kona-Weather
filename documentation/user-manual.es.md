@@ -513,6 +513,10 @@ La leyenda bajo el gráfico indica qué fechas cubre cada color o línea. La esc
 
 ### Informes climáticos
 
+<img src="images/climate-reports.webp" alt="Un informe climático: noviembre de 2026 día a día, con la media, los extremos, la lluvia, el sol y la racha máxima del mes arriba" width="880">
+
+*Un informe climático: noviembre de 2026 día a día, con la media, los extremos, la lluvia, el sol y la racha máxima del mes arriba.*
+
 El botón **Informes climáticos** de la parte superior de esta tarjeta (solo la estación propia) abre una página con los registros de la estación en tablas:
 
 - **Mes** muestra cada día: temperatura media, máxima y mínima con sus horas, lluvia, sol, viento y la racha máxima. **Año** muestra cada mes de la misma forma; haz clic en un mes para abrirlo. Los valores extremos del período están resaltados.

@@ -513,6 +513,10 @@ De legenda onder de grafiek zegt welke data elke kleur of lijn beslaat. De schaa
 
 ### Klimaatrapporten
 
+<img src="images/climate-reports.webp" alt="Een klimaatrapport: november 2026 dag voor dag, met bovenaan het gemiddelde, de uitersten, regen, zon en zwaarste windstoot van de maand" width="880">
+
+*Een klimaatrapport: november 2026 dag voor dag, met bovenaan het gemiddelde, de uitersten, regen, zon en zwaarste windstoot van de maand.*
+
 De knop **Klimaatrapporten** boven aan deze kaart (alleen het eigen station) opent een pagina met de metingen van het station in tabellen:
 
 - **Maand** toont elke dag: gemiddelde, hoogste en laagste temperatuur met de tijden, regen, zon, wind en de zwaarste windstoot. **Jaar** toont elke maand op dezelfde manier; klik op een maand om die te openen. De uitersten van de periode zijn gemarkeerd.

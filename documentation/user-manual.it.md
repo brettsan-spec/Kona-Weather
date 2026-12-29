@@ -513,6 +513,10 @@ La legenda sotto il grafico dice quali date copre ogni colore o linea. La scala 
 
 ### Rapporti climatici
 
+<img src="images/climate-reports.webp" alt="Un rapporto climatico: novembre 2026 giorno per giorno, con in alto media, estremi, pioggia, sole e raffica massima del mese" width="880">
+
+*Un rapporto climatico: novembre 2026 giorno per giorno, con in alto media, estremi, pioggia, sole e raffica massima del mese.*
+
 Il pulsante **Rapporti climatici** in alto in questa scheda (solo la stazione di casa) apre una pagina con le registrazioni della stazione in tabelle:
 
 - **Mese** mostra ogni giorno: temperatura media, massima e minima con gli orari, pioggia, sole, vento e raffica massima. **Anno** mostra ogni mese allo stesso modo; fai clic su un mese per aprirlo. I valori estremi del periodo sono evidenziati.

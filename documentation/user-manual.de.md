@@ -513,6 +513,10 @@ Die Legende unter dem Diagramm sagt, welche Daten jede Farbe oder Linie umfasst.
 
 ### Klimaberichte
 
+<img src="images/climate-reports.webp" alt="Ein Klimabericht: November 2026 Tag für Tag, oben Mittel, Höchst- und Tiefstwert, Regen, Sonne und stärkste Böe des Monats" width="880">
+
+*Ein Klimabericht: November 2026 Tag für Tag, oben Mittel, Höchst- und Tiefstwert, Regen, Sonne und stärkste Böe des Monats.*
+
 Der Knopf **Klimaberichte** oben auf dieser Karte (nur eigene Station) öffnet eine Seite mit den Aufzeichnungen der Station als Tabellen:
 
 - **Monat** zeigt jeden Tag: mittlere, höchste und tiefste Temperatur mit den Uhrzeiten, Regen, Sonne, Wind und die stärkste Böe. **Jahr** zeigt ebenso jeden Monat; ein Klick auf einen Monat öffnet ihn. Die Spitzenwerte des Zeitraums sind hervorgehoben.
