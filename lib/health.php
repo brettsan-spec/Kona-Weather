@@ -177,7 +177,9 @@ function console_link(string $root): ?array {
   }
   if (!isset($o['battery']) && !isset($o['txbattery'])) return null;
   if (preg_match('/^-\d{1,3}$/', (string)($f['rssi'] ?? ''))) $o['wifi'] = $f['rssi'] . ' dBm';
+  if (preg_match('/^\d{1,10}$/', (string)($f['uptime'] ?? ''))) $o['wflup'] = health_dur((int)$f['uptime']);   // short = it restarted (power, or its settings were saved)
   if (preg_match('/^[\w.]{1,12}$/', (string)($f['wflver'] ?? ''))) $o['wflver'] = $f['wflver'];
+  if (preg_match('/^\d{1,2}(\.\d{1,3})?$/', (string)($f['ver'] ?? ''))) $o['firmware'] = $f['ver'];   // the console's own (its NVER answer)
   return $o;
 }
 function console_num(?string $s): ?float { return $s !== null && preg_match('/-?\d+(?:[.,]\d+)?/', $s, $m) ? (float)str_replace(',', '.', $m[0]) : null; }
@@ -204,7 +206,7 @@ function console_summary(array $c): array {
   }
   foreach (['maxinrow' => 'Most packets in a row', 'crc' => 'Damaged packets (CRC errors)', 'resyncs' => 'Re-synchronisations'] as $k => $l) if (isset($c[$k])) $rows[] = [$l, $c[$k], 'info'];
   if (isset($c['datastopped']) && preg_match('/^(1|true|on|yes)$/i', $c['datastopped'])) { $worse('bad'); $rows[] = ['Contact with the console', 'lost (data stopped)', 'bad']; }
-  foreach (['wifi' => 'Logger\'s Wi-Fi signal', 'wflver' => 'Logger firmware', 'firmware' => 'Console firmware', 'uptime' => 'CumulusMX running for', 'sysuptime' => 'Computer running for'] as $k => $l) if (isset($c[$k])) $rows[] = [$l, $c[$k], 'info'];
+  foreach (['wifi' => 'Logger\'s Wi-Fi signal', 'wflup' => 'Logger running for', 'wflver' => 'Logger firmware', 'firmware' => 'Console firmware', 'uptime' => 'CumulusMX running for', 'sysuptime' => 'Computer running for'] as $k => $l) if (isset($c[$k])) $rows[] = [$l, $c[$k], 'info'];
   if (!empty($c['error'])) $rows[] = ['Latest CumulusMX message', $c['error'] . (!empty($c['errortime']) ? ' (' . trim(($c['errordate'] ?? '') . ' ' . $c['errortime']) . ')' : ''), 'info'];
   $old = time() - $c['at'] > 7200;
   if ($old) { $st = 'warn'; $rows[] = ['Details sent', health_dur(time() - $c['at']) . ' ago: they may be out of date', 'warn']; }
