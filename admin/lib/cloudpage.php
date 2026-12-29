@@ -1,6 +1,6 @@
 <?php
 /* =============================================================================
-   admin/lib/cloudpage.php — "Send copies to the cloud" on the Backup page (2026-12-29). Web-blocked by admin/lib/.htaccess. The work is in
+   admin/lib/cloudpage.php — "Send copies to the cloud" on the Backup page, its own part since it covers both the history and the settings (2026-12-29). Web-blocked by admin/lib/.htaccess. The work is in
    lib/cloud.php. Connecting takes two steps, kept in $_SESSION['cl'][service] for 30 minutes:
      do=clstart  s, app key (Dropbox) or Google's client file (JSON; or client ID + secret typed), authenticator code → the service's page to open and what to do there
      do=clfin    s, the pasted code (Dropbox) / nothing (Google: "I have allowed it") → saved in keys.json, and the first copy sent at once
@@ -49,30 +49,34 @@ function cl_post(string $do): void {
     if (!$new) $say($why, false);
     $all = secrets_admin(true); $all[$s] = $new; if (!ad_write('keys.json', $all)) $say('Connected, but it could not be saved: is admin_data/ writable?', false);
     secrets_admin(true); unset($_SESSION['cl'][$s], $_SESSION['clv'][$s]); admin_log("Backup: connected $n");
-    [$e, $z] = cloud_now($s); $say($e === '' ? "Connected, and the first copy is in your $n (" . cl_mb($z) . ').' : "$n is connected, but the first copy didn't get there: $e. It is tried again by itself.", $e === '');
+    [$e, $z] = cloud_now($s); $say($e === '' ? 'Connected. ' . cl_sent($n, $z) : "$n is connected, but the first copy didn't get there: $e. It is tried again by itself.", $e === '');
   }
   if (!cloud_cfg($s, true)) $say("$n is not connected.", false);
   if ($do === 'clnow') {
     if (!key_throttle()) $say('Too many tries in a short time; try again in a few minutes.', false);
-    [$e, $z] = cloud_now($s); admin_log("Backup: sent a copy to $n" . ($e !== '' ? " - failed: $e" : '')); $say($e === '' ? "Sent: a copy of this moment is in your $n (" . cl_mb($z) . ').' : 'The copy didn\'t get there: ' . $e . '.', $e === '');
+    [$e, $z] = cloud_now($s); admin_log("Backup: sent a copy to $n" . ($e !== '' ? " - failed: $e" : '')); $say($e === '' ? 'Sent. ' . cl_sent($n, $z) : 'The copy didn\'t get there: ' . $e . '.', $e === '');
   }
   if ($do === 'clend') {
     cloud_revoke($s); $all = secrets_admin(true); unset($all[$s]); if (!ad_write('keys.json', $all)) $say('Could not save: is admin_data/ writable?', false);
     secrets_admin(true); admin_log("Backup: disconnected $n"); $say("$n is disconnected. The copies already there stay in your account.", true);
   }
 }
+function cl_sent(string $n, int $z): string { return ($z ? 'The weather history (' . cl_mb($z) . ') and the settings file are' : 'The settings file is') . " in your $n."; }
 function cl_mb(int $z): string { return number_format(max(.1, $z / 1048576), 1) . ' MB'; }
 
 function cl_card(): string {
-  $o = '<section class="acard" id="bkcloud"><h3>Send copies to the cloud</h3><p>Each weekly copy then also goes to your own Dropbox or Google Drive by itself, so it is safe when the server is lost. A copy that got there counts as a backup for the reminder.</p>'
+  $db = db_cfg('cache') || db_cfg('stats'); $now = bk_set_hash();
+  $o = '<h2 class="bkh" id="bkc">Cloud copies</h2><section class="acard" id="bkcloud"><h3>Send copies to the cloud</h3>' . bk_msg('bkcloud') . '<p>The site can send ' . ($db ? 'both' : 'a copy') . ' to your own Dropbox or Google Drive by itself, so ' . ($db ? 'they are' : 'it is') . ' safe when the server is lost:</p><ul class="asteps">'
+    . ($db ? '<li><b>The weather history</b>, each weekly copy. One that got there counts as a backup for the reminder.</li>' : '') . '<li><b>The settings file</b>, ' . ($db ? 'at the same time' : 'once a week') . ', but only when a setting has changed since the last one.</li></ul>'
     . '<ul class="dclist">';
   foreach (CLOUD as $s => $n) {
-    $c = cloud_cfg($s); $p = $c ? null : cl_pending($s); $S = $c ? cloud_state($s) : null; $auto = dbk_set()['auto'];
+    $c = cloud_cfg($s); $p = $c ? null : cl_pending($s); $S = $c ? cloud_state($s) : null; $auto = !$db || dbk_set()['auto']; $H = $S ? array_diff_key($S['of'], ['settings' => 1]) : []; $sa = (int)($S['of']['settings'] ?? 0);
     [$b, $t] = !$c ? ($p ? ['warn', 'One step left'] : ['info', 'Not connected']) : ($S['gone'] ? ['bad', 'Connect again'] : ($S['err'] !== '' ? ['warn', 'Last try failed'] : ($auto ? ['ok', 'Every week'] : ['info', 'Only by hand'])));
     $open = !$c && !$p && ($_SESSION['bkmsg'][0] ?? '') === "cl-$s" && !$_SESSION['bkmsg'][2];
     $o .= '<li class="dcrow" id="cl-' . $s . '">' . bk_msg("cl-$s") . '<div class="dcrh"><div class="dcrm"><div class="dcrn"><b>' . $n . '</b> <span class="ast ast-' . $b . '">' . $t . '</span></div>';
-    if ($c) $o .= '<p class="ahint">' . ($S['ok'] ? 'Last copy sent ' . h(ago_txt($S['ok'])) . ' (' . cl_mb($S['size']) . ', data up to ' . h(dbk_day((int)max($S['of'] ?: [0]), 'j M Y, H:i')) . ').' : 'No copy sent yet.')
-        . ($auto ? '' : ' The weekly copy is off, so nothing goes by itself: switch it on above.') . '</p>'
+    if ($c) $o .= '<p class="ahint">' . ($db ? '<b>Weather history:</b> ' . ($H ? 'data up to ' . h(dbk_day((int)max($H), 'j M Y, H:i')) . ' (' . cl_mb($S['size']) . ').' : 'not sent yet.') . '<br>' : '')
+        . '<b>Settings:</b> ' . ($sa ? 'sent ' . h(ago_txt($sa)) . ($S['sh'] === $now ? ', nothing has changed since.' : ', changed since' . ($auto ? ': they go with the next copy.' : '.')) : 'not sent yet' . ($auto ? ': they go the next time the scheduled task runs.' : '.'))
+        . ($auto ? '' : ' The weekly copy is off, so nothing goes by itself: switch it on under <a href="#bkset">Weekly copy and reminder</a>.') . '</p>'
         . ($S['err'] !== '' ? '<p class="ahint"><b>The last try ' . h(ago_txt($S['try'])) . ' failed:</b> ' . h($S['err']) . '.' . ($S['gone'] ? ' Press Disconnect, then connect it anew.' : ' It is tried again by itself.') . '</p>' : '');
     $o .= '</div>' . ($c ? '<form method="post" action="./?p=backup#cl-' . $s . '" class="dcra">' . csrf_field() . '<input type="hidden" name="s" value="' . $s . '">'
       . ($S['gone'] ? '' : '<button class="abtn" type="submit" name="do" value="clnow">Send a copy now<span class="asr"> to ' . $n . '</span></button>')
@@ -80,7 +84,7 @@ function cl_card(): string {
     if (!$c) $o .= $p ? cl_step2($s, $p) : cl_step1($s, $n, $open);
     $o .= '</li>';
   }
-  return $o . '</ul><p class="ahint">What is sent: the weather history file only, which holds no passwords. The newest ' . CLOUD_KEEP . ' copies stay there; older ones go to the service\'s bin. The site can only see files it put there itself.</p></section>';
+  return $o . '</ul><p class="ahint">No passwords, keys or Discord links are sent. The newest ' . CLOUD_KEEP . ' copies of each file stay there; older ones go to the service\'s bin. The site can only see files it put there itself. To restore, download the file you want from there and follow <a href="#bkhr">Restore the weather history</a> or <a href="#bkr">Restore the settings</a>.</p></section>';
 }
 function cl_form(string $s, string $in): string { return '<form method="post" action="./?p=backup#cl-' . $s . '" enctype="multipart/form-data" class="akform bkform">' . csrf_field() . '<input type="hidden" name="s" value="' . $s . '">' . $in . '</form>'; }
 function cl_box(string $id, string $name, string $label, string $at = ' required'): string { return '<div class="stf"><label for="' . $id . '">' . $label . '</label><input id="' . $id . '" name="' . $name . '" autocomplete="off" spellcheck="false" autocapitalize="off"' . $at . '></div>'; }

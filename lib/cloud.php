@@ -1,6 +1,6 @@
 <?php
 /* =============================================================================
-   lib/cloud.php — copies of the weather history to the owner's Dropbox or Google Drive (owner's request 2026-12-29). Web-blocked by
+   lib/cloud.php — copies of the weather history and the settings to the owner's Dropbox or Google Drive (owner's requests 2026-12-29). Web-blocked by
    lib/.htaccess. Used by admin/lib/cloudpage.php (connect, send now, disconnect), tools/every_minute.php (cloud_auto, after the weekly copy),
    lib/dbcopy.php (a finished upload counts for the reminder), lib/health.php and the Status page.
    Every site owner registers an app of their own (free), so nobody's backups pass through somebody else's account:
@@ -14,10 +14,14 @@
               the type External must be published, or Google blocks it / ends the connection after 7 days (owner's test 2026-12-29).
    Secrets: admin_data/keys.json 'dropbox' {key, refresh, at} and 'gdrive' {id, secret, refresh, at}; short-lived access tokens are never saved.
    What is sent: the newest weekly copy of each set (admin_data/db-backups/), once; or, with "Send a copy now", one made at that moment. The
+   Beside it the settings file (cloud_settings: the same file as "Download the settings file", so no secrets), at the same moments, but only
+   when a setting has changed since the last one sent (compared by a checksum of its contents, 'sh'); so 12 kept copies = 12 different states.
+   A site without a database sends just the settings, checked once a week. The
    answer must carry the right checksum. The newest CLOUD_KEEP of each set stay there; only files with our own names are ever removed
    (to the service's bin).
    State, in two files because the web pages and the task (often root) each write only their own; cloud_state() puts them together:
-     cloud-web.json / cloud-task.json  {service: {try, ok, of (when the data is from) per set, file, size, err, gone}}
+     cloud-web.json / cloud-task.json  {service: {try, ok, of (when the data is from) per set own|cumulus|settings, file, size,
+                                       sh (checksum of the settings sent last), sc (settings last compared), err, gone}}
    'gone' = the connection was ended (at the service, or the app deleted): not tried again until it is connected anew.
    ============================================================================= */
 require_once __DIR__ . '/station.php'; require_once __DIR__ . '/secrets.php'; require_once __DIR__ . '/dbcopy.php';
@@ -26,7 +30,7 @@ const CLOUD_KEEP = 12;                                                // copies 
 const CLOUD_MAX = 100 * 1048576;                                      // the file is held in memory while it is sent; a year of readings is about 1 MB
 const CLOUD_RETRY = 6 * 3600;
 const GO_BACK = 'http://127.0.0.1:47871';                              // the loopback address a Desktop client may use, any port; nothing listens there
-const CLOUD_RE = '/^(weather|cumulusmx)-history-\d{4}-\d\d-\d\d\.sql\.gz$/';
+const CLOUD_RE = '/^(?|(weather|cumulusmx)-history-\d{4}-\d\d-\d\d\.sql\.gz|weather-(settings)-\d{4}-\d\d-\d\d\.json)$/';   // group 1 = the set
 foreach (['DBX_API' => 'https://api.dropboxapi.com', 'DBX_CONTENT' => 'https://content.dropboxapi.com', 'GO_AUTH' => 'https://oauth2.googleapis.com', 'GO_API' => 'https://www.googleapis.com'] as $k => $u) if (!defined($k)) define($k, $u);   // a test can point them at a stand-in
 
 function cloud_http(string $method, string $url, array $head = [], string $body = '', int $wait = 20): array {   // [status (0 = no answer), decoded answer|null, Location]
@@ -89,11 +93,11 @@ function god_folder(string $tok): string {                            // our fol
   return $f !== '' ? $f : (string)(god_call($tok, 'POST', 'files?fields=id', ['name' => $n, 'mimeType' => $m], 'making the folder')['id'] ?? '');
 }
 function god_put(string $tok, string $dir, string $name, string $b): void {
-  [$st, $j, $loc] = cloud_http('POST', GO_API . '/upload/drive/v3/files?uploadType=resumable&fields=id,md5Checksum', ["Authorization: Bearer $tok", 'Content-Type: application/json; charset=UTF-8', 'X-Upload-Content-Type: application/gzip'],
+  [$st, $j, $loc] = cloud_http('POST', GO_API . '/upload/drive/v3/files?uploadType=resumable&fields=id,md5Checksum', ["Authorization: Bearer $tok", 'Content-Type: application/json; charset=UTF-8', 'X-Upload-Content-Type: ' . ($mt = str_ends_with($name, '.json') ? 'application/json' : 'application/gzip')],
     json_encode(['name' => $name, 'parents' => [$dir]]));
   if ($st !== 200) cloud_fail('gdrive', $st, $j, 'the file');
   if (!str_starts_with($loc, GO_API . '/')) throw new RuntimeException('Google Drive gave no address for the upload');
-  [$st, $j] = cloud_http('PUT', $loc, ['Content-Type: application/gzip'], $b, 300);
+  [$st, $j] = cloud_http('PUT', $loc, ["Content-Type: $mt"], $b, 300);
   if ($st !== 200 && $st !== 201) cloud_fail('gdrive', $st, $j, 'the file');
   if (!isset($j['md5Checksum']) && !empty($j['id'])) $j = god_call($tok, 'GET', 'files/' . rawurlencode((string)$j['id']) . '?fields=md5Checksum', null, 'the check of the file');
   if (($j['md5Checksum'] ?? '') !== md5($b)) throw new RuntimeException('the file did not arrive complete in Google Drive');
@@ -110,9 +114,10 @@ function cloud_old(array $names): array {
 }
 
 // ---- state ----
-function cloud_state(string $s): array {                              // {since, try, ok, of: {own, cumulus}, file, size, err, gone} since the present connection was made
-  $since = (int)(cloud_cfg($s)['at'] ?? 0); $o = ['since' => $since, 'try' => 0, 'ok' => 0, 'of' => [], 'file' => '', 'size' => 0, 'err' => '', 'gone' => false];
+function cloud_state(string $s): array {                              // {since, try, ok, of: {own, cumulus, settings}, file, size, sh, sc, err, gone} since the present connection was made
+  $since = (int)(cloud_cfg($s)['at'] ?? 0); $o = ['since' => $since, 'try' => 0, 'ok' => 0, 'of' => [], 'file' => '', 'size' => 0, 'sh' => '', 'sc' => 0, 'err' => '', 'gone' => false];
   foreach (['cloud-web.json', 'cloud-task.json'] as $f) { $a = dbk_rd($f)[$s] ?? null; if (!is_array($a) || (int)($a['try'] ?? 0) < $since) continue;
+    if ((int)($a['of']['settings'] ?? 0) > ($o['of']['settings'] ?? 0)) $o['sh'] = (string)($a['sh'] ?? ''); $o['sc'] = max($o['sc'], (int)($a['sc'] ?? 0));
     foreach ((array)($a['of'] ?? []) as $w => $t) $o['of'][$w] = max($o['of'][$w] ?? 0, (int)$t);
     if (($a['ok'] ?? 0) > $o['ok']) { $o['ok'] = (int)$a['ok']; $o['file'] = (string)($a['file'] ?? ''); $o['size'] = (int)($a['size'] ?? 0); }
     if (($a['try'] ?? 0) > $o['try']) { $o['try'] = (int)$a['try']; $o['err'] = (string)($a['err'] ?? ''); $o['gone'] = !empty($a['gone']); } }
@@ -125,39 +130,58 @@ function cloud_note(string $s, array $a, bool $web): void {
 // When the data in the newest copy at a connected service is from (0 = none): counts like a download for the reminder
 function cloud_of(string $w): int { $m = 0; foreach (cloud_on() as $s) $m = max($m, (int)(cloud_state($s)['of'][$w] ?? 0)); return $m; }
 
-// Sends files [[path, name, set, time of the data]…]; notes the result; returns '' or the reason it failed
+// The settings file as it would be downloaded now, and the checksum of what is in it (without the time it was made). Loads the admin area's own
+// writer; the task may do that too (functions and constants only, nothing is sent or started)
+function cloud_settings(): array {                                    // [json, checksum]
+  @ini_set('serialize_precision', '-1');                              // some NAS command-line PHPs write 40.3 as 40.299999…: the task and the web pages must agree
+  require_once dirname(__DIR__) . '/admin/lib/admin.php'; require_once dirname(__DIR__) . '/admin/lib/backup.php';
+  $j = bk_file(); $h = json_encode(bk_now()); if (!is_string($j) || !is_string($h)) throw new RuntimeException('the settings could not be read');
+  return [$j, md5($h)];
+}
+function cloud_set_file(int $t): array { return ['', 'weather-settings-' . dbk_day($t) . '.json', 'settings', $t]; }
+
+// Sends files [[path, name, set, time of the data]…] (the settings have no path: made here); notes the result; returns '' or the reason it failed
 function cloud_send(string $s, array $F, bool $web): string {
   $S = cloud_state($s); $a = ['try' => time()] + $S; unset($a['since']); $a['err'] = ''; $a['gone'] = false; @set_time_limit(900); dbk_memory();
   try {
     $tok = cloud_token($s); $dir = $s === 'gdrive' ? god_folder($tok) : '';
     $first = true; foreach ($F as [$p, $name, $w, $of]) {
+      if ($w === 'settings') [$b, $sh] = cloud_settings(); else {
       $z = (int)@filesize($p); if ($z > CLOUD_MAX) throw new RuntimeException('the file is larger than ' . CLOUD_MAX / 1048576 . ' MB'); $b = @file_get_contents($p);
-      if (!is_string($b) || $b === '') throw new RuntimeException('the copy on the server could not be read');
+      if (!is_string($b) || $b === '') throw new RuntimeException('the copy on the server could not be read'); }
       if ($s === 'dropbox') dbx_put($tok, $name, $b); else god_put($tok, $dir, $name, $b);
-      $a['of'][$w] = max($a['of'][$w] ?? 0, $of); $a['ok'] = $a['try']; if ($first || $w === dbk_main()) { $a['file'] = $name; $a['size'] = strlen($b); } $first = false;
+      $a['of'][$w] = max($a['of'][$w] ?? 0, $of); $a['ok'] = $a['try']; if ($w === 'settings') { $a['sh'] = $sh; $a['sc'] = $a['try']; } elseif ($first || $w === dbk_main()) { $a['file'] = $name; $a['size'] = strlen($b); } $first = false;
     }
     try { $s === 'dropbox' ? dbx_tidy($tok) : god_tidy($tok, $dir); } catch (Throwable $e) {}   // the copy is safe; old ones go next time
   } catch (Throwable $e) { $a['err'] = mb_substr_safe200($e->getMessage()); $a['gone'] = $e instanceof CloudGone; }
   cloud_note($s, $a, $web); return $a['err'];
 }
 function mb_substr_safe200(string $t): string { return function_exists('mb_substr') ? mb_substr($t, 0, 200) : substr($t, 0, 200); }
-// Made at this moment and sent (admin page). [error, bytes]
+// Made at this moment and sent (admin page): the history, when there is any, and the settings, changed or not. [error, bytes of the history (0 = none)]
 function cloud_now(string $s): array {
   $F = []; $t = time(); $z = 0; @set_time_limit(900);
   try {
     foreach (array_unique(['own', dbk_main()]) as $w) { if (!db_cfg($w === 'own' ? 'cache' : 'stats')) continue;
       $p = tempnam(sys_get_temp_dir(), 'pwsdb'); if (!$p) throw new RuntimeException('the server has no place for a temporary file');
       $F[$p] = null; if (dbk_write($w, $p)) { clearstatcache(true, $p); $F[$p] = [$p, DBK_FILE[$w] . '-' . dbk_day($t) . '.sql.gz', $w, $t]; $z += (int)filesize($p); } }
-    $go = array_values(array_filter($F)); $e = $go ? cloud_send($s, $go, true) : 'there is no weather history to send yet';
+    $e = cloud_send($s, array_merge(array_values(array_filter($F)), [cloud_set_file($t)]), true);
   } catch (Throwable $x) { $e = 'the copy could not be made: ' . mb_substr_safe200($x->getMessage()); }
   foreach (array_keys($F) as $p) @unlink($p); return [$e, $z];
 }
-// The every-minute task: the newest weekly copy of each set, when it isn't there yet
+// The every-minute task: the newest weekly copy of each set, when it isn't there yet; with it the settings, when they have changed. The settings
+// also go when none were ever sent, after a failed try (that also shows whether it works again), and when 8 days went by without a weekly copy
 function cloud_auto(bool $v = false): void {
+  $db = db_cfg('cache') || db_cfg('stats'); $on = !$db || dbk_set()['auto']; $now = time();
   foreach (cloud_on() as $s) {
     $S = cloud_state($s); if ($S['gone'] || ($S['err'] !== '' && time() - $S['try'] < CLOUD_RETRY)) continue;
     $F = []; foreach (dbk_copies() as $c) if (!isset($F[$c[1]])) $F[$c[1]] = [dbk_dir() . "/db-backups/$c[0]", $c[0], $c[1], $c[3]];
-    $F = array_values(array_filter($F, fn($f) => $f[3] > ($S['of'][$f[2]] ?? 0))); if (!$F) continue;
+    $F = array_values(array_filter($F, fn($f) => $f[3] > ($S['of'][$f[2]] ?? 0)));
+    if ($on && ($F || $S['err'] !== '' || $now - $S['sc'] >= ($db ? 8 : 7) * 86400)) {
+      try { $new = cloud_settings()[1] !== $S['sh']; } catch (Throwable $e) { $new = true; }   // cloud_send meets the same fault and notes it
+      if ($new || $S['err'] !== '') $F[] = cloud_set_file($now);
+      else { unset($S['since']); $S['sc'] = $now; cloud_note($s, $S, false); if ($v) echo CLOUD[$s] . ": settings unchanged\n"; }
+    }
+    if (!$F) continue;
     $e = cloud_send($s, $F, false); if ($v) echo CLOUD[$s] . ': ' . ($e !== '' ? $e : count($F) . ' file(s) sent') . "\n";
   }
 }

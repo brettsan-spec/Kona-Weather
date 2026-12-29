@@ -218,7 +218,8 @@ function status_sections(): array {
     $bA = dbk_rd('dbbackup-auto.json'); $bJ = dbk_rd('dbbackup.json')[dbk_main()] ?? []; $bD = dbk_due(); $bB = trim(dbk_auto_bad() . ' ' . cloud_bad()); $bC = array_filter(array_map(fn($s) => ($t = cloud_state($s)['ok']) ? 'sent to ' . CLOUD[$s] . ' ' . ago_txt($t) : '', cloud_on()));
     $V[] = st_item('Weather history backup', $bD || $bB ? 'warn' : (empty($bJ['at']) && !$bC ? 'info' : 'ok'), implode(' · ', array_merge($bC, !empty($bJ['at']) ? ['downloaded ' . ago_txt((int)$bJ['at'])] : ($bC ? [] : ['not downloaded yet']))) . (!dbk_set()['auto'] ? ' · no weekly copies' : (empty($bA['ok']) ? ' · first weekly copy not made yet' : ' · weekly copy made ' . ago_txt((int)$bA['ok']))),
       trim(($bB !== '' ? $bB . ' ' : '') . ($bD ? 'Save it on the Backup page.' : '')));
-  }
+  } elseif (cloud_on()) { $bB = cloud_bad(); $bC = array_filter(array_map(fn($s) => ($t = cloud_state($s)['ok']) ? 'sent to ' . CLOUD[$s] . ' ' . ago_txt($t) : '', cloud_on()));   // a site without a database sends its settings only
+    $V[] = st_item('Settings backup', $bB !== '' ? 'warn' : 'ok', $bC ? implode(' · ', $bC) : 'not sent yet', $bB); }
   $V[] = st_item('Station location', STATION_SAVED ? 'ok' : 'info', STATION_NAME . ' · ' . STATION_PLACE . ' · ' . STATION_TZ, STATION_SAVED ? '' : 'From station_config.php and config.js. Save it once on the Station page and you no longer need to edit those files.');
   foreach (['xw_cache', 'airport_cache', 'stats_cache', 'admin_data'] as $d) {
     if ($d === 'stats_cache' && !STATION_LIVE) continue;                  // saved history answers: only with a station

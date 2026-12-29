@@ -7,7 +7,7 @@
      POST do=dbset              weekly copy on/off, reminder on/off + days
      bk_say / bk_msg            the answer to a button, shown inside the card (or row) it belongs to, not at the top of the long page
    The page has two halves, never mixed (owner, 2026-12-29: "jumbled together"): the weather history (database) and the settings (one small file).
-   bk_top() names both, says how safe each is and jumps to it; every card title says which of the two it is about.
+   bk_top() names both, says how safe each is and jumps to it; a third part, Cloud copies (cloudpage.php), serves both; every card title says which of the two it is about.
    A download counts as done when the server has handed over the whole file (the browser may still fail to save it: that can't be seen here).
    ============================================================================= */
 require_once dirname(__DIR__, 2) . '/lib/dbcopy.php'; require_once dirname(__DIR__, 2) . '/lib/cloud.php';
@@ -56,12 +56,19 @@ function dbk_notice(bool $btn): string {
     . ($btn ? '<p><a class="abtn aprimary" href="./?p=backup#bkdb">Open the Backup page</a></p>' : '') . '<p class="ahint">The reminder is set to ' . $D['after'] . ($D['after'] === 1 ? ' day' : ' days') . '. <a href="./?p=backup#bkset">Change the reminder</a></p></div></div>';
 }
 // ---- the page ----
+function bk_set_hash(): string { static $h = null; if ($h === null) try { $h = cloud_settings()[1]; } catch (Throwable $e) { $h = '-'; } return $h; }   // the settings as they are now
 function bk_top(): string {
-  $J = ad_read('dbbackup.json') ?? []; $of = dbk_of(dbk_main()); $D = dbk_due(); $has = db_cfg('cache') || db_cfg('stats'); $sa = (int)($J['settings']['at'] ?? 0);
+  $J = ad_read('dbbackup.json') ?? []; $of = dbk_of(dbk_main()); $D = dbk_due(); $has = db_cfg('cache') || db_cfg('stats'); $C = cloud_on();
+  // the settings: is any copy outside this server the same as now? [time, checksum, words] of the last download and of the newest one at each service
+  $P = !empty($J['settings']['at']) ? [[(int)$J['settings']['at'], (string)($J['settings']['h'] ?? ''), 'downloaded']] : [];
+  foreach ($C as $s) { $S = cloud_state($s); if (!empty($S['of']['settings'])) $P[] = [(int)$S['of']['settings'], $S['sh'], 'sent to ' . CLOUD[$s]]; }
+  rsort($P); $h = bk_set_hash(); $same = array_values(array_filter($P, fn($x) => $x[1] === $h)); $q = $same[0] ?? $P[0] ?? null;
+  [$sb, $sbt, $sst] = !$q ? ['info', 'Not saved yet', 'Worth saving after bigger changes'] : ($same ? ['ok', 'Saved', 'Unchanged since the copy ' . $q[2] . ' ' . h(ago_txt($q[0]))] : ['info', $q[1] === '' ? 'Saved' : 'Changed since', 'Last copy ' . $q[2] . ' ' . h(ago_txt($q[0]))]);
   $tile = fn($to, $t, $what, $b, $bt, $st) => '<a class="bktile" href="#' . $to . '"><b class="bktt">' . $t . '</b><span class="bkwh">' . $what . '</span><span class="bkst"><span class="ast ast-' . $b . '">' . $bt . '</span> ' . $st . '</span></a>';
   return '<p class="amuted">This page saves two separate things. Saving or restoring one never touches the other.</p><div class="bktop">'
     . $tile('bkh', 'Weather history', 'Every reading, record and lightning strike: the database. It can\'t be got back from anywhere else.', !$has ? 'info' : ($D ? 'warn' : ($of ? 'ok' : 'info')), !$has ? 'No database' : ($D ? 'Save it now' : ($of ? 'Saved' : 'Not saved yet')), $of ? 'Newest copy outside this server: ' . h(ago_txt($of)) : ($has ? 'No copy outside this server yet' : 'Nothing to save'))
-    . $tile('bks', 'Settings', 'What you set in this admin area: layout, look, languages, station, Discord. One small file.', $sa ? 'ok' : 'info', $sa ? 'Saved' : 'Not saved yet', $sa ? 'Downloaded ' . h(ago_txt($sa)) : 'Worth saving after bigger changes') . '</div>';
+    . $tile('bks', 'Settings', 'What you set in this admin area: layout, look, languages, station, Discord. One small file.', $sb, $sbt, $sst) . '</div>'
+    . '<p class="ahint">' . ($C ? ($has ? 'Both also go' : 'The settings also go') . ' to your ' . implode(' and ', array_map(fn($s) => CLOUD[$s], $C)) . ': <a href="#bkc">Cloud copies</a>.' : ($has ? 'Both' : 'The settings') . ' can also go to your own Dropbox or Google Drive: <a href="#bkc">Cloud copies</a>.') . '</p>';
 }
 // First half: the weather history
 function dbk_cards(): string {
@@ -78,7 +85,7 @@ function dbk_cards(): string {
     $o .= STATION_SRC === 'link' ? '<details class="adet amethod"><summary>CumulusMX\'s old database</summary>' . $c . '</details>' : '<h4>CumulusMX\'s database</h4>' . $c; }
   $o .= '</section>'; if (!db_cfg('cache') && !db_cfg('stats')) return $o;
   $db = STATION_LIVE && STATION_SRC !== 'link' ? 'the one named on the <a href="./?p=db">Database page</a>: CumulusMX\'s own for its file, the cache database (usually <code>pws_cache</code>) for the weather history file' : 'the one named on the <a href="./?p=db">Database page</a>, usually <code>pws_cache</code>';
-  return $o . dbk_set_card() . cl_card() . '<section class="acard" id="bkhr"><h3>Restore the weather history</h3><p>For a new server, or after data was lost. This is done in <b>phpMyAdmin</b>, not on this page.</p>'
+  return $o . dbk_set_card() . '<section class="acard" id="bkhr"><h3>Restore the weather history</h3><p>For a new server, or after data was lost. This is done in <b>phpMyAdmin</b>, not on this page.</p>'
     . '<details class="adet amethod"><summary>Show the steps</summary><ol class="asteps"><li>Open <b>phpMyAdmin</b> and log in as the database administrator.</li><li>Click the database on the left: ' . $db . '. On a new server, make it first.</li>'
     . '<li>Open <b>Import</b>, choose the file as it is (ending in <code>.sql.gz</code>) and press <b>Go</b>.</li></ol><p>Rows that are already there are kept and only missing ones are added, so nothing is lost if you do it twice. Your settings don\'t change.</p></details></section>';
 }

@@ -972,7 +972,7 @@ if ($p === 'backup') {
   if (!$post && in_array($_GET['db'] ?? '', ['own', 'cumulus'], true)) bk_say('bkdb', dbk_send($_GET['db']), false);
   if (!$post && is_string($_GET['copy'] ?? null)) bk_say('bkset', dbk_send_copy($_GET['copy']), false);   // a database as .sql.gz (2026-12-29); comes back only with the reason it failed
   if (!$post && isset($_GET['dl'])) {                                  // the file itself (no secrets in it)
-    admin_log('Backup: downloaded the settings file'); $J = ad_read('dbbackup.json') ?? []; $J['settings'] = ['at' => time()]; ad_write('dbbackup.json', $J);
+    admin_log('Backup: downloaded the settings file'); $J = ad_read('dbbackup.json') ?? []; $J['settings'] = ['at' => time(), 'h' => bk_set_hash()]; ad_write('dbbackup.json', $J);
     header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
     header('Content-Disposition: attachment; filename="weather-settings-' . (new DateTime('now', new DateTimeZone(STATION_TZ)))->format('Y-m-d') . '.json"'); echo bk_file(); exit;
   }
@@ -1009,7 +1009,7 @@ if ($p === 'backup') {
     . '<p>Each change made in the admin area also keeps the file before it in <code>admin_data/backups/</code> (the newest 20 of each), on the server itself.</p></details></section>';
   $html .= '<section class="acard" id="bkr"><h3>Restore the settings</h3>' . bk_msg('bkr');
   $bk = $_SESSION['bk'] ?? null;
-  if (!is_array($bk)) $html .= '<p>Puts back the settings from a <b>settings file</b> (<code>weather-settings-….json</code>). Your weather history isn\'t touched.</p><p class="ahint">Nothing changes yet: the next step shows what is in the file, and you choose what to put back.</p>'
+  if (!is_array($bk)) $html .= '<p>Puts back the settings from a <b>settings file</b> (<code>weather-settings-….json</code>), downloaded here or from your cloud folder. Your weather history isn\'t touched.</p><p class="ahint">Nothing changes yet: the next step shows what is in the file, and you choose what to put back.</p>'
     . '<form method="post" action="./?p=backup#bkr" enctype="multipart/form-data" class="akform">' . csrf_field() . '<input type="hidden" name="do" value="read">'
     . '<div class="stgrid"><div class="stf"><label for="bkf">Settings file</label><input id="bkf" type="file" name="f" accept=".json,application/json" required></div></div>'
     . '<div class="akfoot"><button class="abtn aprimary" type="submit">Show what is in it</button></div></form>';
@@ -1025,7 +1025,7 @@ if ($p === 'backup') {
         . '<button class="abtn aprimary" type="submit" name="do" value="restore">Restore</button><button class="abtn" type="submit" name="do" value="cancel" formnovalidate>Cancel</button></div>'
         : '<p>Everything in this file is the same as now (or not in it), so there is nothing to restore.</p><div class="akfoot"><button class="abtn" type="submit" name="do" value="cancel">Choose another file</button></div>') . '</form>';
   }
-  page('Backup', $html . '</section>');
+  page('Backup', $html . '</section>' . cl_card());
 }
 
 if ($p === 'db') {
