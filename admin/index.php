@@ -967,8 +967,9 @@ if ($p === 'task') {
 
 // ---------------- backup: the admin area's settings as one file, and restoring them (2026-12-24, release 1.4.0; admin/lib/backup.php) ----------------
 if ($p === 'backup') {
-  require_once __DIR__ . '/lib/keys.php'; require_once __DIR__ . '/lib/backup.php';
+  require_once __DIR__ . '/lib/keys.php'; require_once __DIR__ . '/lib/backup.php'; require_once __DIR__ . '/lib/dbbackup.php';
   $GLOBALS['ADMIN_CUR'] = 'backup'; $to = './?p=backup#bkr';
+  if (!$post && in_array($_GET['db'] ?? '', ['own', 'cumulus'], true)) { flash(dbk_send($_GET['db'])); go('./?p=backup'); }   // a database as .sql.gz (2026-12-29); comes back only with the reason it failed
   if (!$post && isset($_GET['dl'])) {                                  // the file itself (no secrets in it)
     admin_log('Backup: downloaded the settings file');
     header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
@@ -998,11 +999,12 @@ if ($p === 'backup') {
     }
     go($to);
   }
-  $html = '<p class="amuted">Your admin-area settings in one file: keep it somewhere safe, or use it to set up the site again on a new server.</p>'
+  $html = '<p class="amuted">Your settings and your weather history as files: keep them somewhere safe, or use them to set up the site again on a new server.</p>'
     . '<section class="acard"><h2>Save your settings</h2><p>The file holds the <b>layout</b>, <b>look</b>, <b>languages</b> and your own wording, the <b>notice</b>, the <b>search</b> settings, the <b>forecast source</b>, the <b>station</b> details and the <b>Discord</b> settings.</p>'
     . '<p>It never holds anything secret: no password or authenticator key, no API keys or database logins, no Discord links, no timer address. Those are typed again on a new server. Logs, visitor counts, feedback and the forecast check aren\'t in it either.</p>'
     . '<div class="akfoot"><a class="abtn aprimary" href="./?p=backup&amp;dl=1" download>Download the settings file</a></div>'
     . '<p class="ahint">Each change made in the admin area also keeps a copy of the file before it in <code>admin_data/backups/</code> (the newest 20 of each), on the server itself.</p></section>';
+  $html .= dbk_card();
   $html .= '<section class="acard" id="bkr"><h2>Restore from a settings file</h2>';
   $bk = $_SESSION['bk'] ?? null;
   if (!is_array($bk)) $html .= '<p>Choose a file saved here before. Nothing changes yet: the next step shows what is in it and what it would change.</p>'

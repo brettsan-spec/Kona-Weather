@@ -28,10 +28,11 @@ See also the [README](../README.md) and the [licence](../LICENSE) (MIT).
 11. [Optional extras](#optional-extras)
 12. [Updating](#updating)
 13. [Keeping it running](#keeping-it-running)
-14. [Restoring your settings](#restoring-your-settings)
-15. [Security checklist](#security-checklist)
-16. [Troubleshooting](#troubleshooting)
-17. [Trying it on your own computer](#trying-it-on-your-own-computer)
+14. [Saving and restoring your weather history](#saving-and-restoring-your-weather-history)
+15. [Restoring your settings](#restoring-your-settings)
+16. [Security checklist](#security-checklist)
+17. [Troubleshooting](#troubleshooting)
+18. [Trying it on your own computer](#trying-it-on-your-own-computer)
 
 ---
 
@@ -475,7 +476,7 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
   - **Xweather plan and limits** (under the Xweather key): Xweather sends its limits with every answer, so the site reads your plan by itself and shows it here and on the Status page, for example "5,000 a day, 100 a minute; starts again at 09:00" or "15,000 a month; starts again on 2 Jan". A **daily** plan (the free PWSweather contributor plan) can be used in full every day. A **monthly** plan (Xweather's free developer key, or a paid subscription) is spread over the days until it starts again: each day may use what was left that morning divided by the days left, so it never runs out early. Visitors' places may use 70 % of the day; the rest is kept for your own page. **Never go past my plan** is ticked to start with: some paid plans carry on past their limit and Xweather bills what goes past it, so untick it only if you want that. **Most a day** (optional) sets your own ceiling: while the box is ticked it can only lower the day's share; unticked, it becomes the day's amount, also past the plan. Press **Save the limits** (no authenticator code needed; the change log records it). Until the site's first Xweather request it assumes 5,000 a day.
 
   <img src="images/admin-keys.webp" alt="The admin Keys page: Xweather client ID and secret marked Not set, with boxes for new values and the authenticator code" width="720">
-- **Backup:** **Download the settings file** saves the admin area's settings in one file: layout, look, languages and your own wording, the notice, the search settings, the forecast source, the Xweather limits (Keys page), the station (when it was set on the Station page) and each Discord channel's settings. It never holds anything secret: no password, authenticator key, API keys, database logins, Discord links or timer address; logs, visitor counts, feedback and the forecast check aren't in it either. To restore, choose the file under **Restore from a settings file** and press **Read the file**: the page lists each part as **Will change**, **Same as now** or **Not in the file**, with what would change. Untick what should stay as it is, type your authenticator code and press **Restore**. Everything is checked as if typed by hand, and the settings before are copied to `admin_data/backups/` first. On a new server, Discord channels come back with their settings but say **Link no longer works**: open their **Settings** and use **Replace the link**. The /weather settings come back only when the same Discord app is set up there first. Changes made in the admin area also keep the 20 newest earlier copies of each settings file in `admin_data/backups/`, on the server itself. Step by step, also for a new server: [Restoring your settings](#restoring-your-settings).
+- **Backup:** **Download the settings file** saves the admin area's settings in one file: layout, look, languages and your own wording, the notice, the search settings, the forecast source, the Xweather limits (Keys page), the station (when it was set on the Station page) and each Discord channel's settings. It never holds anything secret: no password, authenticator key, API keys, database logins, Discord links or timer address; logs, visitor counts, feedback and the forecast check aren't in it either. To restore, choose the file under **Restore from a settings file** and press **Read the file**: the page lists each part as **Will change**, **Same as now** or **Not in the file**, with what would change. Untick what should stay as it is, type your authenticator code and press **Restore**. Everything is checked as if typed by hand, and the settings before are copied to `admin_data/backups/` first. On a new server, Discord channels come back with their settings but say **Link no longer works**: open their **Settings** and use **Replace the link**. The /weather settings come back only when the same Discord app is set up there first. Changes made in the admin area also keep the 20 newest earlier copies of each settings file in `admin_data/backups/`, on the server itself. Step by step, also for a new server: [Restoring your settings](#restoring-your-settings). Under **Save your weather history** the same page also saves the databases as files: [Saving and restoring your weather history](#saving-and-restoring-your-weather-history).
 - **Updates:** the version installed, the newest release with its notes, and the steps to install it or roll back (see [Updating](#updating)). The Status page's "Website version" row shows a red **Update** badge when a newer release exists.
 
 The admin area's settings are saved as data in `admin_data/site.json` (layout, languages, look and the radar map's name) and `admin_data/lang-xx.json` (your own wording for language xx; the built-in translations in `modern-assets/js/lang/` are never changed), with the last 20 versions of each in `admin_data/backups/`. They reach the page through `site-settings.php` and `lang-custom.php`. `admin_data/` is not part of the download, so updates never overwrite your choices. Without the admin area the page simply uses the original layout, look and every language.
@@ -590,7 +591,25 @@ New tables in the cache database are made by the site itself. Should a release n
   ```
 
 - **A copy of your settings:** now and then, and before big changes, press **Download the settings file** on the admin **Backup** page and keep the file somewhere safe (it holds no passwords or keys). How to use it: [Restoring your settings](#restoring-your-settings).
+- **A copy of your weather history:** on the same page, press **Download the weather history** now and then (once a month, say) and keep the file on another computer: [Saving and restoring your weather history](#saving-and-restoring-your-weather-history).
 - **Cleaning up:** old cache rows delete themselves; nothing needs doing.
+
+## Saving and restoring your weather history
+
+The admin **Backup** page saves the databases as files, under **Save your weather history**. This is the part that can't be downloaded again from anywhere, so keep a copy on another computer.
+
+- **Download the weather history** saves the site's own database: the 5-minute readings and daily summaries (when your station sends directly to the site), the lightning log and the snow log. Saved copies of forecasts, request counters and visitor limits are left out, because the site makes them again.
+- **Download CumulusMX's database** appears while a history database is set up on the **Database** page. If you moved away from CumulusMX, one copy is enough: it doesn't change any more.
+
+Each file ends in `.sql.gz` and is small (a year and a half of readings is about 1 to 2 MB). It holds no passwords. The page shows when you last downloaded each one.
+
+**Putting a file back:**
+
+1. Open **phpMyAdmin** and log in as the database administrator. On a new server, first make the database ([Connect your station](#connect-your-station)).
+2. Click the database on the left: usually `pws_cache` for the weather history, or CumulusMX's own database for its file.
+3. Open **Import**, choose the file as it is (no need to unpack it) and press **Go**.
+
+Rows that are already there are kept and only missing ones are added, so importing twice does no harm. If phpMyAdmin says the file is too large, raise its upload limit (`upload_max_filesize` and `post_max_size` in PHP), or import it on the command line: `gunzip -c weather-history-….sql.gz | mysql -u root -p pws_cache`.
 
 ## Restoring your settings
 
@@ -621,8 +640,9 @@ For example when moving to another host, or after the old one was lost.
    - **Keys** page: the Xweather and Windy keys.
    - **Discord** page: your channels are back with their settings but say **Link no longer works**. Open each one's **Settings** and use **Replace the link** with its webhook link (copy it again in Discord, or make a new webhook there). The **/weather** command has to be set up again with the app's details; its other settings come back after that only with a second restore. Japanese, Korean and Chinese pictures need **Install the fonts** again.
    - **Scheduled task** page: set up the server's task again (the page shows the command), and, if you used one, make a new **outside timer** address and paste it into the timer service in place of the old one.
-4. **Point your station at the new server:** in CumulusMX, change where the live file is sent ([Live readings](#live-readings)).
-5. **Check:** the admin **Status** page shows what is still missing; when everything is set it says "Everything is working".
+4. **Put your weather history back** if you saved it: [Saving and restoring your weather history](#saving-and-restoring-your-weather-history).
+5. **Point your station at the new server:** in CumulusMX, change where the live file is sent ([Live readings](#live-readings)). A station that sends directly needs the new server's receiving address (**Station link** page).
+6. **Check:** the admin **Status** page shows what is still missing; when everything is set it says "Everything is working".
 
 ## Security checklist
 
