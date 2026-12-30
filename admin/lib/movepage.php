@@ -75,7 +75,7 @@ function mv_page(): string {
   // 2 live check
   $cf = dirname(__DIR__, 2) . '/data/realtimegauges.txt'; $cm = is_file($cf) ? (int)filemtime($cf) : 0; $cmx = $cm ? json_decode((string)@file_get_contents($cf), true) : null;
   if (!$fresh) $S[2] = ['Live readings match CumulusMX', 'wait', 'After step 1.', '<p>When readings arrive, this step compares them with CumulusMX\'s at the same moment.</p>'];
-  elseif (!$cm || $cm < time() - 900 || !$O) $S[2] = ['Live readings match CumulusMX', 'skip', 'Not compared: CumulusMX\'s live file isn\'t up to date.', '<p>CumulusMX\'s live file is ' . ($cm ? 'from ' . h(ago_txt($cm)) : 'missing') . ', so there is nothing to compare at this moment. That is fine if CumulusMX is already switched off.</p>'];
+  elseif (!$cm || $cm < time() - 900 || !$O) $S[2] = ['Live readings match CumulusMX', 'skip', $isLink ? 'CumulusMX is off, so there is nothing to compare any more.' : 'Not compared: CumulusMX\'s live file isn\'t up to date.', '<p>CumulusMX\'s live file is ' . ($cm ? 'from ' . h(ago_txt($cm)) : 'missing') . ', so there is nothing to compare at this moment. That is fine if CumulusMX is already switched off.</p>'];
   else {
     $LC = link_cmp($O, $cmx); $pct = $LC['n'] ? $LC['ok'] / $LC['n'] : 0;
     $S[2] = ['Live readings match CumulusMX', $pct >= .85 ? 'done' : 'now', ($LC['bad'] ? $n($LC['ok']) . ' of ' . $n($LC['n']) . ' readings close. Differ: ' . implode(', ', array_slice($LC['bad'], 0, 4)) . (count($LC['bad']) > 4 ? '…' : '') : 'All ' . $n($LC['n']) . ' readings close') . '.',
@@ -142,11 +142,12 @@ function mv_page(): string {
 
   // 5 switch
   $ready = $fresh && in_array($S[3][1], ['done', 'skip'], true);
+  $cmOn = $cm && $cm > time() - 900; $slow = $wfl && (!$every || $every > 20);   // what is really left after the switch
   if ($isLink) $S[5] = ['Make the site the main feed', 'done', 'Done' . (!empty($M['sw']) ? ' (' . hist_local((int)$M['sw'], 'j M H:i') . ')' : '') . ': the weather page shows your station\'s own readings.',
-    '<p>The weather page shows the readings your station sends and the site\'s own history. What is left to do:</p><ol class="asteps">'
-    . '<li><b>Stop CumulusMX</b> on the computer that runs it' . ($wfl ? ' (or at least its station connection)' : '') . '. Until then it keeps uploading its files, and the site falls back on them if your station goes quiet for 5 minutes.</li>'
-    . ($wfl ? '<li><b>Make the logger send faster.</b> While CumulusMX is connected to it, the WiFiLogger only gets a fresh reading once a minute. Once CumulusMX has let go, open the logger\'s <b>Setup → Custom Export Setup</b> and set <b>Interval</b> to <b>5</b> seconds. Right now readings arrive ' . ($every ? 'about every ' . h(mv_secs($every)) : 'at an unknown rate') . '.</li>' : '')
-    . '<li>Keep an eye on the <a href="./">Status page</a> for a day: it says when readings stop.</li></ol>'
+    '<p>The weather page shows the readings your station sends and the site\'s own history. ' . ($cmOn || $slow ? 'What is left to do:</p><ol class="asteps">' : 'CumulusMX is off' . ($every ? ' and readings arrive about every ' . h(mv_secs($every)) : '') . ', so nothing is left to do here. The <a href="./">Status page</a> says when readings stop.</p>')
+    . ($cmOn ? '<li><b>Stop CumulusMX</b> on the computer that runs it' . ($wfl ? ' (or at least its station connection)' : '') . '. Until then it keeps uploading its files, and the site falls back on them if your station goes quiet for 5 minutes.</li>' : '')
+    . ($slow ? '<li><b>Make the logger send faster.</b> While CumulusMX is connected to it, the WiFiLogger only gets a fresh reading once a minute. Once CumulusMX has let go, open the logger\'s <b>Setup → Custom Export Setup</b> and set <b>Interval</b> to <b>5</b> seconds. Right now readings arrive ' . ($every ? 'about every ' . h(mv_secs($every)) : 'at an unknown rate') . '.</li>' : '')
+    . ($cmOn || $slow ? '<li>Keep an eye on the <a href="./">Status page</a> for a day: it says when readings stop.</li></ol>' : '')
     . '<form method="post" action="./?p=move#mv5" class="mvacts">' . csrf_field() . '<button class="abtn" type="submit" name="do" value="back" data-confirm="Go back to CumulusMX? The weather page then uses CumulusMX\'s live file and history again (CumulusMX must be running and uploading).">Go back to CumulusMX</button></form>'];
   else $S[5] = ['Make the site the main feed', $ready ? 'now' : 'wait', $ready ? 'Ready when you are.' : 'After steps 1 and 3.',
     '<p>One button: the weather page then shows the readings your station sends, and its graphs, records and totals come from the site\'s own history. Nothing is deleted, and you can come back here and go back to CumulusMX at any time.</p>'

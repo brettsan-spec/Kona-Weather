@@ -44,6 +44,8 @@ if ($v) ob_start();                 // hold the printed lines until the end, so 
 try { require_once "$root/lib/health.php"; health_run($v, defined('EM_OLD_NAME')); } catch (Throwable $e) { if ($v) echo 'health: ' . $e->getMessage() . "\n"; }
 // History copy (2026-12-27): only while started on the admin Station link page; nothing to do = no database connection at all
 try { require_once "$root/lib/histlog.php"; if (($hi = hist_rd('hist-import.json')) && !empty($hi['on']) && empty($hi['done'])) { $hn = hist_import_step(20); if ($v) echo "history copy: $hn rows\n"; } } catch (Throwable $e) { if ($v) echo 'history copy: ' . $e->getMessage() . "\n"; }
+// Files an earlier version (29 Dec 2026) left readable for the folder's owner only: open them for the web pages, once
+foreach (['hist-import.json', 'hist-state.json', 'rxcheck.json'] as $ff) { $ff = "$root/admin_data/$ff"; if (is_file($ff) && (@fileperms($ff) & 0044) !== 0044) @chmod($ff, 0644); }
 // The first own day's average temperature, once after the copy (2026-12-29, lib/histlog.php)
 try { if (($ha = hist_first_avg()) !== '' && $v) echo "history: $ha\n"; } catch (Throwable $e) { if ($v) echo 'history: ' . $e->getMessage() . "\n"; }
 // Snow log (2026-12-05, lib/jmasnow.php): asks JMA at most every 5 min (saved answer) and writes new hourly rows to snow_hour, so

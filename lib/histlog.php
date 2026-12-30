@@ -37,7 +37,7 @@ const HIST_D = ['LogDate', 'HighWindGust', 'HWindGBear', 'THWindG', 'MinTemp', '
 
 function hist_dir(): string { return dirname(__DIR__) . '/admin_data'; }
 function hist_rd(string $n): array { $f = hist_dir() . "/$n"; $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null; return is_array($j) ? $j : []; }
-function hist_wr(string $n, array $v): void { $f = hist_dir() . "/$n"; $t = $f . '.' . getmypid() . '.tmp'; if (@file_put_contents($t, json_encode($v)) !== false && @rename($t, $f)) { @chmod($f, 0600); if (function_exists('posix_geteuid') && posix_geteuid() === 0) @chown($f, (int)@fileowner(hist_dir())); } else @unlink($t); }   // written by the task as root: give it to the folder's owner, else the web pages couldn't read it
+function hist_wr(string $n, array $v): void { $f = hist_dir() . "/$n"; $t = $f . '.' . getmypid() . '.tmp'; if (@file_put_contents($t, json_encode($v)) !== false && @rename($t, $f)) { @chmod($f, 0644); if (function_exists('posix_geteuid') && posix_geteuid() === 0) @chown($f, (int)@fileowner(hist_dir())); } else @unlink($t); }   // written by the task as root: give it to the folder's owner, and 0644 because that owner needn't be the web server's user (owner's NAS: the Move page said "Not copied yet", 2026-12-30); no secrets inside, admin_data/ is web-blocked
 // Our two tables, or null (no cache database, or the tables couldn't be made: an account without CREATE needs the SQL pasted once)
 function hist_db(): ?PDO {
   $db = cache_db(); if (!$db || !($c = db_cfg('cache'))) return null;

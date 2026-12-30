@@ -23,7 +23,7 @@ function rx_rd(string $n): array { $j = json_decode((string)@file_get_contents(r
 function rx_wr(string $n, array $v): bool {
   $f = rx_path($n); $t = $f . '.' . getmypid() . '.tmp';
   if (@file_put_contents($t, json_encode($v)) === false || !@rename($t, $f)) { @unlink($t); return false; }
-  @chmod($f, 0600); if (function_exists('posix_geteuid') && posix_geteuid() === 0) @chown($f, (int)@fileowner(dirname($f)));   // written by the task as root: the web pages must read it
+  @chmod($f, 0644); if (function_exists('posix_geteuid') && posix_geteuid() === 0) @chown($f, (int)@fileowner(dirname($f)));   // written by the task as root: the web pages must read it, and the folder's owner needn't be the web server's user (hence 0644, 2026-12-30; no secrets, admin_data/ is web-blocked)
   return true;
 }
 // A home-network IPv4 address (10.x, 172.16-31.x, 192.168.x), else ''
