@@ -1368,4 +1368,10 @@ Object.assign(I18N, {
   "(snow depth, processed by this site)": "（積雪深度，由本站處理）",
   "{s}: snow at {a} ({d}), {t}": "{s}：積雪資料來自{a}（{d}），{t}",
   "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "由天氣模式（Open-Meteo）推估，實際積雪深度可能相差很大。",
+  // Order of the saved places (widgets/place-picker.js)
+  "Move {p} in the list": "在清單中移動{p}",
+  "Drag to change the order, or press for arrow buttons": "拖曳可變更順序，點選可顯示箭頭按鈕",
+  "Move {p} up": "將{p}上移",
+  "Move {p} down": "將{p}下移",
+  "{p} is now number {n} of {m} in your saved places.": "{p}現在是已儲存地點中的第 {n} 個，共 {m} 個。",
 });

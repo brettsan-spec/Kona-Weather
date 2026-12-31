@@ -9,9 +9,11 @@
             At the station the star stays, filled and locked (it is always on the list). Start place (owner's request 2026-12-25, after a
             visitor saved his home town, looked at Fujisato and found the page opening there next time): the pin in each list row
             (.plsp) makes that place the one the page opens with (localStorage 'plstart' = 'home' or the place); no pin = the last place looked at.
+            Order (owner's request 2026-12-31): with two or more saved places each has a grip (.plgr): drag it (mouse, pen, finger), or press it for
+            up / down buttons in the row (PL.mv = that row), or use the arrow keys on it. The station stays first.
             Switched off unless CFG.places is true or the address has ?places=1 (preview while the weather cards still only
             show the station; go-global plan steps 4-5 make them follow the place).
-   DECLARES (32): startRead, startSet, plEarlyOff, plSwN, plNap, plSwap, PL, PL_MAX, plSame, favRead, favSave, favAt, favToggle, favRemove, favDraw, favView, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plWelcome, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop, plCommit
+   DECLARES (34): favMove, favDrag, startRead, startSet, plEarlyOff, plSwN, plNap, plSwap, PL, PL_MAX, plSame, favRead, favSave, favAt, favToggle, favRemove, favDraw, favView, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plWelcome, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop, plCommit
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
       config.js: CFG
@@ -40,13 +42,13 @@ const plValid = p => !!p && typeof p === 'object' && isFinite(p.lat) && isFinite
 const plClean = p => ({ mode:'place', lat:+(+p.lat).toFixed(4), lon:+(+p.lon).toFixed(4), tz:p.tz, name:String(p.name).slice(0, 80),
   region:String(p.region || '').slice(0, 80), country:String(p.country || '').slice(0, 80), cc:String(p.cc || '').slice(0, 2).toUpperCase() });
 
-/* ---- Saved places: PL.fav [{lat, lon, tz, name…}] oldest first, kept in localStorage 'places' ----
+/* ---- Saved places: PL.fav [{lat, lon, tz, name…}] in the visitor's own order (new ones last), kept in localStorage 'places' ----
    PL.fav is the working copy, so the star still works for this visit when the browser blocks storage. PL.gone = the place removed last
    and its position, for Undo (a place starred again straight away also goes back to where it was). */
 const PL_MAX = 8;   // fits a phone's popup with little scrolling; a saved place costs nothing until it is opened
 const plSame = (a, b) => plKm(a, b) < 1.5;   // the same town from a search, a link (2 decimals) or the saved list
 function favRead() { let a = null; try { a = JSON.parse(store.get('places') || '[]'); } catch (e) {} return (Array.isArray(a) ? a : []).filter(plValid).map(plClean).slice(0, PL_MAX); }
-PL.fav = favRead(); PL.gone = null;
+PL.fav = favRead(); PL.gone = null; PL.mv = -1; PL.drag = false;
 const favAt = p => PL.fav.findIndex(x => plSame(x, p));
 /* Start place: 'home' (the station) or one of the saved places; only counts while that place is still on the list (an empty list = no pin) */
 function startRead() {
@@ -65,8 +67,39 @@ function favToggle() {
   const g = PL.gone; PL.fav.splice(g && plSame(g.p, LOC) ? g.i : PL.fav.length, 0, plClean(LOC)); PL.gone = null; favSave();
 }
 function favRemove(i) { const st = startRead(); PL.gone = { p:PL.fav[i], i, st:st !== 'home' && st === PL.fav[i] }; if (PL.gone.st) store.set('plstart', ''); PL.fav.splice(i, 1); favSave(); }
+// Put saved place i at position j. focus = what gets the keyboard focus after the redraw ('grip', or the pressed up / down button -1 / 1)
+function favMove(i, j, focus) {
+  if (j < 0 || j >= PL.fav.length || i === j) return;
+  const p = PL.fav.splice(i, 1)[0]; PL.fav.splice(j, 0, p); if (PL.mv === i) PL.mv = j; favSave();
+  const b = $('plfavl').querySelector(`[data-mv="${focus}"]:not(:disabled)`) || $('plfavl').querySelector(focus === 'grip' ? `[data-gr="${j}"]` : '[data-mv]:not(:disabled)'); if (b) b.focus();
+  $('plsay').textContent = tl('{p} is now number {n} of {m} in your saved places.', { p:p.name, n:j + 1, m:PL.fav.length });
+}
+/* Dragging a row by its grip. Listens on the whole page, not with pointer capture: moving the row in the page would drop a capture.
+   Near the popup's top or bottom edge the popup scrolls along (8 places don't fit a small phone). A press without movement is left to 'click'. */
+function favDrag(e) {
+  const g = e.target.closest('[data-gr]'); if (!g || PL.drag || e.button > 0) return;
+  const li = g.closest('li'), list = $('plfavl'), pop = $('plpop'), pid = e.pointerId, from = +g.dataset.gr, y0 = e.clientY; let y = y0, on = false, raf = 0;
+  const rows = () => [...list.children].slice(1);         // without the station
+  const step = () => {
+    const b = pop.getBoundingClientRect(), v = y < b.top + 36 ? -6 : y > b.bottom - 36 ? 6 : 0; if (v) pop.scrollTop += v;
+    const next = rows().filter(x => x !== li).find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; }) || null;
+    if (next !== li.nextElementSibling) list.insertBefore(li, next);
+    raf = requestAnimationFrame(step);
+  };
+  const move = ev => { if (ev.pointerId !== pid) return; y = ev.clientY; if (!on && Math.abs(y - y0) > 5) { on = PL.drag = true; PL.mv = -1; li.classList.add('pldrag'); step(); } if (on) ev.preventDefault(); };
+  const end = ev => {
+    if (ev.type === 'keydown' ? ev.key !== 'Escape' : ev.pointerId !== pid) return;
+    ['pointermove', 'pointerup', 'pointercancel'].forEach(t => document.removeEventListener(t, t === 'pointermove' ? move : end)); document.removeEventListener('keydown', end, true);
+    if (!on) return; cancelAnimationFrame(raf); PL.drag = false;
+    const eat = c => { c.stopPropagation(); c.preventDefault(); }; document.addEventListener('click', eat, { capture:true, once:true }); setTimeout(() => document.removeEventListener('click', eat, true), 60);   // the click that ends a drag must not close the popup or open a place
+    const to = rows().indexOf(li);
+    if (ev.type === 'pointerup' && to !== from) favMove(from, to, 'grip'); else { ev.preventDefault(); ev.stopPropagation(); favDraw(); }   // Esc or an interrupted touch: back to the old order
+  };
+  document.addEventListener('pointermove', move, { passive:false }); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end); document.addEventListener('keydown', end, true);
+}
 // Header star + the popup's list (the place shown has a tick; the station is always first and can't be removed)
 function favDraw() {
+  if (PL.drag) return;                                    // a row is being dragged: drawn again when it is dropped
   const s = $('plstar'), home = isHome(), on = home || favAt(LOC) >= 0, st = startRead();
   // At the station the star is shown filled and locked: the station is always first in the list and can't be removed
   s.hidden = !PL.on; s.setAttribute('aria-pressed', on); s.toggleAttribute('aria-disabled', home); s.classList.toggle('pllock', home);
@@ -74,8 +107,11 @@ function favDraw() {
   s.setAttribute('aria-label', home ? s.title : tl('Save this place'));
   const nm = (p, i) => i < 0 ? tl(p.name) : p.name, pin = (p, i) => { const pd = i < 0 ? st === 'home' : st === p, t = tl('Open the page with {p}', { p:nm(p, i) });
     return `<button type="button" class="plsp" data-pin="${i}" aria-pressed="${pd}" aria-label="${esc(t)}" title="${esc(pd ? tl('The page opens with {p}.', { p:nm(p, i) }) : t)}"><i data-lucide="pin"></i></button>`; };
-  const row = (p, i, cur) => `<li><button type="button" class="plgo" data-f="${i}"${cur ? ' aria-current="true"' : ''}>${i < 0 ? '<i data-lucide="house" class="plh"></i>' : ''}<span><b>${esc(i < 0 ? tl(p.name) : p.name)}</b><span class="m">${esc([p.region, p.country].filter(Boolean).map(x => i < 0 ? tl(x) : x).join(', '))}</span></span>${cur ? '<i data-lucide="check" class="plck"></i>' : ''}</button>${pin(p, i)}${
-    i < 0 ? '' : `<button type="button" class="plst" data-fx="${i}" aria-label="${esc(tl('Remove {p} from saved places', { p:p.name }))}" title="${esc(tl('Remove {p} from saved places', { p:p.name }))}"><i data-lucide="star"></i></button>`}</li>`;
+  const many = PL.fav.length > 1; if (!many || PL.mv >= PL.fav.length) PL.mv = -1;
+  const grip = (p, i) => i < 0 || !many ? '' : `<button type="button" class="plgr" data-gr="${i}" aria-pressed="${PL.mv === i}" aria-label="${esc(tl('Move {p} in the list', { p:p.name }))}" title="${esc(tl('Drag to change the order, or press for arrow buttons'))}"><i data-lucide="grip-vertical"></i></button>`;
+  const arrows = (p, i) => [[-1, 'chevron-up', 'Move {p} up', i === 0], [1, 'chevron-down', 'Move {p} down', i === PL.fav.length - 1]].map(([d, ic, t, off]) => `<button type="button" class="plsp plmv" data-mv="${d}"${off ? ' disabled' : ''} aria-label="${esc(tl(t, { p:p.name }))}" title="${esc(tl(t, { p:p.name }))}"><i data-lucide="${ic}"></i></button>`).join('');
+  const row = (p, i, cur) => `<li${i < 0 || !many ? '' : ' class="plhasgr"'}>${grip(p, i)}<button type="button" class="plgo" data-f="${i}"${cur ? ' aria-current="true"' : ''}>${i < 0 ? '<i data-lucide="house" class="plh"></i>' : ''}<span><b>${esc(i < 0 ? tl(p.name) : p.name)}</b><span class="m">${esc([p.region, p.country].filter(Boolean).map(x => i < 0 ? tl(x) : x).join(', '))}</span></span>${cur ? '<i data-lucide="check" class="plck"></i>' : ''}</button>${PL.mv === i && i >= 0 ? arrows(p, i) : pin(p, i)}${
+    i < 0 || PL.mv === i ? '' : `<button type="button" class="plst" data-fx="${i}" aria-label="${esc(tl('Remove {p} from saved places', { p:p.name }))}" title="${esc(tl('Remove {p} from saved places', { p:p.name }))}"><i data-lucide="star"></i></button>`}</li>`;
   $('plfavl').innerHTML = PL.fav.length ? row(LOC_HOME, -1, home) + PL.fav.map((p, i) => row(p, i, !home && plSame(p, LOC))).join('') : '';
   $('plfavn').textContent = tl('{n} of {m}', { n:PL.fav.length, m:PL_MAX });
   $('plpinh').textContent = st ? tl('The page opens with {p}.', { p:st === 'home' ? tl(LOC_HOME.name) : st.name }) : tl('Pin a place to open the page with it. Without a pin, the page opens with the last place you looked at.');
@@ -225,7 +261,7 @@ function plOpen(from) {
 function plClose(refocus) {
   if (!PL.open) return; PL.open = false;
   const p = $('plpop'); if (hasPopover) try { p.hidePopover(); } catch (e) {} p.hidden = true;
-  clearTimeout(PL.t); PL.seq++; PL.res = []; PL.gone = null; $('plq').value = ''; $('plres').innerHTML = ''; $('plmsg').hidden = true;   // next time it opens on the saved list, not an old search
+  clearTimeout(PL.t); PL.seq++; PL.res = []; PL.gone = null; PL.mv = -1; $('plq').value = ''; $('plres').innerHTML = ''; $('plmsg').hidden = true;   // next time it opens on the saved list, not an old search
   const f = PL.from || $('plbtn'); f.setAttribute('aria-expanded', 'false'); if (refocus && f.offsetParent !== null) f.focus();
 }
 function placePlpop() { if (PL.open && !placePop($('plpop'), PL.from || $('plbtn'), 360)) plClose(); }
@@ -248,10 +284,18 @@ function placePlpop() { if (PL.open && !placePop($('plpop'), PL.from || $('plbtn
   btn.addEventListener('click', () => PL.open ? plClose() : plOpen(btn));
   $('plname').addEventListener('click', () => { if (!PL.on) return; PL.open ? plClose() : plOpen($('plname')); });
   $('plstar').addEventListener('click', favToggle);
+  $('plfavl').addEventListener('pointerdown', favDrag);
+  $('plfavl').addEventListener('keydown', e => {
+    const g = e.target.closest('[data-gr]'), d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (!g || !d) return;
+    e.preventDefault(); favMove(+g.dataset.gr, +g.dataset.gr + d, 'grip');
+  });
   $('plfav').addEventListener('click', e => {
+    const gr = e.target.closest('[data-gr]'), mv = e.target.closest('[data-mv]');
+    if (gr) { const i = +gr.dataset.gr; PL.mv = PL.mv === i ? -1 : i; favDraw(); $('plfavl').querySelector(`[data-gr="${i}"]`)?.focus(); return; }
+    if (mv) { favMove(PL.mv, PL.mv + +mv.dataset.mv, mv.dataset.mv); return; }
     const x = e.target.closest('[data-fx]'), g = e.target.closest('[data-f]'), pn = e.target.closest('[data-pin]');
     if (pn) { const i = +pn.dataset.pin, on = pn.getAttribute('aria-pressed') === 'true'; startSet(on ? null : i < 0 ? 'home' : PL.fav[i]); plMsg(''); $('plfavl').querySelector(`[data-pin="${i}"]`)?.focus(); }
-    else if (x) { favRemove(+x.dataset.fx); plMsg(''); $('plundo').focus(); }
+    else if (x) { PL.mv = -1; favRemove(+x.dataset.fx); plMsg(''); $('plundo').focus(); }
     else if (g) { const p = PL.fav[+g.dataset.f] || null; if (!g.hasAttribute('aria-current')) setPlace(p); plClose(true); }
   });
   $('plund').addEventListener('click', e => {

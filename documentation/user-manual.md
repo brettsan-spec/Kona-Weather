@@ -159,6 +159,7 @@ You can show the dashboard for anywhere in the world.
 
 - **Save:** while another place is shown, press the **star** ☆ beside its name. The star fills in, and the place joins your list. You can save up to **8 places**.
 - **Open:** press the place name (or **Change place**) and pick one from **Saved places**. The home station is always first in the list, and a tick marks the place you are looking at.
+- **Change the order:** drag a place up or down by the **grip** (six dots) on its left, with the mouse or a finger. Or press the grip once: two arrow buttons appear in that row to move it one step at a time; press the grip again when you are done. With the keyboard, use ↑ and ↓ on the grip. The home station stays first. The grips appear once you have saved two or more places.
 - **Remove:** press the filled star ★, beside the name or in the list. After removing one in the list you can press **Undo**.
 - **The home station is always on the list:** while the station is shown its star is filled in. It can't be removed; pressing it only says so.
 - **Choose the place the page opens with:** press the **pin** beside a place in **Saved places** (the station too). From then on the page opens with that place, whichever place you looked at last; the line under the list names it. Press the pin again to take it away. Without a pin, the page opens with the last place you looked at. A shared link still opens its own place.

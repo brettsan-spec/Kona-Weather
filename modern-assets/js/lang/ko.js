@@ -1367,4 +1367,10 @@ Object.assign(I18N, {
   "(snow depth, processed by this site)": "(적설, 이 사이트에서 처리)",
   "{s}: snow at {a} ({d}), {t}": "{s}: 적설은 {a}({d}), {t}",
   "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "기상 모델(Open-Meteo)로 추정한 값입니다. 실제 적설과 크게 다를 수 있습니다.",
+  // Order of the saved places (widgets/place-picker.js)
+  "Move {p} in the list": "목록에서 {p} 이동",
+  "Drag to change the order, or press for arrow buttons": "끌어서 순서를 바꾸거나, 눌러서 화살표 버튼 표시",
+  "Move {p} up": "{p} 위로 이동",
+  "Move {p} down": "{p} 아래로 이동",
+  "{p} is now number {n} of {m} in your saved places.": "{p}: 저장한 장소 {m}곳 중 {n}번째가 되었습니다.",
 });

@@ -1002,4 +1002,10 @@ Object.assign(I18N, {
   "(snow depth, processed by this site)": "（積雪、当サイトで処理）",
   "{s}: snow at {a} ({d}), {t}": "{s}：積雪は{a}（{d}）、{t}",
   "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "気象モデル（Open-Meteo）による推定値です。実際の積雪とは大きく異なることがあります。",
+  // Order of the saved places (widgets/place-picker.js)
+  "Move {p} in the list": "一覧で{p}を移動",
+  "Drag to change the order, or press for arrow buttons": "ドラッグで並べ替え、押すと矢印ボタンを表示",
+  "Move {p} up": "{p}を上へ移動",
+  "Move {p} down": "{p}を下へ移動",
+  "{p} is now number {n} of {m} in your saved places.": "{p}は保存した場所の{m}件中{n}番目になりました。",
 });

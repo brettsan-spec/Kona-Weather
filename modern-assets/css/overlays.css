@@ -406,6 +406,11 @@
   .plsp svg{width:1rem;height:1rem;transform:rotate(30deg)} .plsp[aria-pressed="true"]{color:var(--acc)} .plsp[aria-pressed="true"] svg{fill:currentColor;transform:none}
   .plres .plsp:hover{background:color-mix(in srgb,var(--acct) 14%,transparent)} .plres .plsp:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
   #plfavl .plsp{width:2.5rem;padding:0;align-items:center;justify-content:center}
+  /* Order of the saved places: grip on the left (names stay in line with the station's, whose house icon is as wide), up / down buttons after a press */
+  #plfavl .plgr{display:inline-flex;align-items:center;justify-content:center;flex:none;width:1.5rem;height:2.5rem;padding:0;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:color-mix(in srgb,var(--fg) 70%,transparent)}
+  .plgr svg{width:1rem;height:1rem;pointer-events:none} #plfavl .plgr[aria-pressed="true"]{color:var(--acc)} .plres .plgr:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+  #plfavl .plhasgr .plgo{padding-left:.45rem} .plmv svg{transform:none;width:1.25rem;height:1.25rem} #plfavl .plmv{color:var(--acc)} #plfavl .plmv:disabled{opacity:.3;cursor:default}
+  #plfavl .pldrag{border-radius:.75rem;background:color-mix(in srgb,var(--acct) 22%,transparent);outline:2px solid var(--acc);outline-offset:-2px} .pldrag .plgr{cursor:grabbing}
   #plpinh{margin-top:.35rem}   /* start place: which one, or how to pick one */
   .plstar:hover,.plres .plst:hover{background:color-mix(in srgb,var(--acct) 14%,transparent)}
   .plstar:focus-visible,.plres .plst:focus-visible,.plres .plgo:focus-visible,#plundo:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}

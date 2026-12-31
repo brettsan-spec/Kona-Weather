@@ -1367,4 +1367,10 @@ Object.assign(I18N, {
   "(snow depth, processed by this site)": "(hauteur de neige, traitée par ce site)",
   "{s}: snow at {a} ({d}), {t}": "{s} : neige à {a} ({d}), {t}",
   "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "Estimé à partir de modèles météo (Open-Meteo). L’épaisseur réelle peut être très différente.",
+  // Order of the saved places (widgets/place-picker.js)
+  "Move {p} in the list": "Déplacer {p} dans la liste",
+  "Drag to change the order, or press for arrow buttons": "Faites glisser pour changer l’ordre, ou appuyez pour afficher les flèches",
+  "Move {p} up": "Monter {p}",
+  "Move {p} down": "Descendre {p}",
+  "{p} is now number {n} of {m} in your saved places.": "{p} est maintenant numéro {n} sur {m} dans vos lieux enregistrés.",
 });

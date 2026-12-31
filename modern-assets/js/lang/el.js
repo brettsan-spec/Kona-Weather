@@ -1367,4 +1367,10 @@ Object.assign(I18N, {
   "(snow depth, processed by this site)": "(βάθος χιονιού, επεξεργασία από αυτόν τον ιστότοπο)",
   "{s}: snow at {a} ({d}), {t}": "{s}: χιόνι στο {a} ({d}), {t}",
   "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "Εκτίμηση από μετεωρολογικά μοντέλα (Open-Meteo). Το πραγματικό ύψος μπορεί να διαφέρει πολύ.",
+  // Order of the saved places (widgets/place-picker.js)
+  "Move {p} in the list": "Μετακίνηση: {p}",
+  "Drag to change the order, or press for arrow buttons": "Σύρετε για αλλαγή σειράς ή πατήστε για κουμπιά με βέλη",
+  "Move {p} up": "{p}: πάνω",
+  "Move {p} down": "{p}: κάτω",
+  "{p} is now number {n} of {m} in your saved places.": "{p}: τώρα στη θέση {n} από {m} στις αποθηκευμένες τοποθεσίες.",
 });
