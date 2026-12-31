@@ -193,7 +193,7 @@ function status_sections(): array {
       $q = $db->prepare('SELECT COUNT(*) FROM lightning_strike WHERE ts >= ?'); $q->execute([$mid]); $today = (int)$q->fetchColumn();
       // the task only checks while thunder is possible, so a long gap is normal: no warning colour for its age
       $T[] = st_item('Lightning checks (every-minute task)', $nas ? 'ok' : 'info', $nas ? 'last check by the task ' . ago_txt((int)$nas) . ' (' . st_time((int)$nas) . ')' : 'no check by the task yet',
-        $nas ? 'It only checks while thunder is possible, so days without checks are normal.' : 'Normal until the first thunder risk. If thunder came and went, check the task (tools/every_minute.php, run with Web Station\'s PHP).');
+        $nas ? (JMA_FEED !== '' ? 'It only asks Xweather while JMA\'s own network (free) sees lightning within 75 km, so days without checks are normal.' : 'It only checks while thunder is possible, so days without checks are normal.') : 'Normal until the first thunder risk. If thunder came and went, check the task (tools/every_minute.php, run with Web Station\'s PHP).');
       $T[] = st_item('Lightning today', 'info', number_format($today) . ' strike' . ($today === 1 ? '' : 's') . ' within 50 km' . ($any ? ' · last check ' . ago_txt((int)$any) : ''));
     } catch (Throwable $e) { $T[] = st_item('Lightning log', 'warn', 'tables not found', 'See "Cache database" below.'); }
     // Snow log (lib/jmasnow.php): hourly JMA rows written by the page and the every-minute task; only when a JMA station is set

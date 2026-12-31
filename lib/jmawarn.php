@@ -2,9 +2,8 @@
 // lib/jmawarn.php — JMA warnings and advisories in force for the station's town, for PHP (2026-12-17, Discord alerts). Web-blocked.
 // JMA_WT is a copy of WT in modern-assets/js/widgets/hero-warnings.js (code => [level, English, Japanese, what it means]):
 // keep the two in step. Levels: 2 advisory, 3 warning, 4 dangerous warning, 5 emergency warning.
-// jma_warn_now() reads the same saved feed as warnings.php and tools/every_minute.php (jma_warn_cache.json, refreshed when over
-// 10 minutes old; JMA is free) → [code => ['lv', 'name', 'jp', 'note', 'until' => '']] or null when the feed can't be read.
-require_once __DIR__ . '/station.php';
+// jma_warn_now() reads the same saved feed as warnings.php (jma_feed() in lib/jmafeed.php, at most 2 minutes old; JMA is free) → [code => ['lv', 'name', 'jp', 'note', 'until' => '']] or null when the feed can't be read.
+require_once __DIR__ . '/station.php'; require_once __DIR__ . '/jmafeed.php';
 const JMA_WT = [
   '10' => [2, 'Heavy Rain Advisory', '大雨注意報', 'Heavy rain is possible. Watch for flooding of low ground and loosened slopes.'],
   '12' => [2, 'Heavy Snow Advisory', '大雪注意報', 'Significant snowfall is expected. Expect slippery roads and travel delays.'],
@@ -44,12 +43,7 @@ const JMA_WT = [
 ];
 function jma_warn_now(): ?array {
   if (JMA_FEED === '' || JMA_AREA === '') return null;
-  $f = dirname(__DIR__) . '/jma_warn_cache.json';
-  if (!is_file($f) || time() - filemtime($f) > 600) {
-    $res = @file_get_contents(JMA_FEED, false, stream_context_create(['http' => ['timeout' => 8, 'header' => PWS_UA]]));
-    if (is_string($res) && $res !== '' && json_decode($res) !== null) @file_put_contents($f, $res, LOCK_EX);
-  }
-  $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null; if (!is_array($j)) return null;
+  $f = jma_feed(); $j = $f ? json_decode($f['body'], true) : null; if (!is_array($j)) return null;
   $out = [];
   foreach ((isset($j[0]) ? $j : [$j]) as $el) {                     // the current (class20Items) and the older (areaTypes) layouts, like hero-warnings.js
     $kinds = [];

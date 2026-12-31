@@ -3,6 +3,7 @@ require_once __DIR__ . '/lib/station.php';   // station position, time zone, Use
 // Xweather proxy for the dashboard: fixed requests only, credentials stay on the server (xweather_config.php), results cached.
 //   ?a=aq          current air quality at the station                (1 access x5, cached 60 min)
 //   ?a=lightning   lightning within 50 km in the last 5 min: closest strike + how many (up to 1000; standard access, cost x10, cached 4 min).
+//                  A station in Japan: Xweather is only asked while JMA's own network sees strikes within 75 km (lib/jmafeed.php lt_quiet).
 //                  At the station every strike is also saved (lib/lightning.php) and the answer adds 'tally' (last hour / today).
 //   ?a=lttally     the station's saved lightning totals only (database, no Xweather call; nothing for visitor places)
 //   ?a=ltday       today's saved strikes for the strike map popup + the totals (database, no Xweather call; station only)
@@ -72,6 +73,15 @@ if (!$home) {
 // to call the API (every visit would cost accesses).
 require_once __DIR__ . '/lib/cache.php'; require_once __DIR__ . '/lib/lightning.php';
 if (!cache_db() && !cache_file('probe')) $out(['ok' => false, 'reason' => 'no cache: database and xw_cache folder both unavailable'], 500);
+// The station in Japan: JMA's free strike data decides whether a look at Xweather (10 accesses) is worth it (lib/jmafeed.php, 2027-01-01). Quiet = answered here.
+if ($a === 'lightning' && $home) {
+  require_once __DIR__ . '/lib/jmafeed.php';
+  try { $quiet = lt_quiet(); } catch (Throwable $e) { $quiet = null; }
+  if ($quiet === true) {
+    $arr = ['ok' => true, 'count' => 0, 'radiusKm' => 50]; if ($t = lt_tally()) $arr['tally'] = $t;
+    $out($arr);
+  }
+}
 $key = "xw:$a:" . ($a === 'roads' ? $roadPlace : $place);   // one saved copy per action and place (changing the road never serves the old answer)
 $q = '&client_id=' . rawurlencode($id) . '&client_secret=' . rawurlencode($secret);
 $url = $a === 'alerts' ? "$base/alerts/$place?limit=10$q"

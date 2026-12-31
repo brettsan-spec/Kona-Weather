@@ -19,10 +19,12 @@
 //     (lib/lists.php, 2026-12-16; they used to need their own monthly and daily tasks).
 //  4. Lightning log (owner's request 2026-12-03): keeps it complete while nobody has the page open. Xweather's standard plan only shows
 //     the last 5 minutes of lightning, so strikes are only counted while something checks. Most minutes it does nothing and makes no
-//     outside call. It only checks while thunder is possible:
+//     outside call to Xweather. In Japan it checks while JMA's own network sees strikes within 75 km (lib/jmafeed.php lt_quiet, 2027-01-01) or strikes
+//     were logged in the last 30 minutes; asking all through a winter thunderstorm advisory had cost up to 3,080 accesses a day.
+//     Elsewhere, or when JMA can't be read, it only checks while thunder is possible:
 //       - strikes were logged in the last 30 minutes, or
 //       - the Xweather hourly forecast (the page's own saved copy; refreshed here at most once an hour, 1 access) shows thunder in the next 3 hours, or
-//       - JMA has a thunderstorm advisory (code 14) in force for the station's town (station_config.php jma_area; free, same saved copy as warnings.php).
+//       - JMA has a thunderstorm advisory (code 14) in force for the station's town (station_config.php jma_area; free, same saved copy as warnings.php; only when JMA's strike data can't be read).
 //     The check goes through xweather.php, so the page and this task share one saved answer (4 min): never two calls for the same
 //     minutes. Cost while thunder is possible: 10 accesses per check, about 130-150 an hour, out of the home page's share of 5,000/day.
 //     Needs the pws_cache database with the lightning tables (tools/cache_setup.sql).
@@ -96,6 +98,13 @@ $place = xw_place($cfg);
 
 $why = '';
 if (lt_recent(1800) > 0) $why = 'strikes in the last 30 min';
+// In Japan JMA's own strike data (free, every 5 minutes) decides: nothing near = no Xweather check, whatever the forecast or an advisory says.
+// null = not in Japan, or JMA can't be read: forecast and advisory count, as below.
+else {
+  require_once "$root/lib/jmafeed.php"; $quiet = lt_quiet();
+  if ($quiet === true) { if ($v) echo 'lightning: JMA sees no strikes within ' . LT_JMA_KM . " km: nothing to do\n"; exit(0); }
+  if ($quiet === false) $why = 'JMA sees strikes within ' . LT_JMA_KM . ' km';
+}
 
 // Thunder in the next 3 hours of the Xweather hourly forecast. Same saved copy and request as aeris.php?filter=1hr&limit=96 (what the
 // page asks for); when it is older than an hour this refreshes it (1 access), so a quiet day costs at most 24 accesses.
@@ -118,21 +127,10 @@ if (!$why) {
   }
 }
 
-// JMA thunderstorm advisory (code 14) for the station's town. warnings.php keeps the feed in jma_warn_cache.json; refreshed here when
-// older than 10 minutes (JMA is free). Both the current (class20Items) and the older (areaTypes) layouts are read, like hero-warnings.js.
+// JMA thunderstorm advisory (code 14) for the station's town, from the same saved feed as the page.
 if (!$why && JMA_FEED !== '' && JMA_AREA !== '') {
-  $f = "$root/jma_warn_cache.json";
-  if (!is_file($f) || time() - filemtime($f) > 600) {
-    $res = @file_get_contents(JMA_FEED, false, stream_context_create(['http' => ['timeout' => 8, 'header' => PWS_UA]]));
-    if (is_string($res) && $res !== '' && json_decode($res) !== null) @file_put_contents($f, $res, LOCK_EX);
-  }
-  $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
-  foreach ((isset($j[0]) ? $j : [$j]) as $el) {
-    $kinds = [];
-    foreach (($el['warning']['class20Items'] ?? []) as $it) if (($it['areaCode'] ?? '') === JMA_AREA) $kinds = array_merge($kinds, $it['kinds'] ?? []);
-    foreach (($el['areaTypes'][1]['areas'] ?? []) as $ar) if (($ar['code'] ?? '') === JMA_AREA) $kinds = array_merge($kinds, $ar['warnings'] ?? []);
-    foreach ($kinds as $kd) if (str_pad((string)($kd['code'] ?? ''), 2, '0', STR_PAD_LEFT) === '14' && !preg_match('/解除|発表警報・注意報はなし/u', (string)($kd['status'] ?? ''))) $why = 'JMA thunderstorm advisory';
-  }
+  require_once "$root/lib/jmawarn.php"; $jw = jma_warn_now();
+  if (isset($jw['14'])) $why = 'JMA thunderstorm advisory';
 }
 
 if (!$why) { if ($v) echo "no thunder expected: nothing to do\n"; exit(0); }

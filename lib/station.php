@@ -12,6 +12,9 @@
 // 'link' (2026-12-27) = the station sends its readings straight to station-in.php (admin Station link page, lib/pushin.php): the live reading is
 // admin_data/push-live.json, served to the page by live.php; history still comes from the CumulusMX database while there is one. STATION_SRC = the
 // source, station_live_file() = the file holding the live reading in realtimegauges.txt's shape (for every server-side reader).
+// PHP's own messages never go into an answer: one line of "Warning: …" in front of the JSON broke the warnings on the page (2027-01-01) and shows
+// server paths to everybody. They still go to the server's error log.
+if (PHP_SAPI !== 'cli') @ini_set('display_errors', '0');
 const STATION_FIELDS = ['source', 'name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport', 'jma_feed', 'jma_area', 'jma_snow', 'jma_precip'];
 const JMA_FEED_RE = '#^https://www\.jma\.go\.jp/bosai/warning/data/r8/\d{6}\.json$#';
 // Checks every value (the names reach the page's HTML, so no < > & " or control characters). Returns [clean values, [field => what is wrong]]
