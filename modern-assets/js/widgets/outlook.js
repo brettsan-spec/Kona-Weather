@@ -6,7 +6,7 @@
             come from xweather.php (see that file for costs).
    DECLARES: XW, LT_IDS, XW_AQ, hl, ltSlots, ltText, thunderGate, ncGate, roadGate, roadChip, meteorChip, rainLine, renderOutlook, outlookReset, xwLoad, xwTick
    NEEDS AT LOAD TIME: core.js ($), config.js (CFG)
-   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, isHome, xwOn, placeKey, placeQs, posQs, tl, tlc), i18n-early.js (LANG), config.js (CFG, LOC), astronomy.js (astro, meteorInfo), hero-sky.js (SKY, SKYW: the Now card waiting for the nowcast), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last, render), lightning-map.js (LM, lmPlace, lmRender), chip-maps.js (cpSync), fire-chip.js (fireChip)
+   USES AT RUN TIME: core.js (num, str, toF, T, U, esc, set, locHM, wall, atHome, isHome, xwOn, placeKey, placeQs, posQs, tl, tlc), i18n-early.js (LANG), config.js (CFG, LOC), astronomy.js (astro, meteorInfo), hero-sky.js (precipElse, precipKind, condHint, SKY, SKYW: the Now card waiting for the nowcast), forecast.js (hourly), hero-warnings.js (WARN), app.js (clock12), render.js (last, render), lightning-map.js (LM, lmPlace, lmRender), chip-maps.js (cpSync), fire-chip.js (fireChip)
    DOM IDs TOUCHED: outlook, ltn5, lthr, ltday, ltchip, aqchip, rdchip, frchip, frac, frpc
    ============================================================================= */
 const XW = { rd:null, rdAt:0, rdTry:0, nc:null, ncAt:0, ncTry:0, ncDone:false, aq:null, aqAt:0, aqTry:0, lt:null, ltAt:0, ltTry:0, ltSeen:0, ltOff:false, ty:null, tyAt:0, tyTry:0, html:'' };
@@ -81,14 +81,19 @@ function rainLine(d) {
   const amt = nc && nc.totalMm >= 0.3 ? ' ' + tl('Expected in the next hour: {a}, peak {b}/h.', { a:`${f(R(nc.totalMm / 25.4), U.t === 'C' ? 1 : 2)} ${rainU()}`, b:`${f(R(nc.peakMmh / 25.4), U.t === 'C' ? 1 : 2)} ${rainU()}` }) : '';
   const title = tl(atHome() ? 'Station rain sensor for "now"' : 'Model estimate for "now"') + tl('; Xweather minute-by-minute nowcast for the next hour') + (nc ? '' : tl(' (not requested while no rain is near)')) + tl('; the hourly forecast (chance of precipitation 50% or more) for later.') + amt;
   const W1 = tl(word), wl = LANG === 'en' ? word.toLowerCase() : W1;   // the word on its own / inside a sentence
-  if (stationWet || ncWet) {
+  // Falling now, and what: the same evidence and the same rule as the headline (hero-sky.js precipElse, precipKind), so the two never disagree (2027-01-01)
+  const ex = precipElse(), temp = num(d, 'temp'), tF = temp == null ? 50 : toF(temp, str(d, 'tUnit') || 'F'), hint = condHint(str(d, 'forecast'));
+  const PW = { snow:['Snow', 'snowflake', 'Snowing now'], sleet:['Sleet', 'cloud-snow', 'Sleet'], frz:['Freezing rain', 'cloud-hail', 'Freezing rain'], hail:['Hail', 'cloud-hail', 'Hail'] };
+  if (stationWet || ex) {
+    const k = precipKind(tF, hint, stationWet ? toIn(rate, str(d, 'rUnit') || 'in') : ex.mmh / 25.4, stationWet, !!(ex && ex.snow)), pw = PW[k.type];
     const i1 = i0 === 0 && !nc ? rows.findIndex((r, i) => i > 0 && !wet(r)) : -1;
     const tail = ncWet ? (nc.end ? tl(' · eases in ~{n} min', { n:mins(nc.end) }) : tl(' · lasting past the hour')) : (i1 > 0 ? tl(' · easing about {h}', { h:hl(rows[i1].h) }) : '');
-    return { icon, text:tl(snow ? 'Snowing now' : word === 'Drizzle' ? 'Drizzling now' : 'Raining now') + tail, title };
+    return { icon:pw ? pw[1] : 'cloud-rain', text:tl(pw ? pw[2] : k.fine ? 'Drizzling now' : 'Raining now') + tail, title };
   }
   if (nc && nc.start != null && nc.start > t) {
     const m = mins(nc.start), len = nc.end ? mins(nc.end) - m : 0;
-    return { icon, text:tl('{w} in ~{n} min', { w:W1, n:m }) + (nc.end ? (len > 0 ? tl(' · about {n} min', { n:len }) : '') : tl(' · lasting past the hour')), title };
+    const pw = PW[precipKind(tF, hint, (nc.peakMmh || 0) / 25.4, false, !!nc.snow).type];   // the word it will have when it starts
+    return { icon:pw ? pw[1] : 'cloud-rain', text:tl('{w} in ~{n} min', { w:pw ? tl(pw[0]) : tl(snow ? 'Rain' : word), n:m }) + (nc.end ? (len > 0 ? tl(' · about {n} min', { n:len }) : '') : tl(' · lasting past the hour')), title };
   }
   const iL = nc ? rows.findIndex((r, i) => i > 0 && wet(r)) : i0;       // with a nowcast the current hour is already covered, so look further ahead
   const later = iL > 0 ? tl(' · {w} likely from {h} ({p}%)', { w:wl, h:hl(rows[iL].h), p:rows[iL].pop }) : '';

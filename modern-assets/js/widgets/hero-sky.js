@@ -5,7 +5,7 @@
             and icon, the animation preview menu, and renderHeroSky() which feeds a live reading into the logic.
    STAGE A: original code moved verbatim. STAGE B: added at the end - renderHeroSky() whose body is the
    precipUpdate({...}) call of the old render(), verbatim, plus a destructuring line.
-   DECLARES (20): PV_GROUPS, PV_ALL, PV_MODES, PV_LABEL, pvI, SKY, liveSky, condHint, fogLevel, AQ, loadAQ, precipElse, SKYW, skyWaitStart, skyWaiting, HINT, precipUpdate, pvClose, pvDraw, renderHeroSky
+   DECLARES (21): PV_GROUPS, PV_ALL, PV_MODES, PV_LABEL, pvI, SKY, liveSky, condHint, fogLevel, AQ, loadAQ, precipElse, SKYW, skyWaitStart, skyWaiting, HINT, precipKind, precipUpdate, pvClose, pvDraw, renderHeroSky
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
    USES AT RUN TIME (from other files):
@@ -110,6 +110,15 @@ function skyWaiting(tF) {
 }
 setInterval(() => { if (SKYW.until && Date.now() > SKYW.until && typeof last !== 'undefined' && last) { SKYW.until = 0; render(last); } }, 1000);   // the wait ran out: draw the real sky now, not at the next poll (10 s)
 const HINT = { thunder:/thunder|lightning|t-?storm/, hail:/\bhail/, sleet:/sleet|ice pellets?|wintry mix|rain and snow|snow and rain|rain\/snow/, frz:/freezing (rain|drizzle)|glaze/, drizzle:/drizzle/ };
+/* What is falling: one rule for the headline (precipUpdate) and the rain chip under it (outlook.js rainLine), so the card never says "Snow" and
+   "Raining now" together (owner's request 2027-01-01, seen at 33 °F). rate in/h; gauge = measured by the station; saysSnow = the nowcast or JMA says snow.
+   The rain gauge ticking near or below freezing is read as snow unless the hint text says freezing rain or sleet; hail needs the hint text too.
+   Up to 39 °F it is snow too when another source says snow (wet snow falls at a few degrees above freezing; 34.5 °F said "Rain"). */
+function precipKind(tF, hint, rate, gauge, saysSnow) {
+  const type = tF <= 34 || (saysSnow && tF <= 39) ? (HINT.frz.test(hint) ? 'frz' : HINT.sleet.test(hint) ? 'sleet' : 'snow')
+    : tF <= 40 && HINT.sleet.test(hint) ? 'sleet' : HINT.hail.test(hint) ? 'hail' : 'rain';
+  return { type, fine:type === 'rain' && rate < .1 && !HINT.thunder.test(hint) && (HINT.drizzle.test(hint) || (gauge && rate < .02)) ? 1 : 0 };
+}
 function precipUpdate(o) {
   // Night, or the darkness of a (nearly) total solar eclipse; a ?eclipse= preview shows the sky at the eclipse's time (eclipses.js)
   const m = PV_MODES[pvI], ecl = typeof eclOff === 'function', hint = o.hint || '';
@@ -125,17 +134,11 @@ function precipUpdate(o) {
   if (m && PV[m]) { [type, level] = PV[m]; storm = m === 'thunder' ? 1 : 0; fine = m === 'drizzle' ? 1 : 0; }
   else if (gauge || ex) {
     level = rate >= .3 ? 3 : rate >= .1 ? 2 : 1;
-    // The rain gauge ticking near or below freezing is read as snow unless the hint text says freezing rain or sleet; hail needs the hint text too.
-    // Up to 39 °F it is snow too when the nowcast or JMA's snow gauge says snow (wet snow falls at a few degrees above freezing; 34.5 °F said "Rain")
-    if (o.tF <= 34 || (ex && ex.snow && o.tF <= 39)) type = HINT.frz.test(hint) ? 'frz' : HINT.sleet.test(hint) ? 'sleet' : 'snow';
-    else if (o.tF <= 40 && HINT.sleet.test(hint)) type = 'sleet';
-    else if (HINT.hail.test(hint)) type = 'hail';
-    else type = 'rain';
+    const pk = precipKind(o.tF, hint, rate, gauge, !!(ex && ex.snow)); type = pk.type; fine = pk.fine;
     if (type === 'rain' || type === 'hail') {
       storm = (HINT.thunder.test(hint) || (WARN.src === 'jma' && WARN.codes.has('14') && rate >= .1 && o.gust >= 20)) ? 1 : 0;
       if (storm) level = Math.max(level, 2);
     }
-    if (type === 'rain' && !storm && level === 1 && (HINT.drizzle.test(hint) || (gauge && o.rate < .02))) fine = 1;
   }
   const fog = fogPrev ? (m === 'dense' ? 2 : 1) : (m || level) ? 0 : fogLevel(o, night);
   const haze = m === 'haze' ? 1 : m === 'dust' ? 2 : (m || level || fog) ? 0 : AQ.dust >= 50 ? 2 : AQ.pm >= 35 ? 1 : 0;
