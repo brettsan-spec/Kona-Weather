@@ -398,6 +398,7 @@ Ambos comparten la misma esfera: un anillo de marcas (cada 5°, más largas cada
   - **Ayuda:** señala o toca el gráfico para recordar qué muestra.
   - Las horas de salida y puesta del sol están debajo, en los extremos. Señálalas para ver explicaciones.
   - La duración del día aparece en el centro, con cuánto ha cambiado desde ayer. Señálala para ver la hora del mediodía solar.
+  - Cerca de los polos, donde el sol puede no ponerse o no salir en todo el día, la tarjeta indica **Sol de medianoche** o **Noche polar**, con la fecha de la próxima puesta o salida.
 - **Luna:**
   - **Imagen:** la fase actual, con su nombre y el porcentaje iluminado. Una creciente fina se dibuja en blanco brillante con un borde nítido, tal como brilla en el cielo nocturno real (en el tema claro la luna tiene un fino contorno gris, para que la creciente brillante y la luna llena destaquen sobre la tarjeta blanca). Para lugares del hemisferio sur, la imagen se gira como se ve allí.
   - **Horas:** salida y puesta de la luna.

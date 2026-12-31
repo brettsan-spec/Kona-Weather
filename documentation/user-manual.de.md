@@ -398,6 +398,7 @@ Beide nutzen dasselbe Zifferblatt: einen Ring aus Teilstrichen (alle 5°, länge
   - **Hilfe:** Zeigen Sie auf das Diagramm oder tippen Sie darauf für eine Erinnerung, was es zeigt.
   - Die Zeiten von Sonnenauf- und -untergang stehen darunter an beiden Enden. Zeigen Sie darauf für Erklärungen.
   - Die Tageslänge steht in der Mitte, mit ihrer Änderung seit gestern. Zeigen Sie darauf für die Zeit des wahren Mittags.
+  - In Polnähe, wo die Sonne den ganzen Tag über oder unter dem Horizont bleiben kann, steht dort stattdessen **Mitternachtssonne** oder **Polarnacht**, mit dem Datum des nächsten Sonnenuntergangs oder -aufgangs.
 - **Mond:**
   - **Bild:** die aktuelle Phase mit Namen und beleuchtetem Anteil in Prozent. Eine schmale Sichel wird hell weiß mit scharfem Rand gezeichnet, so wie sie am echten Nachthimmel leuchtet (im hellen Design hat der Mond einen dünnen grauen Umriss, damit die helle Sichel und der Vollmond sich von der weißen Karte abheben). Für Orte auf der Südhalbkugel wird das Bild so gedreht, wie er dort aussieht.
   - **Zeiten:** Mondaufgang und Monduntergang.

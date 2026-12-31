@@ -398,6 +398,7 @@ Entrambi hanno lo stesso quadrante: un anello di tacche (ogni 5°, più lunghe o
   - **Aiuto:** passa sopra il grafico o toccalo per un promemoria di cosa mostra.
   - Gli orari di alba e tramonto sono sotto, alle due estremità. Passaci sopra per una spiegazione.
   - La durata del giorno è al centro, con quanto è cambiata da ieri. Passaci sopra per l'ora in cui il sole è più alto.
+  - Vicino ai poli, dove il sole può restare sopra o sotto l'orizzonte tutto il giorno, la scheda indica **Sole di mezzanotte** o **Notte polare**, con la data del prossimo tramonto o della prossima alba.
 - **Luna:**
   - **Immagine:** la fase attuale, con il nome e la percentuale illuminata. Una falce sottile è disegnata bianca brillante con un bordo netto, come brilla nel vero cielo notturno (nel tema chiaro la luna ha un sottile contorno grigio, così la falce luminosa e la luna piena si notano sul riquadro bianco). Per i luoghi dell'emisfero australe l'immagine è ruotata come appare laggiù.
   - **Orari:** levata e tramonto della luna.

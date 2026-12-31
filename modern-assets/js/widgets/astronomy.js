@@ -5,28 +5,43 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (18): METEORS, meteorInfo, minSec, astro, SKYC, skyX, skyY, sunAltAt, drawSky, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonGlowB, moonSVG, loadAurora
+   DECLARES (20): METEORS, meteorInfo, minSec, astro, POLN, polNext, SKYC, skyX, skyY, sunAltAt, drawSky, hm, drawAstro, moonEq, moonAlt, MT, moonTimes, moonGlowB, moonSVG, loadAurora
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
       site-early.js: cardOn
       config.js: CFG, LOC
-      core.js: $, set, tzOff, wall, tzAb, isHome, tl, lc
+      core.js: $, set, tzOff, wall, tzAb, locToday, isHome, tl, lc
       widgets/eclipses.js: eclPic (draws an eclipse in place of the moon picture)
-   DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moondot, moonill, moonname, moontip, mrise, mset, rise, set, skycurves, skyticks, sundot, sunpulse, tipmrise, tipmset, tiprise, tipset
+   DOM IDs TOUCHED: aurora, daylen, dlchg, meteor, moon, moondot, moonill, moonname, moontip, mpol, mrise, mset, rise, set, skycurves, skyticks, sundot, sunpulse, sunrow, tipmpol, tipmrise, tipmset, tiprise, tipset
    ============================================================================= */
 /* ================= ASTRONOMY (computed locally, no API) ================= */
 // Minutes as minutes and seconds (owner's request 2026-12-05: no decimal times): 1.6 -> "1 min 36 s", 0.4 -> "24 s"
 function minSec(m) { const s = Math.round(m * 60); return s < 60 ? tl('{s} s', { s }) : tl('{m} min {s} s', { m:Math.floor(s / 60), s:s % 60 }); }
+/* The sun at the place shown, for today + off days. Declination and equation of time from the Astronomical Almanac's low-precision formula
+   (2026-12-31; the simple cosine formula before it was up to 4 min out at 40° N and over an hour near the poles; now within 0.1 min
+   at 40° N and about 4 min in the Arctic, checked against PHP's date_sun_info for all of 2027).
+   pol: 1 = the sun doesn't set that day (midnight sun), -1 = it doesn't rise (polar night), 0 = an ordinary day. With pol != 0 rise and set
+   are NaN: use pol / len / night, never compare or print rise and set without checking (owner's report 2026-12-31: "NaN:NaN" in the far north).
+   len = minutes of daylight (1440 / 0 when pol != 0). */
 function astro(off = 0) {
   const now = new Date(Date.now() + off * 864e5), j = wall(now.getTime());          // the place's wall clock in UTC fields
-  const N = Math.floor((Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate()) - Date.UTC(j.getUTCFullYear(),0,0)) / 864e5);
-  const rad = Math.PI/180, B = 2*Math.PI*(N-81)/364;
-  const eot = 9.87*Math.sin(2*B) - 7.53*Math.cos(B) - 1.5*Math.sin(B);
-  const dec = 23.44*Math.sin(2*Math.PI*(284+N)/365)*rad, la = LOC.lat*rad;
-  const H = Math.acos((Math.sin(-0.833*rad) - Math.sin(la)*Math.sin(dec)) / (Math.cos(la)*Math.cos(dec)))/rad;
+  const rad = Math.PI/180, n = Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate(), 12) / 864e5 - LOC.lon / 360 - 10957.5;   // days since J2000 at that day's noon
+  const L = 280.46 + .9856474 * n, g = (357.528 + .9856003 * n) * rad, l = (L + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * rad, ob = 23.439 * rad;
+  const eot = 4 * ((((L - Math.atan2(Math.cos(ob) * Math.sin(l), Math.cos(l)) / rad + 180) % 360) + 360) % 360 - 180);   // minutes
+  const dec = Math.asin(Math.sin(ob) * Math.sin(l)), la = LOC.lat*rad;
+  const q = (Math.sin(-0.833*rad) - Math.sin(la)*Math.sin(dec)) / (Math.cos(la)*Math.cos(dec)), pol = q < -1 ? 1 : q > 1 ? -1 : 0, H = Math.acos(q)/rad;
   const noon = 720 - 4*LOC.lon - eot + tzOff(now.getTime()) / 6e4;          // minutes after local midnight
   const rise = noon - 4*H, set_ = noon + 4*H, cur = j.getUTCHours()*60 + j.getUTCMinutes() + j.getUTCSeconds()/60;
-  return { rise, set: set_, cur, night: cur < rise || cur > set_, noon, dec };   // noon (minutes after local midnight) and dec feed the sky chart
+  const a = { rise, set: set_, cur, noon, dec, pol, len: pol ? (pol > 0 ? 1440 : 0) : set_ - rise };   // noon (minutes after local midnight) and dec feed the sky chart
+  a.night = sunAltAt(cur, a) < -.833;                                       // by height, so it also holds when the sun never rises or sets, or sets after midnight
+  return a;
+}
+/* During midnight sun / polar night: the first coming day that is different ("Next sunset" / "Next sunrise"), worked out once per day and place. */
+const POLN = { key:'', d:null };
+function polNext(pol) {
+  const key = `${locToday()}|${LOC.lat}|${LOC.lon}`;
+  if (POLN.key !== key) { POLN.key = key; POLN.d = null; for (let o = 1; o < 200; o++) if (astro(o).pol !== pol) { POLN.d = Date.now() + o * 864e5; break; } }
+  return POLN.d;
 }
 /* Sky chart (owner's request 2026-11-30): today from local midnight to midnight, x = time, y = height in the sky. The horizon is the
    middle line (y 70); y = 70 - 58·sin(altitude), so the top and bottom halves each hold 0-90° and low objects still get room.
@@ -54,7 +69,7 @@ function drawSky(a) {
   dot('moondot', ms); dot('sundot', ss); dot('sunpulse', ss);   // below the horizon the dots fade
   $('sunpulse').classList.toggle('on', ss > -.833);   // the sun pulses while it is up, like the Live dot (owner's choice 2026-11-30); the moon never does
 }
-const hm = m => { const t = Math.round(m); return `${String(Math.floor(t/60) % 24).padStart(2,'0')}:${String(t % 60).padStart(2,'0')}`; };
+const hm = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t % 60).padStart(2,'0')}`; };
 
 /* Meteor showers: [name, start, peak, end, parent body, ZHR, note, southern-hemisphere note (when different), [north, south] visibility
    (share of the ZHR a watcher in that hemisphere can expect: the radiant's height; 2026-12-06 for the Now card's meteor chip / shooting stars)],
@@ -82,15 +97,28 @@ function drawAstro() {
   if (!cardOn('astro')) return;   // card hidden in the admin area
   const a = astro();
   drawSky(a);
+  // Near the poles the sun can stay up or down all day: name that and say when it ends, instead of times that don't exist
+  $('tiprise').style.display = $('tipset').style.display = a.pol ? 'none' : ''; $('sunrow').style.justifyContent = a.pol ? 'center' : '';
+  if (a.pol) {
+    const up = a.pol > 0, d = polNext(a.pol), c = $('dlchg');
+    set('daylen', tl(up ? 'Midnight sun: up all day' : 'Polar night: no sunrise today'));
+    c.textContent = d ? tl(up ? 'Next sunset: {d}' : 'Next sunrise: {d}', { d:new Date(d).toLocaleDateString(lc('en-US'), { timeZone:LOC.tz, month:'short', day:'numeric' }) }) : '';
+    c.className = 'text-xs ' + (up ? 'text-amber-400' : 'm');
+    const rad = Math.PI / 180, la = LOC.lat * rad, q = (Math.sin(-6 * rad) - Math.sin(la) * Math.sin(a.dec)) / (Math.cos(la) * Math.cos(a.dec));   // civil twilight around noon
+    $('daylen').dataset.tip = tl(up ? 'So close to the pole, the sun stays above the horizon all day and night in summer.' : 'So close to the pole, the sun stays below the horizon all day in winter.')
+      + '\n' + (!up && Math.abs(q) < 1 ? tl('There is still some twilight, from about {a} to {b}.', { a:hm(a.noon - 4 * Math.acos(q) / rad), b:hm(a.noon + 4 * Math.acos(q) / rad) }) + '\n' : '')
+      + tl('Solar noon, when the sun is highest, is at {t}.', { t:`${hm(a.noon)} ${tzAb()}` });
+  } else {
   set('rise', hm(a.rise)); set('set', hm(a.set));
-  const dl = a.set-a.rise; set('daylen', tl('{h}h {m}m of daylight', { h:Math.floor(dl/60), m:Math.round(dl%60) }));
-  const tm = astro(1), trend = (tm.set - tm.rise) - dl, yd = astro(-1), chg = dl - (yd.set - yd.rise);
+  const dl = a.len; set('daylen', tl('{h}h {m}m of daylight', { h:Math.floor(dl/60), m:Math.round(dl%60) }));
+  const tm = astro(1), trend = tm.len - dl, yd = astro(-1), chg = dl - yd.len;
   { const c = $('dlchg');
     c.textContent = Math.round(Math.abs(chg) * 60) < 1 ? tl('Same as yesterday') : tl(chg > 0 ? '▲ {d} longer than yesterday' : '▼ {d} shorter than yesterday', { d:minSec(Math.abs(chg)) });
     c.className = 'text-xs ' + (Math.round(Math.abs(chg) * 60) < 1 ? 'm' : chg > 0 ? 'text-emerald-400' : 'text-amber-400'); }
   $('tiprise').dataset.tip = tl('Sunrise, {t}', { t:`${hm(a.rise)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge appears on a flat horizon. {x} can delay when you actually see it.", { x:tl(isHome() && LOC_HOME.horizon || 'Hills or buildings') });   // LOC_HOME.horizon (config.js) names the station's own skyline
   $('tipset').dataset.tip = tl('Sunset, {t}', { t:`${hm(a.set)} ${tzAb()}` }) + '\n' + tl("The moment the sun's upper edge disappears below a flat horizon. Afterglow and twilight last roughly another 30 minutes.");
   $('daylen').dataset.tip = tl('Daylight: {h} h {m} min between sunrise and sunset.', { h:Math.floor(dl/60), m:Math.round(dl%60) }) + '\n' + tl('Solar noon, when the sun is highest, is at {t}.', { t:`${hm((a.rise + a.set) / 2)} ${tzAb()}` }) + '\n' + tl(trend < 0 ? 'Days are getting shorter by about {d} per day.' : 'Days are getting longer by about {d} per day.', { d:minSec(Math.abs(trend)) });
+  }
 
   // Moon
   const jd = Date.now()/864e5 + 2440587.5, ph = (((jd - 2451550.1)/29.530588853) % 1 + 1) % 1, SYN = 29.530588853;
@@ -164,6 +192,8 @@ function moonTimes() {
   }
   const { rise, down } = MT.v, up = moonAlt(Date.now()) > -.833;
   set('mrise', rise == null ? '—' : hm(rise)); set('mset', down == null ? '—' : hm(down));
+  const pol = rise == null && down == null, mp = $('tipmpol'); $('tipmrise').style.display = $('tipmset').style.display = pol ? 'none' : ''; mp.style.display = pol ? '' : 'none';
+  if (pol) { set('mpol', tl(up ? 'Up all day' : 'Below the horizon all day')); mp.dataset.tip = tl('Close to the poles the moon can stay up, or out of sight, for days at a time.'); return; }
   const note = tl('Calculated locally for {p}, accurate to a few minutes. The moon rises about 50 minutes later each day. Hills can delay when you actually see it.', { p:tl(LOC.name) }) + '\n' + tl(up ? 'Right now the moon is above the horizon.' : 'Right now the moon is below the horizon.');
   $('tipmrise').dataset.tip = (rise == null ? tl('No moonrise today ({z}).', { z:tzAb() }) + '\n' + tl('This happens about once a month, when the moon rises just after midnight.') : tl('Moonrise, {t}', { t:`${hm(rise)} ${tzAb()}` }) + '\n' + tl("When the moon's upper edge first appears above a flat horizon.")) + '\n' + note;
   $('tipmset').dataset.tip = (down == null ? tl('No moonset today ({z}).', { z:tzAb() }) + '\n' + tl('This happens about once a month, when the moon sets just after midnight.') : tl('Moonset, {t}', { t:`${hm(down)} ${tzAb()}` }) + '\n' + tl("When the moon's upper edge disappears below a flat horizon.")) + '\n' + note;
@@ -229,11 +259,11 @@ async function loadAurora() {
       // Rough rule: the visible edge sits near 66° − 2.5 × Kp. Beyond it the glow can still show low on the horizon (mostly in photos):
       // about 4° normally, widening in extreme storms (Kp 9 ≈ 11.5°: May 2024's red aurora was photographed from Akita, ~32° magnetic).
       const r = Math.PI / 180, g = Math.abs(Math.asin(Math.sin(LOC.lat * r) * Math.sin(80.8 * r) + Math.cos(LOC.lat * r) * Math.cos(80.8 * r) * Math.cos((LOC.lon + 72.7) * r)) / r);
-      const edge = 66 - 2.5 * kp, low = edge - 4 - Math.max(0, kp - 6) * 2.5, s = LOC.lat < 0, nm = LOC.name;
-      const adv = tl(g >= edge ? (s ? 'Aurora may be visible from {p} on a clear, dark night. Look south.' : 'Aurora may be visible from {p} on a clear, dark night. Look north.')
+      const edge = 66 - 2.5 * kp, low = edge - 4 - Math.max(0, kp - 6) * 2.5, s = LOC.lat < 0, nm = LOC.name, lit = astro().pol > 0;   // lit = midnight sun: the sky never gets dark enough
+      const adv = lit ? tl('The midnight sun keeps the sky too bright to see aurora at this time of year.') : tl(g >= edge ? (s ? 'Aurora may be visible from {p} on a clear, dark night. Look south.' : 'Aurora may be visible from {p} on a clear, dark night. Look north.')
         : g >= low ? (s ? 'Aurora may show low on the southern horizon from {p}, often only in photos. Find a dark site away from lights.' : 'Aurora may show low on the northern horizon from {p}, often only in photos. Find a dark site away from lights.')
         : 'Aurora is not expected to be visible from {p} at this level.', { p:nm });
-      say(tl('Aurora: {l} · Kp {k}', { l:tl(lv[1]), k:+kp.toFixed(1) }) + (g >= low ? tl(s ? ' · look south' : ' · look north') : ''),
+      say(tl('Aurora: {l} · Kp {k}', { l:tl(lv[1]), k:+kp.toFixed(1) }) + (g >= low && !lit ? tl(s ? ' · look south' : ' · look north') : ''),
         [tl('Geomagnetic activity: {l} (Kp {k} of 9)', { l:tl(lv[1]), k:+kp.toFixed(1) }), adv, tl("Kp is NOAA's planetary index of how disturbed Earth's magnetic field is: the higher it is, the farther from the poles aurora reaches. This is a rough guide for {p}'s magnetic latitude ({n}°).", { p:nm, n:Math.round(g) }), tl('Checked every 15 min.')].join('\n'));
       return;
     }

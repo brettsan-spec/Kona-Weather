@@ -386,6 +386,7 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
   - **Help:** hover over or tap the chart for a reminder of what it shows.
   - Sunrise and sunset times sit underneath, at either end. Hover over them for explanations.
   - Day length is shown in the middle, with how it changed since yesterday. Hover over it for the time of solar noon.
+  - Close to the poles, where the sun can stay up or down all day, the card says **Midnight sun** or **Polar night** instead, with the date of the next sunset or sunrise.
 - **Moon:**
   - **Picture:** the current phase, with its name and the percentage lit. A thin crescent is drawn bright white with a crisp edge, as it shines in the real night sky (in the light theme the moon has a thin grey outline, so the bright crescent and the full moon stand out on the white card). For places in the southern hemisphere the picture is turned the way it looks there.
   - **Times:** moonrise and moonset.

@@ -306,6 +306,18 @@ Object.assign(I18N, {
 
   // ======== stage 7c ========
   // ---- astronomy: sun ----
+  // Midnight sun / polar night (astronomy.js)
+  'Midnight sun: up all day': '白夜：一日中沈みません',
+  'Polar night: no sunrise today': '極夜：今日は日の出なし',
+  'Next sunset: {d}': '次の日の入り：{d}',
+  'Next sunrise: {d}': '次の日の出：{d}',
+  'So close to the pole, the sun stays above the horizon all day and night in summer.': '極地に近いため、夏は太陽が一日中沈みません。',
+  'So close to the pole, the sun stays below the horizon all day in winter.': '極地に近いため、冬は太陽が一日中昇りません。',
+  'There is still some twilight, from about {a} to {b}.': '{a}ごろから{b}ごろまでは薄明るくなります。',
+  'The midnight sun keeps the sky too bright to see aurora at this time of year.': '今の時期は白夜で空が明るく、オーロラは見えません。',
+  'Up all day': '一日中出ています',
+  'Below the horizon all day': '一日中地平線の下',
+  'Close to the poles the moon can stay up, or out of sight, for days at a time.': '極地の近くでは、月が何日も沈まなかったり、何日も昇らなかったりします。',
   '{h}h {m}m of daylight': '日の長さ {h}時間{m}分', 'Same as yesterday': '昨日と同じ',
   '▲ {n} min longer than yesterday': '▲ 昨日より{n}分長い', '▼ {n} min shorter than yesterday': '▼ 昨日より{n}分短い',
   'Sunrise, {t}': '日の出 {t}', 'Sunset, {t}': '日の入り {t}',

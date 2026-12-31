@@ -398,6 +398,7 @@ Les deux partagent le même cadran : un anneau de graduations (tous les 5°, plu
   - **Aide :** survolez ou touchez le graphique pour un rappel de ce qu'il montre.
   - Les heures de lever et de coucher du soleil sont en dessous, aux deux extrémités. Survolez-les pour des explications.
   - La durée du jour est affichée au milieu, avec sa variation depuis hier. Survolez-la pour l'heure du midi solaire.
+  - Près des pôles, où le soleil peut rester levé ou couché toute la journée, la carte affiche **Soleil de minuit** ou **Nuit polaire**, avec la date du prochain coucher ou lever.
 - **Lune :**
   - **Image :** la phase actuelle, avec son nom et le pourcentage éclairé. Un fin croissant est dessiné en blanc éclatant avec un bord net, comme il brille dans le vrai ciel nocturne (dans le thème clair, la lune a un fin contour gris, pour que le croissant brillant et la pleine lune se détachent sur la carte blanche). Pour les lieux de l'hémisphère sud, l'image est tournée comme on la voit là-bas.
   - **Heures :** lever et coucher de la lune.

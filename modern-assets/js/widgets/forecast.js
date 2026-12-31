@@ -340,10 +340,12 @@ function hvPanel(host, rows, o) {
   // E: night shading and sunrise / sunset markers, from the same sun maths as the Astronomy card
   let night = '', sun = '';
   const dayMs = d => +UTCd(d) - tzOff(+UTCd(d)), ext = [...new Set([addD(days[0], -1), ...days, addD(days[days.length - 1], 1)])];
-  const sunOf = d => { const a = astro(Math.round((UTCd(d) - today) / 864e5)); return [dayMs(d) + a.rise * 6e4, dayMs(d) + a.set * 6e4]; };
+  const sunA = {}, sunDay = d => sunA[d] || (sunA[d] = astro(Math.round((UTCd(d) - today) / 864e5)));
+  // midnight sun = up from solar midnight to solar midnight, polar night = set and risen at solar noon (dark right through); no markers on such days
+  const sunOf = d => { const a = sunDay(d), h = a.pol ? a.len / 2 : null; return [dayMs(d) + (h == null ? a.rise : a.noon - h) * 6e4, dayMs(d) + (h == null ? a.set : a.noon + h) * 6e4]; };
   ext.forEach((d, i) => { if (i === ext.length - 1) return; const [, set] = sunOf(d), [rise] = sunOf(ext[i + 1]); const x1 = Math.max(0, X(set)), x2 = Math.min(WD, X(rise));
-    if (x2 > x1) night += `<rect x="${x1.toFixed(1)}" y="0" width="${(x2 - x1).toFixed(1)}" height="${H}" class="hvnight"/>`; });
-  days.forEach(d => sunOf(d).forEach((ms, j) => { const x = X(ms); if (x < 4 || x > WD - 4) return;
+    if (x2 > x1 + 1) night += `<rect x="${x1.toFixed(1)}" y="0" width="${(x2 - x1).toFixed(1)}" height="${H}" class="hvnight"/>`; });
+  days.filter(d => !sunDay(d).pol).forEach(d => sunOf(d).forEach((ms, j) => { const x = X(ms); if (x < 4 || x > WD - 4) return;
     sun += `<g transform="translate(${x.toFixed(1)} 11)" class="hvsun"><path d="M-6 2H6M-4 2A4 4 0 0 1 4 2"/><path d="${j ? 'M0 -7V-3M-2 -5L0 -3L2 -5' : 'M0 -3V-7M-2 -5L0 -7L2 -5'}"/></g>`
       + `<text x="${(x + 9).toFixed(1)}" y="14" font-size="9" fill="currentColor" opacity=".7">${locHM(ms)}</text>`; }));
   // B: temperature line + soft area, labels every hour (or every 2nd when narrow) and always on the highest and lowest
@@ -372,7 +374,7 @@ function hvPanel(host, rows, o) {
   svg += rows.map((r, i) => r.h === 0 && i ? `<line x1="${(i * COL).toFixed(1)}" x2="${(i * COL).toFixed(1)}" y1="0" y2="${H}" stroke="currentColor" stroke-opacity=".22" stroke-dasharray="2 3"/>` : '').join('');
   svg += sun;   // sunrise / sunset marks on top
   svg += `<rect class="hvsel" y="0" width="${COL.toFixed(1)}" height="${H}" rx="6" style="display:none"/>`;
-  const cols = rows.map((r, i) => { const nt = (() => { const [rise, set] = sunOf(r.date), mid = r.ts + 18e5; return mid < rise || mid > set; })();
+  const cols = rows.map((r, i) => { const nt = (() => { return sunAltAt((r.ts + 18e5 - dayMs(r.date)) / 6e4, sunDay(r.date)) < -.833; })();
     const isNow = i === 0 && r.ts <= Date.now() && Date.now() < r.ts + 36e5;   // only the hour we are in (not the first hour of tomorrow's sheet)
     return `<div class="hvcol${isNow ? ' hvnow' : ''}" style="width:${COL.toFixed(2)}px"><div class="m text-xs">${isNow ? tl('Now') : i % step === 0 ? lab(r.h) : '&nbsp;'}</div><i data-lucide="${icon(r.txt, nt)}" class="w-5 h-5 mx-auto mt-1"></i></div>`; }).join('');
   sc.innerHTML = `<div style="width:${WD.toFixed(1)}px"><div class="flex">${cols}</div><svg width="${WD.toFixed(1)}" height="${H.toFixed(0)}" viewBox="0 0 ${WD.toFixed(1)} ${H.toFixed(0)}" role="img" aria-label="${esc(tl('Hourly temperature, chance of precipitation and wind'))}">${svg}</svg></div>`;

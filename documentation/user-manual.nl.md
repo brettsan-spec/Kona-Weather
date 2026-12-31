@@ -398,6 +398,7 @@ Beide hebben dezelfde wijzerplaat: een ring van streepjes (elke 5°, langer elke
   - **Hulp:** wijs de grafiek aan of tik erop voor een geheugensteuntje over wat ze toont.
   - De tijden van zonsopkomst en zonsondergang staan eronder, aan beide uiteinden. Wijs ze aan voor uitleg.
   - De daglengte staat in het midden, met hoeveel die sinds gisteren veranderde. Wijs haar aan voor het tijdstip waarop de zon het hoogst staat.
+  - Dicht bij de polen, waar de zon de hele dag op of onder kan blijven, staat er in plaats daarvan **Middernachtzon** of **Poolnacht**, met de datum van de volgende zonsondergang of zonsopkomst.
 - **Maan:**
   - **Afbeelding:** de huidige fase, met de naam en het verlichte percentage. Een dunne sikkel is helder wit met een scherpe rand getekend, zoals hij aan de echte nachthemel schijnt (in het lichte thema heeft de maan een dunne grijze omtrek, zodat de heldere sikkel en de volle maan opvallen op de witte kaart). Voor plaatsen op het zuidelijk halfrond is de afbeelding gedraaid zoals hij er daar uitziet.
   - **Tijden:** maanopkomst en maanondergang.
