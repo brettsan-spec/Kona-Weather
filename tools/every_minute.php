@@ -14,7 +14,7 @@
 //  2b. Forecast check (lib/fclog.php, 2026-12-13): this morning's forecasts from several sources and, after each day, the real values.
 //  2c. History copy (lib/histlog.php, 2026-12-27): while the admin Station link page has started it, up to 20 s a minute of copying the
 //      OLD history from CumulusMX's database into the site's own Monthly / Dayfile tables, until done.
-//  3. At the very end, so they never delay the rest: the Discord weather cards (lib/discord.php, 2026-12-17), the strike map background (lib/ltmap.php), built once when lightning_data/map.json
+//  3. At the very end, so they never delay the rest: the alerts on visitors' phones (lib/alerts.php, 2026-12-31), the Discord weather cards (lib/discord.php, 2026-12-17), the strike map background (lib/ltmap.php), built once when lightning_data/map.json
 //     is missing or the station moved; the airport list, once a month, and Windy's station list, once a day with a Windy key
 //     (lib/lists.php, 2026-12-16; they used to need their own monthly and daily tasks).
 //  4. Lightning log (owner's request 2026-12-03): keeps it complete while nobody has the page open. Xweather's standard plan only shows
@@ -57,6 +57,8 @@ try { require_once "$root/lib/jmasnow.php"; $sn = snow_data(); if ($v) echo 'sno
 try { require_once "$root/lib/fclog.php"; fc_run($v); } catch (Throwable $e) { if ($v) echo 'forecast check: ' . $e->getMessage() . "\n"; }
 // Discord (2026-12-17, lib/discord.php): each switched-on channel gets the weather card once a day at its time. At the end of the run
 // (registered first, so before the map and the lists): a slow answer from Discord never delays this minute's lightning check.
+// Alerts on visitors' phones (2026-12-31, lib/alerts.php) come first: they matter most when minutes count.
+register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/alerts.php"; al_run($v); } catch (Throwable $e) { if ($v) echo 'alerts: ' . $e->getMessage() . "\n"; } });
 register_shutdown_function(function () use ($root, $v) { try { require_once "$root/lib/discord.php"; dc_run($v); } catch (Throwable $e) { if ($v) echo 'discord: ' . $e->getMessage() . "\n"; }
   try { require_once "$root/lib/rxcheck.php"; rx_run($v); } catch (Throwable $e) { if ($v) echo 'reception: ' . $e->getMessage() . "\n"; }   // the console's reception, every 15 min (2026-12-29); here because a silent logger takes up to 10 s
   try { require_once "$root/lib/dcapp.php"; dc_app_sync(false, $v); } catch (Throwable $e) { if ($v) echo 'discord /weather: ' . $e->getMessage() . "\n"; } });   // the /weather command, registered again when it changed

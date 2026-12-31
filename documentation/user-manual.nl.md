@@ -89,6 +89,29 @@ Samsung Internet: tik rechtsonder op **≡**, dan **Pagina toevoegen aan**, dan 
 
 Verwijderen gaat zoals bij elke andere app (op een telefoon: houd het pictogram ingedrukt).
 
+<a id="alerts"></a>
+
+### Meldingen op je telefoon of computer
+
+De pagina kan een melding naar je telefoon of computer sturen als er iets gebeurt met het weer **bij het station**, ook als de pagina gesloten is. De eigenaar van de site bepaalt of dit wordt aangeboden; staat er geen knop **Meldingen** (een bel) in de kop, dan is het uitgeschakeld.
+
+Druk op **Meldingen**, kies wat je wilt, druk op **Aanzetten** en sta meldingen toe als de browser erom vraagt. **Test sturen** laat zien hoe een melding eruitziet.
+
+<img src="images/alerts.webp" alt="Het venster Meldingen met de keuzes: officiële waarschuwingen, adviezen, bliksem, vorst en stille uren" width="480">
+
+*De keuzes achter de knop Meldingen (in het Engels).*
+
+- **Officiële waarschuwingen:** als er een nieuwe weerwaarschuwing voor het station wordt uitgegeven. **Ook adviezen** voegt de minder ernstige toe, die vaker komen. Wat al geldt als je ze aanzet, staat op de pagina en wordt niet gemeld.
+- **Bliksem in de buurt:** bliksem binnen 25 km (16 mi) van het station, één keer per onweersbui.
+- **Vorst vannacht:** om 18:00 als de nacht volgens de verwachting afkoelt tot 2 °C (36 °F) of lager. Midden in de winter, als de meeste nachten zo koud zijn, blijft het stil.
+- **’s Nachts stil:** niets tussen de twee ingestelde tijden (aan het begin 22:00 tot 07:00, tijd bij het station), behalve waarschuwingen voor levensgevaar.
+
+Een keuze die je niet ziet, is voor dit station niet beschikbaar. Druk opnieuw op **Meldingen** om iets te wijzigen: wijzigingen worden meteen opgeslagen. **Uitzetten** verwijdert je apparaat van de site.
+
+**iPhone en iPad:** Apple staat meldingen alleen toe als de pagina op je beginscherm staat (iOS 16.4 of nieuwer). [Zet hem daar](#add-to-home-screen), open hem vanaf daar en druk op **Meldingen**.
+
+**Vertrouw er niet alleen op.** Een melding kan te laat komen of uitblijven: je apparaat kan offline zijn of stroom besparen, of deze site kan gestoord zijn. Volg voor je veiligheid altijd ook de officiële diensten.
+
 <a id="2-the-header-settings-and-status"></a>
 ## 2. De kop: instellingen en status
 
@@ -563,6 +586,7 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
 - **Bijgewerkt:** wanneer de laatste meting binnenkwam, en de versie van de stationssoftware.
 - **Feedback sturen:** opent een klein formulier om de eigenaar van de site iets te laten weten dat niet klopt, een idee, of een vertaling die beter kan. Kies waar het over gaat, schrijf je bericht (tot 1.000 tekens) en, alleen als je een antwoord wilt, je e-mailadres, en druk op **Versturen**. Het bericht gaat alleen naar de eigenaar van de site, die het in het beheergedeelte van de site leest; het wordt niet naar een ander bedrijf gestuurd. Meegestuurd worden de taal van de pagina, de getoonde plaats en de naam van je browser, verder niets. Je kunt een paar berichten per dag sturen. Sluit het formulier met ✕, Esc of een klik ernaast: wat je hebt getypt, blijft staan tot het verstuurd is. (De eigenaar kan het formulier uitzetten; de link is dan weg.)
 - **Zet op beginscherm** (alleen iPhone en iPad): de stappen om [de pagina op je beginscherm te zetten](#add-to-home-screen).
+- **Meldingen** (als de eigenaar van de site ze aanbiedt): hetzelfde venster als de knop **Meldingen** in de kop; zie [Meldingen op je telefoon of computer](#alerts).
 - **Bronnen:** links naar elke gegevensbron die de pagina gebruikt:
   - het Davis-station en CumulusMX
   - Xweather en Open-Meteo (heeft de eigenaar voor de verwachting van het station één weermodel gekozen, zoals JMA of ECMWF, dan noemt de voettekst het)
@@ -580,6 +604,7 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
   - **Bescherming tegen misbruik:** om misbruik te voorkomen wordt een onherkenbaar gemaakte vorm van je internetadres één dag bewaard.
   - **Anonieme paginatellingen:** de eigenaar van de site ziet hoe vaak de pagina elke dag bekeken werd, en dagtotalen van een paar keuzes (taal, eenheden, thema, telefoon of computer, de bekeken plaats, het land en de site die hierheen linkte). Niets wat jou herkenbaar maakt wordt bewaard, en er wordt helemaal niets geteld als je browser vraagt om niet gevolgd te worden (Do Not Track of Global Privacy Control). Als een deel van de pagina in je browser misgaat, worden de foutmelding en de naam van de browser verstuurd zodat het opgelost kan worden.
   - **Feedback:** als je feedback stuurt, wordt je bericht (en je e-mailadres, als je dat geeft) bewaard tot de eigenaar van de site het verwijdert.
+  - **Meldingen:** alleen als je ze aanzet, bewaart deze site het adres dat je browser daarvoor geeft, twee sleutels die ze versleutelen en je keuzes. Geen naam, e-mailadres of positie. De berichten gaan via de pushdienst van de maker van je browser (Apple, Google, Mozilla of Microsoft), die ze niet kan lezen. Alles wordt gewist als je ze uitzet, en ook na een jaar waarin je de pagina niet hebt geopend.
   - **Windy:** komt de radarkaart van Windy.com, dan is dat een aparte dienst met een eigen privacybeleid.
 
 <a id="17-station-data-and-estimated-data"></a>

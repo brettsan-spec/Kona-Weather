@@ -624,6 +624,17 @@ html.light .fbin2[aria-invalid=true]{border-color:#b91c1c}
 .a2ol li::before{content:counter(a2) ".";font-weight:700;min-width:1.2rem}
 .a2ol svg{width:1.35rem;height:1.35rem;color:var(--acc)}
 .a2act{margin-top:.8rem}
+/* Alerts on this device (alerts.js): the bell in the header, dialog = .fbdlg */
+#aldlg [hidden],.alb1,.alset .alb0{display:none}.alset .alb1{display:block;color:var(--acc)}
+#alform{margin-top:.5rem} #alios p{margin:.6rem 0 0}
+.alrows{display:flex;flex-direction:column}
+.alrows>*{border-top:1px solid color-mix(in srgb,var(--fg) 14%,var(--pbg))} .alrows>.alsub,.alrows>.alq{border-top:0;padding-left:1.9rem}
+.alrows>label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.65rem;align-items:start;padding-block:.5rem;cursor:pointer;min-height:44px;overflow-wrap:anywhere}
+.alrows>.alsub{padding-top:0}
+.alrows b{display:block;font-weight:600;line-height:1.3} .alrows small{display:block;font-size:.75rem;line-height:1.35;color:color-mix(in srgb,var(--fg) 78%,var(--pbg))}
+.alrows input[type=checkbox]{accent-color:var(--acc);width:1.2rem;height:1.2rem;margin:.05rem 0 0;flex:none}
+.alq{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding-bottom:.6rem} .alq .fbin2{width:6.9rem;padding:.3rem .45rem;min-height:36px} .alq .fbin2:disabled{opacity:.5} .alq small{flex-basis:100%}
+#aldlg .btn{min-height:36px}
 /* ---- Telemetry cards redesign (Wind, Barometer, Rain & sunshine, UV & solar; owner approved 2026-12-14). Plain CSS, not Tailwind classes:
    tailwind.css is a fixed pre-built file. Same tokens in all four: --tline (dividers), .tbadge (status badges), .tgrid (label | value rows),
    .tpair (two-cell strip: label over value). Every badge keeps the page text colour on a light tint, so AA holds in both themes. */

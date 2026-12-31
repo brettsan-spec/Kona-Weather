@@ -89,6 +89,29 @@ Samsung Internet: unten rechts **≡**, dann **Seite hinzufügen zu**, dann **St
 
 Zum Entfernen löschen Sie sie wie jede andere App (auf dem Smartphone: Symbol gedrückt halten).
 
+<a id="alerts"></a>
+
+### Meldungen auf Smartphone oder Computer
+
+Die Seite kann eine Benachrichtigung an Ihr Smartphone oder Ihren Computer senden, wenn sich beim Wetter **an der Station** etwas tut, auch wenn die Seite geschlossen ist. Der Betreiber der Website entscheidet, ob er das anbietet; gibt es in der Kopfzeile keinen Knopf **Meldungen** (eine Glocke), ist es ausgeschaltet.
+
+Drücken Sie **Meldungen**, wählen Sie aus, was Sie möchten, drücken Sie **Einschalten** und erlauben Sie Benachrichtigungen, wenn der Browser fragt. **Test senden** zeigt, wie eine Meldung aussieht.
+
+<img src="images/alerts.webp" alt="Das Fenster Meldungen mit seiner Auswahl: amtliche Warnungen, Hinweise, Blitze, Frost und Ruhezeit" width="480">
+
+*Die Auswahl hinter dem Knopf Meldungen (auf Englisch).*
+
+- **Amtliche Warnungen:** wenn eine neue Wetterwarnung für die Station herausgegeben wird. **Auch Hinweise** ergänzt die weniger ernsten, die häufiger kommen. Was beim Einschalten schon gilt, steht auf der Seite und wird nicht gemeldet.
+- **Blitze in der Nähe:** Blitze im Umkreis von 25 km (16 mi) um die Station, einmal pro Gewitter.
+- **Frost heute Nacht:** um 18:00, wenn die Nacht laut Vorhersage auf 2 °C (36 °F) oder darunter abkühlt. Im Hochwinter, wenn die meisten Nächte so kalt sind, kommt nichts.
+- **Nachts ruhig:** nichts zwischen den beiden eingestellten Zeiten (anfangs 22:00 bis 07:00, Uhrzeit an der Station), außer Warnungen vor Lebensgefahr.
+
+Eine Auswahl, die Sie nicht sehen, gibt es für diese Station nicht. Zum Ändern drücken Sie erneut **Meldungen**: Änderungen werden sofort gespeichert. **Ausschalten** löscht Ihr Gerät von der Website.
+
+**iPhone und iPad:** Apple erlaubt Meldungen nur, wenn die Seite auf dem Home-Bildschirm liegt (iOS 16.4 oder neuer). [Fügen Sie sie hinzu](#add-to-home-screen), öffnen Sie sie von dort und drücken Sie **Meldungen**.
+
+**Verlassen Sie sich nicht allein darauf.** Eine Meldung kann sich verspäten oder ausbleiben: Ihr Gerät ist vielleicht offline oder spart Strom, oder diese Website ist gestört. Beachten Sie zu Ihrer Sicherheit immer auch die amtlichen Dienste.
+
 <a id="2-the-header-settings-and-status"></a>
 ## 2. Die Kopfzeile: Einstellungen und Status
 
@@ -563,6 +586,7 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
 - **Aktualisiert:** wann der neueste Messwert eintraf, und die Version der Stationssoftware.
 - **Feedback senden:** öffnet ein kleines Formular, um dem Betreiber der Seite etwas mitzuteilen, das nicht richtig aussieht, eine Idee oder eine Übersetzung, die besser sein könnte. Wählen Sie, worum es geht, schreiben Sie Ihre Nachricht (bis zu 1.000 Zeichen) und, nur wenn Sie eine Antwort möchten, Ihre E-Mail-Adresse, dann drücken Sie **Senden**. Die Nachricht geht nur an den Betreiber der Seite, der sie im Admin-Bereich liest; sie wird an kein anderes Unternehmen gesendet. Mitgesendet werden die Sprache der Seite, der angezeigte Ort und der Name Ihres Browsers, sonst nichts. Sie können einige Nachrichten pro Tag senden. Schließen Sie das Formular mit ✕, Esc oder einem Klick daneben: Was Sie getippt haben, bleibt erhalten, bis es gesendet ist. (Der Betreiber kann das Formular ausschalten; der Link verschwindet dann.)
 - **Zum Home-Bildschirm** (nur iPhone und iPad): die Schritte, um [die Seite auf den Startbildschirm zu legen](#add-to-home-screen).
+- **Meldungen** (wenn der Betreiber sie anbietet): dasselbe Fenster wie der Knopf **Meldungen** in der Kopfzeile; siehe [Meldungen auf Smartphone oder Computer](#alerts).
 - **Datenquellen:** Links zu allen Datenquellen, die die Seite verwendet:
   - die Davis-Station und CumulusMX
   - Xweather und Open-Meteo (hat der Betreiber für die Vorhersage der Station ein bestimmtes Wettermodell gewählt, etwa JMA oder ECMWF, nennt die Fußzeile es)
@@ -580,6 +604,7 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
   - **Schutz vor Missbrauch:** Um Missbrauch zu verhindern, wird eine verschlüsselte Form Ihrer Internetadresse einen Tag lang gespeichert.
   - **Anonyme Seitenaufrufe:** Der Betreiber der Seite sieht, wie oft die Seite jeden Tag aufgerufen wurde, und Tagessummen einiger Auswahlen (Sprache, Einheiten, Design, Smartphone oder Computer, der angesehene Ort, das Land und die Seite, die hierher verlinkt hat). Nichts, was Sie identifiziert, wird gespeichert, und gar nichts wird gezählt, wenn Ihr Browser darum bittet, nicht verfolgt zu werden (Do Not Track oder Global Privacy Control). Schlägt ein Teil der Seite in Ihrem Browser fehl, werden die Fehlermeldung und der Name des Browsers gesendet, damit es behoben werden kann.
   - **Feedback:** Wenn Sie Feedback senden, wird Ihre Nachricht (und Ihre E-Mail-Adresse, falls angegeben) gespeichert, bis der Betreiber der Seite sie löscht.
+  - **Meldungen:** nur wenn Sie sie einschalten, speichert diese Website die Adresse, die Ihr Browser dafür vergibt, zwei Schlüssel zum Verschlüsseln und Ihre Auswahl. Kein Name, keine E-Mail-Adresse, kein Standort. Die Nachrichten laufen über den Push-Dienst des Browserherstellers (Apple, Google, Mozilla oder Microsoft), der sie nicht lesen kann. Beim Ausschalten wird alles gelöscht, ebenso nach einem Jahr, in dem Sie die Seite nicht geöffnet haben.
   - **Windy:** Kommt die Radarkarte von Windy.com, ist sie ein eigener Dienst mit eigener Datenschutzerklärung.
 
 <a id="17-station-data-and-estimated-data"></a>

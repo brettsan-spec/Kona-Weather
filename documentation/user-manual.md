@@ -86,6 +86,29 @@ Samsung Internet: tap **≡** at the bottom right, then **Add page to**, then **
 
 To remove it, delete it like any other app (on a phone: press and hold the icon).
 
+<a id="alerts"></a>
+
+### Alerts on your phone or computer
+
+The page can send a notification to your phone or computer when something happens in the weather **at the home station**, even when the page is closed. The site owner decides whether to offer this; if there is no **Alerts** button (a bell) in the header, it is switched off.
+
+Press **Alerts**, choose what you want, press **Switch on** and allow notifications when your browser asks. **Send a test** shows what an alert looks like.
+
+<img src="images/alerts.webp" alt="The Alerts window with its choices: official warnings, advisories, lightning, frost and quiet hours" width="480">
+
+*The choices behind the Alerts button.*
+
+- **Official warnings:** when a new weather warning is issued for the station. **Advisories too** adds the less serious ones, which come more often. Warnings already in force when you switch on are on the page, so you aren't told about them again.
+- **Lightning nearby:** lightning within 25 km (16 mi) of the station, once for each storm.
+- **Frost tonight:** at 18:00 when the night is forecast to fall to 2 °C (36 °F) or lower. In midwinter, when most nights are that cold, it stays silent.
+- **Quiet at night:** nothing between the two times you set (22:00 to 07:00 to start with, in the station's time zone), except warnings of danger to life.
+
+A choice you don't see isn't available for this station. To change something, press **Alerts** again: changes are saved at once. **Switch off** removes your device from the site.
+
+**iPhone and iPad:** Apple allows alerts only when the page is on your Home Screen (iOS 16.4 or newer). [Add it](#add-to-home-screen), open it from there and press **Alerts**.
+
+**Don't rely on it alone.** An alert can be late or fail to arrive: your device may be offline or saving power, or this site may be down. For your safety, always follow the official services too.
+
 ## 2. The header: settings and status
 
 The top of the page shows the place name and a row of small buttons, called "chips".
@@ -545,6 +568,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
 - **Updated:** when the latest reading arrived, and the version of the station software.
 - **Send feedback:** opens a small form to tell the site owner about something that doesn't look right, an idea, or a translation that could be better. Choose what it is about, write your message (up to 1,000 characters) and, only if you would like a reply, your email address, then press **Send**. The message goes only to the site owner, who reads it in the site's admin area; it is not sent to any other company. With it go the page's language, the place shown and your browser's name, nothing else. You can send a few messages a day. Close the form with ✕, Esc or a click outside it: what you typed stays until it has been sent. (The owner can switch the form off; the link is then gone.)
 - **Add to Home Screen** (iPhone and iPad only): the steps for [putting the page on your home screen](#add-to-home-screen).
+- **Alerts** (when the site owner offers them): the same window as the **Alerts** button in the header; see [Alerts on your phone or computer](#alerts).
 - **Data credits:** links to every data source used by the page:
   - the Davis station and CumulusMX
   - Xweather and Open-Meteo (when the site owner has chosen one weather model for the home forecast, such as JMA or ECMWF, the footer names it)
@@ -562,6 +586,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
   - **Abuse protection:** to prevent abuse, a scrambled form of your internet address is kept for one day.
   - **Anonymous page counts:** the site owner sees how many times the page was viewed each day, and daily totals of a few choices (language, units, theme, phone or computer, the place looked at, the country and the site that linked here). Nothing that identifies you is kept, and nothing at all is counted if your browser asks not to be tracked (Do Not Track or Global Privacy Control). If part of the page fails in your browser, the error message and the browser's name are sent so it can be fixed.
   - **Feedback:** if you send feedback, your message (and your email address, if you give one) is kept until the site owner deletes it.
+  - **Alerts:** only if you switch them on, this site keeps the address your browser gives it for notifications, two keys that encrypt them, and your choices. No name, email address or position. The messages travel through the push service of your browser's maker (Apple, Google, Mozilla or Microsoft), which can't read them. Switching alerts off deletes all of it, and so does a year without opening the page.
   - **Windy:** if the radar map comes from Windy.com, it is a separate service with its own privacy policy.
 
 ## 17. Station data and estimated data

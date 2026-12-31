@@ -1,0 +1,4 @@
+# Used by lib/alerts.php only where PHP finds no OpenSSL settings of its own (some Windows installs): making a key needs a settings file to exist.
+[req]
+distinguished_name = dn
+[dn]

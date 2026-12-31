@@ -161,6 +161,7 @@ function status_sections(): array {
   // Renamed 2026-12-05 (lightning_watch.php → every_minute.php): the old name still works through a stand-in, but say so until the NAS task is changed
   if ($ran && !empty($HS['oldname'])) $T[] = st_item('Every-minute task name', 'warn', 'still started as tools/lightning_watch.php (old name)',
       'It works, but please change the command in Task Scheduler to tools/every_minute.php (same PHP path). Then tools/lightning_watch.php can be deleted.');
+  require_once __DIR__ . '/alertspage.php'; if ($x = ap_status()) $T[] = $x;   // alerts on visitors' phones, only while on
   // The two lists (lib/lists.php): the airport list ships with the site, the every-minute task renews both
   require_once "$root/lib/lists.php"; $ap = airports_src(); $al = lists_state(airports_dir());
   $fail = fn(array $s) => $s['err'] ? 'The last automatic try (' . ago_txt((int)$s['try']) . ') failed: ' . rtrim($s['err'], '. ') . '. ' : '';

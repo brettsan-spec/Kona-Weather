@@ -1,8 +1,8 @@
 <?php
 /* =============================================================================
    manifest.php — the web app manifest, so visitors can add the page to their phone's home screen or install it on a computer
-   (release 1.4.0, 2026-12-24). Basic on purpose: no service worker, so nothing is stored for offline use and the page always
-   loads fresh. Name and description in the page's language (?lang=xx, as index.php links it; else the visitor's browser), from
+   (release 1.4.0, 2026-12-24). Basic on purpose: nothing is stored for offline use and the page always loads fresh (sw.js, since
+   2026-12-31, only shows phone alerts, for visitors who switched them on). Name and description in the page's language (?lang=xx, as index.php links it; else the visitor's browser), from
    the same texts as the page title (lib/seo.php). Icons follow the station's season, like the favicon; a phone keeps the one it
    got when the page was added. Relative addresses, so it works in a folder such as /pws/. No input besides ?lang, no outside calls.
    ============================================================================= */

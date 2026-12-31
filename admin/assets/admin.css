@@ -651,3 +651,7 @@ input[name=otp][aria-invalid=true]{border-color:var(--bad)!important;box-shadow:
 .mvbar{display:flex;justify-content:space-between;gap:1rem;font-size:.9rem;font-variant-numeric:tabular-nums}
 @media (max-width:760px){.mvsteps a{justify-content:center}.mvsteps .mvl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.mvbody{padding-left:1rem}}   /* phones: five numbered circles; the names stay for screen readers and the line above names the next step */
 .acall.mvok .ahint{color:var(--fg)}   /* the muted grey was 4.08:1 on the dark green */
+/* Phone alerts page (2026-12-31): how many alerts were sent; a real table on phones too, it is only four narrow columns */
+.aptbl{border-collapse:collapse;width:100%;max-width:34rem;margin:.6rem 0;font-variant-numeric:tabular-nums}
+.aptbl th,.aptbl td{padding:.45rem .6rem;border-bottom:1px solid var(--line);text-align:right;font-weight:400}
+.aptbl th:first-child{text-align:left}.aptbl thead th{background:var(--card2);font-size:.8rem;font-weight:700}

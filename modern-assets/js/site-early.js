@@ -1,7 +1,7 @@
 /* =============================================================================
    modern-assets/js/site-early.js
    LOAD ORDER: in <head>, right after site-settings.php (which declares SITE) and before the dashboard scripts.
-   DECLARES (7): SITE (kept if site-settings.php already set it, else {} = the original layout and look), cardOn, siteOrder, siteNotice,
+   DECLARES (9): SITE (kept if site-settings.php already set it, else {} = the original layout and look), cardOn, siteOrder, siteNotice, a2hs, alSup,
              SITE_V, siteSend, siteHit (anonymous visitor counts + error reports to hit.php, 2026-12-05)
    NEEDS AT LOAD TIME: nothing (SITE is optional: without PHP or a saved layout the page keeps its original order).
    USES AT RUN TIME: siteHit only: core.js isHome, U; config.js LOC; i18n-early.js LANG (all checked with typeof).
@@ -33,6 +33,7 @@ function cardOn(id) { return !((SITE.cards || {}).off || []).includes(id); }
     if (!ls('loc') && !(q.get('lat') && q.get('lon')) && ls('plwelcome') !== 'done') css.push('#plwelcome[hidden]{display:flex}');
   }
   { const h = a2hs(); if (h && h.bar) css.push('#a2bar[hidden]{display:flex}'); }   // drawn from the first paint too; home-screen.js removes this rule
+  if (!alSup()) css.push('.alonly{display:none!important}');   // alerts (widgets/alerts.js): switched off here, or this browser can't
   const L = SITE.look || {}, a = L.acc || {}, hx = v => /^#[0-9a-f]{6}$/.test(v || '');
   // "html:root" (more specific than base.css :root, which loads after this <style>)
   if (['d', 't', 'l', 'bh'].every(k => hx(a[k]))) css.push(`html:root{--accd:${a.d};--acct:${a.t};--accl:${a.l};--accb:${a.l};--accbh:${a.bh}}`);
@@ -59,6 +60,14 @@ function a2hs() {
   const welcome = cardOn('places') && !ls('loc') && !ls('plstart') && !(q.get('lat') && q.get('lon')) && ls('plwelcome') !== 'done';
   const v = +((ua.match(/Version\/(\d+)/) || [])[1] || 0);
   return { bar: pv || (!welcome && ls('a2hs') !== 'done'), dots: pv && !ios ? true : v >= 26 && !/CriOS|FxiOS|EdgiOS/.test(ua) };
+}
+// Alerts on this device (2026-12-31, widgets/alerts.js): '' = not offered, 'ok', or 'ios' = an iPhone / iPad browser tab, where Apple allows them only in the
+// Home Screen app. Needs https, a service worker and the Push API; SITE.alerts = the site's public key, only sent while the owner has alerts on.
+function alSup() {
+  if (!SITE.alerts || !window.isSecureContext) return '';
+  const n = navigator; if ('serviceWorker' in n && 'PushManager' in window && 'Notification' in window) return 'ok';
+  const app = n.standalone || matchMedia('(display-mode:standalone)').matches;
+  return !app && (/iPhone|iPad|iPod/.test(n.userAgent) || (/Macintosh/.test(n.userAgent) && n.maxTouchPoints > 1)) && /Safari\//.test(n.userAgent) ? 'ios' : '';
 }
 // Header notice from the admin area (2026-12-05): SITE.notice = {html, kind 'info'|'warn', id, until (ms) | null}, sent only while it
 // should show. html is built by admin/lib/site.php notice_html() (everything escaped, then only <b> <i> <u>); checked again here and

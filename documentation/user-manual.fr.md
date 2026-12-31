@@ -89,6 +89,29 @@ Samsung Internet : touchez **≡** en bas à droite, puis **Ajouter la page à**
 
 Pour l'enlever, supprimez-la comme n'importe quelle application (sur un téléphone : appui long sur l'icône).
 
+<a id="alerts"></a>
+
+### Notifications sur votre téléphone ou ordinateur
+
+La page peut envoyer une notification à votre téléphone ou ordinateur quand il se passe quelque chose dans la météo **de la station**, même quand la page est fermée. Le propriétaire du site décide de le proposer ou non ; s’il n’y a pas de bouton **Notifications** (une cloche) dans l’en-tête, la fonction est désactivée.
+
+Appuyez sur **Notifications**, choisissez ce que vous voulez, appuyez sur **Activer** et autorisez les notifications quand le navigateur le demande. **Envoyer un test** montre à quoi elles ressemblent.
+
+<img src="images/alerts.webp" alt="La fenêtre Notifications et ses choix : alertes officielles, avis, foudre, gel et heures de silence" width="480">
+
+*Les choix du bouton Notifications (en anglais).*
+
+- **Alertes officielles :** quand une nouvelle alerte météo est émise pour la station. **Aussi les avis de moindre gravité** ajoute les moins graves, plus fréquents. Celles déjà en vigueur au moment de l’activation sont visibles sur la page et ne sont donc pas envoyées.
+- **Foudre à proximité :** foudre à moins de 25 km (16 mi) de la station, une fois par orage.
+- **Gel cette nuit :** à 18:00 quand la nuit doit descendre à 2 °C (36 °F) ou moins. En plein hiver, quand la plupart des nuits sont aussi froides, rien n’est envoyé.
+- **Silence la nuit :** rien entre les deux heures choisies (au départ de 22:00 à 07:00, heure de la station), sauf les alertes de danger de mort.
+
+Un choix que vous ne voyez pas n’est pas disponible pour cette station. Pour modifier quelque chose, appuyez de nouveau sur **Notifications** : les changements sont enregistrés aussitôt. **Désactiver** supprime votre appareil du site.
+
+**iPhone et iPad :** Apple n’autorise les notifications que si la page est sur l’écran d’accueil (iOS 16.4 ou plus récent). [Ajoutez-la](#add-to-home-screen), ouvrez-la depuis cet écran et appuyez sur **Notifications**.
+
+**Ne comptez pas uniquement dessus.** Une notification peut arriver en retard ou ne pas arriver : appareil hors ligne ou en économie d’énergie, ou site en panne. Pour votre sécurité, suivez toujours aussi les services officiels.
+
 <a id="2-the-header-settings-and-status"></a>
 ## 2. L'en-tête : réglages et état
 
@@ -563,6 +586,7 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
 - **Mis à jour :** l'heure d'arrivée de la dernière mesure et la version du logiciel de la station.
 - **Envoyer un avis :** ouvre un petit formulaire pour signaler au responsable du site quelque chose qui ne semble pas correct, une idée ou une traduction qui pourrait être meilleure. Choisissez de quoi il s'agit, écrivez votre message (jusqu'à 1 000 caractères) et, seulement si vous souhaitez une réponse, votre adresse e-mail, puis appuyez sur **Envoyer**. Le message ne parvient qu'au responsable du site, qui le lit dans l'espace d'administration ; il n'est envoyé à aucune autre entreprise. Il est accompagné de la langue de la page, du lieu affiché et du nom de votre navigateur, rien d'autre. Vous pouvez envoyer quelques messages par jour. Fermez le formulaire avec ✕, Échap ou un clic à l'extérieur : ce que vous avez tapé reste jusqu'à l'envoi. (Le responsable peut désactiver le formulaire ; le lien disparaît alors.)
 - **Sur l'écran d'accueil** (iPhone et iPad uniquement) : les étapes pour [mettre la page sur l'écran d'accueil](#add-to-home-screen).
+- **Notifications** (si le propriétaire du site les propose) : la même fenêtre que le bouton **Notifications** de l’en-tête ; voir [Notifications sur votre téléphone ou ordinateur](#alerts).
 - **Crédits des données :** des liens vers toutes les sources de données utilisées par la page :
   - la station Davis et CumulusMX
   - Xweather et Open-Meteo (si le propriétaire du site a choisi un modèle précis pour les prévisions de la station, comme JMA ou ECMWF, le pied de page le nomme)
@@ -580,6 +604,7 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
   - **Protection contre les abus :** pour prévenir les abus, une forme brouillée de votre adresse internet est conservée un jour.
   - **Comptage anonyme des visites :** le responsable du site voit combien de fois la page a été vue chaque jour, et les totaux quotidiens de quelques choix (langue, unités, thème, téléphone ou ordinateur, le lieu consulté, le pays et le site qui a mené ici). Rien qui vous identifie n'est conservé, et rien du tout n'est compté si votre navigateur demande à ne pas être suivi (Do Not Track ou Global Privacy Control). Si une partie de la page échoue dans votre navigateur, le message d'erreur et le nom du navigateur sont envoyés pour pouvoir corriger le problème.
   - **Avis :** si vous envoyez un avis, votre message (et votre adresse e-mail, si vous l'indiquez) est conservé jusqu'à ce que le responsable du site le supprime.
+  - **Notifications :** seulement si vous les activez, ce site conserve l’adresse que votre navigateur lui donne à cet effet, deux clés qui les chiffrent et vos choix. Ni nom, ni adresse e-mail, ni position. Les messages passent par le service de l’éditeur de votre navigateur (Apple, Google, Mozilla ou Microsoft), qui ne peut pas les lire. Tout est effacé quand vous les désactivez, ou après un an sans ouvrir la page.
   - **Windy :** si la carte radar vient de Windy.com, il s'agit d'un service distinct avec sa propre politique de confidentialité.
 
 <a id="17-station-data-and-estimated-data"></a>

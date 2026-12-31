@@ -89,6 +89,29 @@ Samsung Internet: tocca **≡** in basso a destra, poi **Aggiungi pagina a**, po
 
 Per toglierla, eliminala come qualsiasi altra app (sul telefono: tieni premuta l'icona).
 
+<a id="alerts"></a>
+
+### Notifiche sul telefono o sul computer
+
+La pagina può inviare una notifica al tuo telefono o computer quando succede qualcosa nel meteo **della stazione**, anche quando la pagina è chiusa. È il proprietario del sito a decidere se offrirlo; se nell’intestazione non c’è il pulsante **Notifiche** (una campana), la funzione è disattivata.
+
+Premi **Notifiche**, scegli ciò che vuoi, premi **Attiva** e consenti le notifiche quando il browser lo chiede. **Invia una prova** mostra come appare una notifica.
+
+<img src="images/alerts.webp" alt="La finestra Notifiche con le sue scelte: allerte ufficiali, avvisi minori, fulmini, gelo e ore di silenzio" width="480">
+
+*Le scelte del pulsante Notifiche (in inglese).*
+
+- **Allerte ufficiali:** quando viene emessa una nuova allerta meteo per la stazione. **Anche gli avvisi minori** aggiunge quelli meno gravi, più frequenti. Quelle già in vigore al momento dell’attivazione sono visibili sulla pagina e non vengono inviate.
+- **Fulmini nelle vicinanze:** fulmini entro 25 km (16 mi) dalla stazione, una volta per temporale.
+- **Gelo stanotte:** alle 18:00 quando si prevede che la notte scenda a 2 °C (36 °F) o meno. In pieno inverno, quando quasi tutte le notti sono così fredde, non arriva nulla.
+- **Silenzio di notte:** nulla tra i due orari scelti (all’inizio dalle 22:00 alle 07:00, ora della stazione), tranne le allerte di pericolo per la vita.
+
+Se non vedi una scelta, non è disponibile per questa stazione. Per cambiare qualcosa premi di nuovo **Notifiche**: le modifiche vengono salvate subito. **Disattiva** rimuove il tuo dispositivo dal sito.
+
+**iPhone e iPad:** Apple consente le notifiche solo se la pagina è nella schermata Home (iOS 16.4 o successivo). [Aggiungila](#add-to-home-screen), aprila da lì e premi **Notifiche**.
+
+**Non affidarti solo a questo.** Una notifica può arrivare in ritardo o non arrivare: il dispositivo può essere offline o in risparmio energetico, o questo sito può non funzionare. Per la tua sicurezza segui sempre anche i servizi ufficiali.
+
 <a id="2-the-header-settings-and-status"></a>
 ## 2. L'intestazione: impostazioni e stato
 
@@ -563,6 +586,7 @@ Tre pannelli che riassumono i dati a lungo termine. Il titolo dice "Totali e rec
 - **Aggiornato:** quando è arrivata l'ultima lettura, e la versione del programma della stazione.
 - **Invia un commento:** apre un piccolo modulo per far sapere al proprietario del sito qualcosa che non va, un'idea, o una traduzione da migliorare. Scegli l'argomento, scrivi il messaggio (fino a 1.000 caratteri) e, solo se vuoi una risposta, il tuo indirizzo e-mail, e premi **Invia**. Il messaggio va solo al proprietario del sito, che lo legge nell'area di amministrazione del sito; non viene inviato a nessun'altra azienda. Insieme vengono inviati la lingua della pagina, il luogo mostrato e il nome del tuo browser, nient'altro. Puoi inviare alcuni messaggi al giorno. Chiudi il modulo con ✕, Esc o un clic fuori: quello che hai scritto resta finché non viene inviato. (Il proprietario può disattivare il modulo; il link allora sparisce.)
 - **Aggiungi alla schermata Home** (solo iPhone e iPad): i passaggi per [mettere la pagina nella schermata Home](#add-to-home-screen).
+- **Notifiche** (se il proprietario del sito le offre): la stessa finestra del pulsante **Notifiche** nell’intestazione; vedi [Notifiche sul telefono o sul computer](#alerts).
 - **Fonti:** link a ogni fonte di dati che la pagina usa:
   - la stazione Davis e CumulusMX
   - Xweather e Open-Meteo (se il proprietario del sito ha scelto un modello preciso per le previsioni della stazione, come JMA o ECMWF, il piè di pagina lo indica)
@@ -580,6 +604,7 @@ Tre pannelli che riassumono i dati a lungo termine. Il titolo dice "Totali e rec
   - **Protezione dagli abusi:** per evitare abusi, una forma resa irriconoscibile del tuo indirizzo internet viene conservata per un giorno.
   - **Conteggi anonimi delle pagine:** il proprietario del sito vede quante volte la pagina è stata vista ogni giorno, e i totali giornalieri di alcune scelte (lingua, unità, tema, telefono o computer, il luogo guardato, il paese e il sito che ha portato qui). Non viene conservato nulla che ti renda riconoscibile, e non si conta proprio niente se il tuo browser chiede di non essere tracciato (Do Not Track o Global Privacy Control). Se una parte della pagina si guasta nel tuo browser, vengono inviati il messaggio d'errore e il nome del browser perché si possa correggere.
   - **Commenti:** se invii un commento, il messaggio (e il tuo indirizzo e-mail, se lo dai) viene conservato finché il proprietario del sito non lo cancella.
+  - **Notifiche:** solo se le attivi, questo sito conserva l’indirizzo che il browser gli fornisce per inviarle, due chiavi che le cifrano e le tue scelte. Nessun nome, indirizzo email o posizione. I messaggi passano dal servizio push del produttore del browser (Apple, Google, Mozilla o Microsoft), che non può leggerli. Tutto viene cancellato quando le disattivi, o dopo un anno senza aprire la pagina.
   - **Windy:** se la mappa radar è di Windy.com, è un servizio separato con la propria informativa sulla privacy.
 
 <a id="17-station-data-and-estimated-data"></a>

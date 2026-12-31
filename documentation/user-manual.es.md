@@ -89,6 +89,29 @@ Samsung Internet: toca **≡** abajo a la derecha, luego **Añadir página a** y
 
 Para quitarla, bórrala como cualquier otra app (en el móvil: mantén pulsado el icono).
 
+<a id="alerts"></a>
+
+### Avisos en tu teléfono u ordenador
+
+La página puede enviar una notificación a tu teléfono u ordenador cuando ocurre algo en el tiempo **de la estación**, incluso con la página cerrada. El responsable del sitio decide si lo ofrece; si no hay un botón **Avisos** (una campana) en la cabecera, está desactivado.
+
+Pulsa **Avisos**, elige lo que quieres, pulsa **Activar** y permite las notificaciones cuando el navegador lo pregunte. **Enviar una prueba** muestra cómo es un aviso.
+
+<img src="images/alerts.webp" alt="La ventana Avisos con sus opciones: avisos oficiales, avisos leves, rayos, helada y horas de silencio" width="480">
+
+*Las opciones del botón Avisos (en inglés).*
+
+- **Avisos oficiales:** cuando se emite un nuevo aviso meteorológico para la estación. **También los avisos leves** añade los menos graves, que son más frecuentes. Los que ya están en vigor al activarlos se ven en la página, así que no se envían.
+- **Rayos cerca:** rayos a menos de 25 km (16 mi) de la estación, una vez por tormenta.
+- **Helada esta noche:** a las 18:00 cuando se prevé que la noche baje a 2 °C (36 °F) o menos. En pleno invierno, cuando casi todas las noches son así de frías, no se envía.
+- **Silencio por la noche:** nada entre las dos horas que elijas (al principio de 22:00 a 07:00, hora de la estación), salvo avisos de peligro para la vida.
+
+Si no ves una opción, no está disponible para esta estación. Para cambiar algo, pulsa **Avisos** otra vez: los cambios se guardan al momento. **Desactivar** elimina tu dispositivo del sitio.
+
+**iPhone y iPad:** Apple solo permite avisos si la página está en la pantalla de inicio (iOS 16.4 o posterior). [Añádela](#add-to-home-screen), ábrela desde allí y pulsa **Avisos**.
+
+**No dependas solo de esto.** Un aviso puede retrasarse o no llegar: tu dispositivo puede estar sin conexión o ahorrando batería, o este sitio puede estar caído. Por tu seguridad, sigue siempre también los servicios oficiales.
+
 <a id="2-the-header-settings-and-status"></a>
 ## 2. La cabecera: ajustes y estado
 
@@ -563,6 +586,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
 - **Actualizado:** cuándo llegó la última lectura y la versión del programa de la estación.
 - **Enviar comentarios:** abre un pequeño formulario para avisar al responsable del sitio de algo que no parece correcto, una idea o una traducción que podría mejorar. Elige de qué se trata, escribe tu mensaje (hasta 1.000 caracteres) y, solo si quieres una respuesta, tu correo electrónico, y pulsa **Enviar**. El mensaje solo llega al responsable del sitio, que lo lee en el área de administración; no se envía a ninguna otra empresa. Con él van el idioma de la página, el lugar mostrado y el nombre de tu navegador, nada más. Puedes enviar unos pocos mensajes al día. Cierra el formulario con ✕, Esc o un clic fuera: lo que escribiste se conserva hasta que se envíe. (El responsable puede desactivar el formulario; entonces el enlace desaparece.)
 - **Añadir a pantalla de inicio** (solo iPhone y iPad): los pasos para [poner la página en la pantalla de inicio](#add-to-home-screen).
+- **Avisos** (si el responsable del sitio los ofrece): la misma ventana que el botón **Avisos** de la cabecera; véase [Avisos en tu teléfono u ordenador](#alerts).
 - **Créditos de datos:** enlaces a todas las fuentes de datos que usa la página:
   - la estación Davis y CumulusMX
   - Xweather y Open-Meteo (si el dueño del sitio ha elegido un modelo concreto para el pronóstico de la estación, como JMA o ECMWF, el pie de página lo nombra)
@@ -580,6 +604,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
   - **Protección contra abusos:** para evitar abusos, se guarda durante un día una forma codificada de tu dirección de internet.
   - **Recuento anónimo de visitas:** el responsable del sitio ve cuántas veces se vio la página cada día y los totales diarios de algunas opciones (idioma, unidades, tema, móvil u ordenador, el lugar consultado, el país y el sitio que enlazó aquí). No se guarda nada que te identifique, y no se cuenta nada si tu navegador pide no ser rastreado (Do Not Track o Global Privacy Control). Si una parte de la página falla en tu navegador, se envían el mensaje de error y el nombre del navegador para poder corregirlo.
   - **Comentarios:** si envías comentarios, tu mensaje (y tu correo electrónico, si lo das) se guarda hasta que el responsable del sitio lo borre.
+  - **Avisos:** solo si los activas, este sitio guarda la dirección que tu navegador le da para las notificaciones, dos claves que las cifran y tus opciones. Ni nombre, ni correo, ni posición. Los mensajes pasan por el servicio de notificaciones del fabricante de tu navegador (Apple, Google, Mozilla o Microsoft), que no puede leerlos. Todo se borra al desactivar los avisos o tras un año sin abrir la página.
   - **Windy:** si el mapa de radar es de Windy.com, es un servicio aparte con su propia política de privacidad.
 
 <a id="17-station-data-and-estimated-data"></a>

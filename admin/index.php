@@ -815,6 +815,12 @@ if ($p === 'move') {
   if ($post) { $do = (string)($_POST['do'] ?? ''); if ($do === 'step') session_write_close(); mv_post($do); }
   page('Move from CumulusMX', mv_page());
 }
+// ---------------- phone alerts (release 1.6, 2026-12-31: admin/lib/alertspage.php, lib/alerts.php) ----------------
+if ($p === 'alerts') {
+  require_once __DIR__ . '/lib/alertspage.php'; $GLOBALS['ADMIN_CUR'] = 'alerts';
+  if ($post) ap_post((string)($_POST['do'] ?? ''));
+  page('Phone alerts', ap_page());
+}
 // ---------------- uploads: the readings go on to PWSweather, Weather Underground and Windy (2026-12-29, admin/lib/uploadpage.php, lib/uploads.php) ----------------
 if ($p === 'uploads') {
   if (!STATION_LIVE) go('./');
