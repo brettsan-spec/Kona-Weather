@@ -8,7 +8,8 @@
    picking your own accent colour shows at once how it will look and whether it passes the contrast checks (the server works out
    the shades: ?p=look&derive=, the same maths as saving). Status page (2026-12-05): the console chip's details open on hover too.
    Notice page (2026-12-05): B / I / U buttons wrap the selected words in **, * or __ and the preview shows the result.
-   Visitors page (2026-12-05): country codes in the lists (data-cc) get their English names; weeks / months in the numbers table open to their days.
+   Visitors page (2026-12-05): country codes in the lists (data-cc) get their English names; weeks / months in the numbers table open to their days;
+   lists longer than 10 open in their card (vlists, 2027-01-01), with a Find box above 25 rows.
    Station page (2026-12-16): place search, "Use my location", and suggestions for the airport and (Japan) JMA stations.
    Setup guide (2026-12-16): its waiting lines (data-wait) ask the server again every 5 s, and a hidden warning (data-probe) shows when a
    file that .htaccess must block can be opened.
@@ -29,7 +30,7 @@
     }));
     otp();
     document.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', e => { if (!confirm(b.dataset.confirm)) e.preventDefault(); }));
-    layout(); langs(); look(); conChip(); notice(); station(); setup(); menu(); move();
+    layout(); langs(); look(); conChip(); notice(); station(); setup(); menu(); move(); vlists();
     // Discord page: the Custom boxes show only while Custom is chosen (without script they are always shown, and only used with Custom)
     document.querySelectorAll('.dcform').forEach(f => { const c = f.querySelector('.dccustom'); if (!c) return;
       const up = () => { c.hidden = !f.querySelector('[name=preset][value=custom]').checked; };
@@ -42,6 +43,27 @@
     document.querySelectorAll('.vscroll').forEach(el => { el.scrollLeft = el.scrollWidth; });   // phones: charts open on the newest days
     try { const dn = new Intl.DisplayNames(['en'], { type:'region' }); document.querySelectorAll('[data-cc]').forEach(td => { const n = dn.of(td.dataset.cc); if (n && n !== td.dataset.cc) td.textContent = n; }); } catch (e) {}
   });
+
+  // ---------------- Visitors page: "Show all" under a list opens the rows after the 10th; Find narrows them (accents don't matter, so
+  // "sao" finds São Paulo). Closing empties the box and goes back to the top 10. ----------------
+  function vlists() {
+    const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    document.querySelectorAll('.vall').forEach(b => {
+      const card = b.closest('.vlist'), box = card.querySelector('.vbox'), q = card.querySelector('.vfind input'), say = card.querySelector('.vfind [role=status]');
+      const find = () => {
+        const w = plain(q.value); let n = 0;
+        box.querySelectorAll('tr').forEach(r => { const hit = !w || plain(r.cells[0].textContent).includes(w); r.classList.toggle('vno', !hit); if (hit) n++; });
+        say.textContent = !w ? '' : n ? n + ' of ' + b.dataset.n : 'Nothing found'; box.scrollTop = 0;
+      };
+      if (q) { q.addEventListener('input', find); q.addEventListener('keydown', e => { if (e.key === 'Escape' && q.value) { e.preventDefault(); q.value = ''; find(); } }); }
+      b.addEventListener('click', () => {
+        const open = card.classList.toggle('vopen'); b.setAttribute('aria-expanded', String(open));
+        b.firstElementChild.textContent = open ? 'Show top 10 only' : 'Show all ' + b.dataset.n;
+        if (!open) { if (q) { q.value = ''; find(); } box.scrollTop = 0; b.scrollIntoView({ block:'nearest' }); }
+        if (open && box.scrollHeight > box.clientHeight + 1) box.tabIndex = 0; else box.removeAttribute('tabindex');   // a scrolling list can be reached with Tab and moved with the arrow keys
+      });
+    });
+  }
 
   // ---------------- Status page: console chip (a <details>; works without script). Adds: opens while the mouse is over it,
   // a click pins it open, Esc or a click elsewhere closes it (focus back on the chip) ----------------

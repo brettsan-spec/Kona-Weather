@@ -1265,16 +1265,19 @@ if ($p === 'visits') {
     foreach (array_unique([0, intdiv($c - 1, 2), $c - 1]) as $i) $o .= '<text class="vax" x="' . round($L + ($i + .5) * $cw, 1) . '" y="' . ($H - 8) . '" text-anchor="' . ($i === 0 ? 'start' : ($i === $c - 1 ? 'end' : 'middle')) . '">' . h($rows[$k[$i]]['ax'] ?? $dl($k[$i])) . '</text>';
     return $o . '</svg></div>';
   };
-  // a top-10 list with a small bar per row (bar width as an SVG attribute)
-  $list = function (string $title, array $m, callable $name, string $empty = 'Nothing yet.') use ($nf): string {
-    $tot = array_sum($m); $rows = array_slice($m, 0, 10, true);
+  // a list with a small bar per row (bar width as an SVG attribute). The top 10 show; the rest (.vx) are in the page too and the button under
+  // the list opens them in the same card (admin.js vlists; without script all rows show). More than 25 rows: also a Find box (owner's report
+  // 2027-01-01: "and 15 more" was plain text, so the other places and countries could never be seen).
+  $vi = 0;
+  $list = function (string $title, array $m, callable $name, string $empty = 'Nothing yet.', string $find = 'Find in this list') use ($nf, &$vi): string {
+    $tot = array_sum($m); $c = count($m); $top = $m ? max($m) : 1; $id = 'vl' . (++$vi); $i = 0;
     $o = '<section class="acard vlist"><h3>' . h($title) . '</h3>';
     if (!$tot) return $o . '<p class="amuted">' . h($empty) . '</p></section>';
-    $o .= '<table class="atbl vtbl"><tbody>';
-    foreach ($rows as $k => $v) $o .= '<tr><td' . ($name((string)$k) === (string)$k && preg_match('/^[A-Z]{2}$/', (string)$k) ? ' data-cc="' . h($k) . '"' : '') . '>' . h($k === 'other' ? 'Others' : $name((string)$k)) . '</td><td class="vnum">' . $nf($v) . '</td><td class="vpct">' . round($v / $tot * 100) . ' %</td>'
-      . '<td class="vbarc" aria-hidden="true"><svg viewBox="0 0 100 8" preserveAspectRatio="none"><rect class="vtrack" width="100" height="8" rx="4"/><rect class="vbar" width="' . max(2, round($v / max($rows) * 100)) . '" height="8" rx="4"/></svg></td></tr>';
-    if (count($m) > 10) $o .= '<tr><td colspan="4" class="amuted">and ' . (count($m) - 10) . ' more</td></tr>';
-    return $o . '</tbody></table></section>';
+    if ($c > 25) $o .= '<div class="vfind"><input type="search" aria-label="' . h($find) . '" placeholder="' . h($find) . '" maxlength="60" autocomplete="off" aria-controls="' . $id . '"><span class="ahint" role="status"></span></div>';
+    $o .= '<div class="vbox" id="' . $id . '"' . ($c > 10 ? ' role="region" aria-label="' . h($title) . '"' : '') . '><table class="atbl vtbl"><tbody>';
+    foreach ($m as $k => $v) $o .= '<tr' . (++$i > 10 ? ' class="vx"' : '') . '><td' . ($name((string)$k) === (string)$k && preg_match('/^[A-Z]{2}$/', (string)$k) ? ' data-cc="' . h($k) . '"' : '') . '>' . h($k === 'other' ? 'Others' : $name((string)$k)) . '</td><td class="vnum">' . $nf($v) . '</td><td class="vpct">' . ($v / $tot < .005 ? '&lt;1' : round($v / $tot * 100)) . ' %</td>'
+      . '<td class="vbarc" aria-hidden="true"><svg viewBox="0 0 100 8" preserveAspectRatio="none"><rect class="vtrack" width="100" height="8" rx="4"/><rect class="vbar" width="' . max(2, round($v / $top * 100)) . '" height="8" rx="4"/></svg></td></tr>';
+    return $o . '</tbody></table></div>' . ($c > 10 ? '<button type="button" class="abtn vall" aria-expanded="false" aria-controls="' . $id . '" data-n="' . $nf($c) . '"><span>Show all ' . $nf($c) . '</span><span class="asr">: ' . h($title) . '</span></button>' : '') . '</section>';
   };
   // Days grouped into weeks (Monday first) or calendar months, newest last; each group knows its days, its sums and whether it is
   // partial (the period starts or ends inside it). Owner's request 2026-12-05: a year as 365 table rows was too long.
@@ -1335,8 +1338,8 @@ if ($p === 'visits') {
     . '</section>'
     . '<h2 class="vh2">What visitors look at and use</h2><div class="vlists">'
     . $list('The station or another place', array_filter(['At the station' => $S['home'], 'Another place' => $S['place']]), fn($k) => $k)
-    . $list('Places looked at', $S['pl'], fn($k) => $k, 'No visitor has looked at another place yet.')
-    . $list('Countries', $S['cc'], $ccName, 'Shown when the site is behind Cloudflare, which tells the server each visitor\'s country.')
+    . $list('Places looked at', $S['pl'], fn($k) => $k, 'No visitor has looked at another place yet.', 'Find a place')
+    . $list('Countries', $S['cc'], $ccName, 'Shown when the site is behind Cloudflare, which tells the server each visitor\'s country.', 'Find a country')
     . $list('Languages', $S['lang'], $langName)
     . $list('Devices', $S['dev'], fn($k) => ucfirst($k))
     . $list('Browsers', $S['br'], fn($k) => $k)
