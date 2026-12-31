@@ -32,6 +32,7 @@ function cardOn(id) { return !((SITE.cards || {}).off || []).includes(id); }
     const q = new URLSearchParams(location.search);
     if (!ls('loc') && !(q.get('lat') && q.get('lon')) && ls('plwelcome') !== 'done') css.push('#plwelcome[hidden]{display:flex}');
   }
+  { const h = a2hs(); if (h && h.bar) css.push('#a2bar[hidden]{display:flex}'); }   // drawn from the first paint too; home-screen.js removes this rule
   const L = SITE.look || {}, a = L.acc || {}, hx = v => /^#[0-9a-f]{6}$/.test(v || '');
   // "html:root" (more specific than base.css :root, which loads after this <style>)
   if (['d', 't', 'l', 'bh'].every(k => hx(a[k]))) css.push(`html:root{--accd:${a.d};--acct:${a.t};--accl:${a.l};--accb:${a.l};--accbh:${a.bh}}`);
@@ -46,6 +47,19 @@ function cardOn(id) { return !((SITE.cards || {}).off || []).includes(id); }
   if (SITE.noxw) document.documentElement.classList.add('noxw');   // no Xweather key: hides its credit (.xwonly, overlays.css)
   const st = document.createElement('style'); st.id = 'sitecss'; st.textContent = css.join('\n'); document.head.appendChild(st);
 })();
+// "Add to Home Screen" help (2026-12-31, widgets/home-screen.js): null = not wanted here, else {bar: show the bar, dots: Share is behind Safari's •••}.
+// iPhone / iPad only (an iPad calls itself a Mac, but has a touch screen), not in the installed app, not in another app's built-in browser
+// (no "Safari/" in its name: those can't add pages). The bar waits until the first-visit welcome bar is gone: one invitation at a time.
+// Version/ and not the iOS number: Safari 26 still reports iOS 18.
+function a2hs() {
+  const n = navigator, ua = n.userAgent, q = new URLSearchParams(location.search), pv = q.has('a2hs');
+  const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const ios = (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && n.maxTouchPoints > 1)) && /Safari\//.test(ua) && !/FBA[NV]|Instagram|Line\/|GSA\//.test(ua);
+  if (!pv && (!ios || n.standalone || matchMedia('(display-mode:standalone)').matches)) return null;
+  const welcome = cardOn('places') && !ls('loc') && !ls('plstart') && !(q.get('lat') && q.get('lon')) && ls('plwelcome') !== 'done';
+  const v = +((ua.match(/Version\/(\d+)/) || [])[1] || 0);
+  return { bar: pv || (!welcome && ls('a2hs') !== 'done'), dots: pv && !ios ? true : v >= 26 && !/CriOS|FxiOS|EdgiOS/.test(ua) };
+}
 // Header notice from the admin area (2026-12-05): SITE.notice = {html, kind 'info'|'warn', id, until (ms) | null}, sent only while it
 // should show. html is built by admin/lib/site.php notice_html() (everything escaped, then only <b> <i> <u>); checked again here and
 // shown as plain text if anything else is in it. Closing it is remembered per notice (localStorage noticeclosed = id).

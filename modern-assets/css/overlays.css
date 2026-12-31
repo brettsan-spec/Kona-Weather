@@ -368,7 +368,7 @@
   .plact:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 60%,transparent)}
   .plact[hidden]{display:none}
   @media (max-width:639px){ .plrow{flex-direction:column;align-items:stretch} .plrow #plbtn{width:100%}
-    .plwelcome{position:relative;padding-right:2.6rem} .plwx{position:absolute;top:.45rem;right:.45rem} }   /* phones: ✕ in the corner, not on a line of its own */   /* phones: full width under the name, easy to tap */
+    div.plwelcome{position:relative;padding-right:2.6rem} .plwx{position:absolute;top:.45rem;right:.45rem} }   /* phones: ✕ in the corner, not on a line of its own */   /* phones: full width under the name, easy to tap */
   /* Header notice from the admin area (2026-12-05, site-early.js siteNotice): information = accent tint like the welcome bar, warning = amber */
   .sitenote{display:flex;align-items:flex-start;gap:.6rem;padding:.6rem .55rem .6rem 1rem;border-radius:1rem;font-size:.9rem;line-height:1.45;overflow-wrap:anywhere;background:color-mix(in srgb,var(--acct) 13%,transparent);border:1px solid color-mix(in srgb,var(--acct) 45%,transparent)}
   .sitenote[hidden]{display:none}
@@ -427,7 +427,8 @@
   #wgrid.nochill #wchillcell{display:none}   /* Modern: wind chill hidden when it means nothing (above 10 °C / 50 °F or under 3 mph) */
   html:not([data-compass="simple"]) #wgrid.nochill{grid-template-columns:repeat(2,minmax(0,1fr))}   /* then Gust + Average share the row */   /* Modern: Gust takes the first column, where Now was */
   html:not(.placemode) .placeonly{display:none}
-  #langmenu{right:0}   /* language chip menu: open leftwards, it is the last chip on the right */
+  .group>span.absolute>span{background:#0f172a}   /* header menus solid: the text under them showed through at 95 % */
+  #langmenu{right:0}   /* until app.js fitMenu() places it when it opens (kept on the screen) */
   /* Language menu: a grid of equal columns, balanced rows (app.js sets --lc from how many languages the admin switched on: 6 = 3 + 3,
      7 = 4 + 3, 8 = 4 + 4, up to 4 in one row), so a short last row never sits off to one side (owner's report 2026-12-04) */
   #langopts{display:grid;grid-template-columns:repeat(var(--lc,4),auto);width:max-content;max-width:calc(100vw - 2rem);border-radius:1rem}   /* auto columns: each as wide as its longest name (10 languages since 2026-12-13; 1fr squeezed "繁體中文" onto two lines) */
@@ -608,6 +609,14 @@ html.light .fbin2[aria-invalid=true]{border-color:#b91c1c}
 .fbst{font-size:.8rem}
 .fbst.fberr{color:#fca5a5;font-weight:600}html.light .fbst.fberr{color:#b91c1c}
 .fbdone .plact{align-self:flex-start}
+/* "Add to Home Screen" on iPhone / iPad (home-screen.js): bar = .plwelcome, dialog = .fbdlg */
+#a2ft[hidden],#a2dlg [hidden]{display:none}
+#urgent:not([hidden]) ~ #a2bar{display:none!important}   /* a life-threatening warning comes first */
+.a2ol{list-style:none;margin:.8rem 0;padding:0;display:flex;flex-direction:column;gap:.8rem;counter-reset:a2;font-size:.95rem}
+.a2ol li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:.6rem;align-items:start;overflow-wrap:anywhere;counter-increment:a2}
+.a2ol li::before{content:counter(a2) ".";font-weight:700;min-width:1.2rem}
+.a2ol svg{width:1.35rem;height:1.35rem;color:var(--acc)}
+.a2act{margin-top:.8rem}
 /* ---- Telemetry cards redesign (Wind, Barometer, Rain & sunshine, UV & solar; owner approved 2026-12-14). Plain CSS, not Tailwind classes:
    tailwind.css is a fixed pre-built file. Same tokens in all four: --tline (dividers), .tbadge (status badges), .tgrid (label | value rows),
    .tpair (two-cell strip: label over value). Every badge keeps the page text colour on a light tint, so AA holds in both themes. */

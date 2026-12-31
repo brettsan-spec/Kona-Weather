@@ -1352,4 +1352,13 @@ Object.assign(I18N, {
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "Τελευταίοι 12 μήνες: χαμηλότερη {lo} στις {ld}, υψηλότερη {hi} στις {hd}. Τώρα {v}.",
   "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "Η μπάρα πηγαίνει από τη χαμηλότερη ως την υψηλότερη πίεση των τελευταίων 12 μηνών. Η γραμμή «Τώρα» είναι η τωρινή τιμή, το μπλε τμήμα το σημερινό εύρος. Η χαμηλή πίεση φέρνει συχνά άστατο καιρό, η υψηλή σταθερό.",
   "Climate reports": "Κλιματικές αναφορές",   // link in the History card (reports.php has its own words, lib/reports-lang.php)
+  // iPhone / iPad: how to add the page to the Home Screen (widgets/home-screen.js)
+  "Open this page like an app: add it to your Home Screen.": "Ανοίξτε αυτή τη σελίδα σαν εφαρμογή: προσθέστε την στην οθόνη Αφετηρίας.",
+  "Show me how": "Δείξτε μου πώς",
+  "Add to Home Screen": "Προσθήκη στην οθόνη Αφετηρίας",
+  "Tap ••• beside the address, then Share. If you see the Share button itself, tap that.": "Πατήστε ••• δίπλα στη διεύθυνση και μετά Κοινοποίηση. Αν βλέπετε ήδη το κουμπί Κοινοποίηση, πατήστε το.",
+  "Tap the Share button: a square with an arrow pointing up. In some browsers it is in the menu.": "Πατήστε το κουμπί Κοινοποίηση: ένα τετράγωνο με βέλος προς τα πάνω. Σε ορισμένους φυλλομετρητές βρίσκεται στο μενού.",
+  "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "Κυλήστε τη λίστα προς τα κάτω και πατήστε «Προσθήκη στην οθόνη Αφετηρίας». Αν δεν τη βλέπετε, ανοίξτε την υπόλοιπη λίστα με το κάτω βέλος.",
+  "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "Αφήστε ενεργό το «Άνοιγμα ως εφαρμογή ιστού», αν εμφανίζεται, και πατήστε «Προσθήκη» πάνω δεξιά.",
+  "The app keeps its own settings, so you may need to choose your language, units and places again there.": "Η εφαρμογή έχει δικές της ρυθμίσεις, οπότε ίσως χρειαστεί να επιλέξετε ξανά γλώσσα, μονάδες και τοποθεσίες.",
 });

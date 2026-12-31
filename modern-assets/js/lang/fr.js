@@ -1352,4 +1352,13 @@ Object.assign(I18N, {
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "12 derniers mois : minimum {lo} le {ld}, maximum {hi} le {hd}. Maintenant {v}.",
   "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "La barre va de la pression la plus basse à la plus haute des 12 derniers mois. La ligne « Maintenant » indique la valeur actuelle, la partie bleue l’amplitude du jour. Une basse pression annonce souvent un temps instable, une haute pression un temps stable.",
   "Climate reports": "Rapports climatiques",   // link in the History card (reports.php has its own words, lib/reports-lang.php)
+  // iPhone / iPad: how to add the page to the Home Screen (widgets/home-screen.js)
+  "Open this page like an app: add it to your Home Screen.": "Ouvrez cette page comme une application : ajoutez-la à votre écran d'accueil.",
+  "Show me how": "Voir comment faire",
+  "Add to Home Screen": "Sur l'écran d'accueil",
+  "Tap ••• beside the address, then Share. If you see the Share button itself, tap that.": "Touchez ••• à côté de l'adresse, puis Partager. Si le bouton Partager est déjà visible, touchez-le.",
+  "Tap the Share button: a square with an arrow pointing up. In some browsers it is in the menu.": "Touchez le bouton Partager : un carré avec une flèche vers le haut. Dans certains navigateurs, il est dans le menu.",
+  "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "Faites défiler la liste vers le bas et touchez « Sur l'écran d'accueil ». Si vous ne le voyez pas, ouvrez le reste de la liste avec la flèche vers le bas.",
+  "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "Laissez « Ouvrir en tant qu'app web » activé s'il apparaît, puis touchez « Ajouter » en haut à droite.",
+  "The app keeps its own settings, so you may need to choose your language, units and places again there.": "L'application garde ses propres réglages : vous devrez peut-être y choisir à nouveau la langue, les unités et les lieux.",
 });

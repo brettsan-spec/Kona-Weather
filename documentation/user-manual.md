@@ -60,10 +60,14 @@ The page can sit on your home screen (or in your computer's list of apps) like a
 
 1. Open the weather page in Safari.
 2. Tap the **Share** button: a square with an arrow pointing up. On iOS and iPadOS 26 it is no longer shown on its own: first tap **⋯** (three dots) beside the address, then **Share**. On older versions it is in the bar at the bottom (iPhone) or at the top right (iPad).
-3. A list opens. Scroll **down**, past the row of apps and the first actions, to **Add to Home Screen**. It is often near the bottom. If it isn't there at all, tap **Edit Actions** at the very bottom and add it.
+3. A list opens. Scroll **down**, past the row of apps and the first actions, to **Add to Home Screen**. It is often near the bottom. If the list is short, open the rest of it with the down arrow. If it isn't there at all, tap **Edit Actions** at the very bottom and add it.
 4. Leave **Open as Web App** switched on (iOS and iPadOS 26), check the name, and tap **Add** at the top right.
 
 The icon appears on the last page of your home screen. Chrome, Edge and Firefox on an iPhone or iPad have the same **Add to Home Screen** in their own share menu.
+
+The app on an iPhone or iPad keeps its own settings, separate from Safari's, so you may need to choose your language, units, theme and saved places again there.
+
+**The page shows you how on an iPhone or iPad.** A bar under the header, **Open this page like an app**, has a **Show me how** button with these steps. Close it with **✕** and it doesn't come back; the same help stays in the footer under **Add to Home Screen**. On your very first visit the welcome bar comes first, and this one appears on a later visit. Inside the app itself neither is shown.
 
 **Android phones and tablets**
 
@@ -529,6 +533,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
 - **About this station:** one line saying what the page shows and where the station is (at the home station only).
 - **Updated:** when the latest reading arrived, and the version of the station software.
 - **Send feedback:** opens a small form to tell the site owner about something that doesn't look right, an idea, or a translation that could be better. Choose what it is about, write your message (up to 1,000 characters) and, only if you would like a reply, your email address, then press **Send**. The message goes only to the site owner, who reads it in the site's admin area; it is not sent to any other company. With it go the page's language, the place shown and your browser's name, nothing else. You can send a few messages a day. Close the form with ✕, Esc or a click outside it: what you typed stays until it has been sent. (The owner can switch the form off; the link is then gone.)
+- **Add to Home Screen** (iPhone and iPad only): the steps for [putting the page on your home screen](#add-to-home-screen).
 - **Data credits:** links to every data source used by the page:
   - the Davis station and CumulusMX
   - Xweather and Open-Meteo (when the site owner has chosen one weather model for the home forecast, such as JMA or ECMWF, the footer names it)

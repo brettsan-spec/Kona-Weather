@@ -63,10 +63,14 @@ La pagina può stare nella schermata Home (o nell'elenco delle app del computer)
 
 1. Apri la pagina del meteo in Safari.
 2. Tocca il pulsante **Condividi**: un quadrato con una freccia verso l'alto. Su iOS e iPadOS 26 non compare più da solo: tocca prima **⋯** (tre puntini) accanto all'indirizzo, poi **Condividi**. Nelle versioni precedenti è nella barra in basso (iPhone) o in alto a destra (iPad).
-3. Si apre un elenco. Scorri **verso il basso**, oltre la fila di app e le prime azioni, fino ad **Aggiungi alla schermata Home**. Spesso è verso la fine. Se non c'è, tocca **Modifica azioni** in fondo e aggiungila.
+3. Si apre un elenco. Scorri **verso il basso**, oltre la fila di app e le prime azioni, fino ad **Aggiungi alla schermata Home**. Spesso è verso la fine. Se l'elenco è corto, apri il resto con la freccia verso il basso. Se non c'è, tocca **Modifica azioni** in fondo e aggiungila.
 4. Lascia attivo **Apri come app web** (iOS e iPadOS 26), controlla il nome e tocca **Aggiungi** in alto a destra.
 
 L'icona compare nell'ultima pagina della schermata Home. Chrome, Edge e Firefox su iPhone o iPad hanno lo stesso **Aggiungi alla schermata Home** nel proprio menu di condivisione.
+
+L'app su iPhone o iPad ha impostazioni proprie, separate da quelle di Safari: potresti dover scegliere di nuovo lingua, unità, tema e luoghi salvati.
+
+**Su iPhone e iPad è la pagina a mostrarti come fare.** Sotto l'intestazione, la barra **Apri questa pagina come un'app** ha il pulsante **Mostrami come** con questi passaggi. Chiudila con **✕** e non torna più; lo stesso aiuto resta nel piè di pagina, in **Aggiungi alla schermata Home**. Alla primissima visita compare prima la barra di benvenuto, e questa in una visita successiva. Dentro l'app non compare nessuna delle due cose.
 
 **Telefoni e tablet Android**
 
@@ -547,6 +551,7 @@ Tre pannelli che riassumono i dati a lungo termine. Il titolo dice "Totali e rec
 - **Su questa stazione:** una riga che dice cosa mostra la pagina e dove si trova la stazione (solo per la stazione di casa).
 - **Aggiornato:** quando è arrivata l'ultima lettura, e la versione del programma della stazione.
 - **Invia un commento:** apre un piccolo modulo per far sapere al proprietario del sito qualcosa che non va, un'idea, o una traduzione da migliorare. Scegli l'argomento, scrivi il messaggio (fino a 1.000 caratteri) e, solo se vuoi una risposta, il tuo indirizzo e-mail, e premi **Invia**. Il messaggio va solo al proprietario del sito, che lo legge nell'area di amministrazione del sito; non viene inviato a nessun'altra azienda. Insieme vengono inviati la lingua della pagina, il luogo mostrato e il nome del tuo browser, nient'altro. Puoi inviare alcuni messaggi al giorno. Chiudi il modulo con ✕, Esc o un clic fuori: quello che hai scritto resta finché non viene inviato. (Il proprietario può disattivare il modulo; il link allora sparisce.)
+- **Aggiungi alla schermata Home** (solo iPhone e iPad): i passaggi per [mettere la pagina nella schermata Home](#add-to-home-screen).
 - **Fonti:** link a ogni fonte di dati che la pagina usa:
   - la stazione Davis e CumulusMX
   - Xweather e Open-Meteo (se il proprietario del sito ha scelto un modello preciso per le previsioni della stazione, come JMA o ECMWF, il piè di pagina lo indica)

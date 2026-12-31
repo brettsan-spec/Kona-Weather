@@ -1352,4 +1352,13 @@ Object.assign(I18N, {
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "Últimos 12 meses: mínima {lo} el {ld}, máxima {hi} el {hd}. Ahora {v}.",
   "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "La barra va de la presión más baja a la más alta de los últimos 12 meses. La línea «Ahora» es el valor actual y la parte azul, el rango de hoy. La presión baja suele traer tiempo inestable; la alta, tiempo estable.",
   "Climate reports": "Informes climáticos",   // link in the History card (reports.php has its own words, lib/reports-lang.php)
+  // iPhone / iPad: how to add the page to the Home Screen (widgets/home-screen.js)
+  "Open this page like an app: add it to your Home Screen.": "Abre esta página como una app: añádela a tu pantalla de inicio.",
+  "Show me how": "Ver cómo",
+  "Add to Home Screen": "Añadir a pantalla de inicio",
+  "Tap ••• beside the address, then Share. If you see the Share button itself, tap that.": "Toca ••• junto a la dirección y luego Compartir. Si ves el botón Compartir directamente, tócalo.",
+  "Tap the Share button: a square with an arrow pointing up. In some browsers it is in the menu.": "Toca el botón Compartir: un cuadrado con una flecha hacia arriba. En algunos navegadores está en el menú.",
+  "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "Desplázate hacia abajo y toca «Añadir a pantalla de inicio». Si no lo ves, abre el resto de la lista con la flecha hacia abajo.",
+  "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "Deja activado «Abrir como app web» si aparece y toca «Añadir» arriba a la derecha.",
+  "The app keeps its own settings, so you may need to choose your language, units and places again there.": "La app guarda sus propios ajustes, así que quizá tengas que volver a elegir idioma, unidades y lugares.",
 });

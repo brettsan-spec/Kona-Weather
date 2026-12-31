@@ -1352,4 +1352,13 @@ Object.assign(I18N, {
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "Ultimi 12 mesi: minima {lo} il {ld}, massima {hi} il {hd}. Ora {v}.",
   "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "La barra va dalla pressione più bassa alla più alta degli ultimi 12 mesi. La linea «Ora» è il valore attuale, la parte blu l’escursione di oggi. La bassa pressione porta spesso tempo instabile, l’alta pressione tempo stabile.",
   "Climate reports": "Rapporti climatici",   // link in the History card (reports.php has its own words, lib/reports-lang.php)
+  // iPhone / iPad: how to add the page to the Home Screen (widgets/home-screen.js)
+  "Open this page like an app: add it to your Home Screen.": "Apri questa pagina come un'app: aggiungila alla schermata Home.",
+  "Show me how": "Mostrami come",
+  "Add to Home Screen": "Aggiungi alla schermata Home",
+  "Tap ••• beside the address, then Share. If you see the Share button itself, tap that.": "Tocca ••• accanto all'indirizzo, poi Condividi. Se vedi già il pulsante Condividi, tocca quello.",
+  "Tap the Share button: a square with an arrow pointing up. In some browsers it is in the menu.": "Tocca il pulsante Condividi: un quadrato con una freccia verso l'alto. In alcuni browser è nel menu.",
+  "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "Scorri l'elenco verso il basso e tocca “Aggiungi alla schermata Home”. Se non c'è, apri il resto dell'elenco con la freccia verso il basso.",
+  "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "Lascia attivo “Apri come app web” se compare, poi tocca “Aggiungi” in alto a destra.",
+  "The app keeps its own settings, so you may need to choose your language, units and places again there.": "L'app ha impostazioni proprie: potresti dover scegliere di nuovo lingua, unità e luoghi.",
 });

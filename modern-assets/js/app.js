@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (31): poll, liveState, liveTip, reloadForPlace, RM_WBOX, setRadar, labels, fitTip, TT, ttBox, ttHide, ttPlace, ttShow, ttFind, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
+   DECLARES (32): fitMenu, poll, liveState, liveTip, reloadForPlace, RM_WBOX, setRadar, labels, fitTip, TT, ttBox, ttHide, ttPlace, ttShow, ttFind, clock12, clockF, tickClock, showPlace, thAuto, sunTimes, sunLight, setThemeNow,
              themeTick, markTheme, thBusy, markUnits, thAct, thWait, applyCompass, HCH, hcOnly
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $, store
@@ -196,13 +196,25 @@ document.addEventListener('click', e => {
    opened on hover, so two menus lay over each other, on computers, iPad and phones). Using a chip (pointer enters, pressed, or focus
    arrives) shuts every other chip and takes focus out of it; a shut chip opens again as soon as it is used itself. Esc closes the
    menu and leaves focus on the chip; a press anywhere else closes any menu held open by focus (touch screens have no "leave"). */
+/* Keep an open menu on the screen (owner's report 2026-12-31: on a phone the language chip wraps to the left edge, its menu opened leftwards
+   and half the languages, English among them, were out of reach). Measured each time a menu opens, because the chips wrap differently per
+   phone, language and text size: starts at the chip's left edge (language: ends at its right edge when that fits) and is moved
+   just enough. The language list also drops a column while the names don't fit side by side (large text). */
+function fitMenu(c) {
+  const m = c.querySelector(':scope > span.absolute'), o = c.id === 'langchip' ? $('langopts') : null, s = m && m.style; if (!m) return;
+  s.setProperty('display', 'block', 'important'); s.left = '0'; s.right = 'auto';   // shown while measuring, also when "shut"
+  if (o) { let n = +(o.dataset.lc = o.dataset.lc || o.style.getPropertyValue('--lc')); o.style.setProperty('--lc', n); while (n > 1 && o.scrollWidth > o.clientWidth + 1) o.style.setProperty('--lc', --n); }
+  const vw = document.documentElement.clientWidth, cr = c.getBoundingClientRect(), w = m.getBoundingClientRect().width;
+  const x = o && cr.right - w >= 8 ? cr.right - w : Math.max(8, Math.min(cr.left, vw - 8 - w));
+  s.left = Math.round(x - cr.left - c.clientLeft) + 'px'; s.removeProperty('display');
+}
 const HCH = [...document.querySelectorAll('.group[tabindex]')];
 const hcOnly = c => HCH.forEach(o => { if (o === c) return; o.classList.add('shut'); if (o.contains(document.activeElement)) document.activeElement.blur(); });
 HCH.forEach(c => {
   c.addEventListener('mouseleave', () => c.classList.remove('shut'));
-  c.addEventListener('pointerenter', () => { c.classList.remove('shut'); hcOnly(c); });
+  c.addEventListener('pointerenter', () => { c.classList.remove('shut'); hcOnly(c); fitMenu(c); });
   c.addEventListener('pointerdown', e => { if (!e.target.closest('button')) c.classList.remove('shut'); hcOnly(c); });
-  c.addEventListener('focusin', e => { if (!c.contains(e.relatedTarget)) c.classList.remove('shut'); hcOnly(c); });
+  c.addEventListener('focusin', e => { if (!c.contains(e.relatedTarget)) c.classList.remove('shut'); hcOnly(c); fitMenu(c); });
   c.addEventListener('keydown', e => { if (e.key === 'Escape' && !c.classList.contains('shut')) { c.classList.add('shut'); c.focus(); } else if ((e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') && e.target === c) { e.preventDefault(); c.classList.remove('shut'); } });
 });
 document.addEventListener('pointerdown', e => { if (e.target.closest('.group[tabindex]')) return; const a = document.activeElement; if (a && a.closest && a.closest('.group[tabindex]')) a.blur(); HCH.forEach(o => o.classList.add('shut')); });

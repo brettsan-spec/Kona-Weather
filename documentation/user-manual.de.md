@@ -63,10 +63,14 @@ Die Seite kann wie eine App auf Ihrem Startbildschirm liegen (oder in der App-Li
 
 1. Öffnen Sie die Wetterseite in Safari.
 2. Tippen Sie auf **Teilen**: ein Quadrat mit einem Pfeil nach oben. Unter iOS und iPadOS 26 wird die Taste nicht mehr allein angezeigt: Tippen Sie zuerst auf **⋯** (drei Punkte) neben der Adresse, dann auf **Teilen**. In älteren Versionen liegt sie in der Leiste unten (iPhone) oder oben rechts (iPad).
-3. Eine Liste öffnet sich. Scrollen Sie **nach unten**, an der Reihe der Apps und den ersten Aktionen vorbei, zu **Zum Home-Bildschirm**. Der Eintrag steht oft weit unten. Fehlt er ganz, tippen Sie ganz unten auf **Aktionen bearbeiten** und fügen ihn hinzu.
+3. Eine Liste öffnet sich. Scrollen Sie **nach unten**, an der Reihe der Apps und den ersten Aktionen vorbei, zu **Zum Home-Bildschirm**. Der Eintrag steht oft weit unten. Ist die Liste kurz, öffnen Sie den Rest mit dem Pfeil nach unten. Fehlt er ganz, tippen Sie ganz unten auf **Aktionen bearbeiten** und fügen ihn hinzu.
 4. Lassen Sie **Als Web-App öffnen** eingeschaltet (iOS und iPadOS 26), prüfen Sie den Namen und tippen Sie oben rechts auf **Hinzufügen**.
 
 Das Symbol erscheint auf der letzten Seite des Startbildschirms. Chrome, Edge und Firefox auf iPhone oder iPad haben dasselbe **Zum Home-Bildschirm** in ihrem eigenen Teilen-Menü.
+
+Die App auf iPhone oder iPad hat eigene Einstellungen, getrennt von Safari: Sprache, Einheiten, Design und gespeicherte Orte müssen dort eventuell noch einmal gewählt werden.
+
+**Auf iPhone und iPad hilft Ihnen die Seite selbst.** Die Leiste **Diese Seite wie eine App öffnen** unter der Kopfzeile hat eine Schaltfläche **So geht's** mit diesen Schritten. Mit **✕** geschlossen, kommt sie nicht wieder; dieselbe Hilfe bleibt in der Fußzeile unter **Zum Home-Bildschirm**. Beim allerersten Besuch erscheint zuerst die Begrüßungsleiste, diese hier bei einem späteren Besuch. In der App selbst wird beides nicht angezeigt.
 
 **Android-Smartphones und -Tablets**
 
@@ -547,6 +551,7 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
 - **Über diese Station:** eine Zeile, die sagt, was die Seite zeigt und wo die Station steht (nur bei der eigenen Station).
 - **Aktualisiert:** wann der neueste Messwert eintraf, und die Version der Stationssoftware.
 - **Feedback senden:** öffnet ein kleines Formular, um dem Betreiber der Seite etwas mitzuteilen, das nicht richtig aussieht, eine Idee oder eine Übersetzung, die besser sein könnte. Wählen Sie, worum es geht, schreiben Sie Ihre Nachricht (bis zu 1.000 Zeichen) und, nur wenn Sie eine Antwort möchten, Ihre E-Mail-Adresse, dann drücken Sie **Senden**. Die Nachricht geht nur an den Betreiber der Seite, der sie im Admin-Bereich liest; sie wird an kein anderes Unternehmen gesendet. Mitgesendet werden die Sprache der Seite, der angezeigte Ort und der Name Ihres Browsers, sonst nichts. Sie können einige Nachrichten pro Tag senden. Schließen Sie das Formular mit ✕, Esc oder einem Klick daneben: Was Sie getippt haben, bleibt erhalten, bis es gesendet ist. (Der Betreiber kann das Formular ausschalten; der Link verschwindet dann.)
+- **Zum Home-Bildschirm** (nur iPhone und iPad): die Schritte, um [die Seite auf den Startbildschirm zu legen](#add-to-home-screen).
 - **Datenquellen:** Links zu allen Datenquellen, die die Seite verwendet:
   - die Davis-Station und CumulusMX
   - Xweather und Open-Meteo (hat der Betreiber für die Vorhersage der Station ein bestimmtes Wettermodell gewählt, etwa JMA oder ECMWF, nennt die Fußzeile es)

@@ -1353,4 +1353,13 @@ Object.assign(I18N, {
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "過去 12 個月：最低 {lo}（{ld}），最高 {hi}（{hd}）。目前 {v}。",
   "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "橫條從過去 12 個月的最低氣壓延伸到最高氣壓。標示「現在」的線是目前數值，藍色部分是今天的變化範圍。低氣壓常帶來不穩定的天氣，高氣壓則較穩定。",
   "Climate reports": "氣候報表",   // link in the History card (reports.php has its own words, lib/reports-lang.php)
+  // iPhone / iPad: how to add the page to the Home Screen (widgets/home-screen.js)
+  "Open this page like an app: add it to your Home Screen.": "像 App 一樣開啟這個頁面：把它加入主畫面。",
+  "Show me how": "查看做法",
+  "Add to Home Screen": "加入主畫面",
+  "Tap ••• beside the address, then Share. If you see the Share button itself, tap that.": "點按網址旁的「•••」，再點按「分享」。如果直接看得到分享按鈕，就點按它。",
+  "Tap the Share button: a square with an arrow pointing up. In some browsers it is in the menu.": "點按分享按鈕：一個帶有向上箭頭的方框。在某些瀏覽器中，它位於選單裡。",
+  "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "向下捲動清單，點按「加入主畫面」。如果沒看到，請用向下箭頭展開清單的其餘部分。",
+  "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "如果看到「以網頁 App 開啟」，請保持開啟，然後點按右上角的「加入」。",
+  "The app keeps its own settings, so you may need to choose your language, units and places again there.": "App 有自己的設定，所以你可能需要在那裡重新選擇語言、單位和地點。",
 });

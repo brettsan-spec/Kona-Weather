@@ -1352,4 +1352,13 @@ Object.assign(I18N, {
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "지난 12개월: 최저 {lo}({ld}), 최고 {hi}({hd}). 현재 {v}.",
   "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "막대는 지난 12개월의 최저 기압부터 최고 기압까지를 나타냅니다. '현재' 선은 현재 값, 파란 부분은 오늘의 변동 폭입니다. 저기압은 날씨가 불안정해지기 쉽고, 고기압은 안정적인 경우가 많습니다.",
   "Climate reports": "기후 보고서",   // link in the History card (reports.php has its own words, lib/reports-lang.php)
+  // iPhone / iPad: how to add the page to the Home Screen (widgets/home-screen.js)
+  "Open this page like an app: add it to your Home Screen.": "이 페이지를 앱처럼 열어 보세요. 홈 화면에 추가하면 됩니다.",
+  "Show me how": "방법 보기",
+  "Add to Home Screen": "홈 화면에 추가",
+  "Tap ••• beside the address, then Share. If you see the Share button itself, tap that.": "주소 옆의 •••를 탭한 다음 ‘공유’를 탭하세요. 공유 버튼이 바로 보이면 그 버튼을 탭하세요.",
+  "Tap the Share button: a square with an arrow pointing up. In some browsers it is in the menu.": "공유 버튼(위쪽 화살표가 있는 네모)을 탭하세요. 일부 브라우저에서는 메뉴 안에 있습니다.",
+  "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "목록을 아래로 스크롤해 ‘홈 화면에 추가’를 탭하세요. 보이지 않으면 아래쪽 화살표로 나머지 목록을 여세요.",
+  "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "‘웹 앱으로 열기’가 보이면 켠 채로 두고 오른쪽 위의 ‘추가’를 탭하세요.",
+  "The app keeps its own settings, so you may need to choose your language, units and places again there.": "앱은 설정을 따로 저장하므로 언어, 단위, 장소를 다시 선택해야 할 수 있습니다.",
 });

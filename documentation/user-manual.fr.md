@@ -63,10 +63,14 @@ La page peut se placer sur votre écran d'accueil (ou dans la liste des applicat
 
 1. Ouvrez la page météo dans Safari.
 2. Touchez le bouton **Partager** : un carré avec une flèche vers le haut. Sous iOS et iPadOS 26, il n'apparaît plus seul : touchez d'abord **⋯** (trois points) à côté de l'adresse, puis **Partager**. Dans les versions plus anciennes, il est dans la barre du bas (iPhone) ou en haut à droite (iPad).
-3. Une liste s'ouvre. Faites défiler **vers le bas**, au-delà de la rangée d'applications et des premières actions, jusqu'à **Sur l'écran d'accueil**. Elle est souvent vers la fin. Si elle n'y est pas, touchez **Modifier les actions** tout en bas et ajoutez-la.
+3. Une liste s'ouvre. Faites défiler **vers le bas**, au-delà de la rangée d'applications et des premières actions, jusqu'à **Sur l'écran d'accueil**. Elle est souvent vers la fin. Si la liste est courte, ouvrez le reste avec la flèche vers le bas. Si elle n'y est pas, touchez **Modifier les actions** tout en bas et ajoutez-la.
 4. Laissez **Ouvrir en tant qu'app web** activé (iOS et iPadOS 26), vérifiez le nom et touchez **Ajouter** en haut à droite.
 
 L'icône apparaît sur la dernière page de l'écran d'accueil. Chrome, Edge et Firefox sur iPhone ou iPad ont le même **Sur l'écran d'accueil** dans leur propre menu de partage.
+
+L'application sur iPhone ou iPad garde ses propres réglages, séparés de ceux de Safari : vous devrez peut-être y choisir à nouveau la langue, les unités, le thème et les lieux enregistrés.
+
+**Sur un iPhone ou un iPad, la page vous guide.** Sous l'en-tête, la barre **Ouvrez cette page comme une application** a un bouton **Voir comment faire** avec ces étapes. Fermez-la avec **✕** et elle ne revient plus ; la même aide reste dans le pied de page, sous **Sur l'écran d'accueil**. À la toute première visite, la barre de bienvenue passe d'abord et celle-ci apparaît lors d'une visite suivante. Dans l'application elle-même, rien de cela n'est affiché.
 
 **Téléphones et tablettes Android**
 
@@ -547,6 +551,7 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
 - **À propos de cette station :** une ligne qui dit ce que montre la page et où se trouve la station (seulement pour la station principale).
 - **Mis à jour :** l'heure d'arrivée de la dernière mesure et la version du logiciel de la station.
 - **Envoyer un avis :** ouvre un petit formulaire pour signaler au responsable du site quelque chose qui ne semble pas correct, une idée ou une traduction qui pourrait être meilleure. Choisissez de quoi il s'agit, écrivez votre message (jusqu'à 1 000 caractères) et, seulement si vous souhaitez une réponse, votre adresse e-mail, puis appuyez sur **Envoyer**. Le message ne parvient qu'au responsable du site, qui le lit dans l'espace d'administration ; il n'est envoyé à aucune autre entreprise. Il est accompagné de la langue de la page, du lieu affiché et du nom de votre navigateur, rien d'autre. Vous pouvez envoyer quelques messages par jour. Fermez le formulaire avec ✕, Échap ou un clic à l'extérieur : ce que vous avez tapé reste jusqu'à l'envoi. (Le responsable peut désactiver le formulaire ; le lien disparaît alors.)
+- **Sur l'écran d'accueil** (iPhone et iPad uniquement) : les étapes pour [mettre la page sur l'écran d'accueil](#add-to-home-screen).
 - **Crédits des données :** des liens vers toutes les sources de données utilisées par la page :
   - la station Davis et CumulusMX
   - Xweather et Open-Meteo (si le propriétaire du site a choisi un modèle précis pour les prévisions de la station, comme JMA ou ECMWF, le pied de page le nomme)

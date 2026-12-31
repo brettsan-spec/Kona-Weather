@@ -8,12 +8,12 @@
      share picture and the station's names here and in the heading/footer, in the visitor's language (lib/seo.php). -->
 <link rel="canonical" href="./">
 <!-- Apply the saved light/dark theme before anything is drawn (prevents a dark flash for light-mode visitors). Keep it first. -->
-<script src="modern-assets/js/theme-early.js?v=20261229"></script>
+<script src="modern-assets/js/theme-early.js?v=20261231"></script>
 <!-- Admin area settings (admin step 2): site-settings.php declares SITE (card order, hidden cards) from admin_data/site.json;
      site-early.js applies it before the page is drawn. Keep both before the dashboard scripts. -->
-<script src="site-settings.php"></script><script src="modern-assets/js/site-early.js?v=20261229"></script>
+<script src="site-settings.php"></script><script src="modern-assets/js/site-early.js?v=20261231"></script>
 <!-- Page language: picks it and loads only that language's pack (modern-assets/js/lang/), before the dashboard scripts. -->
-<script src="modern-assets/js/i18n-early.js?v=20261229"></script>
+<script src="modern-assets/js/i18n-early.js?v=20261231"></script>
 <!-- Site icon: season-icon.js swaps in the spring/summer/autumn/winter SVG from modern-assets/icons/ (summer is the default).
      favicon.ico (summer, 16/32/48/256 px) is the fallback for old browsers and bookmarks. Relative paths so it works under /pws/. -->
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 256x256">
@@ -23,16 +23,16 @@
 <link rel="manifest" href="manifest.php">
 <link rel="apple-touch-icon" href="modern-assets/icons/app-summer-180.png">
 <meta name="apple-mobile-web-app-title" content="Weather">
-<script src="modern-assets/js/season-icon.js?v=20261229"></script><script defer src="modern-assets/js/vendor/lucide.min.js?v=20261229"></script>
+<script src="modern-assets/js/season-icon.js?v=20261231"></script><script defer src="modern-assets/js/vendor/lucide.min.js?v=20261231"></script>
 <!-- ?v=… on every local CSS/JS file: change it (same value everywhere, the date of the change) whenever any of these files changes,
      so browsers fetch the new copy at once instead of mixing old and new files. i18n-early.js passes it on to the language pack. -->
-<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261229">
+<link rel="stylesheet" href="modern-assets/css/fonts.css?v=20261231">
 <!-- Stage A: the second <style> block now lives in three contiguous files; keep this order. -->
-<link rel="stylesheet" href="modern-assets/css/base.css?v=20261229">
-<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261229">
-<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261229">
+<link rel="stylesheet" href="modern-assets/css/base.css?v=20261231">
+<link rel="stylesheet" href="modern-assets/css/hero.css?v=20261231">
+<link rel="stylesheet" href="modern-assets/css/overlays.css?v=20261231">
 <!-- Local Tailwind build (replaces the cdn.tailwindcss.com script and the inline text/tailwindcss block). Keep it LAST so the cascade matches the CDN. -->
-<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261229">
+<link rel="stylesheet" href="modern-assets/css/tailwind.css?v=20261231">
 </head>
 <body class="p-3 sm:p-6">
 <div class="max-w-7xl mx-auto flex flex-col gap-4">
@@ -80,8 +80,8 @@
     <span class="btn relative group" id="themechip" tabindex="0" aria-label="Theme. Hover or focus to choose light, dark or auto."><i data-lucide="sun-moon" class="w-4 h-4"></i><span>Theme</span>
       <span class="absolute left-0 top-full pt-2 z-30 hidden group-hover:block group-focus-within:block"><span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg"><button type="button" data-th="dark" class="px-3 py-1 rounded-full">Dark</button><button type="button" data-th="light" class="px-3 py-1 rounded-full">Light</button><button type="button" data-th="auto" id="thauto" class="px-3 py-1 rounded-full tip tip-r" data-tip="Light by day, dark at night: switches by itself at sunrise and sunset at the place shown.">Auto</button></span></span>
     </span>
-    <span class="btn relative group" id="langchip" tabindex="0" aria-label="Language. Hover or focus to choose."><i data-lucide="languages" class="w-4 h-4"></i><span id="langtxt">English</span>
-      <span class="absolute top-full pt-2 z-30 hidden group-hover:block group-focus-within:block" id="langmenu"><span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg" id="langopts"></span></span>
+    <span class="btn relative group" id="langchip" tabindex="0" aria-label="Language. Hover or focus to choose."><i data-lucide="languages" class="w-4 h-4"></i><span id="langtxt" translate="no">English</span>
+      <span class="absolute top-full pt-2 z-30 hidden group-hover:block group-focus-within:block" id="langmenu"><span class="flex gap-1 p-1 rounded-full border border-white/10 bg-slate-900/95 text-white text-xs shadow-lg" id="langopts" translate="no"></span></span>
     </span>
   </div>
 </header>
@@ -94,6 +94,10 @@
 <div id="plwelcome" class="plwelcome" role="region" aria-label="See your local weather" hidden><i data-lucide="map-pin" class="w-4 h-4 shrink-0"></i><span id="plwtxt" class="plwtxt"></span>
   <span class="plwbtns"><button type="button" class="plact plsm" id="plwgeo"><i data-lucide="locate-fixed" class="w-4 h-4"></i><span>Use my location</span></button><button type="button" class="btn plsm" id="plwfind"><i data-lucide="search" class="w-4 h-4"></i><span>Search for your town</span></button></span>
   <button type="button" class="plwx" id="plwx" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+<!-- iPhone / iPad: how to add the page to the Home Screen (widgets/home-screen.js; shown by a2hs() in site-early.js) -->
+<div id="a2bar" class="plwelcome" role="region" aria-label="Add to Home Screen" hidden><i data-lucide="smartphone" class="w-4 h-4 shrink-0"></i><span class="plwtxt">Open this page like an app: add it to your Home Screen.</span>
+  <span class="plwbtns"><button type="button" class="plact plsm" id="a2how" aria-haspopup="dialog" aria-controls="a2dlg">Show me how</button></span>
+  <button type="button" class="plwx" id="a2x" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button></div>
 
 <main class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
 <!-- Row 1: current conditions and forecast / radar -->
@@ -348,7 +352,7 @@
 
 <footer class="m text-xs text-center pb-4 flex flex-col gap-1 foot">
   <div class="hereonly" id="ftabout"></div>
-  <div>Updated <span id="upd">--</span><span class="homeonly"> • CumulusMX <span id="ver">--</span></span><span data-card="feedback"> • <button type="button" class="ftlink" id="fbbtn" aria-haspopup="dialog" aria-controls="fbdlg">Send feedback</button></span></div>
+  <div>Updated <span id="upd">--</span><span class="homeonly"> • CumulusMX <span id="ver">--</span></span><span data-card="feedback"> • <button type="button" class="ftlink" id="fbbtn" aria-haspopup="dialog" aria-controls="fbdlg">Send feedback</button></span><span id="a2ft" hidden> • <button type="button" class="ftlink" id="a2fb" aria-haspopup="dialog" aria-controls="a2dlg">Add to Home Screen</button></span></div>
   <!-- Credits: Open-Meteo (CC BY 4.0) and OpenStreetMap (ODbL) require a visible credit; the others are named as good practice -->
   <div>Data: <span class="homeonly" id="ftmodel">CumulusMX · </span><span class="xwonly"><a href="https://www.xweather.com/" target="_blank" rel="noopener">Xweather</a> ·</span>
     <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><span class="placeonly">; history from Copernicus ERA5</span>) ·
@@ -378,6 +382,17 @@
 <div id="ltpop" class="qpop" popover="manual" role="dialog" aria-labelledby="lmh" hidden></div>
 <!-- Air-quality map / road-surface timeline / wildfire list, opened from the Now card's chips (chip-maps.js), in <body> for the same reason. -->
 <div id="chippop" class="qpop" popover="manual" role="dialog" aria-labelledby="cph" hidden></div>
+<!-- "Add to Home Screen" steps for iPhone / iPad (widgets/home-screen.js) -->
+<dialog id="a2dlg" class="fbdlg" aria-labelledby="a2h">
+  <div class="fbhd"><b id="a2h">Add to Home Screen</b><button type="button" class="plwx" id="a2dx" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+  <ol class="a2ol">
+    <li><i data-lucide="share"></i><span><span id="a2new">Tap ••• beside the address, then Share. If you see the Share button itself, tap that.</span><span id="a2old" hidden>Tap the Share button: a square with an arrow pointing up. In some browsers it is in the menu.</span></span></li>
+    <li><i data-lucide="square-plus"></i><span>Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.</span></li>
+    <li><i data-lucide="check"></i><span>Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.</span></li>
+  </ol>
+  <p class="fbnote">The app keeps its own settings, so you may need to choose your language, units and places again there.</p>
+  <div class="fbact a2act"><button type="button" class="plact" id="a2ok">Close</button></div>
+</dialog>
 <!-- Feedback form (widgets/feedback.js, owner's choice 2026-12-13): a modal <dialog> (focus stays inside, Esc closes, the typed text is kept
      until it is sent), posted to feedback.php; the owner reads the messages in the admin area. Hidden with the footer link when switched off there. -->
 <dialog id="fbdlg" class="fbdlg" aria-labelledby="fbh">
@@ -404,39 +419,40 @@
 <!-- Stage A: the single inline script now lives in these files. ORDER MATTERS - do not reorder.
      All `defer` (audit 2026-12-23: the page is drawn first, then they run in this order, after lucide in <head>). A new dashboard script
      must be `defer` too: a plain one would run BEFORE every deferred one. The <head> scripts before lucide stay plain (document.write). -->
-<script defer src="modern-assets/js/config.js?v=20261229"></script>
-<script defer src="modern-assets/js/core.js?v=20261229"></script>
-<script defer src="modern-assets/js/shared/range-picker.js?v=20261229"></script>
-<script defer src="modern-assets/js/shared/weather-icon.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/wind.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/hero-now.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/rain-sunshine.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/snow.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/uv-solar.js?v=20261229"></script>
-<script defer src="modern-assets/js/render.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/astronomy.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/tides.js?v=20261229"></script>
-<script defer src="modern-assets/js/eclipse-data.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/eclipses.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/forecast.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/outlook.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/lightning-map.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/chip-maps.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/fire-chip.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/radar.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/history-24h.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/hero-sky.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/barometer.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/wind-rose.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/history-period.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/quake-chip.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/airport.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/hero-warnings.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/urgent-banner.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/place-picker.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/pws.js?v=20261229"></script>
-<script defer src="modern-assets/js/widgets/feedback.js?v=20261229"></script>
-<script defer src="modern-assets/js/app.js?v=20261229"></script>
+<script defer src="modern-assets/js/config.js?v=20261231"></script>
+<script defer src="modern-assets/js/core.js?v=20261231"></script>
+<script defer src="modern-assets/js/shared/range-picker.js?v=20261231"></script>
+<script defer src="modern-assets/js/shared/weather-icon.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/wind.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/hero-now.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/rain-sunshine.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/snow.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/uv-solar.js?v=20261231"></script>
+<script defer src="modern-assets/js/render.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/astronomy.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/tides.js?v=20261231"></script>
+<script defer src="modern-assets/js/eclipse-data.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/eclipses.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/forecast.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/outlook.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/lightning-map.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/chip-maps.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/fire-chip.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/radar.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/history-24h.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/hero-sky.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/hero-sky-canvas.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/barometer.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/wind-rose.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/history-period.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/quake-chip.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/airport.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/hero-warnings.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/urgent-banner.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/place-picker.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/pws.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/feedback.js?v=20261231"></script>
+<script defer src="modern-assets/js/widgets/home-screen.js?v=20261231"></script>
+<script defer src="modern-assets/js/app.js?v=20261231"></script>
 </body>
 </html>

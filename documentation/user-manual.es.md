@@ -63,10 +63,14 @@ La página puede estar en tu pantalla de inicio (o en la lista de aplicaciones d
 
 1. Abre la página del tiempo en Safari.
 2. Toca el botón **Compartir**: un cuadrado con una flecha hacia arriba. En iOS y iPadOS 26 ya no aparece por sí solo: toca primero **⋯** (tres puntos) junto a la dirección y luego **Compartir**. En versiones anteriores está en la barra de abajo (iPhone) o arriba a la derecha (iPad).
-3. Se abre una lista. Desplázate **hacia abajo**, más allá de la fila de apps y las primeras acciones, hasta **Añadir a pantalla de inicio**. Suele estar cerca del final. Si no aparece, toca **Editar acciones** al final del todo y añádela.
+3. Se abre una lista. Desplázate **hacia abajo**, más allá de la fila de apps y las primeras acciones, hasta **Añadir a pantalla de inicio**. Suele estar cerca del final. Si la lista es corta, abre el resto con la flecha hacia abajo. Si no aparece, toca **Editar acciones** al final del todo y añádela.
 4. Deja activado **Abrir como app web** (iOS y iPadOS 26), revisa el nombre y toca **Añadir** arriba a la derecha.
 
 El icono aparece en la última página de la pantalla de inicio. Chrome, Edge y Firefox en iPhone o iPad tienen el mismo **Añadir a pantalla de inicio** en su propio menú de compartir.
+
+La app en un iPhone o iPad guarda sus propios ajustes, separados de los de Safari, así que quizá tengas que volver a elegir allí el idioma, las unidades, el tema y los lugares guardados.
+
+**En un iPhone o iPad la propia página te lo explica.** Bajo la cabecera, la barra **Abre esta página como una app** tiene el botón **Ver cómo** con estos pasos. Ciérrala con **✕** y no volverá a salir; la misma ayuda sigue en el pie, en **Añadir a pantalla de inicio**. En tu primera visita sale antes la barra de bienvenida, y esta aparece en una visita posterior. Dentro de la app no se muestra ninguna de las dos cosas.
 
 **Móviles y tabletas Android**
 
@@ -547,6 +551,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
 - **Sobre esta estación:** una línea que dice qué muestra la página y dónde está la estación (solo en la estación principal).
 - **Actualizado:** cuándo llegó la última lectura y la versión del programa de la estación.
 - **Enviar comentarios:** abre un pequeño formulario para avisar al responsable del sitio de algo que no parece correcto, una idea o una traducción que podría mejorar. Elige de qué se trata, escribe tu mensaje (hasta 1.000 caracteres) y, solo si quieres una respuesta, tu correo electrónico, y pulsa **Enviar**. El mensaje solo llega al responsable del sitio, que lo lee en el área de administración; no se envía a ninguna otra empresa. Con él van el idioma de la página, el lugar mostrado y el nombre de tu navegador, nada más. Puedes enviar unos pocos mensajes al día. Cierra el formulario con ✕, Esc o un clic fuera: lo que escribiste se conserva hasta que se envíe. (El responsable puede desactivar el formulario; entonces el enlace desaparece.)
+- **Añadir a pantalla de inicio** (solo iPhone y iPad): los pasos para [poner la página en la pantalla de inicio](#add-to-home-screen).
 - **Créditos de datos:** enlaces a todas las fuentes de datos que usa la página:
   - la estación Davis y CumulusMX
   - Xweather y Open-Meteo (si el dueño del sitio ha elegido un modelo concreto para el pronóstico de la estación, como JMA o ECMWF, el pie de página lo nombra)

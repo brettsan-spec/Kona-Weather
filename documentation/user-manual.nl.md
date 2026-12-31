@@ -63,10 +63,14 @@ De pagina kan als een app op je beginscherm staan (of in de lijst met apps op je
 
 1. Open de weerpagina in Safari.
 2. Tik op de knop **Deel**: een vierkant met een pijl omhoog. In iOS en iPadOS 26 staat die niet meer los: tik eerst op **⋯** (drie puntjes) naast het adres en daarna op **Deel**. In oudere versies staat hij in de balk onderaan (iPhone) of rechtsboven (iPad).
-3. Er opent een lijst. Scrol **omlaag**, voorbij de rij apps en de eerste acties, naar **Zet op beginscherm**. Die staat vaak onderaan. Staat hij er helemaal niet, tik dan helemaal onderaan op **Wijzig taken** en voeg hem toe.
+3. Er opent een lijst. Scrol **omlaag**, voorbij de rij apps en de eerste acties, naar **Zet op beginscherm**. Die staat vaak onderaan. Is de lijst kort, open dan de rest met de pijl omlaag. Staat hij er helemaal niet, tik dan helemaal onderaan op **Wijzig taken** en voeg hem toe.
 4. Laat **Open als webapp** aan staan (iOS en iPadOS 26), controleer de naam en tik rechtsboven op **Voeg toe**.
 
 Het pictogram verschijnt op de laatste pagina van je beginscherm. Chrome, Edge en Firefox op iPhone of iPad hebben dezelfde **Zet op beginscherm** in hun eigen deelmenu.
+
+De app op een iPhone of iPad heeft eigen instellingen, los van Safari: misschien moet je daar je taal, eenheden, thema en bewaarde plaatsen opnieuw kiezen.
+
+**Op een iPhone of iPad legt de pagina het zelf uit.** Onder de kop staat de balk **Open deze pagina als een app** met de knop **Laat zien hoe** en deze stappen. Sluit je hem met **✕**, dan komt hij niet terug; dezelfde hulp blijft in de voettekst staan onder **Zet op beginscherm**. Bij je allereerste bezoek komt eerst de welkomstbalk, en deze bij een later bezoek. In de app zelf zie je geen van beide.
 
 **Android-telefoons en -tablets**
 
@@ -547,6 +551,7 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
 - **Over dit station:** één regel die zegt wat de pagina toont en waar het station staat (alleen bij het eigen station).
 - **Bijgewerkt:** wanneer de laatste meting binnenkwam, en de versie van de stationssoftware.
 - **Feedback sturen:** opent een klein formulier om de eigenaar van de site iets te laten weten dat niet klopt, een idee, of een vertaling die beter kan. Kies waar het over gaat, schrijf je bericht (tot 1.000 tekens) en, alleen als je een antwoord wilt, je e-mailadres, en druk op **Versturen**. Het bericht gaat alleen naar de eigenaar van de site, die het in het beheergedeelte van de site leest; het wordt niet naar een ander bedrijf gestuurd. Meegestuurd worden de taal van de pagina, de getoonde plaats en de naam van je browser, verder niets. Je kunt een paar berichten per dag sturen. Sluit het formulier met ✕, Esc of een klik ernaast: wat je hebt getypt, blijft staan tot het verstuurd is. (De eigenaar kan het formulier uitzetten; de link is dan weg.)
+- **Zet op beginscherm** (alleen iPhone en iPad): de stappen om [de pagina op je beginscherm te zetten](#add-to-home-screen).
 - **Bronnen:** links naar elke gegevensbron die de pagina gebruikt:
   - het Davis-station en CumulusMX
   - Xweather en Open-Meteo (heeft de eigenaar voor de verwachting van het station één weermodel gekozen, zoals JMA of ECMWF, dan noemt de voettekst het)

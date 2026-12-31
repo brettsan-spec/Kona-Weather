@@ -1352,4 +1352,13 @@ Object.assign(I18N, {
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "Afgelopen 12 maanden: laagste {lo} op {ld}, hoogste {hi} op {hd}. Nu {v}.",
   "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "De balk loopt van de laagste tot de hoogste luchtdruk van de afgelopen 12 maanden. De lijn ‘Nu’ is de huidige stand, het blauwe deel het bereik van vandaag. Lage druk brengt vaak wisselvallig weer, hoge druk rustig weer.",
   "Climate reports": "Klimaatrapporten",   // link in the History card (reports.php has its own words, lib/reports-lang.php)
+  // iPhone / iPad: how to add the page to the Home Screen (widgets/home-screen.js)
+  "Open this page like an app: add it to your Home Screen.": "Open deze pagina als een app: zet hem op je beginscherm.",
+  "Show me how": "Laat zien hoe",
+  "Add to Home Screen": "Zet op beginscherm",
+  "Tap ••• beside the address, then Share. If you see the Share button itself, tap that.": "Tik op ••• naast het adres en daarna op Deel. Zie je de knop Deel al, tik dan daarop.",
+  "Tap the Share button: a square with an arrow pointing up. In some browsers it is in the menu.": "Tik op de knop Deel: een vierkant met een pijl omhoog. In sommige browsers staat die in het menu.",
+  "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "Scrol omlaag in de lijst en tik op ‘Zet op beginscherm’. Staat het er niet, open dan de rest van de lijst met de pijl omlaag.",
+  "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "Laat ‘Open als webapp’ aan staan als je dat ziet en tik rechtsboven op ‘Voeg toe’.",
+  "The app keeps its own settings, so you may need to choose your language, units and places again there.": "De app heeft eigen instellingen: misschien moet je daar je taal, eenheden en plaatsen opnieuw kiezen.",
 });

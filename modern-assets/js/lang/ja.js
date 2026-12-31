@@ -987,4 +987,13 @@ Object.assign(I18N, {
   "Past 12 months: lowest {lo} on {ld}, highest {hi} on {hd}. Now {v}.": "過去12か月：最低 {lo}（{ld}）、最高 {hi}（{hd}）。現在 {v}。",
   "The bar runs from the lowest to the highest pressure of the past 12 months. The line marked Now is the current reading, the blue part today’s range. Low pressure often brings unsettled weather, high pressure settled weather.": "バーは過去12か月の最低気圧から最高気圧までを表します。「現在」の線は現在の値、青い部分は今日の変動幅です。低気圧は天気が崩れやすく、高気圧は安定しやすい傾向があります。",
   "Climate reports": "気候レポート",   // link in the History card (reports.php has its own words, lib/reports-lang.php)
+  // iPhone / iPad: how to add the page to the Home Screen (widgets/home-screen.js)
+  "Open this page like an app: add it to your Home Screen.": "このページをアプリのように開けます。ホーム画面に追加しましょう。",
+  "Show me how": "やり方を見る",
+  "Add to Home Screen": "ホーム画面に追加",
+  "Tap ••• beside the address, then Share. If you see the Share button itself, tap that.": "アドレスの横の「•••」をタップし、「共有」をタップします。共有ボタンが見えている場合は、それをタップします。",
+  "Tap the Share button: a square with an arrow pointing up. In some browsers it is in the menu.": "共有ボタン（上向きの矢印が付いた四角）をタップします。ブラウザによってはメニューの中にあります。",
+  "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "一覧を下へスクロールし、「ホーム画面に追加」をタップします。見つからない場合は、下向きの矢印で残りの一覧を開きます。",
+  "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "「Webアプリとして開く」が表示されたらオンのままにして、右上の「追加」をタップします。",
+  "The app keeps its own settings, so you may need to choose your language, units and places again there.": "アプリの設定は別に保存されるため、言語・単位・場所をもう一度選ぶ必要がある場合があります。",
 });
