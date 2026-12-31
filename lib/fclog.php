@@ -45,7 +45,7 @@ function fc_write(string $n, array $a): bool {
 // The station's units, from CumulusMX's own live file ("F"/"C", "in"/"mm"); the Dayfile is in the same units.
 function fc_units(): array {   // the history's units: CumulusMX's (from its live file), or ours (°F, in) when the station sends directly (lib/histlog.php)
   if (defined('STATION_SRC') && STATION_SRC === 'link') return ['F', 'in'];
-  $f = dirname(__DIR__) . '/data/realtimegauges.txt'; $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
+  $f = station_cmx_file(); $j = @is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
   return [strtoupper((string)($j['tempunit'] ?? 'F')) === 'C' ? 'C' : 'F', strtolower((string)($j['rainunit'] ?? 'in')) === 'mm' ? 'mm' : 'in'];
 }
 $GLOBALS['FC_R1'] = fn($x) => $x === null || $x === '' ? null : round((float)$x, 1);

@@ -56,8 +56,8 @@ function wiz_probe(): string {
 
 // Live checks the page repeats every few seconds: [state ok|wait|bad, text]
 function wiz_live(): array {
-  $f = dirname(__DIR__, 2) . '/data/realtimegauges.txt'; clearstatcache();
-  if (!is_file($f)) return ['wait', 'Waiting for your station… nothing has arrived yet.'];
+  $f = station_cmx_file(); clearstatcache();
+  if (!@is_file($f)) return ['wait', 'Waiting for your station… nothing has arrived yet.'];
   $j = json_decode((string)@file_get_contents($f), true); $t = (int)filemtime($f); $a = time() - $t;
   if (!is_array($j) || !isset($j['temp'])) return ['bad', 'A file arrived, but it does not look like CumulusMX\'s realtimegauges.txt.'];
   if ($a > 600) return ['bad', 'The last reading arrived ' . ago_txt($t) . '. Is CumulusMX still sending?'];
@@ -171,6 +171,13 @@ function wiz_run(bool $post): never {
 
   // ---------------- connect: live file + two databases ----------------
   if ($s === 'connect') {
+    if ($post && ($_POST['do'] ?? '') === 'live') {                         // the live file is already on this server (2027-01-01): a found one (pick) or a typed path
+      $was = home_now(); $in = (string)($_POST['pick'] ?? $_POST['live'] ?? ''); [$new, $bad] = station_check(['live' => $in] + $was);
+      $e = $bad['live'] ?? ($bad ? 'Please finish the Home step first.' : live_check($new['live']));
+      if ($e === '' && station_changes($new, $was)) $e = station_save($new, $was);
+      $_SESSION['wzlive'] = [$e === '', $e !== '' ? $e : ($new['live'] !== '' ? 'Saved. The site reads ' . $new['live'] . '.' : 'Saved. The site uses its own data folder.'), $e !== '' ? substr($in, 0, 300) : null];
+      wiz_go('connect', '#wzlive');
+    }
     if ($post) {
       $w = (string)($_POST['db'] ?? ''); if (!isset(db_services()[$w])) wiz_go('connect');
       $v = (array)($_POST['v'] ?? []); $keep = array_map(fn($x) => is_string($x) ? substr($x, 0, 200) : '', array_intersect_key($v, array_flip(['host', 'name', 'user'])));
@@ -179,6 +186,16 @@ function wiz_run(bool $post): never {
     }
     if (!is_dir(dirname(__DIR__, 2) . '/data')) @mkdir(dirname(__DIR__, 2) . '/data', 0755);   // not in the download: CumulusMX's files land here
     $seen('connect'); [$rw, $rs, $rm, $rt, $rb] = $_SESSION['wzdb'] ?? ['', '', '', [], '']; unset($_SESSION['wzdb']);
+    [$lok, $lmsg, $lval] = $_SESSION['wzlive'] ?? [true, '', null]; unset($_SESSION['wzlive']); $lcur = (string)(home_now()['live'] ?? ''); $lfs = live_find(); $lval ??= $lcur;
+    $lform = '<details class="adet amethod" id="wzlive"' . ($lmsg !== '' || $lcur !== '' || $lfs ? ' open' : '') . '><summary>The file is already on this server</summary>'
+      . '<p>If CumulusMX already sends <code>realtimegauges.txt</code> to other pages on this server, this site can read that file. Then you don\'t have to send it twice.</p>'
+      . ($lmsg !== '' ? '<p class="wzres" role="status"><span class="ast ast-' . ($lok ? 'ok">OK' : 'bad">Problem') . '</span> <span>' . h($lmsg) . '</span></p>' : '')
+      . $form . '>' . csrf_field() . '<input type="hidden" name="do" value="live">'
+      . '<div class="stf"><label for="wzlf">Where the file is</label><input id="wzlf" name="live" value="' . h($lval) . '" maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="../default/realtimegauges.txt" aria-describedby="wzlfh"' . ($lok ? '' : ' aria-invalid="true"') . '>'
+      . '<p class="ahint" id="wzlfh">From this site\'s folder (<code>' . h(str_replace('\\', '/', dirname(__DIR__, 2))) . '</code>; <code>..</code> means one folder up), or the full path on the server. Empty: the site\'s own <code>data</code> folder.</p></div>'
+      . '<p><button class="abtn" type="submit">Check and save</button></p></form>'
+      . ($lfs ? $form . '>' . csrf_field() . '<input type="hidden" name="do" value="live"><p>Found on this server:</p><div class="stsug">' . implode('', array_map(fn($x) => '<button class="abtn" type="submit" name="pick" value="' . h($x['path']) . '"' . ($x['path'] === $lcur ? ' aria-pressed="true"' : '') . '>' . ($x['path'] === $lcur ? 'In use: ' : 'Use ') . h($x['path']) . ' · updated ' . h(ago_txt($x['at'])) . '</button>', $lfs)) . '</div></form>' : '')
+      . '</details>';
     $card = function (string $w, string $intro) use ($form, $rw, $rs, $rm, $rt, $rb) {
       $b = db_boxes($w); $mine = $rw === $w;
       return $intro . ($mine ? '<p class="wzres" role="status"><span class="ast ast-' . $rs . '">' . ['ok' => 'OK', 'warn' => 'Check', 'bad' => 'Problem'][$rs] . '</span> <span>' . h($rb !== '' ? 'Nothing was saved. Please look at the marked box.' : $rm) . '</span></p>'
@@ -190,8 +207,9 @@ function wiz_run(bool $post): never {
       '<section class="acard"><h2>Live readings</h2>' . wiz_wait('live')
       . '<ol class="asteps"><li>In CumulusMX, open the Internet settings and let it send <code>realtimegauges.txt</code> every few seconds (every 10 to 30 seconds over FTP).</li>'
       . '<li>Send it to this folder: <code id="wzdir">' . h(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'data') . '</code> <button type="button" class="abtn asmall" data-copy="wzdir">Copy</button><span class="ahint">For FTP, use the <code>data</code> folder inside the site\'s folder, the way your FTP program shows it.</span></li></ol>'
+      . $lform
       // a second copy beside another site (forum question 2026-12-31): Extra Web Files takes the TEMPLATE (…T.txt) + Process, not the finished file
-      . '<details class="adet amethod"><summary>CumulusMX already sends its file to another website?</summary><p>Leave that as it is and send a second copy here. In CumulusMX, open the <b>Extra Web Files</b> settings and add a line:</p>'
+      . '<details class="adet amethod"><summary>CumulusMX sends its file to a website on another server?</summary><p>Leave that as it is and send a second copy here. In CumulusMX, open the <b>Extra Web Files</b> settings and add a line:</p>'
       . '<ol class="asteps"><li><b>Local filename:</b> <code id="wzxl">web/realtimegaugesT.txt</code> <button type="button" class="abtn asmall" data-copy="wzxl">Copy</button><span class="ahint">Note the T: this is the template that comes with CumulusMX, not the finished file.</span></li>'
       . '<li><b>Destination filename:</b> <code id="wzxd">' . h(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'realtimegauges.txt') . '</code> <button type="button" class="abtn asmall" data-copy="wzxd">Copy</button><span class="ahint">For FTP, use the path the way your FTP program shows it, ending in <code>data/realtimegauges.txt</code>. With CumulusMX\'s PHP upload, start from the folder <code>upload.php</code> is in, such as <code>../' . h(basename(dirname(__DIR__, 2))) . '/data/realtimegauges.txt</code>, and set <code>$limitPath = false;</code> in <code>upload.php</code> (version 5.3.3 or newer).</span></li>'
       . '<li>Tick <b>Process</b> and <b>Realtime</b>, and <b>Enable</b> if your version has it. Tick <b>FTP</b> only if CumulusMX uploads to this server by FTP.</li>'

@@ -24,7 +24,7 @@ function home_now(): array {
   $loc = preg_match('/const\s+LOC_HOME\s*=\s*\{(.*?)\};/s', $js, $m) ? $m[1] : '';
   return ['source' => 'cumulus', 'name' => $get('name', $loc) ?: STATION_NAME, 'region' => $get('region', $loc), 'country' => $get('country', $loc), 'cc' => $get('cc', $loc),
     'lat' => STATION_LAT, 'lon' => STATION_LON, 'tz' => STATION_TZ, 'model' => $get('stationModel', $js), 'horizon' => $get('horizon', $loc), 'airport' => $get('airport', $js),
-    'jma_feed' => JMA_FEED, 'jma_area' => JMA_AREA, 'jma_snow' => JMA_SNOW, 'jma_precip' => JMA_PRECIP];
+    'jma_feed' => JMA_FEED, 'jma_area' => JMA_AREA, 'jma_snow' => JMA_SNOW, 'jma_precip' => JMA_PRECIP, 'live' => ''];
 }
 // [['icao','name','km'], …] nearest first, or null when there is no airport list
 function home_airports(float $lat, float $lon, int $n = 4): ?array {

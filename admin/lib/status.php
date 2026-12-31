@@ -52,11 +52,11 @@ function status_sections(): array {
 
   // ---------------- Live data ----------------
   $L = [];
-  $rt = "$root/data/realtimegauges.txt";
+  $rt = station_cmx_file(); $rn = STATION_LIVE_PATH !== '' ? STATION_LIVE_PATH : 'data/realtimegauges.txt';
   // No station (admin Station page, 2026-12-16): nothing arrives from CumulusMX and no history database is needed; say where the weather comes from instead
   if (!STATION_LIVE) $L[] = st_item('Weather from', 'ok', 'outside services (no station)', 'Current weather and history come from Open-Meteo, and temperature and humidity from a nearby station when a Windy or Xweather key is set. Change it on the Station page.');
   if (STATION_LIVE && STATION_SRC === 'link') {                          // the station sends directly (2026-12-27): that is the live source; CumulusMX's file below is only the fallback
-    $lf = dirname($rt, 2) . '/admin_data/push-live.json'; $lm = is_file($lf) ? (int)filemtime($lf) : 0;
+    $lf = "$root/admin_data/push-live.json"; $lm = is_file($lf) ? (int)filemtime($lf) : 0;
     $L[] = st_item('Live readings (Station link)', $lm ? st_age_state($lm, 180, 900) : 'bad', $lm ? 'last reading ' . ago_txt($lm) . ' (' . st_time($lm, 'H:i:s') . ')' : 'nothing has arrived yet',
       $lm && st_age_state($lm, 180, 900) === 'ok' ? '' : 'Check the Station link page: is the station (or its Wi-Fi logger) sending?');
     // CumulusMX is only mentioned while it runs beside us (owner 2026-12-29): with a WiFiLogger the two fight over the one connection, elsewhere it is harmless
@@ -74,11 +74,11 @@ function status_sections(): array {
   if ($uo = up_on()) { $ub = trim(implode(' ', array_map('up_bad', $uo)));
     $L[] = st_item('Uploads to weather sites', $ub !== '' ? 'warn' : 'ok', implode(' · ', array_map(fn($s) => UP_SITES[$s] . ' ' . (($t = up_state($s)['ok']) ? ago_txt($t) : 'nothing accepted yet'), $uo)), $ub); }
   if (!STATION_LIVE || STATION_SRC === 'link') {}                           // said above
-  elseif (!is_file($rt)) $L[] = st_item('CumulusMX live file', 'bad', 'data/realtimegauges.txt not found', 'CumulusMX uploads this file every few seconds; check its "Internet → Web/FTP" settings.');
+  elseif (!@is_file($rt)) $L[] = st_item('CumulusMX live file', 'bad', $rn . ' not found', STATION_LIVE_PATH !== '' ? 'This place was chosen on the Station page. Did the file move, or may this site no longer read it?' : 'CumulusMX uploads this file every few seconds; check its "Internet → Web/FTP" settings.');
   else {
     $m = filemtime($rt); $j = json_decode((string)@file_get_contents($rt), true);
     $cs = st_age_state($m, 120, 900);
-    $L[] = st_item('CumulusMX live file', $cs, 'updated ' . ago_txt($m) . ' (' . st_time($m, 'H:i:s') . ')',
+    $L[] = st_item('CumulusMX live file', $cs, 'updated ' . ago_txt($m) . ' (' . st_time($m, 'H:i:s') . ')' . (STATION_LIVE_PATH !== '' ? ' · read from ' . $rn : ''),
       $cs === 'ok' ? '' : 'Normally updated every few seconds. Is CumulusMX running, and can it reach the NAS?');
     if (is_array($j) && !empty($j['version'])) {
       $mine = trim($j['version'] . ' (b' . ($j['build'] ?? '?') . ')'); $rel = st_cmx_latest(); $b = (int)($j['build'] ?? 0);

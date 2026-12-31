@@ -8,6 +8,7 @@
    ============================================================================= */
 require_once dirname(__DIR__, 2) . '/lib/home.php';
 require_once dirname(__DIR__, 2) . '/lib/secrets.php';
+require_once dirname(__DIR__, 2) . '/lib/livefile.php';
 require_once __DIR__ . '/site.php';
 
 function station_parts(array $cur, array $bad = [], bool $wiz = false): array {
@@ -49,7 +50,12 @@ function station_parts(array $cur, array $bad = [], bool $wiz = false): array {
     . '<div class="aopts stsrc" role="radiogroup" aria-label="Where does the weather come from?"' . (isset($bad['source']) ? ' aria-describedby="sth-source"' : '') . '>' . $srcs . '</div>'
     . (isset($bad['source']) ? '<p class="ahint" id="sth-source"><span class="aterr">' . h($bad['source']) . '</span></p>' : '')
     . ($wiz ? '' : '<div class="stlink"><p class="ahint">' . h($lnow) . ' <a href="./?p=link">Open the Station link page</a>. History (the graphs, records and totals) still comes from CumulusMX\'s database while it runs. If nothing arrives for 5 minutes, the page uses CumulusMX\'s live file again by itself.</p></div>')
-    . '<div class="stcum"><p class="ahint">CumulusMX must send its live file and history to this site: ' . ($wiz ? 'the next step shows how, and whether they arrive.' : 'the <a href="./?p=setup&amp;s=connect">setup guide</a> shows how, and whether they arrive.') . '</p></div>'
+    . '<div class="stcum"><p class="ahint">CumulusMX must send its live file and history to this site: ' . ($wiz ? 'the next step shows how, and whether they arrive.' : 'the <a href="./?p=setup&amp;s=connect">setup guide</a> shows how, and whether they arrive.') . '</p>'
+      // the file is already here for other pages (2027-01-01): in the setup guide this is in the Connect step
+      . ($wiz ? '' : '<details class="adet amethod"' . ($cur['live'] !== '' || isset($bad['live']) ? ' open' : '') . '><summary>CumulusMX\'s live file is already on this server</summary>'
+        . '<p>If CumulusMX already sends <code>realtimegauges.txt</code> to other pages on this server, this site can read that file, so you don\'t have to send it twice.</p>'
+        . $fld('live', 'Where the file is', 'From this site\'s folder (<code>' . h(str_replace('\\', '/', dirname(__DIR__, 2))) . '</code>), for example <code>../default/realtimegauges.txt</code>, or the full path on the server. Empty: the site\'s own <code>data</code> folder.', 'maxlength="300" spellcheck="false" autocapitalize="off"')
+        . (($lfs = live_find()) ? '<p class="ahint">Found on this server:</p>' . $sug('live', array_map(fn($x) => [$x['path'], $x['path'] . ' · updated ' . ago_txt($x['at'])], $lfs)) : '') . '</details>') . '</div>'
     . '<div class="stnone"><p>This works at once, without any key: current weather, forecast and history are estimates from computer models (Open-Meteo), and the page says "Estimated". Two optional keys add more:</p>'
     . '<ul class="stkeys"><li>' . $wst($wset) . ' <span><b>Windy</b> (free): temperature and humidity measured by a personal weather station near you, when there is one within 5 km.</span></li>'
     . '<li>' . $wst(secrets_xw_set()) . ' <span><b>Xweather</b>: its own forecast, rain in the next hour, lightning, official warnings outside Japan, the USA and Europe, and the air-quality map.</span></li></ul>'
@@ -93,8 +99,8 @@ function station_changes(array $new, array $was): array {
   $what = [];
   if ($new['source'] !== $was['source']) $what[] = 'weather from: ' . ($new['source'] === 'none' ? 'outside services (no station)' : ($new['source'] === 'link' ? 'the station sending directly (Station link)' : 'a CumulusMX station'));
   foreach (['name' => 'name', 'region' => 'region', 'country' => 'country', 'cc' => 'country code', 'lat' => 'latitude', 'lon' => 'longitude', 'tz' => 'time zone', 'model' => 'station model', 'horizon' => 'skyline text', 'airport' => 'airport',
-            'jma_area' => 'JMA town', 'jma_feed' => 'JMA feed', 'jma_snow' => 'JMA snow station', 'jma_precip' => 'JMA rain gauge'] as $k => $l)
-    if ((string)$new[$k] !== (string)($k === 'lat' || $k === 'lon' ? round((float)$was[$k], 2) : $was[$k])) $what[] = $l . ': ' . ($new[$k] === '' ? 'none' : $new[$k]);
+            'jma_area' => 'JMA town', 'jma_feed' => 'JMA feed', 'jma_snow' => 'JMA snow station', 'jma_precip' => 'JMA rain gauge', 'live' => 'live file'] as $k => $l)
+    if ((string)$new[$k] !== (string)($k === 'lat' || $k === 'lon' ? round((float)$was[$k], 2) : $was[$k])) $what[] = $l . ': ' . ($new[$k] === '' ? ($k === 'live' ? 'data/realtimegauges.txt' : 'none') : $new[$k]);
   return $what;
 }
 function station_save(array $new, array $was): string {

@@ -131,7 +131,7 @@
       const c = v('airport').value.toUpperCase(), s = [...document.querySelectorAll('[data-for="st-airport"] button')].find(x => x.dataset.v === c);
       $('stap').textContent = s ? s.textContent : c || 'not set';
       $('stjma').hidden = v('cc').value.toUpperCase() !== 'JP';
-      document.querySelectorAll('.stsug').forEach(g => { const t = $(g.dataset.for).value.toUpperCase(); g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === t))); });
+      document.querySelectorAll('.stsug').forEach(g => { const t = $(g.dataset.for).value.toUpperCase(); g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v.toUpperCase() === t))); });
     };
     // Suggestion buttons under a box; pick = also put the nearest one in the box (a new place was chosen)
     const offer = (k, items, pick) => {

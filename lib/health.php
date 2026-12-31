@@ -95,10 +95,10 @@ function health_run(bool $v = false, bool $oldName = false): void {   // $oldNam
   // Without a station (admin Station page: no CumulusMX) there is nothing of 1, 2 and 4 to check; forget what they said before
   if (!STATION_LIVE) foreach (['live', 'histdb', 'hist', 'console', 'battery'] as $id) unset($S['c'][$id]);
   // 1. Live data from CumulusMX, or from the Station link when that is the source (station_live_file: CumulusMX's file while the link is quiet)
-  $rt = station_live_file(); $m = is_file($rt) ? (int)filemtime($rt) : 0; $who = STATION_SRC === 'link' ? 'the station' : 'CumulusMX';
+  $rt = station_live_file(); $m = @is_file($rt) ? (int)@filemtime($rt) : 0; $who = STATION_SRC === 'link' ? 'the station' : 'CumulusMX';
   $down = !$m || $now - $m > HEALTH_LIVE_STALE;
   if (STATION_LIVE) health_flip($S, 'live', $down, $m ?: $now,
-    $m ? "Live data stopped: the last update from $who was at " . health_when($m) . '.' : 'Live data stopped: ' . (STATION_SRC === 'link' ? 'nothing has arrived through the Station link.' : 'data/realtimegauges.txt is missing.'),
+    $m ? "Live data stopped: the last update from $who was at " . health_when($m) . '.' : 'Live data stopped: ' . (STATION_SRC === 'link' ? 'nothing has arrived through the Station link.' : (STATION_LIVE_PATH !== '' ? STATION_LIVE_PATH . ' (chosen on the Station page)' : 'data/realtimegauges.txt') . ' is missing.'),
     fn($d) => "Live data is back: updates were missing for about $d.", $v);
 
   // 2. History database (every 5 minutes is enough)

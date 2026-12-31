@@ -50,7 +50,7 @@ $list = []; if ($rg) { if ($yr) $list = array_map('strval', range((int)substr($r
 $i = (int)array_search($per, $list, true); $prev = $list[$i + 1] ?? ''; $next = $i > 0 ? $list[$i - 1] : '';
 $hm = function (?float $v) use ($tl): string { if ($v === null) return '–'; $m = (int)round($v * 60); return $m % 60 ? $tl('{h} h {m} min', ['h' => intdiv($m, 60), 'm' => $m % 60]) : $tl('{h} h', ['h' => intdiv($m, 60)]); };
 $hc = fn(?float $v): string => $v === null ? '–' : sprintf('%d:%02d', intdiv((int)round($v * 60), 60), (int)round($v * 60) % 60);   // table: 3:12
-$v = '20261231g';
+$v = '20270101';
 ?><!DOCTYPE html>
 <html lang="<?= $h(seo_tag($l)) ?>">
 <head>

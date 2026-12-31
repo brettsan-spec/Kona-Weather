@@ -36,7 +36,7 @@ function rx_set(): string { return rx_ip((string)(rx_rd('logger.json')['ip'] ?? 
 // CumulusMX runs although the site reads the station itself: the time of its newest live file, else 0
 function rx_cmx(): int {
   if (!STATION_LIVE || STATION_SRC !== 'link') return 0;
-  $f = dirname(__DIR__) . '/data/realtimegauges.txt'; clearstatcache(true, $f); $m = is_file($f) ? (int)filemtime($f) : 0;
+  $f = station_cmx_file(); clearstatcache(true, $f); $m = @is_file($f) ? (int)@filemtime($f) : 0;
   return $m > time() - RX_CMX ? $m : 0;
 }
 

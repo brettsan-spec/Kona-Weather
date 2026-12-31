@@ -37,7 +37,7 @@ if ($al || $on('feedback')) $R[] = 'If you are under 16, please ask a parent bef
 $B = $al ? ['Alerts: your consent. You can withdraw it at any time by switching them off.', 'Everything else: the owner’s legitimate interest in running a safe site that works and in answering you.'] : null;
 $slot = ['b' => seo_tl($l, 'Use my location')]; $ul = fn(array $a) => '<ul class="pvul">' . implode('', array_map(fn($s) => '<li>' . $h($tl($s, $slot)) . '</li>', $a)) . '</ul>';
 header('Vary: Accept-Language'); header('Cache-Control: no-cache'); header('Content-Type: text/html; charset=utf-8'); header('Referrer-Policy: same-origin');
-$v = '20261231g';
+$v = '20270101';
 ?><!DOCTYPE html>
 <html lang="<?= $h(seo_tag($l)) ?>">
 <head>

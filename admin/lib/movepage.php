@@ -73,7 +73,7 @@ function mv_page(): string {
       . '<p class="ahint">The Station link page has the steps for a WiFiLogger, Ecowitt and other stations. Come back here when it says <b>Arriving</b>.</p>'];
 
   // 2 live check
-  $cf = dirname(__DIR__, 2) . '/data/realtimegauges.txt'; $cm = is_file($cf) ? (int)filemtime($cf) : 0; $cmx = $cm ? json_decode((string)@file_get_contents($cf), true) : null;
+  $cf = station_cmx_file(); $cm = @is_file($cf) ? (int)@filemtime($cf) : 0; $cmx = $cm ? json_decode((string)@file_get_contents($cf), true) : null;
   if (!$fresh) $S[2] = ['Live readings match CumulusMX', 'wait', 'After step 1.', '<p>When readings arrive, this step compares them with CumulusMX\'s at the same moment.</p>'];
   elseif (!$cm || $cm < time() - 900 || !$O) $S[2] = ['Live readings match CumulusMX', 'skip', $isLink ? 'CumulusMX is off, so there is nothing to compare any more.' : 'Not compared: CumulusMX\'s live file isn\'t up to date.', '<p>CumulusMX\'s live file is ' . ($cm ? 'from ' . h(ago_txt($cm)) : 'missing') . ', so there is nothing to compare at this moment. That is fine if CumulusMX is already switched off.</p>'];
   else {

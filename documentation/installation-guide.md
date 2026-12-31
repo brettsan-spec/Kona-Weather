@@ -121,7 +121,15 @@ Weather station ──► CumulusMX ──┬──► data/realtimegauges.txt  
    - **Using CumulusMX's "PHP upload" instead?** Its `upload.php` on your web space must be the one from CumulusMX **5.3.3** (build 5034) or newer. The older script has a security hole that could let strangers put files on your site. Replace the file and type your secret into it again.
 3. The **Connect** step turns green when the file arrives. Until then, the weather page shows sample values and says **Demo data**.
 
-<a id="second-copy"></a>**Does CumulusMX already send its file to another website?** Leave that as it is and let CumulusMX send a second copy to this site. In CumulusMX, open the **Extra Web Files** settings and add a line (the names can differ a little between versions):
+<a id="same-server"></a>**Is the file already on this server?** Perhaps CumulusMX already sends `realtimegauges.txt` to its own web pages on the same server, for example in `public_html/default`. Then you don't have to send it twice: tell this site where the file is.
+
+1. Open **The file is already on this server** in the setup guide's **Connect** step. (Later, it is on the admin **Station** page under **CumulusMX's live file is already on this server**.)
+2. The site looks in the folders next to it and lists the files it finds. Press yours, and the line above turns green. On the Station page, press **Save station** as well.
+3. Not in the list? Type where it is, starting from this site's folder. `..` means "one folder up", for example `../default/realtimegauges.txt`. The full path on the server works too, for example `/home/you/public_html/default/realtimegauges.txt`.
+
+Only a file with the name `realtimegauges.txt` can be chosen. Some hosts don't let a site read outside its own folder; the page then says so, and you send a second copy instead (below). To go back to the site's own `data` folder, empty the box and save.
+
+<a id="second-copy"></a>**Does CumulusMX send its file to a website on another server?** Leave that as it is and let CumulusMX send a second copy to this site. In CumulusMX, open the **Extra Web Files** settings and add a line (the names can differ a little between versions):
 
 | Setting | What to enter |
 |---|---|
@@ -147,7 +155,7 @@ Weather station ──► CumulusMX ──┬──► data/realtimegauges.txt  
 - The real-time interval must be switched on in CumulusMX's Internet settings, and real-time FTP too if you upload by FTP.
 - The page needs `realtimegauges.txt`, not `realtime.txt`.
 - The `data` folder must exist. The setup guide's **Connect** step makes it, or you can make it yourself.
-- **To check:** open `/data/realtimegauges.txt` after your site's address. You should see your own readings.
+- **To check:** open `/data/realtimegauges.txt` after your site's address (or `/live.php`, if you told the site to read the file from another folder). You should see your own readings.
 
 ### Which databases do you need?
 
@@ -379,6 +387,7 @@ Your place, name and where the weather comes from are on the admin **Station** p
 
 - **Find your place:** type a town, coordinates (`40.71, -74.01`) or paste a link copied from Google Maps or OpenStreetMap. **Check on a map** shows the point.
 - Positions are rounded to two decimals (about 1 km), because visitors can see them.
+- **CumulusMX's live file is already on this server:** where the site reads the live readings, if not in its own `data` folder. See [Is the file already on this server?](#same-server)
 - The values are kept in `admin_data/station.json`, which updates never touch. They win over the settings files below; **Use the files instead** at the bottom of the page goes back to those.
 
 ### Setting it in the files instead
@@ -763,8 +772,8 @@ For example when moving to another host, or after the old one was lost.
 
 | What you see | Likely cause and fix |
 |---|---|
-| **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. The setup guide's **Connect** step (Station page → **Go through the setup guide again**) says whether it arrives. Check CumulusMX's file copy or upload settings. If CumulusMX also sends its file to another website, see [the second copy](#second-copy). |
-| **CumulusMX logs "HTTP Error uploading to …" with code 422 or 500** | With PHP upload, the path must start from the folder `upload.php` is in, and `$limitPath` must allow it: see [the second copy](#second-copy). |
+| **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. The setup guide's **Connect** step (Station page → **Go through the setup guide again**) says whether it arrives. Check CumulusMX's file copy or upload settings. If the file is already in another folder on the same server, [tell the site where it is](#same-server). If it goes to a website on another server, see [the second copy](#second-copy). |
+| **CumulusMX logs "HTTP Error uploading to …" with code 422 or 500** | With PHP upload, the path must start from the folder `upload.php` is in, and `$limitPath` must allow it: see [the second copy](#second-copy). If CumulusMX's own pages are on the same server, you may not need this upload at all: see [Is the file already on this server?](#same-server) |
 | **You closed the setup before saving a code, or can't log in to the admin area** | **No account yet:** the setup code is in the file in `admin_data` whose name starts with `setup-code`; you can open it as often as you like. **Account already made**, but the password or the authenticator entry is lost: delete `admin_data/account.json` in the File Manager or by FTP and open the admin area again. You make a new account with a new code. Your settings stay, and you don't need to install the site again. |
 | **The Discord card arrives as text only** | PHP's GD extension is off. Tick **gd** in your PHP settings (see **Discord** in [The admin area](#the-admin-area)). On a NAS, the every-minute task's PHP needs it too: run the task's command by hand with ` -v` and see what it says after `discord:`. |
 | **Discord says "The specified interactions endpoint URL could not be verified"**, or `/weather` says "The application did not respond" | The address must start with https:// and be reachable from the internet; the admin Discord page shows the one to paste. PHP's **sodium** extension must be on (the page says so when it isn't). Behind Cloudflare, make sure no Cloudflare rule (such as a bot challenge) blocks `discord-command.php`. |

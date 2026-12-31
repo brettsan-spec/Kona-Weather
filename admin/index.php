@@ -894,7 +894,7 @@ if ($p === 'link') {
           . ($x['q'] ?? '' ? '<pre class="asql">' . h($x['q']) . '</pre>' : '') . ($x['b'] ?? '' ? '<pre class="asql">' . h($x['b']) . '</pre>' : ''), $RW)) . '</details>' : '')
       . '<p><a class="abtn asmall" href="./?p=link#plin">Refresh</a></p></section>';
     // the comparison
-    $cmx = json_decode((string)@file_get_contents(dirname(__DIR__) . '/data/realtimegauges.txt'), true);
+    $cmx = json_decode((string)@file_get_contents(station_cmx_file()), true);
     if ($O && $cmOn) {
       $LC = link_cmp($O, $cmx); $cu = $LC['cu']; $tr = $LC['tr'];   // admin/lib/linkcmp.php
       $html .= '<section class="acard" id="plcmp"><h2>Compared with CumulusMX</h2>'
@@ -1552,6 +1552,7 @@ if ($p === 'station') {
       $lf = dirname(__DIR__) . '/admin_data/push-live.json'; clearstatcache();
       if (!is_file($lf) || filemtime($lf) < time() - 600) $bad['source'] = 'Nothing has arrived through the Station link in the last 10 minutes. Set it up on the Station link page first, then choose this again.';
     }
+    if ($new['live'] !== ($was['live'] ?? '') && !isset($bad['live']) && ($le = live_check($new['live'])) !== '') $bad['live'] = $le;
     if ($new['airport'] === '' && !isset($bad['airport'])) $bad['airport'] = 'Please enter an airport code. You can hide the airport card on the Layout page.';
     if ($bad) { $_SESSION['stform'] = [array_intersect_key(array_map(fn($v) => is_string($v) ? substr($v, 0, 300) : '', $_POST), array_flip(STATION_FIELDS)), $bad]; go('./?p=station'); }
     if (!station_changes($new, $was) && STATION_SAVED) { flash('Nothing was changed.'); go('./?p=station'); }

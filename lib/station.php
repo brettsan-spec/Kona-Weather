@@ -15,8 +15,21 @@
 // PHP's own messages never go into an answer: one line of "Warning: …" in front of the JSON broke the warnings on the page (2027-01-01) and shows
 // server paths to everybody. They still go to the server's error log.
 if (PHP_SAPI !== 'cli') @ini_set('display_errors', '0');
-const STATION_FIELDS = ['source', 'name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport', 'jma_feed', 'jma_area', 'jma_snow', 'jma_precip'];
+const STATION_FIELDS = ['source', 'name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport', 'jma_feed', 'jma_area', 'jma_snow', 'jma_precip', 'live'];
 const JMA_FEED_RE = '#^https://www\.jma\.go\.jp/bosai/warning/data/r8/\d{6}\.json$#';
+// Where CumulusMX's live file already is on this server (2027-01-01): '' = the usual data/realtimegauges.txt, else a path from this site's folder
+// (../default/realtimegauges.txt) or a full one. A folder gets the file name added. null = not usable: only a file with exactly this name may be
+// chosen, and no web or stream addresses (http://, php://), so it can't be pointed at anything else. live_check() in lib/livefile.php looks at the file itself.
+function station_live_path(string $p): ?string {
+  $p = str_replace('\\', '/', trim($p)); if ($p === '') return '';
+  if (strlen($p) > 300 || !preg_match('//u', $p) || preg_match('/[<>&"`\x00-\x1F\x7F]/', $p) || str_starts_with($p, '//') || strpos((string)preg_replace('#^[A-Za-z]:/#', '', $p), ':') !== false) return null;
+  if (!preg_match('/\.txt$/i', $p)) $p = rtrim($p, '/') . '/realtimegauges.txt';
+  if (basename($p) !== 'realtimegauges.txt') return null;
+  $p = (string)preg_replace('#^(\./)+#', '', $p); return $p === 'data/realtimegauges.txt' ? '' : $p;
+}
+function station_live_full(string $p): string { return $p === '' ? dirname(__DIR__) . '/data/realtimegauges.txt' : (preg_match('#^(/|[A-Za-z]:/)#', $p) ? $p : dirname(__DIR__) . '/' . $p); }
+// CumulusMX's live file: every server-side reader goes through this, never through data/realtimegauges.txt directly
+function station_cmx_file(): string { return station_live_full(STATION_LIVE_PATH); }
 // Checks every value (the names reach the page's HTML, so no < > & " or control characters). Returns [clean values, [field => what is wrong]]
 function station_check(array $in): array {
   $o = []; $bad = []; $t = fn($k) => is_scalar($in[$k] ?? null) ? trim((string)$in[$k]) : '';
@@ -38,6 +51,8 @@ function station_check(array $in): array {
   $o['jma_feed'] = $jp ? $t('jma_feed') : ''; if ($o['jma_feed'] !== '' && !preg_match(JMA_FEED_RE, $o['jma_feed'])) $bad['jma_area'] = 'That is not a JMA warning feed address.';
   $o['jma_area'] = $jp ? $t('jma_area') : ''; if ($o['jma_area'] !== '' && !preg_match('/^\d{7}$/', $o['jma_area'])) $bad['jma_area'] = 'A JMA town code has seven digits.';
   foreach (['jma_snow', 'jma_precip'] as $k) { $o[$k] = $jp ? $t($k) : ''; if ($o[$k] !== '' && !preg_match('/^\d{5}$/', $o[$k])) $bad[$k] = 'A JMA station number has five digits.'; }
+  $lp = station_live_path($t('live')); $o['live'] = $lp ?? $t('live');
+  if ($lp === null) $bad['live'] = 'The file must be named realtimegauges.txt (not realtime.txt), and the path must be one on this server, such as ../default/realtimegauges.txt.';
   return [$o, $bad];
 }
 function station_file(): string { return dirname(__DIR__) . '/admin_data/station.json'; }
@@ -56,6 +71,7 @@ if (!defined('STATION_LAT')) {
   define('STATION_UNSET', $__sv === null && ($__st['name'] ?? '') === 'Fujisato' && (float)$__st['lat'] === 40.30 && (float)$__st['lon'] === 140.27);
   define('STATION_LIVE', ($__sv['source'] ?? '') !== 'none');
   define('STATION_SRC', (string)($__sv['source'] ?? 'cumulus'));
+  define('STATION_LIVE_PATH', (string)($__sv['live'] ?? ''));
   if ($__sv) {
     $__st = ['name' => $__sv['name'], 'lat' => $__sv['lat'], 'lon' => $__sv['lon'], 'timezone' => $__sv['tz'], 'jma_feed' => $__sv['jma_feed'], 'jma_area' => $__sv['jma_area'],
       'jma_snow' => $__sv['jma_snow'], 'jma_precip' => $__sv['jma_precip'],
@@ -82,7 +98,7 @@ if (!defined('STATION_LAT')) {
 // The file holding the station's live reading (realtimegauges.txt's shape): the Station link's own while that is the source and has sent within 5 minutes,
 // else CumulusMX's (so a quiet link falls back by itself while CumulusMX still uploads; live.php does the same for the page).
 function station_live_file(): string {
-  $root = dirname(__DIR__); $cmx = "$root/data/realtimegauges.txt"; if (STATION_SRC !== 'link') return $cmx;
-  $lk = "$root/admin_data/push-live.json"; clearstatcache(); $lm = is_file($lk) ? (int)filemtime($lk) : 0; $cm = is_file($cmx) ? (int)filemtime($cmx) : 0;
+  $root = dirname(__DIR__); $cmx = station_cmx_file(); if (STATION_SRC !== 'link') return $cmx;
+  $lk = "$root/admin_data/push-live.json"; clearstatcache(); $lm = is_file($lk) ? (int)filemtime($lk) : 0; $cm = @is_file($cmx) ? (int)@filemtime($cmx) : 0;
   return $lm < time() - 300 && $cm > $lm ? $cmx : $lk;
 }

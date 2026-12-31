@@ -37,7 +37,7 @@ function rp_range(): ?array {
 function rp_today(): string { return (new DateTime('now', new DateTimeZone(STATION_TZ)))->format('Y-m-d'); }
 function rp_year(int $y): array {
   return rp_cached("y$y", $y >= (int)substr(rp_today(), 0, 4) ? 900 : 86400, function () use ($y) {
-    [$tu, $ru] = fc_units(); $j = STATION_SRC === 'link' ? null : json_decode((string)@file_get_contents(dirname(__DIR__) . '/data/realtimegauges.txt'), true); $wu = strtolower((string)($j['windunit'] ?? 'mph'));
+    [$tu, $ru] = fc_units(); $j = STATION_SRC === 'link' ? null : json_decode((string)@file_get_contents(station_cmx_file()), true); $wu = strtolower((string)($j['windunit'] ?? 'mph'));
     $q = rp_db()->prepare('SELECT * FROM Dayfile WHERE LogDate >= ? AND LogDate < ? ORDER BY LogDate'); $q->execute(["$y-01-01", min(($y + 1) . '-01-01', rp_today())]); $o = [];   // * : an old table may lack a column; it is then simply empty here
     foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $o[substr((string)$r['LogDate'], 0, 10)] = rp_norm($r, $tu, $ru, $wu); return $o; });
 }

@@ -147,7 +147,7 @@ function dc_data(): array {
   $sun = date_sun_info($now->getTimestamp(), STATION_LAT, STATION_LON);
   $d['night'] = ($sun['sunrise'] ?? null) === false || is_int($sun['sunrise'] ?? null) && ($now->getTimestamp() < $sun['sunrise'] || $now->getTimestamp() > $sun['sunset']);   // false = the sun doesn't rise today (polar night)
   // CumulusMX's live file (or the Station link's, station_live_file), in the station's own units (normalised here to °C, km/h, mm)
-  $f = station_live_file(); $j = STATION_LIVE && is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
+  $f = station_live_file(); $j = STATION_LIVE && @is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
   $tc = fn($v, $u) => $v === null ? null : ($u === 'F' ? ($v - 32) * 5 / 9 : $v);
   $wk = function ($v, $u) { if ($v === null) return null; $u = strtolower($u); return $u === 'mph' ? $v * 1.609344 : ($u === 'm/s' ? $v * 3.6 : ($u === 'kts' || $u === 'knots' ? $v * 1.852 : $v)); };
   if (is_array($j) && dc_num($j['temp'] ?? null) !== null) {
@@ -483,7 +483,7 @@ function dc_week(?int $at = null): ?array {
   $tz = dc_tz(); $now = (new DateTime('@' . ($at ?? time())))->setTimezone($tz); $now->setTime(0, 0);
   $to = (clone $now)->modify('-1 day'); $from = (clone $now)->modify('-7 days'); $pfrom = (clone $now)->modify('-14 days');
   require_once __DIR__ . '/fclog.php'; [$tu, $ru] = fc_units();
-  $f = dirname(__DIR__) . '/data/realtimegauges.txt'; $j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null; $wu = STATION_SRC === 'link' ? 'mph' : strtolower((string)($j['windunit'] ?? 'mph'));   // our own history is always mph
+  $f = station_cmx_file(); $j = @is_file($f) ? json_decode((string)@file_get_contents($f), true) : null; $wu = STATION_SRC === 'link' ? 'mph' : strtolower((string)($j['windunit'] ?? 'mph'));   // our own history is always mph
   $T = fn($v) => $v === null ? null : ($tu === 'F' ? ($v - 32) * 5 / 9 : $v); $R = fn($v) => $v === null ? null : ($ru === 'in' ? $v * 25.4 : $v);
   $G = fn($v) => $v === null ? null : ($wu === 'mph' ? $v * 1.609344 : ($wu === 'm/s' ? $v * 3.6 : ($wu === 'kts' || $wu === 'knots' ? $v * 1.852 : $v)));
   try {

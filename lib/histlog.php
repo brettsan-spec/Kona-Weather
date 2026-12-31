@@ -103,7 +103,7 @@ function hist_insert(PDO $db, string $tb, array $rows): int {
 // ---- the one-time copy of CumulusMX's old history ----
 // Factors from CumulusMX's units (its realtimegauges.txt) to ours; null = that file isn't there, so the units are unknown
 function hist_units(): ?array {
-  $j = json_decode((string)@file_get_contents(dirname(__DIR__) . '/data/realtimegauges.txt'), true); if (!is_array($j) || !isset($j['tempunit'])) return null;
+  $j = json_decode((string)@file_get_contents(station_cmx_file()), true); if (!is_array($j) || !isset($j['tempunit'])) return null;
   $t = strtoupper(trim((string)$j['tempunit'], "° \t")) === 'C'; $w = strtolower((string)($j['windunit'] ?? 'mph')); $p = strtolower((string)($j['pressunit'] ?? 'in')); $r = strtolower((string)($j['rainunit'] ?? 'in'));
   $wf = ['km/h' => 1 / 1.609344, 'kph' => 1 / 1.609344, 'm/s' => 3.6 / 1.609344, 'kts' => 1.852 / 1.609344, 'knots' => 1.852 / 1.609344][$w] ?? 1.0;
   $run = ['km/h' => 1 / 1.609344, 'kph' => 1 / 1.609344, 'm/s' => 1 / 1.609344, 'kts' => 1.852 / 1.609344, 'knots' => 1.852 / 1.609344][$w] ?? 1.0;   // CumulusMX's wind run: km with km/h and m/s, nautical miles with knots

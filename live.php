@@ -6,15 +6,16 @@
 // (station_live_file() in lib/station.php, the same rule the server-side readers use). While CumulusMX still uploads (≤ 15 min old), its
 // forecast sentence is copied in: a Davis console only sends the forecast RULE number, and the table that turns it into words is
 // CumulusMX's (GPL), so it isn't copied here. `src` in the answer = 'link' | 'cumulus' (which file it came from).
-require __DIR__ . '/lib/station.php';
+// Also used with a CumulusMX station whose live file is elsewhere on this server (Station page, 2027-01-01, lib/livefile.php): the browser can't fetch that one itself.
+require __DIR__ . '/lib/livefile.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-cache, no-store, must-revalidate');
 header('X-Content-Type-Options: nosniff');
-$f = station_live_file(); $cmx = __DIR__ . '/data/realtimegauges.txt';
-$j = is_file($f) ? json_decode((string)@file_get_contents($f), true) : null;
+$f = station_live_file(); $cmx = station_cmx_file();
+$j = STATION_LIVE ? live_read($f) : null;
 if (!is_array($j)) { http_response_code(404); echo '{"ok":false}'; exit; }
 $j['src'] = $f === $cmx ? 'cumulus' : 'link';
-if ($j['src'] === 'link' && trim((string)($j['forecast'] ?? '')) === '' && is_file($cmx) && filemtime($cmx) > time() - 900) {
+if ($j['src'] === 'link' && trim((string)($j['forecast'] ?? '')) === '' && (int)@filemtime($cmx) > time() - 900) {
   $c = json_decode((string)@file_get_contents($cmx), true);
   if (is_array($c) && is_string($c['forecast'] ?? null)) $j['forecast'] = $c['forecast'];
 }
