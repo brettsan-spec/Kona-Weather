@@ -363,9 +363,12 @@ Les deux partagent le même cadran : un anneau de graduations (tous les 5°, plu
 - **La neige dans les autres pays :** la même carte et la même ligne « Neige au sol », avec les lignes que la source fournit.
   - **États-Unis :** la station appropriée la plus proche du service météo, du réseau de neige en montagne ou d'un observateur bénévole. La plupart mesurent une fois par jour, le matin ; la petite ligne en dessous indique donc le jour de la mesure.
   - **Canada :** la station automatique appropriée la plus proche d'Environnement et Changement climatique Canada, mise à jour toutes les heures.
-  - Dans les deux cas, une station compte si elle se trouve à moins de 25 km et au plus 300 m plus haut ou plus bas. La hauteur de neige peut varier beaucoup dans une même ville : considérez-la comme une indication.
+  - **Suisse :** le SLF, l'institut suisse de la neige et des avalanches : des observateurs dans les villages et au-dessus (une fois par jour, vers 7 h) et des stations automatiques en montagne (toutes les heures).
+  - **Suède :** le SMHI, le service météo suédois, une fois par jour, le matin.
+  - **Finlande :** l'Institut météorologique finlandais, toutes les heures.
+  - Dans ces cinq pays, une station compte si elle se trouve à moins de 25 km et au plus 300 m plus haut ou plus bas. La hauteur de neige peut varier beaucoup dans une même ville : considérez-la comme une indication.
   - **Partout ailleurs**, et là où aucune station n'est assez proche : une **estimation** des modèles météo, marquée par **~** (par exemple « ~38 cm »). En terrain accidenté, ou quand les modèles ne sont pas d'accord, aucun chiffre n'est affiché, car un chiffre faux serait pire que rien.
-  - L'onglet Neige des dernières 24 heures apparaît au Japon et pour les estimations ; les stations américaines et canadiennes n'offrent pas de graphique heure par heure.
+  - L'onglet Neige des dernières 24 heures apparaît là où il y a des valeurs horaires : au Japon, en Finlande, aux stations automatiques suisses et pour les estimations.
 
 <a id="9-sun-and-uv"></a>
 ## 9. Soleil et UV
@@ -565,6 +568,7 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
   - EUMETNET – MeteoAlarm : alertes en Europe
   - National Interagency Fire Center (États-Unis) : feux de forêt aux États-Unis
   - ACIS (centres climatiques régionaux de la NOAA) : hauteur de neige aux États-Unis, et Environnement et Changement climatique Canada : hauteur de neige au Canada (chacun seulement quand sa valeur est affichée)
+  - WSL Institut pour l'étude de la neige et des avalanches SLF (Suisse), SMHI (Suède) et Institut météorologique finlandais : hauteur de neige, traitée par ce site (chacun seulement quand sa valeur est affichée)
   - aviationweather.gov et OurAirports
   - NOAA SWPC, Windy.com et OpenStreetMap
 - **Confidentialité :**

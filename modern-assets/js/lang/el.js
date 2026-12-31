@@ -1364,6 +1364,7 @@ Object.assign(I18N, {
   // Snow outside Japan (widgets/snow.js)
   "Measured at {st}, {d} from here, on {t}.": "Μετρήθηκε στο {st}, {d} από εδώ, στις {t}.",
   "Measured at {st}, {d} from here.": "Μετρήθηκε στο {st}, {d} από εδώ.",
+  "(snow depth, processed by this site)": "(βάθος χιονιού, επεξεργασία από αυτόν τον ιστότοπο)",
   "{s}: snow at {a} ({d}), {t}": "{s}: χιόνι στο {a} ({d}), {t}",
   "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "Εκτίμηση από μετεωρολογικά μοντέλα (Open-Meteo). Το πραγματικό ύψος μπορεί να διαφέρει πολύ.",
 });

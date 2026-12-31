@@ -363,9 +363,12 @@ Entrambi hanno lo stesso quadrante: un anello di tacche (ogni 5°, più lunghe o
 - **Neve negli altri paesi:** lo stesso riquadro e la stessa riga "Neve al suolo", con le voci che la fonte fornisce.
   - **USA:** la stazione adatta più vicina del servizio meteorologico, della rete nivometrica di montagna o di un osservatore volontario. La maggior parte misura una volta al giorno, al mattino, perciò la piccola riga sotto indica il giorno della misura.
   - **Canada:** la stazione automatica adatta più vicina di Environment and Climate Change Canada, aggiornata ogni ora.
-  - In entrambi i casi una stazione conta se è entro 25 km e al massimo 300 m più in alto o più in basso. L'altezza della neve può variare molto anche nella stessa città: consideratela indicativa.
+  - **Svizzera:** l'SLF, l'istituto svizzero per la neve e le valanghe: osservatori nei paesi e più in alto (una volta al giorno, verso le 7) e stazioni automatiche in montagna (ogni ora).
+  - **Svezia:** l'SMHI, il servizio meteorologico svedese, una volta al giorno, al mattino.
+  - **Finlandia:** l'Istituto meteorologico finlandese, ogni ora.
+  - In tutti e cinque i paesi una stazione conta se è entro 25 km e al massimo 300 m più in alto o più in basso. L'altezza della neve può variare molto anche nella stessa città: consideratela indicativa.
   - **Altrove**, e dove nessuna stazione è abbastanza vicina: una **stima** dei modelli meteorologici, segnata con **~** (per esempio "~38 cm"). In zone montuose, o quando i modelli non concordano, non viene mostrato alcun numero, perché uno sbagliato sarebbe peggio di nessuno.
-  - La scheda Neve delle ultime 24 ore appare in Giappone e per le stime; le stazioni di USA e Canada non offrono un grafico orario.
+  - La scheda Neve delle ultime 24 ore appare dove ci sono valori orari: in Giappone, in Finlandia, nelle stazioni automatiche svizzere e per le stime.
 
 <a id="9-sun-and-uv"></a>
 ## 9. Sole e UV
@@ -565,6 +568,7 @@ Tre pannelli che riassumono i dati a lungo termine. Il titolo dice "Totali e rec
   - EUMETNET – MeteoAlarm: allerte in Europa
   - National Interagency Fire Center (USA): incendi boschivi negli USA
   - ACIS (centri climatici regionali della NOAA): altezza della neve negli USA, ed Environment and Climate Change Canada: altezza della neve in Canada (ciascuno solo mentre il suo dato è mostrato)
+  - WSL Istituto per lo studio della neve e delle valanghe SLF (Svizzera), SMHI (Svezia) e Istituto meteorologico finlandese: altezza della neve, elaborata da questo sito (ciascuno solo mentre il suo dato è mostrato)
   - aviationweather.gov e OurAirports
   - NOAA SWPC, Windy.com e OpenStreetMap
 - **Privacy:**

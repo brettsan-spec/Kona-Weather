@@ -363,9 +363,12 @@ Beide nutzen dasselbe Zifferblatt: einen Ring aus Teilstrichen (alle 5°, länge
 - **Schnee in anderen Ländern:** dieselbe Karte und dieselbe Zeile „Schnee am Boden“, mit den Angaben, die die jeweilige Quelle liefert.
   - **USA:** die nächste passende Station des Wetterdienstes, des Schneemessnetzes in den Bergen oder eines freiwilligen Beobachters. Die meisten messen einmal am Tag, morgens; deshalb nennt die kleine Zeile darunter den Tag der Messung.
   - **Kanada:** die nächste passende automatische Station von Environment and Climate Change Canada, stündlich aktualisiert.
-  - In beiden Ländern zählt eine Station, wenn sie höchstens 25 km entfernt ist und höchstens 300 m höher oder tiefer liegt. Die Schneehöhe kann schon innerhalb einer Stadt stark schwanken, nehmen Sie sie also als Anhaltspunkt.
+  - **Schweiz:** das SLF, das Schweizer Institut für Schnee- und Lawinenforschung: Beobachter in und oberhalb der Dörfer (einmal am Tag, gegen 7 Uhr) und automatische Stationen in den Bergen (stündlich).
+  - **Schweden:** der Wetterdienst SMHI, einmal am Tag, morgens.
+  - **Finnland:** das Finnische Meteorologische Institut, stündlich.
+  - In allen fünf Ländern zählt eine Station, wenn sie höchstens 25 km entfernt ist und höchstens 300 m höher oder tiefer liegt. Die Schneehöhe kann schon innerhalb einer Stadt stark schwanken, nehmen Sie sie also als Anhaltspunkt.
   - **Überall sonst**, und wo keine Station nahe genug ist: eine **Schätzung** aus Wettermodellen, gekennzeichnet mit **~** (zum Beispiel „~38 cm“). In bergigem Gelände, oder wenn die Modelle sich nicht einig sind, wird keine Zahl angezeigt, denn eine falsche wäre schlechter als keine.
-  - Den Reiter Schnee bei den letzten 24 Stunden gibt es in Japan und bei Schätzungen; die Stationen in den USA und Kanada liefern kein stündliches Diagramm.
+  - Den Reiter Schnee bei den letzten 24 Stunden gibt es überall, wo stündliche Werte vorliegen: in Japan, in Finnland, bei den automatischen Schweizer Stationen und bei Schätzungen.
 
 <a id="9-sun-and-uv"></a>
 ## 9. Sonne und UV
@@ -565,6 +568,7 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
   - EUMETNET – MeteoAlarm: Warnungen in Europa
   - National Interagency Fire Center (USA): Waldbrände in den USA
   - ACIS (regionale Klimazentren der NOAA): Schneehöhe in den USA, und Environment and Climate Change Canada: Schneehöhe in Kanada (jeweils nur genannt, solange der Wert angezeigt wird)
+  - WSL-Institut für Schnee- und Lawinenforschung SLF (Schweiz), SMHI (Schweden) und Finnisches Meteorologisches Institut: Schneehöhe, von dieser Website verarbeitet (jeweils nur genannt, solange der Wert angezeigt wird)
   - aviationweather.gov und OurAirports
   - NOAA SWPC, Windy.com und OpenStreetMap
 - **Datenschutz:**

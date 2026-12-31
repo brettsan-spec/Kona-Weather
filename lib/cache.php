@@ -30,6 +30,9 @@ const CACHE_LIMITS = ['xweather'  => ['day' => 5000,  'min' => 95,  'visitors' =
                       'nws'       => ['day' => 30000, 'min' => 100, 'visitors' => 27000],   // US warnings (lib/nws.php): no published limit; once a minute per place being looked at
                       'acis'      => ['day' => 5000,  'min' => 60,  'visitors' => 4500],    // US snow depth (lib/snowworld.php): no published limit; hourly per place at most
                       'eccc'      => ['day' => 5000,  'min' => 40,  'visitors' => 4500],    // Canadian snow depth: they ask for less than one request a second
+                      'slf'       => ['day' => 5000,  'min' => 40,  'visitors' => 4500],    // Swiss snow depth: no figure published, "no heavy use"
+                      'smhi'      => ['day' => 5000,  'min' => 60,  'visitors' => 4500],    // Swedish snow depth: no figure published
+                      'fmi'       => ['day' => 10000, 'min' => 60,  'visitors' => 9000],    // Finnish snow depth: 20,000 a day, 600 in 5 minutes
                       'nifc'      => ['day' => 300,   'min' => 10,  'visitors' => 300],
                       'meteoalarm' => ['day' => 20000, 'min' => 100, 'visitors' => 18000]];   // European warnings (lib/meteoalarm.php): a country's list every 3 min while looked at (480 a day each) + one text per new warning    // US wildfires (lib/fires.php): one list for the whole country every 15 min (96 a day)
 

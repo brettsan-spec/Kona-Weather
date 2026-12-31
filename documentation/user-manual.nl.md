@@ -363,9 +363,12 @@ Beide hebben dezelfde wijzerplaat: een ring van streepjes (elke 5°, langer elke
 - **Sneeuw in andere landen:** dezelfde kaart en dezelfde regel "Sneeuw op de grond", met de gegevens die de bron levert.
   - **VS:** het dichtstbijzijnde geschikte station van de weerdienst, het sneeuwmeetnet in de bergen of een vrijwillige waarnemer. De meeste meten één keer per dag, 's ochtends; daarom noemt de kleine regel eronder de dag van de meting.
   - **Canada:** het dichtstbijzijnde geschikte automatische station van Environment and Climate Change Canada, elk uur bijgewerkt.
-  - In beide landen telt een station als het binnen 25 km ligt en hoogstens 300 m hoger of lager. De sneeuwhoogte kan binnen één stad sterk verschillen, zie het dus als een richtlijn.
+  - **Zwitserland:** het SLF, het Zwitserse sneeuw- en lawine-instituut: waarnemers in en boven de dorpen (één keer per dag, rond 7 uur) en automatische stations in de bergen (elk uur).
+  - **Zweden:** de weerdienst SMHI, één keer per dag, 's ochtends.
+  - **Finland:** het Fins Meteorologisch Instituut, elk uur.
+  - In alle vijf landen telt een station als het binnen 25 km ligt en hoogstens 300 m hoger of lager. De sneeuwhoogte kan binnen één stad sterk verschillen, zie het dus als een richtlijn.
   - **Overal elders**, en waar geen station dichtbij genoeg is: een **schatting** uit weermodellen, aangegeven met **~** (bijvoorbeeld "~38 cm"). In heuvelachtig gebied, of als de modellen het niet eens zijn, wordt geen getal getoond, want een verkeerd getal is erger dan geen.
-  - Het tabblad Sneeuw bij de afgelopen 24 uur verschijnt in Japan en bij schattingen; de stations in de VS en Canada leveren geen grafiek per uur.
+  - Het tabblad Sneeuw bij de afgelopen 24 uur verschijnt waar er waarden per uur zijn: in Japan, in Finland, bij de automatische Zwitserse stations en bij schattingen.
 
 <a id="9-sun-and-uv"></a>
 ## 9. Zon en UV
@@ -565,6 +568,7 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
   - EUMETNET – MeteoAlarm: waarschuwingen in Europa
   - National Interagency Fire Center (VS): natuurbranden in de VS
   - ACIS (regionale klimaatcentra van de NOAA): sneeuwhoogte in de VS, en Environment and Climate Change Canada: sneeuwhoogte in Canada (elk alleen genoemd zolang de waarde wordt getoond)
+  - WSL-instituut voor sneeuw- en lawineonderzoek SLF (Zwitserland), SMHI (Zweden) en het Fins Meteorologisch Instituut: sneeuwhoogte, verwerkt door deze site (elk alleen genoemd zolang de waarde wordt getoond)
   - aviationweather.gov en OurAirports
   - NOAA SWPC, Windy.com en OpenStreetMap
 - **Privacy:**

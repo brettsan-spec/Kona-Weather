@@ -6,8 +6,8 @@
    {ok, at, snow:{st:{en,ja,km}, depth, depth24, n1, n6, n12, n24, max, normal, pct, rec:{v,d}, at} | null,
     prec:{st, today, h1, h24, at} | null, h:[[ms, depth, new 1h], … last 24 h], season:{total, week, from, max, maxd} | null}
    Snow in cm, precipitation in mm (the page converts). {ok:false, off:true} when no JMA station is set in Japan.
-   Outside Japan (2026-12-31, lib/snowworld.php; a place sends &cc=US etc.): the same shape from US / Canadian stations or, elsewhere, an
-   estimate: 'src' acis | eccc | om, 'est' true for an estimate, snow.day = the day of a once-a-day reading, unsure true = snow is
+   Outside Japan (2026-12-31, lib/snowworld.php; a place sends &cc=US etc.): the same shape from stations in the USA, Canada, Switzerland, Sweden and Finland or, elsewhere, an
+   estimate: 'src' acis | eccc | slf | smhi | fmi | om, 'est' true for an estimate, snow.day = the day of a once-a-day reading, unsure true = snow is
    likely but the figure isn't reliable enough to show.
    ============================================================================= */
 require __DIR__ . '/lib/snowworld.php'; require __DIR__ . '/lib/seo.php';

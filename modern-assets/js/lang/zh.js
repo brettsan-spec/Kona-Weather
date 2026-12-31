@@ -1365,6 +1365,7 @@ Object.assign(I18N, {
   // Snow outside Japan (widgets/snow.js)
   "Measured at {st}, {d} from here, on {t}.": "於{t}在{st}測得，距此{d}。",
   "Measured at {st}, {d} from here.": "在{st}測得，距此{d}。",
+  "(snow depth, processed by this site)": "（積雪深度，由本站處理）",
   "{s}: snow at {a} ({d}), {t}": "{s}：積雪資料來自{a}（{d}），{t}",
   "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "由天氣模式（Open-Meteo）推估，實際積雪深度可能相差很大。",
 });

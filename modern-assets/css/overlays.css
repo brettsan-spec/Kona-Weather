@@ -504,7 +504,7 @@
   .whead.rsone{--whm:0}
   #snowsrc{margin-top:auto}   /* no hourly bars (USA, Canada): the source line stands at the bottom, the spare height above it */
   .sn24b{grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;min-height:2.25rem} .sn24b i{width:100%;border-radius:2px 2px 0 0}
-  .sn24x{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:.6875rem;line-height:1;white-space:nowrap}
+  .sn24x{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:min(.6875rem,13px);line-height:1;white-space:nowrap}
   .sunrow{border-top:1px solid var(--tline);padding-top:.5rem} .sunl{display:flex;justify-content:space-between;gap:.5rem;font-size:.875rem}
   #gaugechip{white-space:normal;max-width:100%;border-radius:.75rem;align-items:flex-start;padding:.35rem .7rem;line-height:1.35}
   #gaugechip svg{flex:none;margin-top:.1rem}

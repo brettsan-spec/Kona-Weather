@@ -363,9 +363,12 @@ Ambos comparten la misma esfera: un anillo de marcas (cada 5°, más largas cada
 - **Nieve en otros países:** la misma tarjeta y la misma línea «Nieve en el suelo», con las filas que ofrece cada fuente.
   - **EE. UU.:** la estación adecuada más cercana del servicio meteorológico, de la red de nieve de montaña o de un observador voluntario. La mayoría mide una vez al día, por la mañana, por eso la línea de debajo indica el día de la medición.
   - **Canadá:** la estación automática adecuada más cercana de Environment and Climate Change Canada, actualizada cada hora.
-  - En ambos países, una estación cuenta si está a menos de 25 km y como máximo 300 m más alta o más baja. El espesor puede variar mucho dentro de una misma ciudad, así que tómalo como orientación.
+  - **Suiza:** el SLF, el instituto suizo de nieve y avalanchas: observadores en los pueblos y por encima de ellos (una vez al día, hacia las 7) y estaciones automáticas en la montaña (cada hora).
+  - **Suecia:** el SMHI, el servicio meteorológico sueco, una vez al día por la mañana.
+  - **Finlandia:** el Instituto Meteorológico de Finlandia, cada hora.
+  - En los cinco países, una estación cuenta si está a menos de 25 km y como máximo 300 m más alta o más baja. El espesor puede variar mucho dentro de una misma ciudad, así que tómalo como orientación.
   - **En los demás países**, y donde no hay ninguna estación cerca: una **estimación** de modelos meteorológicos, marcada con **~** (por ejemplo «~38 cm»). En zonas montañosas, o cuando los modelos no coinciden, no se muestra ninguna cifra, porque una equivocada sería peor que ninguna.
-  - La pestaña Nieve de las últimas 24 horas aparece en Japón y con las estimaciones; las estaciones de EE. UU. y Canadá no ofrecen un gráfico por horas.
+  - La pestaña Nieve de las últimas 24 horas aparece donde hay datos por horas: en Japón, en Finlandia, en las estaciones automáticas suizas y con las estimaciones.
 
 <a id="9-sun-and-uv"></a>
 ## 9. Sol y UV
@@ -565,6 +568,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
   - EUMETNET – MeteoAlarm: avisos en Europa
   - Centro Nacional Interagencial de Incendios de EE. UU.: incendios forestales en EE. UU.
   - ACIS (centros climáticos regionales de la NOAA): espesor de nieve en EE. UU., y Environment and Climate Change Canada: espesor de nieve en Canadá (cada uno solo mientras se muestra su dato)
+  - WSL Institute for Snow and Avalanche Research SLF (Suiza), SMHI (Suecia) e Instituto Meteorológico de Finlandia: espesor de nieve, procesado por este sitio (cada uno solo mientras se muestra su dato)
   - aviationweather.gov y OurAirports
   - NOAA SWPC, Windy.com y OpenStreetMap
 - **Privacidad:**

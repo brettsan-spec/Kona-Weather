@@ -13,9 +13,9 @@
               sky         SKY.snowcm = depth, for the snow-covered ground in hero-sky-canvas.js
               24 h chart  the Snow tab (history-24h.js D24.snow reads SNOW.h)
               records     "Snowfall this winter" / "Deepest this winter" (history-24h.js recs() reads SNOW.season)
-            Outside Japan (2026-12-31, lib/snowworld.php): the USA (one reading a day) and Canada from stations near the place or the
+            Outside Japan (2026-12-31, lib/snowworld.php): the USA, Sweden (one reading a day), Canada, Finland and Switzerland from stations near the place or the
             home station, everywhere else an ESTIMATE from weather models: shown as "~10 cm" with a line saying so, no figure at all in
-            hilly country. Rows without a value (deepest today, normal) are hidden. SNOW.src = undefined (JMA) | acis | eccc | om.
+            hilly country. Rows without a value (deepest today, normal) are hidden. SNOW.src = undefined (JMA) | acis | eccc | slf | smhi | fmi | om.
             ?snowdemo=1 in the address shows made-up snow (to see the look in summer; nothing is fetched).
    NEEDS AT LOAD TIME (must already be loaded): none
    USES AT RUN TIME (from other files):
@@ -23,7 +23,7 @@
       config.js: CFG, LOC, LOC_HOME, LANG (i18n-early.js)
       render.js: last, render
       widgets/hero-sky.js: SKY
-   DECLARES (14): SNOW, SNOWT, snowOn, snowHere, snowJma, snowDay, snowU, snowV, loadSnow, renderSnow, snowBars, SNBK, rainView, snowDemo
+   DECLARES (15): SNOW, SNOWT, SNSRC, snowOn, snowHere, snowJma, snowDay, snowU, snowV, loadSnow, renderSnow, snowBars, SNBK, rainView, snowDemo
    DOM IDs TOUCHED: ftsnow, hero (class snowy: solid chips), snowp, snowd, snowline, snowsec, sndep, sndch, snn24, snmax, snnorm, snpct, sn24, sn24b, sn24t, sn24x, rhead, rtitle, rainsw, rainpane, jpr, jprlbl, jprrow, jprtip, snowsrc, gaugehint, gaugechip, gaugetxt
    ============================================================================= */
 let SNOW = null, SNOWT = 0;   // snow.php's answer: depths in cm, precipitation in mm, times in ms; SNOWT = when loadSnow last finished (0 = not yet; hero-sky.js skyWaiting)
@@ -36,6 +36,10 @@ const snowV = cm => cm == null || !isFinite(cm) ? '--' : U.t === 'F' ? (cm / 2.5
 const snowJma = () => isHome() ? CFG.snowJma : LOC.cc === 'JP';                         // JMA's hourly gauges
 const snowHere = () => snowJma() || (isHome() ? LOC_HOME.cc : LOC.cc) !== 'JP';         // anything to ask? (a station in Japan without JMA gauges: no)
 const snowDay = s => new Date(s + 'T12:00:00Z').toLocaleDateString(lc('en-GB'), { day:'numeric', month:'short', timeZone:'UTC' });
+// Sources outside Japan: short name for the card, link and name for the credit, 1 = CC BY: say that it was processed
+const SNSRC = { acis:['ACIS (NOAA)', 'https://www.rcc-acis.org/', 'ACIS, NOAA Regional Climate Centers'],
+  eccc:['Environment Canada', 'https://eccc-msc.github.io/open-data/licence/readme_en/', 'Data Source: Environment and Climate Change Canada'],
+  slf:['SLF', 'https://www.slf.ch/', 'WSL Institute for Snow and Avalanche Research SLF', 1], smhi:['SMHI', 'https://www.smhi.se/', 'SMHI', 1], fmi:['FMI', 'https://en.ilmatieteenlaitos.fi/open-data', 'Finnish Meteorological Institute', 1] };
 async function loadSnow() {
   if (!snowHere()) { SNOW = null; SNOWT = Date.now(); return; }
   if (isHome() && /[?&]snowdemo=1/.test(location.search)) { SNOW = snowDemo(); SNOWT = Date.now(); render(last); return; }
@@ -63,17 +67,16 @@ function renderSnow(d, c) {
   const has = !!(SNOW && SNOW.ok), sn = has ? SNOW.snow : null, pr = has ? SNOW.prec : null;
   if (typeof SKY !== 'undefined') SKY.snowcm = sn && sn.depth > 0 ? sn.depth : 0;
   $('hero').classList.toggle('snowy', !!(sn && sn.depth > 0));   // solid chips with snow caps (overlays.css), to match the snowy scene
-  const stN = s => s ? (LANG === 'ja' && s.ja ? s.ja : s.en) : '', dist = s => s ? `${Math.round(D(s.km))} ${distU()}` : '';
+  const stN = s => s ? (LANG === 'ja' && s.ja ? s.ja : s.en) : '', dist = s => s ? `${D(s.km) < 1 ? '< 1' : Math.round(D(s.km))} ${distU()}` : '';
   const su = snowU(), rd = U.t === 'C' ? 1 : 2;
   // A visitor's place: say when the gauge is clearly higher or lower (from 50 m), because snow depth changes quickly with height
   const dz = sn && sn.st && Math.abs(sn.st.dz || 0) >= 50 ? tl(sn.st.dz > 0 ? '{v} higher than here' : '{v} lower than here', { v:cbU() === 'ft' ? `${Math.round(Math.abs(sn.st.dz) / .3048 / 50) * 50} ft` : `${Math.round(Math.abs(sn.st.dz) / 10) * 10} m` }) : '';
   const est = has && !!SNOW.est, src = has ? SNOW.src : '', sv = v => (est && v > 0 ? '~' : '') + snowV(v);
-  $('ftsnow').innerHTML = src === 'acis' ? ' · <a href="https://www.rcc-acis.org/" target="_blank" rel="noopener">ACIS, NOAA Regional Climate Centers</a>'
-    : src === 'eccc' ? ' · <a href="https://eccc-msc.github.io/open-data/licence/readme_en/" target="_blank" rel="noopener">Data Source: Environment and Climate Change Canada</a>' : '';   // credits, only while used
+  const cr = SNSRC[src]; $('ftsnow').innerHTML = cr ? ` · <a href="${cr[1]}" target="_blank" rel="noopener">${cr[2]}</a>${cr[3] ? ' ' + tl('(snow depth, processed by this site)') : ''}` : '';   // credits, only while used
   // ---- Now card: "Snow on the ground 42 cm" (only while snow is lying)
   if (sn && sn.depth > 0) {
     $('snowp').hidden = false; set('snowd', `${sv(sn.depth)} ${su}`);
-    $('snowline').dataset.tip = (est ? tl('Estimated from weather models (Open-Meteo). The real depth can be quite different.') : src === 'acis' ? tl('Measured at {st}, {d} from here, on {t}.', { st:stN(sn.st), d:dist(sn.st), t:snowDay(sn.day) }).replace('..', '.')
+    $('snowline').dataset.tip = (est ? tl('Estimated from weather models (Open-Meteo). The real depth can be quite different.') : sn.day ? tl('Measured at {st}, {d} from here, on {t}.', { st:stN(sn.st), d:dist(sn.st), t:snowDay(sn.day) }).replace('..', '.')
       : tl(src ? 'Measured at {st}, {d} from here.' : 'Measured by JMA at {st}, {d} from here.', { st:stN(sn.st), d:dist(sn.st) })) + (dz ? '\n' + tl('The gauge is {h}.', { h:dz }) : '')
       + (sn.n24 != null ? '\n' + tl('New snow in the last 24 h: {v}', { v:`${sv(sn.n24)} ${su}` }) : '')
       + (sn.normal != null ? '\n' + tl('Normal for today: {v}', { v:`${snowV(sn.normal)} ${su}` }) : '');
@@ -92,7 +95,7 @@ function renderSnow(d, c) {
     if (pr) { set('jpr', f(R(pr.today == null ? null : pr.today / 25.4), rd)); $('jprtip').dataset.tip = !atHome() ? tl('Measured by JMA at {st}, {d} from here.', { st:stN(pr.st), d:dist(pr.st) }) : tl('JMA’s heated rain gauge at {st} ({d} away) melts snow, so it keeps counting when snow blocks ours.', { st:stN(pr.st), d:dist(pr.st) }); }
     const at = () => new Date(sn.at).toLocaleTimeString(lc('en-GB'), { hour:'2-digit', minute:'2-digit', timeZone:LOC.tz });
     $('snowsrc').textContent = est ? tl('Estimated from weather models (Open-Meteo). The real depth can be quite different.')
-      : src ? tl('{s}: snow at {a} ({d}), {t}', { s:src === 'acis' ? 'ACIS (NOAA)' : 'Environment Canada', a:stN(sn.st), d:dist(sn.st) + (dz ? ', ' + dz : ''), t:src === 'acis' ? snowDay(sn.day) : at() })
+      : src ? tl('{s}: snow at {a} ({d}), {t}', { s:SNSRC[src][0], a:stN(sn.st), d:dist(sn.st) + (dz ? ', ' + dz : ''), t:sn.day ? snowDay(sn.day) : at() })
       : tl('JMA AMeDAS: snow at {a} ({d}), updated {t}', { a:stN(sn.st), d:dist(sn.st) + (dz ? ', ' + dz : ''), t:at() })
       + (sn.rec && sn.rec.v != null ? ' · ' + tl('record {v} ({y})', { v:`${snowV(sn.rec.v)} ${su}`, y:sn.rec.d.slice(0, 4) }) : '');
     snowBars();

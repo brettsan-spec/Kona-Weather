@@ -353,9 +353,12 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 - **Snow in other countries:** the same card and the same "Snow on the ground" line, with the rows that the source offers.
   - **USA:** the nearest suitable station of the weather service, the mountain snow network or a volunteer observer. Most of them measure once a day, in the morning, so the line underneath gives the day of the reading.
   - **Canada:** the nearest suitable automatic station of Environment and Climate Change Canada, updated every hour.
-  - In both, a station counts when it is within 25 km and at most 300 m higher or lower. Snow depth can differ a lot within one town, so treat it as a guide.
+  - **Switzerland:** SLF, the Swiss snow and avalanche institute: observers in and above the villages (once a day, about 7 am) and automatic stations in the mountains (every hour).
+  - **Sweden:** SMHI, the Swedish weather service, once a day in the morning.
+  - **Finland:** the Finnish Meteorological Institute, every hour.
+  - In all five countries, a station counts when it is within 25 km and at most 300 m higher or lower. Snow depth can differ a lot within one town, so treat it as a guide.
   - **Everywhere else**, and where no station is near enough: an **estimate** from weather models, marked with **~** (for example "~38 cm"). In hilly country, or when the models disagree, no figure is shown, because a wrong one would be worse than none.
-  - The Snow tab in Last 24 hours appears in Japan and for estimates; the American and Canadian stations give no hourly graph.
+  - The Snow tab in Last 24 hours appears where there are hourly figures: in Japan, in Finland, at the automatic Swiss stations and for estimates.
 
 ## 9. Sun and UV
 
@@ -547,6 +550,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
   - EUMETNET – MeteoAlarm: warnings in Europe
   - US National Interagency Fire Center: wildfires in the USA
   - ACIS (NOAA Regional Climate Centers): snow depth in the USA, and Environment and Climate Change Canada: snow depth in Canada (each named only while its figure is shown)
+  - WSL Institute for Snow and Avalanche Research SLF (Switzerland), SMHI (Sweden) and the Finnish Meteorological Institute: snow depth, processed by this site (each named only while its figure is shown)
   - aviationweather.gov and OurAirports
   - NOAA SWPC, Windy.com and OpenStreetMap
 - **Privacy:**

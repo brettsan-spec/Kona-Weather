@@ -999,6 +999,7 @@ Object.assign(I18N, {
   // Snow outside Japan (widgets/snow.js)
   "Measured at {st}, {d} from here, on {t}.": "{st}（ここから{d}）で{t}に観測された値です。",
   "Measured at {st}, {d} from here.": "{st}（ここから{d}）の観測値です。",
+  "(snow depth, processed by this site)": "（積雪、当サイトで処理）",
   "{s}: snow at {a} ({d}), {t}": "{s}：積雪は{a}（{d}）、{t}",
   "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "気象モデル（Open-Meteo）による推定値です。実際の積雪とは大きく異なることがあります。",
 });
