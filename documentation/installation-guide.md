@@ -120,6 +120,22 @@ Weather station ──► CumulusMX ──┬──► data/realtimegauges.txt  
    - **Using CumulusMX's "PHP upload" instead?** Its `upload.php` on your web space must be the one from CumulusMX **5.3.3** (build 5034) or newer. The older script has a security hole that could let strangers put files on your site. Replace the file and type your secret into it again.
 3. The **Connect** step turns green when the file arrives. Until then, the weather page shows sample values and says **Demo data**.
 
+<a id="second-copy"></a>**Does CumulusMX already send its file to another website?** Leave that as it is and let CumulusMX send a second copy to this site. In CumulusMX, open the **Extra Web Files** settings and add a line (the names can differ a little between versions):
+
+| Setting | What to enter |
+|---|---|
+| **Local filename** | `web/realtimegaugesT.txt` (on Windows `web\realtimegaugesT.txt`). Note the **T**: this is the template that comes with CumulusMX, not the finished file. |
+| **Destination filename** | The full path of this site's `data` folder, ending in `realtimegauges.txt`. By FTP, for example, `/public_html/weather/data/realtimegauges.txt`; on the same machine, `/var/www/html/weather/data/realtimegauges.txt`. |
+| **Process** | Ticked |
+| **Realtime** | Ticked |
+| **FTP** | Ticked if the web server is another machine that CumulusMX uploads to. Not ticked if CumulusMX can write to the folder itself. |
+| **Enable** | Ticked, if your version has it |
+
+- The real-time interval must be switched on in CumulusMX's Internet settings, and real-time FTP too if you upload by FTP.
+- The page needs `realtimegauges.txt`, not `realtime.txt`.
+- The `data` folder must exist. The setup guide's **Connect** step makes it, or you can make it yourself.
+- **To check:** open `/data/realtimegauges.txt` after your site's address. You should see your own readings.
+
 ### Which databases do you need?
 
 | | With a CumulusMX station | Without a station |
@@ -725,7 +741,7 @@ For example when moving to another host, or after the old one was lost.
 
 | What you see | Likely cause and fix |
 |---|---|
-| **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. The setup guide's **Connect** step (Station page → **Go through the setup guide again**) says whether it arrives. Check CumulusMX's file copy or upload settings. |
+| **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. The setup guide's **Connect** step (Station page → **Go through the setup guide again**) says whether it arrives. Check CumulusMX's file copy or upload settings. If CumulusMX also sends its file to another website, see [the second copy](#second-copy). |
 | **The Discord card arrives as text only** | PHP's GD extension is off. Tick **gd** in your PHP settings (see **Discord** in [The admin area](#the-admin-area)). On a NAS, the every-minute task's PHP needs it too: run the task's command by hand with ` -v` and see what it says after `discord:`. |
 | **Discord says "The specified interactions endpoint URL could not be verified"**, or `/weather` says "The application did not respond" | The address must start with https:// and be reachable from the internet; the admin Discord page shows the one to paste. PHP's **sodium** extension must be on (the page says so when it isn't). Behind Cloudflare, make sure no Cloudflare rule (such as a bot challenge) blocks `discord-command.php`. |
 | **"That code didn't work, so nothing was changed"** beside an authenticator code box | Each code works only once and changes every 30 seconds, so a code you just used to log in, or one that ran out while you were typing, is refused. Wait for the next code in the app and type it. Your other entries in that form are kept, except boxes for keys, links and passwords, which are emptied for safety. If every code is refused, check that the phone's clock sets itself automatically. After 5 wrong codes the admin area waits 15 minutes. |
