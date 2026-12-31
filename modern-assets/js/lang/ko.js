@@ -1361,4 +1361,9 @@ Object.assign(I18N, {
   "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "목록을 아래로 스크롤해 ‘홈 화면에 추가’를 탭하세요. 보이지 않으면 아래쪽 화살표로 나머지 목록을 여세요.",
   "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "‘웹 앱으로 열기’가 보이면 켠 채로 두고 오른쪽 위의 ‘추가’를 탭하세요.",
   "The app keeps its own settings, so you may need to choose your language, units and places again there.": "앱은 설정을 따로 저장하므로 언어, 단위, 장소를 다시 선택해야 할 수 있습니다.",
+  // Snow outside Japan (widgets/snow.js)
+  "Measured at {st}, {d} from here, on {t}.": "{t}에 {st}(여기서 {d})에서 측정한 값입니다.",
+  "Measured at {st}, {d} from here.": "{st}(여기서 {d})에서 측정한 값입니다.",
+  "{s}: snow at {a} ({d}), {t}": "{s}: 적설은 {a}({d}), {t}",
+  "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "기상 모델(Open-Meteo)로 추정한 값입니다. 실제 적설과 크게 다를 수 있습니다.",
 });

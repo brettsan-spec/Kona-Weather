@@ -39,7 +39,7 @@ const HEALTH_HIST_STALE = 1800;       // no new history row for 30 min (CumulusM
 const HEALTH_BATT_OK = 3600;            // a low battery counts as fine again after 1 h without a low reading
 const HEALTH_FAILS = 3;               // failed requests in a row before an outside service counts as "not answering"
 const HEALTH_SRC_NAMES = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations',
-                          'usgs' => 'USGS earthquakes', 'avwx' => 'aviationweather.gov (airport reports)', 'jma' => 'JMA (snow, rain gauge, warnings for places)', 'nws' => 'US National Weather Service (warnings)', 'nifc' => 'US wildfire list (NIFC)', 'meteoalarm' => 'MeteoAlarm (European warnings)'];
+                          'usgs' => 'USGS earthquakes', 'avwx' => 'aviationweather.gov (airport reports)', 'jma' => 'JMA (snow, rain gauge, warnings for places)', 'nws' => 'US National Weather Service (warnings)', 'nifc' => 'US wildfire list (NIFC)', 'acis' => 'US snow depth (ACIS)', 'eccc' => 'Canadian snow depth (Environment Canada)', 'meteoalarm' => 'MeteoAlarm (European warnings)'];
 
 function health_path(string $n): string { return dirname(__DIR__) . '/admin_data/' . $n; }
 function health_time(int $ts, string $fmt = 'H:i'): string { return (new DateTime('@' . $ts))->setTimezone(new DateTimeZone(STATION_TZ))->format($fmt); }

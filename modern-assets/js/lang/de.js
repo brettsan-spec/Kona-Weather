@@ -984,8 +984,8 @@ Object.assign(I18N, {
   "New snow in the last 24 h: {v}": "Neuschnee in den letzten 24 h: {v}",
   "Normal for today: {v}": "Normal für heute: {v}",
   "same as 24 h ago": "wie vor 24 h",
-  "▲ {v} over 24 h": "▲ {v} over 24 h",
-  "▼ {v} over 24 h": "▼ {v} over 24 h",
+  "▲ {v} over 24 h": "▲ {v} in 24 h",
+  "▼ {v} over 24 h": "▼ {v} in 24 h",
   "{n}% of normal": "{n} % des Normalwerts",
   "JMA’s heated rain gauge at {st} ({d} away) melts snow, so it keeps counting when snow blocks ours.": "Der beheizte Regenmesser der JMA in {st} ({d} entfernt) schmilzt Schnee und misst daher weiter, wenn Schnee unseren verstopft.",
   "JMA AMeDAS: snow at {a} ({d}), updated {t}": "JMA AMeDAS: Schnee in {a} ({d}), aktualisiert {t}",
@@ -1361,4 +1361,9 @@ Object.assign(I18N, {
   "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "Scrollen Sie in der Liste nach unten und tippen Sie auf „Zum Home-Bildschirm“. Fehlt der Eintrag, öffnen Sie den Rest der Liste mit dem Pfeil nach unten.",
   "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "Lassen Sie „Als Web-App öffnen“ eingeschaltet, falls es angezeigt wird, und tippen Sie oben rechts auf „Hinzufügen“.",
   "The app keeps its own settings, so you may need to choose your language, units and places again there.": "Die App hat eigene Einstellungen: Sprache, Einheiten und Orte müssen dort eventuell noch einmal gewählt werden.",
+  // Snow outside Japan (widgets/snow.js)
+  "Measured at {st}, {d} from here, on {t}.": "Gemessen in {st}, {d} von hier, am {t}.",
+  "Measured at {st}, {d} from here.": "Gemessen in {st}, {d} von hier.",
+  "{s}: snow at {a} ({d}), {t}": "{s}: Schnee in {a} ({d}), {t}",
+  "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "Aus Wettermodellen geschätzt (Open-Meteo). Die wirkliche Schneehöhe kann deutlich abweichen.",
 });

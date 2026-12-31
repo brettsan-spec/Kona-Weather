@@ -25,6 +25,7 @@
   .r7b span{font-size:.6875rem;line-height:1;margin-top:.25rem;white-space:nowrap;overflow:hidden;max-width:100%} .r7b .r7d{font-weight:700}
   .uvblk{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center} #soldaybox[hidden]{display:none} #solday{margin-top:.35rem}
   .wfoot{column-gap:.75rem} #wread{margin-block:-.25rem}   /* Simple's direction pill and Beaufort share one row; the pill's padding hangs into the gaps (negative margin), so that row is one text line high in both styles: no jump when switching Modern / Simple, and Peak gust / Wind run / Beaufort evenly spaced (owner 2026-12-11) */
+  #wgrid .m{overflow-wrap:anywhere}   /* a word wider than its cell (fr "Refroidissement" with very large text) sticking out crashed Safari's engine (found 2026-12-31) */
   #wgrid.w2l>div>div:last-child{min-height:2rem}   /* a label in either compass style needs two lines: both reserve them (wind.js wgridFit), so switching styles never changes the height */   /* Simple's direction pill and Beaufort share one row, the pill's height reserved in both styles, so switching Modern ↔ Simple doesn't change the card's height (owner's report 2026-12-11: the page jumped) */
   /* Wind compass dial (owner's request 2026-12-11): soft disc, tick bezel (wind.js fills #ticks: .tk1 every 5°, .tk2 every 30°, .tk3 N/E/S/W), letters inside the ring (N red), the last 10 minutes' direction range #wrangeg (wind-strength colour WCOL, not the accent) */
   .wdisc{fill:url(#wdg)} html.light .wdisc{fill:currentColor;fill-opacity:.035} .wring{stroke-opacity:.45} html.light .wring{stroke-opacity:.2}   /* dark: soft glow from the middle (#wdg) and a clearer ring line (owner's choice 2026-12-11: the flat dial looked muddy) */
@@ -501,6 +502,7 @@
   /* Rain | Snow (snow.js rainView, 2026-12-20): both sides in one grid cell, the one not shown keeps its room */
   .rsbox{display:grid;flex:1 1 auto;min-width:0} .rspane{grid-area:1/1;min-width:0;display:flex;flex-direction:column;gap:.75rem} .rspane[hidden],.wseg[hidden]{display:none} .rsoff{visibility:hidden}
   .whead.rsone{--whm:0}
+  #snowsrc{margin-top:auto}   /* no hourly bars (USA, Canada): the source line stands at the bottom, the spare height above it */
   .sn24b{grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;min-height:2.25rem} .sn24b i{width:100%;border-radius:2px 2px 0 0}
   .sn24x{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:.6875rem;line-height:1;white-space:nowrap}
   .sunrow{border-top:1px solid var(--tline);padding-top:.5rem} .sunl{display:flex;justify-content:space-between;gap:.5rem;font-size:.875rem}

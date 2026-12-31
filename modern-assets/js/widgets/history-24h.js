@@ -36,7 +36,8 @@ const D24 = {
   // Snow (2026-12-05, widgets/snow.js): JMA's hourly snow depth (area) and new snow per hour (right scale). Own rows (hourly, from
   // snow.php) instead of S.day24; the tab only exists while there is snow (on).
   snow:  { n:'Snow', k:['depth','n1'], cv:v => U.t==='F' ? v/2.54 : v, u:() => snowU(), dp:() => U.t==='F'?1:0, c:['#a78bfa','#38bdf8'], zero:1, lim:[0], area:0,
-           ln:['On the ground','New snow per hour'], rows:() => SNOW.h.map(r => ({ t:r[0], depth:r[1], n1:r[2] })), on:() => snowOn() && SNOW.h && SNOW.h.length > 1,
+           ln:['On the ground','New snow per hour'], rows:() => SNOW.h.map(r => ({ t:r[0], depth:r[1], n1:r[2] })), on:() => snowOn() && SNOW.h && SNOW.h.length > 1 && !(SNOW.est && isHome()),   // no estimates among the station's own measurements
+          
            ax2:{ from:1, cv:v => U.t==='F' ? v/2.54 : v, u:() => snowU()+'/h', dp:() => U.t==='F'?1:0, lab:'New snow' } },
   solar: { n:'Solar / UV', k:['SolarRad','UVindex'],  cv:v => v, u:() => 'W/m²', dp:0, c:['#facc15','#c084fc'], zero:1, ln:['Solar','UV'], area:0,
            ax2:{ from:1, cv:v => v, u:() => '', dp:1, lab:'UV', int:1 } },

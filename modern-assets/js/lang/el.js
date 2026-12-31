@@ -1361,4 +1361,9 @@ Object.assign(I18N, {
   "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "Κυλήστε τη λίστα προς τα κάτω και πατήστε «Προσθήκη στην οθόνη Αφετηρίας». Αν δεν τη βλέπετε, ανοίξτε την υπόλοιπη λίστα με το κάτω βέλος.",
   "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "Αφήστε ενεργό το «Άνοιγμα ως εφαρμογή ιστού», αν εμφανίζεται, και πατήστε «Προσθήκη» πάνω δεξιά.",
   "The app keeps its own settings, so you may need to choose your language, units and places again there.": "Η εφαρμογή έχει δικές της ρυθμίσεις, οπότε ίσως χρειαστεί να επιλέξετε ξανά γλώσσα, μονάδες και τοποθεσίες.",
+  // Snow outside Japan (widgets/snow.js)
+  "Measured at {st}, {d} from here, on {t}.": "Μετρήθηκε στο {st}, {d} από εδώ, στις {t}.",
+  "Measured at {st}, {d} from here.": "Μετρήθηκε στο {st}, {d} από εδώ.",
+  "{s}: snow at {a} ({d}), {t}": "{s}: χιόνι στο {a} ({d}), {t}",
+  "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "Εκτίμηση από μετεωρολογικά μοντέλα (Open-Meteo). Το πραγματικό ύψος μπορεί να διαφέρει πολύ.",
 });

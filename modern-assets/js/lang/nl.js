@@ -1361,4 +1361,9 @@ Object.assign(I18N, {
   "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "Scrol omlaag in de lijst en tik op ‘Zet op beginscherm’. Staat het er niet, open dan de rest van de lijst met de pijl omlaag.",
   "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "Laat ‘Open als webapp’ aan staan als je dat ziet en tik rechtsboven op ‘Voeg toe’.",
   "The app keeps its own settings, so you may need to choose your language, units and places again there.": "De app heeft eigen instellingen: misschien moet je daar je taal, eenheden en plaatsen opnieuw kiezen.",
+  // Snow outside Japan (widgets/snow.js)
+  "Measured at {st}, {d} from here, on {t}.": "Gemeten in {st}, {d} hiervandaan, op {t}.",
+  "Measured at {st}, {d} from here.": "Gemeten in {st}, {d} hiervandaan.",
+  "{s}: snow at {a} ({d}), {t}": "{s}: sneeuw in {a} ({d}), {t}",
+  "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "Geschat met weermodellen (Open-Meteo). De echte sneeuwhoogte kan flink afwijken.",
 });

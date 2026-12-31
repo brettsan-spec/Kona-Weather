@@ -98,13 +98,13 @@ function precipElse() {
 /* Wait for the rain/snow sources before showing the first sky (owner's request 2026-12-26: on a snowy morning the card showed the sun for a few
    seconds, until the nowcast / JMA snow data arrived and it switched to snow; the station gauge is plugged by snow). Only on cold days
    (≤ 39 °F), at most 8 s after the page opens or the place changes, and only while a source that could say "snow" hasn't answered: JMA's
-   snow.php where snowHere(), the Xweather nowcast while the hourly forecast hasn't come or says rain/snow is likely (ncGate). Meanwhile the
+   snow.php where snowJma(), the Xweather nowcast while the hourly forecast hasn't come or says rain/snow is likely (ncGate). Meanwhile the
    card shows an overcast sky and "—", so it never claims sun first. Nothing on the page waits for it: no layout change, first paint as before. */
 const SKYW = { until:Date.now() + 8000 };
 function skyWaitStart() { SKYW.until = Date.now() + 8000; }
 function skyWaiting(tF) {
   if (Date.now() > SKYW.until || tF == null || tF > 39) return false;
-  const snowPend = typeof snowHere === 'function' && snowHere() && typeof SNOWT !== 'undefined' && !SNOWT;
+  const snowPend = typeof snowJma === 'function' && snowJma() && typeof SNOWT !== 'undefined' && !SNOWT;
   const ncPend = typeof xwOn === 'function' && xwOn() && typeof XW !== 'undefined' && !XW.ncDone && (!hourly || (typeof ncGate === 'function' && ncGate()));
   return snowPend || ncPend;
 }

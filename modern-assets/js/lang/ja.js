@@ -996,4 +996,9 @@ Object.assign(I18N, {
   "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "一覧を下へスクロールし、「ホーム画面に追加」をタップします。見つからない場合は、下向きの矢印で残りの一覧を開きます。",
   "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "「Webアプリとして開く」が表示されたらオンのままにして、右上の「追加」をタップします。",
   "The app keeps its own settings, so you may need to choose your language, units and places again there.": "アプリの設定は別に保存されるため、言語・単位・場所をもう一度選ぶ必要がある場合があります。",
+  // Snow outside Japan (widgets/snow.js)
+  "Measured at {st}, {d} from here, on {t}.": "{st}（ここから{d}）で{t}に観測された値です。",
+  "Measured at {st}, {d} from here.": "{st}（ここから{d}）の観測値です。",
+  "{s}: snow at {a} ({d}), {t}": "{s}：積雪は{a}（{d}）、{t}",
+  "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "気象モデル（Open-Meteo）による推定値です。実際の積雪とは大きく異なることがあります。",
 });

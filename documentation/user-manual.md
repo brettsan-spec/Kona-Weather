@@ -202,14 +202,14 @@ The large card at the top left shows the weather right now.
     - **Autumn:** golden-brown ground, the maple deep red, the ginkgo gold and the cherry orange-brown, some distant trees turning amber and red, and leaves blowing across on dry, windy days.
     - **Winter:** bare grey-brown ground and the small trees bare, with frost and snow when they happen.
     To see any season at any time, add `?season=spring` (or `summer`, `autumn`, `winter`) to the page address; the browser-tab icon follows the same setting. With "reduce motion" turned on, there are no petals, leaves or fireflies. The High / Low chips have a solid background so the trees behind them never make their text hard to read.
-  - **Snow on the ground** (in Japan): the ground turns into white drifts that are deeper the more snow is lying, and clumps of snow sit on the firs and along the bare branches of the small trees. The exact depth is in the "Snow on the ground" line. The chips in the Now card also get a solid background then, so the scene behind never makes their text hard to read. Falling snow is denser than rain.
+  - **Snow on the ground**: the ground turns into white drifts that are deeper the more snow is lying, and clumps of snow sit on the firs and along the bare branches of the small trees. The exact depth is in the "Snow on the ground" line. The chips in the Now card also get a solid background then, so the scene behind never makes their text hard to read. Falling snow is denser than rain.
   - **Frost:** when it's at or below freezing (frost, snow, freezing rain, or a temperature of 0 °C / 32 °F or lower), fine ice crystals grow in from the edges of the card, like frost on a window: in uneven patches, thickest in the corners, a little different each time you open the page, and never over the card's text.
   - **Preview the animations:** click the small **preview** button next to the title and pick a look, such as *Heavy rain* or *Blizzard*. The line under the temperature says "(preview)" while one is playing. Choose **Live conditions** to return to the real weather.
 - **Conditions now:** a short description of what is happening right now, worked out from the readings, such as "Partly sunny · Windy" or "Light rain · 0.05 in/h". It describes the present, not the forecast; the station's forecast sentence is in **Forecast and radar**. Snow can block the station's rain gauge, so rain or snow also counts when the minute-by-minute forecast (the "Snowing now" chip) or, in Japan, the nearby JMA rain and snow gauges show it falling; the amount per hour is then left out, because only the station's own gauge gives it. On a cold day, for up to a few seconds after the page opens, it shows "—" and an overcast sky while those sources are checked, so it never shows sunshine first and then switches to snow.
 - **Feels like:** how warm or cold it feels. It uses wind chill when it is cold and windy, and the heat index when it is hot and humid.
 - **Dew point and humidity.**
 - **Cloud base:** an estimate of how high the bottom of the clouds is, worked out from the temperature and the dew point (about 400 ft, or 120 m, higher for every 1 °C between them), the same rule the station's CumulusMX software uses. It is most reliable for the puffy fair-weather clouds of a sunny day and is not a measurement; point at it for this explanation. It is shown in feet when wind is in mph, otherwise in metres.
-- **Snow on the ground** (in Japan, only while there is snow): a small line with a snowflake, for example "Snow on the ground 42 cm" (inches with °F). It comes from the nearest Japan Meteorological Agency (JMA) station that measures snow depth; point at it or tap it to see which station, how far away, the new snow in the last 24 hours and the normal depth for today. While snow is lying, the landscape along the bottom of the card turns white, with deeper drifts the more snow is lying (see the weather animation above).
+- **Snow on the ground** (only while there is snow): a small line with a snowflake, for example "Snow on the ground 42 cm" (inches with °F). It comes from the nearest Japan Meteorological Agency (JMA) station that measures snow depth; point at it or tap it to see which station, how far away, the new snow in the last 24 hours and the normal depth for today. While snow is lying, the landscape along the bottom of the card turns white, with deeper drifts the more snow is lying (see the weather animation above). Outside Japan the depth comes from other sources: see [Rain and snow](#8-rain-and-snow).
 - **High, Low and trend:** today's highest and lowest temperature, and how much the temperature changed **in the last hour** (for example −3.0°/h after a sudden drop). Hover over or tap the trend for this explanation. For a moment after the page opens, before the history has loaded, it shows the station's average change per hour over the last 3 hours instead; the tooltip then says so.
 
 <img src="images/now-card-snow.webp" alt="The Now card with snow on the ground: white drifts, snow on the fir trees and a line saying Snow on the ground 42 cm" width="440">
@@ -350,6 +350,12 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
   - **JMA gauge today:** today's rain and melted snow at the heated JMA rain gauge. The line is left out while the amber note above already gives the same figure.
   - **New snow per hour:** one bar for each of the last 24 hours. When no new snow fell, the bars show the snow depth instead.
   - The small line underneath names the stations, their distance and when JMA last updated, and the station's deepest snow on record (up to last winter).
+- **Snow in other countries:** the same card and the same "Snow on the ground" line, with the rows that the source offers.
+  - **USA:** the nearest suitable station of the weather service, the mountain snow network or a volunteer observer. Most of them measure once a day, in the morning, so the line underneath gives the day of the reading.
+  - **Canada:** the nearest suitable automatic station of Environment and Climate Change Canada, updated every hour.
+  - In both, a station counts when it is within 25 km and at most 300 m higher or lower. Snow depth can differ a lot within one town, so treat it as a guide.
+  - **Everywhere else**, and where no station is near enough: an **estimate** from weather models, marked with **~** (for example "~38 cm"). In hilly country, or when the models disagree, no figure is shown, because a wrong one would be worse than none.
+  - The Snow tab in Last 24 hours appears in Japan and for estimates; the American and Canadian stations give no hourly graph.
 
 ## 9. Sun and UV
 
@@ -406,7 +412,7 @@ Both share the same dial: a ring of tick marks (every 5°, longer every 30°, lo
 
 *The Last 24 hours card with its tabs, quick-zoom buttons and zoom strip.*
 
-Line graphs of the last 24 hours. Use the tabs to switch between **Temp**, **Pressure**, **Wind**, **Rain**, **Snow** (only while there is snow, in Japan), **Solar / UV**, **Humidity** and **Cloud base** (the estimated cloud base, worked out from each logged temperature and humidity, as in the Now card). Move the mouse (or your finger) along a graph to read the value at any time. Graphs with more than one line have a small key above them.
+Line graphs of the last 24 hours. Use the tabs to switch between **Temp**, **Pressure**, **Wind**, **Rain**, **Snow** (only while there is snow), **Solar / UV**, **Humidity** and **Cloud base** (the estimated cloud base, worked out from each logged temperature and humidity, as in the Now card). Move the mouse (or your finger) along a graph to read the value at any time. Graphs with more than one line have a small key above them.
 
 - **Wind:** the gust (yellow) and average (blue) speeds. The small white arrows along the top show the main wind direction for each part of the graph, pointing the way the wind is blowing (an arrow pointing down-right means a north-west wind). There are never more than 12, however far you zoom in; calm spells get no arrow. The station records one direction, so the arrows apply to both lines. The readout also names the direction, for example "From NW".
 - **Rain:** the line is the rain so far today (it starts again at midnight); the shaded area is the **rain rate**, how hard it was raining, in mm/h or in/h, read on the scale on the right.
@@ -540,6 +546,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
   - JMA (warnings and AMeDAS snow depth in Japan, and the heated rain gauge at the home station, processed by this site) and USGS
   - EUMETNET – MeteoAlarm: warnings in Europe
   - US National Interagency Fire Center: wildfires in the USA
+  - ACIS (NOAA Regional Climate Centers): snow depth in the USA, and Environment and Climate Change Canada: snow depth in Canada (each named only while its figure is shown)
   - aviationweather.gov and OurAirports
   - NOAA SWPC, Windy.com and OpenStreetMap
 - **Privacy:**

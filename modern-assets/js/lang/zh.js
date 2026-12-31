@@ -1362,4 +1362,9 @@ Object.assign(I18N, {
   "Scroll down the list and tap “Add to Home Screen”. If you don’t see it, open the rest of the list with the down arrow.": "向下捲動清單，點按「加入主畫面」。如果沒看到，請用向下箭頭展開清單的其餘部分。",
   "Leave “Open as Web App” switched on if you see it, then tap “Add” at the top right.": "如果看到「以網頁 App 開啟」，請保持開啟，然後點按右上角的「加入」。",
   "The app keeps its own settings, so you may need to choose your language, units and places again there.": "App 有自己的設定，所以你可能需要在那裡重新選擇語言、單位和地點。",
+  // Snow outside Japan (widgets/snow.js)
+  "Measured at {st}, {d} from here, on {t}.": "於{t}在{st}測得，距此{d}。",
+  "Measured at {st}, {d} from here.": "在{st}測得，距此{d}。",
+  "{s}: snow at {a} ({d}), {t}": "{s}：積雪資料來自{a}（{d}），{t}",
+  "Estimated from weather models (Open-Meteo). The real depth can be quite different.": "由天氣模式（Open-Meteo）推估，實際積雪深度可能相差很大。",
 });
