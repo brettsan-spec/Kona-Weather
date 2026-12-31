@@ -60,6 +60,7 @@ See also the [README](../README.md) and the [licence](../LICENSE) (MIT).
    Use this file, not "Code → Download ZIP": only the release zip lets the admin area [update the site](#updating) for you later.
 2. Upload its contents to your server:
    - **Rented web space:** open the control panel's **File Manager**, go to the folder for your site (often `public_html`), upload the zip and choose **Extract**.
+   - **With an FTP program such as FileZilla:** unzip the file on your own computer first, then upload everything that is inside the unzipped folder to your site's folder. This works just as well and only takes longer, because there are many small files. Include the files whose names start with a dot, such as `.htaccess`: they protect your settings. If you don't see them, switch on hidden files (FileZilla: **Server → Force showing hidden files**; Mac Finder: **Cmd + Shift + .**).
    - **Synology NAS:** unzip it into a folder under `web` in File Station. Right-click that folder → **Properties** → **Permission**, and give the `http` user **Read & Write**, with "Apply to this folder, sub-folders and files" ticked.
 
 The site works in a folder (`https://example.com/weather/`), on a subdomain or as the whole domain. See [Where to run it](#where-to-run-it) if you haven't chosen yet.
@@ -125,11 +126,23 @@ Weather station ──► CumulusMX ──┬──► data/realtimegauges.txt  
 | Setting | What to enter |
 |---|---|
 | **Local filename** | `web/realtimegaugesT.txt` (on Windows `web\realtimegaugesT.txt`). Note the **T**: this is the template that comes with CumulusMX, not the finished file. |
-| **Destination filename** | The full path of this site's `data` folder, ending in `realtimegauges.txt`. By FTP, for example, `/public_html/weather/data/realtimegauges.txt`; on the same machine, `/var/www/html/weather/data/realtimegauges.txt`. |
+| **Destination filename** | The full path of this site's `data` folder, ending in `realtimegauges.txt`. By FTP, for example, `/public_html/weather/data/realtimegauges.txt`; on the same machine, `/var/www/html/weather/data/realtimegauges.txt`. **With PHP upload** the path is different: see below. |
 | **Process** | Ticked |
 | **Realtime** | Ticked |
-| **FTP** | Ticked if the web server is another machine that CumulusMX uploads to. Not ticked if CumulusMX can write to the folder itself. |
+| **FTP** | Ticked if the web server is another machine that CumulusMX uploads to (also with PHP upload). Not ticked if CumulusMX can write to the folder itself. |
 | **Enable** | Ticked, if your version has it |
+
+**Using CumulusMX's PHP upload?** Two things are different, because its `upload.php` starts from the folder it is in and normally may not write outside that folder:
+
+1. **Destination filename:** give the way from the folder with `upload.php` to this site. `..` means "one folder up". For example, with `upload.php` in `public_html/default` and this site in `public_html/weather`, enter `../weather/data/realtimegauges.txt`. A path that starts with `/public_html` doesn't work here.
+2. **Allow the other folder:** in `upload.php`, change `$limitPath = true;` to `$limitPath = false;`. The script can then write to other folders too, so use the version from CumulusMX **5.3.3** or newer, keep a long secret in it, and leave `$blockScripts` on `true`.
+
+| Error in CumulusMX's log | What it usually means |
+|---|---|
+| **422 UnprocessableEntity** | `$limitPath` is still `true` (step 2) |
+| **500 InternalServerError** | The path is wrong, often because it starts with `/public_html` (step 1), or the folder can't be written to |
+
+**Good to know:**
 
 - The real-time interval must be switched on in CumulusMX's Internet settings, and real-time FTP too if you upload by FTP.
 - The page needs `realtimegauges.txt`, not `realtime.txt`.
@@ -751,6 +764,8 @@ For example when moving to another host, or after the old one was lost.
 | What you see | Likely cause and fix |
 |---|---|
 | **"Demo data" all the time** | `data/realtimegauges.txt` can't be reached. The setup guide's **Connect** step (Station page → **Go through the setup guide again**) says whether it arrives. Check CumulusMX's file copy or upload settings. If CumulusMX also sends its file to another website, see [the second copy](#second-copy). |
+| **CumulusMX logs "HTTP Error uploading to …" with code 422 or 500** | With PHP upload, the path must start from the folder `upload.php` is in, and `$limitPath` must allow it: see [the second copy](#second-copy). |
+| **You closed the setup before saving a code, or can't log in to the admin area** | **No account yet:** the setup code is in the file in `admin_data` whose name starts with `setup-code`; you can open it as often as you like. **Account already made**, but the password or the authenticator entry is lost: delete `admin_data/account.json` in the File Manager or by FTP and open the admin area again. You make a new account with a new code. Your settings stay, and you don't need to install the site again. |
 | **The Discord card arrives as text only** | PHP's GD extension is off. Tick **gd** in your PHP settings (see **Discord** in [The admin area](#the-admin-area)). On a NAS, the every-minute task's PHP needs it too: run the task's command by hand with ` -v` and see what it says after `discord:`. |
 | **Discord says "The specified interactions endpoint URL could not be verified"**, or `/weather` says "The application did not respond" | The address must start with https:// and be reachable from the internet; the admin Discord page shows the one to paste. PHP's **sodium** extension must be on (the page says so when it isn't). Behind Cloudflare, make sure no Cloudflare rule (such as a bot challenge) blocks `discord-command.php`. |
 | **"That code didn't work, so nothing was changed"** beside an authenticator code box | Each code works only once and changes every 30 seconds, so a code you just used to log in, or one that ran out while you were typing, is refused. Wait for the next code in the app and type it. Your other entries in that form are kept, except boxes for keys, links and passwords, which are emptied for safety. If every code is refused, check that the phone's clock sets itself automatically. After 5 wrong codes the admin area waits 15 minutes. |
