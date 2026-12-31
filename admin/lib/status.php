@@ -120,19 +120,20 @@ function status_sections(): array {
       if ($tal) { $use = array_map('intval', (array)($tal['d'] ?? [])); $left = isset($tal['l']) ? (int)$tal['l'] : null; }
       else { $day = 'd' . gmdate('Ymd'); $q = $db->prepare('SELECT src, period, calls FROM api_budget WHERE period IN (?, ?)'); $q->execute([$day, 'l' . gmdate('Ymd')]);
       foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) { if ($r['period'][0] === 'l') { if ($r['src'] === 'xweather') $left = (int)$r['calls']; } else $use[$r['src']] = (int)$r['calls']; } }
-      $resetIn = (int)ceil((strtotime('tomorrow 00:00 UTC') - time()) / 3600);
+      $rs = 86400 - time() % 86400;                                       // seconds to the next 00:00 UTC; strtotime('tomorrow … UTC') took the station's date (27 h at 07:00 in Japan, 2027-01-01)
+      $resetIn = 'at ' . (new DateTime('@' . (time() + $rs)))->setTimezone(new DateTimeZone(STATION_TZ))->format('H:i') . ' station time, in about ' . ($rs < 5400 ? max(1, (int)round($rs / 60)) . ' min' : (int)round($rs / 3600) . ' h');
       foreach (CACHE_LIMITS as $src => $lim) {
         $u = $use[$src] ?? 0;
         if ($src === 'xweather') {                                          // the key's own plan (lib/xwplan.php): read from Xweather's answers, no extra request
           if (!secrets_xw_set()) continue;
           $XA = cache_limits('xweather', $u); [$wp, $wt, $wpct, $wst] = xw_words($XA, STATION_TZ);
           $S[] = st_item('Xweather plan', 'info', $wp, $XA['cfg']['over'] ? 'Going past the plan is allowed (Keys page). Xweather bills what goes past it, if your plan allows that.' : 'The site never goes past the plan (Keys page).');
-          $S[] = st_item('Xweather requests today', $wst, $wt, $wst === 'ok' ? '' : ($XA['hard'] ? 'Nothing to do; or allow going past the plan on the Keys page, if your plan has that.' : 'Visitors\' places stop at ' . number_format($XA['visitors']) . '; the rest is kept for your own page. The day\'s count starts again in about ' . $resetIn . ' h (00:00 UTC).'));
+          $S[] = st_item('Xweather requests today', $wst, $wt, $wst === 'ok' ? '' : ($XA['hard'] ? 'Nothing to do; or allow going past the plan on the Keys page, if your plan has that.' : 'Visitors\' places stop at ' . number_format($XA['visitors']) . '; the rest is kept for your own page. The day\'s count starts again ' . $resetIn . '.'));
           continue;
         }
         $pct = $lim['day'] ? $u / $lim['day'] : 0; $nm = ['xweather' => 'Xweather', 'openmeteo' => 'Open-Meteo', 'nominatim' => 'OpenStreetMap place names', 'windy' => 'Windy stations', 'noaa' => 'NOAA tides', 'nws' => 'US National Weather Service', 'acis' => 'US snow depth', 'slf' => 'SLF (snow, Switzerland)', 'smhi' => 'SMHI (snow, Sweden)', 'fmi' => 'FMI (snow, Finland)', 'eccc' => 'Canadian snow depth', 'nifc' => 'US wildfire list (NIFC)', 'meteoalarm' => 'MeteoAlarm (European warnings)'][$src] ?? $src;
         $S[] = st_item("$nm requests today", $pct < .7 ? 'ok' : ($pct < .9 ? 'warn' : 'bad'), number_format($u) . ' of ' . number_format($lim['day']) . ' (' . round($pct * 100) . ' %)'
-          . ($src === 'xweather' && $left !== null ? ' · Xweather says ' . number_format($left) . ' left' : ''), $pct < .7 ? '' : "The day's count starts again in about $resetIn h (00:00 UTC).");
+          . ($src === 'xweather' && $left !== null ? ' · Xweather says ' . number_format($left) . ' left' : ''), $pct < .7 ? '' : "The day's count starts again $resetIn.");
       }
     } catch (Throwable $e) { $S[] = st_item('Requests today', 'warn', 'could not read the counters'); }
   }
