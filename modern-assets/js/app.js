@@ -46,7 +46,7 @@
       widgets/airport.js: apForPlace, AP
       widgets/astronomy.js: loadAurora
       render.js: last, render
-   DOM IDs TOUCHED: livei, livesay, langchip, langtxt, langopts, nowtitle, c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, ftabout, live, nowplace, station, livetxt, radar, up, ut, uw
+   DOM IDs TOUCHED: livei, livesay, langchip, langtxt, langopts, nowtitle, c12, c24, cambox, camclose, camdlg, camopen, clock, clockap, clockchip, clocktz, ftabout, live, nowplace, station, livetxt, radar, up, ut, uw; makes rmshow
    ============================================================================= */
 /* ================= DATA LOOP ================= */
 // Station: CumulusMX's realtimegauges.txt every CFG.interval. Visitor place: wx.php?a=now (model data that changes every
@@ -321,7 +321,7 @@ function tickClock() {
 $('c12').addEventListener('click', () => { clock12 = true; store.set('clock12', '1'); tickClock(); rmDraw(); });
 $('c24').addEventListener('click', () => { clock12 = false; store.set('clock12', '0'); tickClock(); rmDraw(); });
 siteOrder();   // site-early.js: put the cards in the admin area's order in the page itself (Tab order), before the radar iframe exists
-applyI18n(); siteNotice(); initPlace(); showPlace(); document.documentElement.classList.remove('i18nwait'); tickClock(); setInterval(tickClock, 1000);   // initPlace (place-picker.js) may switch LOC to the visitor's place first
+applyI18n(); for (const a of document.querySelectorAll('.pvlink')) a.href = 'privacy.php?lang=' + LANG; siteNotice(); initPlace(); showPlace(); document.documentElement.classList.remove('i18nwait'); tickClock(); setInterval(tickClock, 1000);   // initPlace (place-picker.js) may switch LOC to the visitor's place first
 
 const RM_WBOX = $('radar').className;   // the box's look for the Windy map (index.html)
 /* Radar: our own map from Xweather pictures (widgets/radar.js, 2026-12-19). Without an Xweather key, or when its first picture can't be had
@@ -334,6 +334,13 @@ function setRadar(windy) {
   let u = isHome() ? CFG.radar : CFG.radar.replace(/([?&]lat=)[^&]*/, '$1' + LOC.lat.toFixed(2)).replace(/([?&]lon=)[^&]*/, '$1' + LOC.lon.toFixed(2));
   if (/^https:\/\/embed\.windy\.com\//.test(u)) u = u.replace(/([?&]marker=)true/, '$1');   // no Windy marker: its value label ("0 dBZ") doesn't fit our short map and looked like a fault (owner's choice 2026-12-19); done here so a config.js kept by an update gets it too
   if (setRadar.u === u) return; setRadar.u = u;
+  /* Another company's page: only after the visitor asks for it (2026-12-31, Europe's privacy rules), remembered for this browser tab */
+  const ok = () => { try { return sessionStorage.getItem('radarok') === '1'; } catch (e) { return setRadar.ok; } };
+  if (new URL(u, location.href).origin !== location.origin && !ok()) {
+    const h = new URL(u, location.href).hostname, s = /(^|\.)windy\.com$/.test(h) ? 'Windy.com' : h;
+    $('radar').innerHTML = `<div class="rmask"><p>${esc(tl('This map comes from {s}, a separate service. If you show it, {s} sees your internet address and may store data in your browser.', { s }))}</p><button type="button" class="plact" id="rmshow">${esc(tl('Show the map'))}</button></div>`;
+    $('rmshow').addEventListener('click', () => { setRadar.ok = true; try { sessionStorage.setItem('radarok', '1'); } catch (e) {} setRadar.u = null; setRadar(true); const f = $('radar').querySelector('iframe'); if (f) f.focus(); }); return;
+  }
   $('radar').innerHTML = `<iframe src="${esc(u)}" class="w-full h-full border-0" loading="lazy" title="Radar"></iframe>`;
   if (poll.rendered) { const f = $('radar').firstElementChild; f.classList.add('rdwait'); f.addEventListener('load', () => f.classList.remove('rdwait')); }   // a new place: Windy's map fades in when it has loaded
 }

@@ -803,3 +803,6 @@ html.light .rmb{filter:grayscale(1) brightness(1.04)}          /* a blue sea hid
 #summary{width:fit-content;max-width:100%}
 .hrep{display:inline-flex;align-items:center;gap:.4rem;min-height:36px;font-weight:600;color:var(--fg);text-decoration:none}   /* History card: opens the climate reports page (2026-12-29) */
 .hrep:hover{border-color:var(--acc)}
+/* The Windy map (no Xweather radar) waits for a press (2026-12-31, app.js setRadar) */
+.rmask{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:.75rem;text-align:center;overflow:auto;padding:.25rem}.rmask .plact{flex:none;max-width:100%}#radar:has(.rmask){opacity:1}.rmask p{margin:0;font-size:.875rem;max-width:32rem;overflow-wrap:anywhere}
+.fbnote .pvlink{color:var(--acc);white-space:nowrap}

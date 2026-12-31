@@ -598,14 +598,15 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
   - aviationweather.gov en OurAirports
   - NOAA SWPC, Windy.com en OpenStreetMap
 - **Privacy:**
+  - **Alle details:** **Privacy en je gegevens** onderaan de pagina vertelt wie de site beheert, wat er wordt bewaard, waarom en hoe lang, en welke rechten je hebt.
   - **Geen volgen:** de site plaatst geen cookies en volgt je niet.
   - **Je instellingen blijven in je browser:** je eenheden, taal, thema, kompasstijl, gekozen plaats, opgeslagen plaatsen en gekozen vliegveld worden alleen in je eigen browser bewaard, nooit op de server.
   - **Locaties worden afgerond:** elke locatie wordt afgerond (op ongeveer 1–10 km) voordat een weerdienst iets wordt gevraagd, dus je exacte positie wordt nooit verstuurd of bewaard.
   - **Bescherming tegen misbruik:** om misbruik te voorkomen wordt een onherkenbaar gemaakte vorm van je internetadres één dag bewaard.
   - **Anonieme paginatellingen:** de eigenaar van de site ziet hoe vaak de pagina elke dag bekeken werd, en dagtotalen van een paar keuzes (taal, eenheden, thema, telefoon of computer, de bekeken plaats, het land en de site die hierheen linkte). Niets wat jou herkenbaar maakt wordt bewaard, en er wordt helemaal niets geteld als je browser vraagt om niet gevolgd te worden (Do Not Track of Global Privacy Control). Als een deel van de pagina in je browser misgaat, worden de foutmelding en de naam van de browser verstuurd zodat het opgelost kan worden.
-  - **Feedback:** als je feedback stuurt, wordt je bericht (en je e-mailadres, als je dat geeft) bewaard tot de eigenaar van de site het verwijdert.
+  - **Feedback:** als je feedback stuurt, wordt je bericht (en je e-mailadres, als je dat geeft) hoogstens 12 maanden bewaard.
   - **Meldingen:** alleen als je ze aanzet, bewaart deze site het adres dat je browser daarvoor geeft, twee sleutels die ze versleutelen en je keuzes. Geen naam, e-mailadres of positie. De berichten gaan via de pushdienst van de maker van je browser (Apple, Google, Mozilla of Microsoft), die ze niet kan lezen. Alles wordt gewist als je ze uitzet, en ook na een jaar waarin je de pagina niet hebt geopend.
-  - **Windy:** komt de radarkaart van Windy.com, dan is dat een aparte dienst met een eigen privacybeleid.
+  - **Windy:** komt de radarkaart van Windy.com, een aparte dienst, dan wordt die pas geladen als je op **Kaart tonen** drukt. Windy ziet dan je internetadres en kan gegevens in je browser opslaan.
 
 <a id="17-station-data-and-estimated-data"></a>
 ## 17. Stationsgegevens en geschatte gegevens

@@ -598,14 +598,15 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
   - aviationweather.gov y OurAirports
   - NOAA SWPC, Windy.com y OpenStreetMap
 - **Privacidad:**
+  - **Todos los detalles:** **Privacidad y tus datos**, al final de la página, explica quién gestiona el sitio, qué se guarda, por qué y cuánto tiempo, y qué derechos tienes.
   - **Sin seguimiento:** el sitio no usa cookies ni hace seguimiento.
   - **Tus ajustes se quedan en tu navegador:** tus unidades, idioma, tema, estilo de brújula, lugar elegido, lugares guardados y aeropuerto elegido se guardan solo en tu propio navegador, nunca en el servidor.
   - **Las ubicaciones se redondean:** cualquier ubicación se redondea (a unos 1–10 km) antes de consultar a un servicio meteorológico, así que tu posición exacta nunca se envía ni se guarda.
   - **Protección contra abusos:** para evitar abusos, se guarda durante un día una forma codificada de tu dirección de internet.
   - **Recuento anónimo de visitas:** el responsable del sitio ve cuántas veces se vio la página cada día y los totales diarios de algunas opciones (idioma, unidades, tema, móvil u ordenador, el lugar consultado, el país y el sitio que enlazó aquí). No se guarda nada que te identifique, y no se cuenta nada si tu navegador pide no ser rastreado (Do Not Track o Global Privacy Control). Si una parte de la página falla en tu navegador, se envían el mensaje de error y el nombre del navegador para poder corregirlo.
-  - **Comentarios:** si envías comentarios, tu mensaje (y tu correo electrónico, si lo das) se guarda hasta que el responsable del sitio lo borre.
+  - **Comentarios:** si envías comentarios, tu mensaje (y tu correo electrónico, si lo das) se guarda 12 meses como máximo.
   - **Avisos:** solo si los activas, este sitio guarda la dirección que tu navegador le da para las notificaciones, dos claves que las cifran y tus opciones. Ni nombre, ni correo, ni posición. Los mensajes pasan por el servicio de notificaciones del fabricante de tu navegador (Apple, Google, Mozilla o Microsoft), que no puede leerlos. Todo se borra al desactivar los avisos o tras un año sin abrir la página.
-  - **Windy:** si el mapa de radar es de Windy.com, es un servicio aparte con su propia política de privacidad.
+  - **Windy:** si el mapa de radar es de Windy.com, un servicio aparte, solo se carga cuando pulsas **Mostrar el mapa**. Entonces Windy ve tu dirección de internet y puede guardar datos en tu navegador.
 
 <a id="17-station-data-and-estimated-data"></a>
 ## 17. Datos de la estación y datos estimados

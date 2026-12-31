@@ -147,7 +147,7 @@ async function loadWarn() {
   const fail = () => { if (key !== placeKey()) return; if (!WARN.at) WARN.status = 'error'; renderWarn(); };   // an earlier answer stays, marked "not confirmed" once it is old (wOld)
   if (jmaHere()) {
     let best = null;
-    for (const u of [CFG.warn, CFG.warnJma].filter(Boolean)) {
+    for (const u of [CFG.warn].filter(Boolean)) {   // never JMA itself: the visitor's browser contacts no outside service (privacy.php says so, 2026-12-31)
       try {
         const g = await get(u); if (!g) return; const p = parseWarn(g[0]);
         if (!best || g[1] > best[1]) best = [p, g[1], g[2]];

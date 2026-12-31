@@ -88,8 +88,10 @@ Object.assign(I18N, {
   // ---- footer ----
   'Updated': '更新', 'Data:': 'データ：',
   '; history from Copernicus ERA5': '；過去データ：Copernicus ERA5', '· Radar by': '· レーダー：', '· Place names': '· 地名：',
-  'Privacy: this site sets no cookies and does no tracking. Your settings and any places you choose or save are kept only in your own browser; locations are rounded (to about 1 to 10 km) before any weather service is asked, and to prevent abuse a scrambled form of your internet address is kept for one day. If the radar map comes from Windy, it is a separate service with its own privacy policy.':
-    'プライバシー：このサイトはクッキーを使わず、追跡も行いません。設定と、選んだ場所や保存した場所はお使いのブラウザー内にのみ保存されます。位置は気象サービスに問い合わせる前に約1〜10kmに丸められ、不正利用を防ぐため、IPアドレスを変換した値を1日だけ保存します。レーダー地図がWindyのものである場合、それは別のサービスで、独自のプライバシーポリシーがあります。',
+  "Privacy: this site sets no cookies and does no tracking.": "プライバシー：このサイトはクッキーを使わず、追跡もしません。",
+  "Privacy and your data": "プライバシーとあなたのデータ",
+  "This map comes from {s}, a separate service. If you show it, {s} sees your internet address and may store data in your browser.": "この地図は別のサービス{s}のものです。表示すると、{s}にあなたのインターネットアドレスが伝わり、ブラウザーにデータが保存されることがあります。",
+  "Show the map": "地図を表示",
 
   // ---- place picker ----
   'Choose a place': '場所を選ぶ', 'Search for a town or city, or use your location.': '市区町村を検索するか、現在地を使ってください。',
@@ -617,7 +619,6 @@ Object.assign(I18N, {
   "▼ {d} shorter than yesterday": "▼ 昨日より{d}短い",
   "Days are getting shorter by about {d} per day.": "日の長さは1日に約{d}ずつ短くなっています。",
   "Days are getting longer by about {d} per day.": "日の長さは1日に約{d}ずつ長くなっています。",
-  "Page views are counted anonymously for the site owner: only daily totals (such as language and phone or computer), never anything that identifies you, and nothing at all if your browser asks not to be tracked.": "サイト管理者のため、ページの表示回数を匿名で数えています。記録するのは1日ごとの合計（言語、スマートフォンかパソコンか など）だけで、あなたを特定できる情報は一切残りません。ブラウザーが「トラッキング拒否」を送っている場合は何も数えません。",
   // Snow from JMA (widgets/snow.js, 2026-12-05)
   "Snow on the ground": "積雪",
   "Gauge may be blocked by snow": "雨量計が雪で詰まっている可能性",
@@ -771,7 +772,6 @@ Object.assign(I18N, {
   "Pressure over the last 12 hours": "過去12時間の気圧",
   "Sunlight today, from midnight to midnight. A smooth hill means a clear day, a jagged or low one a cloudy day.": "今日の日射（0時から24時まで）。なめらかな山は晴れた日、ぎざぎざや低い山は曇りの日です。",
   "Send feedback": "ご意見を送る",
-  "If you send feedback, your message (and your email address, if you give one) is kept until the site owner deletes it.": "ご意見を送ると、メッセージ（メールアドレスを書いた場合はそれも）は、サイト管理者が削除するまで保存されます。",
   "Found something that doesn't look right, or have an idea? Your message goes to the site owner.": "おかしなところを見つけましたか？ アイデアがありますか？ メッセージはサイト管理者に届きます。",
   "What is it about?": "どんな内容ですか？",
   "Something is wrong": "うまく動かない・おかしい",
@@ -781,7 +781,7 @@ Object.assign(I18N, {
   "Your message": "メッセージ",
   "Your email": "メールアドレス",
   "(optional, only if you would like a reply)": "（任意。返信をご希望の場合のみ）",
-  "Sent with it: the page's language, the place shown and the name of your browser. Nothing else.": "一緒に送られるもの：ページの言語、表示中の場所、ブラウザーの名前。それ以外は送られません。",
+  "Sent with it: the page's language, units and theme, the place shown, your browser, the kind of device and your country. Deleted after 12 months at the latest.": "一緒に送られるもの：ページの言語、単位、テーマ、表示中の場所、ブラウザー、端末の種類、国。遅くとも12か月後に削除されます。",
   "Send": "送信",
   "Thank you!": "ありがとうございます！",
   "Your message was sent to the site owner.": "メッセージはサイト管理者に送られました。",
@@ -1044,9 +1044,8 @@ Object.assign(I18N, {
   "Switch on": "オンにする",
   "Send a test": "テストを送る",
   "Switch off": "オフにする",
-  "Kept on this site while alerts are on: the address your browser gives for notifications, its two keys and the choices above. No name, no email, not where you are.": "通知がオンの間、このサイトに保存されるもの：ブラウザが発行する通知用アドレス、2つの鍵、上の設定。名前、メールアドレス、現在地は保存しません。",
+  "Kept on this site while alerts are on: the address your browser gives for notifications and its two keys, your choices, language and units, when you signed up and last opened the page, and which alerts were sent. No name, no email, not where you are.": "通知がオンの間、このサイトに保存されるもの：ブラウザが発行する通知用アドレスと2つの鍵、選んだ設定、言語と単位、登録した日時と最後にページを開いた日時、送った通知の記録。名前、メールアドレス、現在地は保存しません。",
   "On an iPhone or iPad, Apple allows alerts only when this page is on your Home Screen. Add it there, open it from there, and press Alerts again.": "iPhoneやiPadでは、このページをホーム画面に追加した場合だけ通知を受け取れます（Appleの仕様）。追加してホーム画面から開き、もう一度「通知」を押してください。",
-  "If you switch on alerts, this site keeps the address your browser gives it for notifications, two keys that encrypt them, and your choices. The messages travel through the push service of your browser's maker (Apple, Google, Mozilla or Microsoft), which can't read them. Switching alerts off deletes all of it.": "通知をオンにすると、ブラウザが発行する通知用アドレス、暗号化のための2つの鍵、選んだ設定をこのサイトに保存します。通知はブラウザの提供元（Apple、Google、Mozilla、Microsoft）の配信サービスを通りますが、内容は読み取れません。オフにするとすべて削除されます。",
   "Switching on…": "オンにしています…",
   "Alerts are on. Try a test to see one.": "通知がオンになりました。テストを送って確認できます。",
   "Alerts are off, and this device was removed from the site.": "通知をオフにし、この端末をサイトから削除しました。",

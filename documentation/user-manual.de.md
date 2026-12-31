@@ -598,14 +598,15 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
   - aviationweather.gov und OurAirports
   - NOAA SWPC, Windy.com und OpenStreetMap
 - **Datenschutz:**
+  - **Alle Einzelheiten:** **Datenschutz und Ihre Daten** ganz unten auf der Seite sagt, wer die Website betreibt, was warum und wie lange gespeichert wird und welche Rechte Sie haben.
   - **Kein Tracking:** Die Seite setzt keine Cookies und betreibt kein Tracking.
   - **Ihre Einstellungen bleiben in Ihrem Browser:** Ihre Einheiten, Sprache, Ihr Design, Kompass-Stil, gewählter Ort, gespeicherte Orte und gewählter Flughafen werden nur in Ihrem eigenen Browser gespeichert, nie auf dem Server.
   - **Standorte werden gerundet:** Jeder Standort wird (auf etwa 1–10 km) gerundet, bevor ein Wetterdienst gefragt wird, Ihre genaue Position wird also nie gesendet oder gespeichert.
   - **Schutz vor Missbrauch:** Um Missbrauch zu verhindern, wird eine verschlüsselte Form Ihrer Internetadresse einen Tag lang gespeichert.
   - **Anonyme Seitenaufrufe:** Der Betreiber der Seite sieht, wie oft die Seite jeden Tag aufgerufen wurde, und Tagessummen einiger Auswahlen (Sprache, Einheiten, Design, Smartphone oder Computer, der angesehene Ort, das Land und die Seite, die hierher verlinkt hat). Nichts, was Sie identifiziert, wird gespeichert, und gar nichts wird gezählt, wenn Ihr Browser darum bittet, nicht verfolgt zu werden (Do Not Track oder Global Privacy Control). Schlägt ein Teil der Seite in Ihrem Browser fehl, werden die Fehlermeldung und der Name des Browsers gesendet, damit es behoben werden kann.
-  - **Feedback:** Wenn Sie Feedback senden, wird Ihre Nachricht (und Ihre E-Mail-Adresse, falls angegeben) gespeichert, bis der Betreiber der Seite sie löscht.
+  - **Feedback:** Wenn Sie Feedback senden, wird Ihre Nachricht (und Ihre E-Mail-Adresse, falls angegeben) höchstens 12 Monate gespeichert.
   - **Meldungen:** nur wenn Sie sie einschalten, speichert diese Website die Adresse, die Ihr Browser dafür vergibt, zwei Schlüssel zum Verschlüsseln und Ihre Auswahl. Kein Name, keine E-Mail-Adresse, kein Standort. Die Nachrichten laufen über den Push-Dienst des Browserherstellers (Apple, Google, Mozilla oder Microsoft), der sie nicht lesen kann. Beim Ausschalten wird alles gelöscht, ebenso nach einem Jahr, in dem Sie die Seite nicht geöffnet haben.
-  - **Windy:** Kommt die Radarkarte von Windy.com, ist sie ein eigener Dienst mit eigener Datenschutzerklärung.
+  - **Windy:** Kommt die Radarkarte von Windy.com, einem eigenen Dienst, wird sie erst geladen, wenn Sie auf **Karte anzeigen** drücken. Windy sieht dann Ihre Internetadresse und kann Daten in Ihrem Browser speichern.
 
 <a id="17-station-data-and-estimated-data"></a>
 ## 17. Stationsdaten und geschätzte Daten

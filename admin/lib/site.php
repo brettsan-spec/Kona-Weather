@@ -11,6 +11,7 @@
    "radar" (2026-12-19: { "home": true, "places": false }) = show the place's name beside the dot on the site's own radar map, for the
      station and for places visitors pick (Layout page). Places start off: the map prints big cities' names itself, so London showed twice.
    "alerts" (2026-12-31: { "on": false }) = alerts on visitors' phones (lib/alerts.php, admin Alerts page). Not in the settings backup.
+   "priv" (2026-12-31: { "name": "", "email": "" }) = who runs the site, shown on privacy.php (admin Privacy page). Not in the settings backup either.
    "notice" (2026-12-05): a short note under the page header, e.g. "Site maintenance on Sunday from 10:00".
      { "on": true, "text": "…", "kind": "info"|"warn", "from": "2026-12-07T10:00"|"", "to": "…"|"" }   (times in the station's zone)
      The text is stored as typed; **bold**, *italic* and __underline__ marks are turned into formatting by notice_html(), after
@@ -52,8 +53,13 @@ function site_read(): array { $s = ad_read('site.json'); return site_clean(is_ar
 function site_clean(array $s): array {                               // every part checked (also a settings file being restored, admin/lib/backup.php)
   $s['cards'] = site_clean_cards($s['cards'] ?? []); $s['lang'] = site_clean_lang($s['lang'] ?? []); $s['look'] = site_clean_look($s['look'] ?? []);
   $s['notice'] = site_clean_notice($s['notice'] ?? []); $s['seo'] = site_clean_seo($s['seo'] ?? []); $s['fc'] = site_clean_fc($s['fc'] ?? []);
-  $s['radar'] = site_clean_radar($s['radar'] ?? []); $s['xw'] = site_clean_xw($s['xw'] ?? []); $s['alerts'] = ['on' => ($s['alerts']['on'] ?? false) === true];
+  $s['radar'] = site_clean_radar($s['radar'] ?? []); $s['xw'] = site_clean_xw($s['xw'] ?? []); $s['alerts'] = ['on' => ($s['alerts']['on'] ?? false) === true]; $s['priv'] = site_clean_priv($s['priv'] ?? []);
   return $s;
+}
+// The contact on the privacy page: one line each, an address that looks like one, else empty
+function site_clean_priv($p): array {
+  $n = is_string($p['name'] ?? null) ? trim($p['name']) : ''; $e = is_string($p['email'] ?? null) ? trim($p['email']) : '';
+  return ['name' => preg_match('/^[^\x00-\x1F\x7F<>]{1,80}$/u', $n) ? $n : '', 'email' => strlen($e) <= 200 && filter_var($e, FILTER_VALIDATE_EMAIL) ? $e : ''];
 }
 // The name beside the dot on the radar map: missing values = the defaults (station on, visitors' places off)
 function site_clean_radar($r): array { return ['home' => !is_array($r) || ($r['home'] ?? true) !== false, 'places' => is_array($r) && ($r['places'] ?? false) === true]; }

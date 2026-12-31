@@ -39,6 +39,8 @@ function ap_checks(): array {
     : ['info', 'Official warnings', 'not available', 'No warning service covers this station without an Xweather key, or MeteoAlarm needs the scheduled task to run more often. Visitors don\'t see this choice.'];
   $L[] = dc_lt_avail() ? ['ok', 'Lightning', 'within ' . DC_LT_KM . ' km', ''] : ['info', 'Lightning', 'not available', 'Needs a station, an Xweather key and the site\'s own database. Visitors don\'t see this choice.'];
   $L[] = ['ok', 'Frost', 'forecast by Open-Meteo', ''];
+  $pv = site_read()['priv']; $L[] = $pv['name'] !== '' && $pv['email'] !== '' ? ['ok', 'Privacy page', 'your contact is on it', '<a href="../privacy.php" target="_blank" rel="noopener">Read it</a>']
+    : ['warn', 'Privacy page', 'no contact yet', 'Privacy rules expect visitors to see who runs the site and how to reach them. Enter it on the <a href="./?p=privacy">Privacy page</a>.'];
   $ran = (int)(al_read()['ran'] ?? 0);
   if ($n && al_site_on() && $ts['state'] === 'ok' && $ran < time() - max(1800, 3 * $ts['every'])) $L[] = ['bad', 'Sending', $ran ? 'last ' . h(ago_txt($ran)) : 'never', 'The scheduled task runs but can\'t open the list of devices. It must run as the web server\'s user or as root.'];
   return $L;
@@ -56,7 +58,7 @@ function ap_page(): string {
   if ($on) $o .= '<p>The <b>Alerts</b> button is in the header of your weather page and in its footer.</p>'
     . '<div class="akfoot">' . $form('off', 'Switch off') . '</div><p class="ahint">Switching off stops everything at once. The devices stay on the list, so nobody has to sign up again if you switch it back on.</p>';
   else $o .= '<p>What visitors can choose: official warnings, advisories, lightning nearby and frost tonight, with a quiet time at night.</p>'
-    . '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><p><b>You keep data about visitors when this is on.</b> For each device that signs up, this site stores the address its browser gives for notifications, two keys and the choices made. No names, e-mail addresses or positions. Privacy rules such as Europe\'s GDPR can still apply to it. The weather page explains this to visitors before they switch alerts on.</p></div></div>'
+    . '<div class="acall"><span class="acic" aria-hidden="true">i</span><div><p><b>You keep data about visitors when this is on.</b> For each device that signs up, this site stores the address its browser gives for notifications, two keys and the choices made. No names, e-mail addresses or positions. Privacy rules such as Europe\'s GDPR can still apply to it. Visitors can read this before they switch alerts on, with a link to your <a href="../privacy.php" target="_blank" rel="noopener">privacy page</a>.</p></div></div>'
     . '<div class="akfoot">' . $form('on', 'Switch on', al_missing() !== '' ? ' disabled' : '', ' aprimary') . '</div>';
   $o .= '</section><section class="acard"><h2>What is needed</h2><ul class="alist">';
   foreach (ap_checks() as [$st, $nm, $t, $hint]) $o .= '<li><span class="ast ast-' . $st . '">' . ['ok' => 'OK', 'warn' => 'Check', 'bad' => 'Problem', 'info' => 'Info'][$st] . '</span><span class="aname2">' . $nm . '</span><span class="aval">' . $t . ($hint !== '' ? '<span class="ahint">' . $hint . '</span>' : '') . '</span></li>';

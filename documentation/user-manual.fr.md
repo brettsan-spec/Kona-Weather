@@ -598,14 +598,15 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
   - aviationweather.gov et OurAirports
   - NOAA SWPC, Windy.com et OpenStreetMap
 - **Confidentialité :**
+  - **Tous les détails :** **Confidentialité et vos données**, en bas de la page, indique qui gère le site, ce qui est conservé, pourquoi et combien de temps, et quels sont vos droits.
   - **Aucun pistage :** le site ne dépose aucun cookie et ne fait aucun pistage.
   - **Vos réglages restent dans votre navigateur :** vos unités, votre langue, votre thème, votre style de boussole, le lieu et l'aéroport choisis et vos lieux enregistrés ne sont enregistrés que dans votre propre navigateur, jamais sur le serveur.
   - **Les positions sont arrondies :** toute position est arrondie (à environ 1 à 10 km) avant qu'un service météo soit interrogé, si bien que votre position exacte n'est jamais envoyée ni enregistrée.
   - **Protection contre les abus :** pour prévenir les abus, une forme brouillée de votre adresse internet est conservée un jour.
   - **Comptage anonyme des visites :** le responsable du site voit combien de fois la page a été vue chaque jour, et les totaux quotidiens de quelques choix (langue, unités, thème, téléphone ou ordinateur, le lieu consulté, le pays et le site qui a mené ici). Rien qui vous identifie n'est conservé, et rien du tout n'est compté si votre navigateur demande à ne pas être suivi (Do Not Track ou Global Privacy Control). Si une partie de la page échoue dans votre navigateur, le message d'erreur et le nom du navigateur sont envoyés pour pouvoir corriger le problème.
-  - **Avis :** si vous envoyez un avis, votre message (et votre adresse e-mail, si vous l'indiquez) est conservé jusqu'à ce que le responsable du site le supprime.
+  - **Avis :** si vous envoyez un avis, votre message (et votre adresse e-mail, si vous l’indiquez) est conservé 12 mois au maximum.
   - **Notifications :** seulement si vous les activez, ce site conserve l’adresse que votre navigateur lui donne à cet effet, deux clés qui les chiffrent et vos choix. Ni nom, ni adresse e-mail, ni position. Les messages passent par le service de l’éditeur de votre navigateur (Apple, Google, Mozilla ou Microsoft), qui ne peut pas les lire. Tout est effacé quand vous les désactivez, ou après un an sans ouvrir la page.
-  - **Windy :** si la carte radar vient de Windy.com, il s'agit d'un service distinct avec sa propre politique de confidentialité.
+  - **Windy :** si la carte radar vient de Windy.com, un service distinct, elle ne se charge qu’après avoir appuyé sur **Afficher la carte**. Windy voit alors votre adresse internet et peut stocker des données dans votre navigateur.
 
 <a id="17-station-data-and-estimated-data"></a>
 ## 17. Données de la station et données estimées

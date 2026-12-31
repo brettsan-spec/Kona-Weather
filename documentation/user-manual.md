@@ -580,14 +580,15 @@ Three panels summarising the long-term record. The title says "Totals & records"
   - aviationweather.gov and OurAirports
   - NOAA SWPC, Windy.com and OpenStreetMap
 - **Privacy:**
+  - **Full details:** **Privacy and your data** at the bottom of the page says who runs the site, what is stored, why and for how long, and what rights you have.
   - **No tracking:** the site sets no cookies and does no tracking.
   - **Your settings stay in your browser:** your units, language, theme, compass style, chosen and saved places and chosen airport are stored only in your own browser, never on the server.
   - **Locations are rounded:** any location is rounded (to about 1–10 km) before a weather service is asked, so your exact position is never sent or stored.
   - **Abuse protection:** to prevent abuse, a scrambled form of your internet address is kept for one day.
   - **Anonymous page counts:** the site owner sees how many times the page was viewed each day, and daily totals of a few choices (language, units, theme, phone or computer, the place looked at, the country and the site that linked here). Nothing that identifies you is kept, and nothing at all is counted if your browser asks not to be tracked (Do Not Track or Global Privacy Control). If part of the page fails in your browser, the error message and the browser's name are sent so it can be fixed.
-  - **Feedback:** if you send feedback, your message (and your email address, if you give one) is kept until the site owner deletes it.
+  - **Feedback:** if you send feedback, your message (and your email address, if you give one) is kept for at most 12 months.
   - **Alerts:** only if you switch them on, this site keeps the address your browser gives it for notifications, two keys that encrypt them, and your choices. No name, email address or position. The messages travel through the push service of your browser's maker (Apple, Google, Mozilla or Microsoft), which can't read them. Switching alerts off deletes all of it, and so does a year without opening the page.
-  - **Windy:** if the radar map comes from Windy.com, it is a separate service with its own privacy policy.
+  - **Windy:** if the radar map comes from Windy.com, a separate service, it loads only after you press **Show the map**. Windy then sees your internet address and may store data in your browser.
 
 ## 17. Station data and estimated data
 

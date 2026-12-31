@@ -10,6 +10,7 @@
    ============================================================================= */
 require_once __DIR__ . '/visits.php';
 const FB_MAX = 500;          // messages kept (the owner deletes them after reading; the oldest go first)
+const FB_KEEP = 365;         // days a message is kept (2026-12-31; the privacy page promises at most 12 months): fb_tidy()
 const FB_LEN = 1000;         // characters per message
 const FB_PER_DAY = 5;        // messages one visitor may send in a day
 const FB_ALL_DAY = 100;      // messages from everyone in a day (a flood can't fill the disk or bury real messages)
@@ -20,6 +21,12 @@ function fb_unread(): int { $d = fb_read(); return count(array_filter($d['items'
 function fb_on(): bool {                                     // the admin's Layout page can switch the form off (SITE_EXTRAS 'feedback')
   $s = is_file($f = dirname(__DIR__) . '/admin_data/site.json') ? json_decode((string)@file_get_contents($f), true) : null;
   return !in_array('feedback', (array)($s['cards']['off'] ?? []), true);
+}
+
+// Remove messages older than FB_KEEP days. Called by the scheduled task (tools/every_minute.php) and when the Feedback page is opened.
+function fb_tidy(): int {
+  $cut = time() - FB_KEEP * 86400; if (!array_filter(fb_read()['items'], fn($i) => ($i['at'] ?? 0) < $cut)) return 0;
+  return (int)vis_locked(fb_file(), function (array &$d) use ($cut) { $n = count($d['items'] ?? []); $d['items'] = array_values(array_filter($d['items'] ?? [], fn($i) => ($i['at'] ?? 0) >= $cut)); return $n - count($d['items']); });
 }
 
 // One message from the page. Returns ok | robot | off | bad | short | email | limit | busy | nofolder (the page shows a sentence for each).

@@ -821,6 +821,12 @@ if ($p === 'alerts') {
   if ($post) ap_post((string)($_POST['do'] ?? ''));
   page('Phone alerts', ap_page());
 }
+// ---------------- privacy: the contact shown on privacy.php (2026-12-31, admin/lib/privacypage.php) ----------------
+if ($p === 'privacy') {
+  require_once __DIR__ . '/lib/privacypage.php'; $GLOBALS['ADMIN_CUR'] = 'privacy';
+  if ($post) pp_post();
+  page('Privacy', pp_page());
+}
 // ---------------- uploads: the readings go on to PWSweather, Weather Underground and Windy (2026-12-29, admin/lib/uploadpage.php, lib/uploads.php) ----------------
 if ($p === 'uploads') {
   if (!STATION_LIVE) go('./');
@@ -1408,13 +1414,13 @@ if ($p === 'feedback') {
     flash($done ? ($all ? 'All messages are deleted.' : 'The message is deleted.') : 'Nothing was deleted (already gone).');
     go('./?p=feedback');
   }
-  $d = fb_read(); $seen = (int)$d['seen']; $items = array_reverse($d['items']);
+  fb_tidy(); $d = fb_read(); $seen = (int)$d['seen']; $items = array_reverse($d['items']);
   $kf = isset(FB_KINDS[$_GET['k'] ?? '']) ? $_GET['k'] : '';
   $cnt = array_count_values(array_map(fn($i) => $i['k'] ?? 'other', $items));
   $show = $kf === '' ? $items : array_values(array_filter($items, fn($i) => ($i['k'] ?? '') === $kf));
   $badge = ['bug' => 'bad', 'idea' => 'ok', 'lang' => 'warn', 'other' => 'info'];
   $short = ['bug' => 'Problem', 'idea' => 'Idea', 'lang' => 'Translation', 'other' => 'Other'];
-  $html = '<p class="amuted">Messages visitors sent with the <b>Send feedback</b> link at the bottom of the weather page. They stay here until you delete them (the newest ' . FB_MAX . ' are kept). Nothing is sent anywhere else.</p>';
+  $html = '<p class="amuted">Messages visitors sent with the <b>Send feedback</b> link at the bottom of the weather page. They stay here until you delete them, at most 12 months (and the newest ' . FB_MAX . '). Nothing is sent anywhere else.</p>';
   if (!fb_on()) $html .= '<p class="asum ast-info">The feedback form is switched off, so visitors can\'t send new messages. Switch it on under <a href="./?p=layout">Layout</a> (Extras).</p>';
   $chip = fn($v, $l, $n) => '<a class="abtn" href="./?p=feedback' . ($v !== '' ? '&amp;k=' . $v : '') . '" aria-current="' . ($kf === $v ? 'true' : 'false') . '">' . h($l) . ' <span class="amuted">' . $n . '</span></a>';
   if ($items) {

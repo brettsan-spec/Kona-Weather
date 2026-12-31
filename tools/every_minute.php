@@ -48,6 +48,8 @@ try { require_once "$root/lib/histlog.php"; if (($hi = hist_rd('hist-import.json
 foreach (['hist-import.json', 'hist-state.json', 'rxcheck.json'] as $ff) { $ff = "$root/admin_data/$ff"; if (is_file($ff) && (@fileperms($ff) & 0044) !== 0044) @chmod($ff, 0644); }
 // The first own day's average temperature, once after the copy (2026-12-29, lib/histlog.php)
 try { if (($ha = hist_first_avg()) !== '' && $v) echo "history: $ha\n"; } catch (Throwable $e) { if ($v) echo 'history: ' . $e->getMessage() . "\n"; }
+// What the privacy page promises (2026-12-31): yesterday's scrambled visitor addresses go, feedback older than 12 months too
+try { require_once "$root/lib/feedback.php"; vis_tidy(); $fn = fb_tidy(); if ($v && $fn) echo "feedback: $fn old messages deleted\n"; } catch (Throwable $e) { if ($v) echo 'tidy: ' . $e->getMessage() . "\n"; }
 // Snow log (2026-12-05, lib/jmasnow.php): asks JMA at most every 5 min (saved answer) and writes new hourly rows to snow_hour, so
 // "Snowfall this winter" keeps counting with no page open. Off when station_config has no jma_snow / jma_precip.
 try { require_once "$root/lib/jmasnow.php"; $sn = snow_data(); if ($v) echo 'snow: ' . (!empty($sn['off']) ? 'off' : (!empty($sn['ok']) ? 'depth ' . ($sn['snow']['depth'] ?? '-') . ' cm' . (!empty($sn['season']) ? ', logged since ' . $sn['season']['from'] : ' (log empty or no snow_hour table)') : 'no answer')) . "\n"; } catch (Throwable $e) { if ($v) echo 'snow: ' . $e->getMessage() . "\n"; }

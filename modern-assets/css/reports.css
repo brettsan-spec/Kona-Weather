@@ -1,4 +1,4 @@
-/* modern-assets/css/reports.css — reports.php only (climate reports, 2026-12-29). Colours, fonts and accent come from base.css; no Tailwind here. */
+/* modern-assets/css/reports.css — reports.php (climate reports, 2026-12-29) and privacy.php (.pv…, 2026-12-31) only. Colours, fonts and accent come from base.css; no Tailwind here. */
 *{box-sizing:border-box}
 .rp{margin:0;line-height:1.5;padding:1rem;--rpm:color-mix(in srgb,var(--fg) 68%,var(--rpcard));--rpcard:#182132;--rpln:rgba(148,163,184,.25);--rpin:#1f2a3d}
 html:not(.light){color-scheme:dark}
@@ -37,6 +37,11 @@ html.light .rp{--rpcard:#fff;--rpln:rgba(15,23,42,.14);--rpin:#eef2f8;--rpm:colo
 .rpcnt{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:0 2rem}
 .rpcnt>div{display:flex;justify-content:space-between;gap:1rem;padding:.4rem 0;border-bottom:1px solid var(--rpln)}.rpcnt dd{margin:0;font-weight:700}
 @media (max-width:640px){.rp{padding:.75rem}.rpend{margin-left:0}.rp th,.rp td{padding:.4rem .5rem}}
+/* privacy.php: a page to read, so narrower lines */
+.pv .rpw{max-width:46rem}.pv p,.pv li,.pv dd{font-size:.95rem;overflow-wrap:anywhere}.pv .rpm{font-size:.85rem}.pv h3{font-size:1rem;font-weight:700;margin:0}
+.pvul{margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:.4rem}
+.pvit{display:flex;flex-direction:column;gap:.4rem}.pvit+.pvit{border-top:1px solid var(--rpln);padding-top:.85rem}
+.pvdl{margin:0;display:flex;flex-direction:column;gap:.25rem}.pvdl>div{display:grid;grid-template-columns:minmax(0,7.5rem) minmax(0,1fr);gap:.75rem}.pvdl dt{color:var(--rpm);font-size:.9rem;overflow-wrap:anywhere;hyphens:auto}.pvdl dd{margin:0}
 @media print{
   @page{size:A4 landscape;margin:7mm 9mm}@page rpmonth{size:A4 portrait;margin:9mm}.rp:has(.rpdy){page:rpmonth}   /* a month (31 lines) fits one upright page, a year (15 columns) one sideways */
   html,html.light{--fg:#000;--acc:#000;color-scheme:light}

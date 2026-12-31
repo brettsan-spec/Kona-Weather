@@ -68,6 +68,15 @@ function vis_compact(string $today): void {
   }
 }
 
+// The scheduled task calls this (2026-12-31): once a day is over its scrambled addresses go, also when no visitor comes to start the new day.
+function vis_tidy(): void {
+  if (!is_dir(VIS_DIR)) return; $t = vis_today(); $mk = VIS_DIR . '/salt.json'; $s = is_file($mk) ? json_decode((string)@file_get_contents($mk), true) : null;
+  if (!is_array($s) || ($s['day'] ?? $t) >= $t) return;           // the code is today's (or none): nothing is left over
+  vis_compact($t);
+  foreach (['feedback-limit.json', 'alerts-limit.json'] as $n) if (is_file(VIS_DIR . "/$n")) vis_locked(VIS_DIR . "/$n", function (array &$x) { $x = []; return true; });
+  vis_locked($mk, function (array &$x) use ($t) { if (($x['day'] ?? $t) >= $t) return false; $x = []; return true; });   // the old day's code; the next visitor makes a new one
+}
+
 // "Chrome 131 · Android" from the browser's own name (only this short label is kept, never the full text)
 function vis_browser(string $ua): string {
   $os = preg_match('/Android/i', $ua) ? 'Android' : (preg_match('/iPhone|iPad|iPod/', $ua) ? 'iOS' : (preg_match('/CrOS/', $ua) ? 'ChromeOS'
