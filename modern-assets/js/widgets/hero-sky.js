@@ -33,7 +33,7 @@ const PV_GROUPS = [
 const PV_ALL = PV_GROUPS.flatMap(g => g[1]), PV_MODES = PV_ALL.map(x => x[0]);
 const PV_LABEL = PV_ALL.map(x => x[0] == null ? 'Live' : x[1]);
 let pvI = 0;
-const SKY = { kind:'sunny', night:false, wind:0, type:'none', level:0, slant:0, dir:1, reset:false, snap:false, fog:0, storm:0, fine:0, blz:0, haze:0, hot:0, cold:0, icy:0, tF:null, hum:null, snowcm:0 };   // tF / hum: for the summer fireflies (hero-sky-canvas.js)   // snowcm: snow lying at the JMA station (widgets/snow.js), drawn as snowy ground
+const SKY = { kind:'sunny', night:false, wind:0, type:'none', level:0, mph:0, gust:0, cross:1, dir:1, reset:false, snap:false, fog:0, storm:0, fine:0, blz:0, haze:0, hot:0, cold:0, icy:0, tF:null, hum:null, snowcm:0 };   // tF / hum: for the summer fireflies (hero-sky-canvas.js)   // snowcm: snow lying at the JMA station (widgets/snow.js), drawn as snowy ground
 /* How "cloudy" is it? By day we compare measured solar radiation with the clear-sky maximum CumulusMX reports;
    at night / low sun we fall back to the forecast text. Thresholds have hysteresis so it doesn't flicker. */
 function liveSky(o, night) {
@@ -152,7 +152,10 @@ function precipUpdate(o) {
   const blz = type === 'snow' && wind === 2 && level >= 2 ? 1 : 0;
   if (SKY.type !== type || SKY.fine !== fine) SKY.reset = true;
   const east = -Math.sin(o.bearing * Math.PI / 180);               // >0: air moving toward the east
-  Object.assign(SKY, { kind, night, wind, type, level, fog, storm, fine, blz, haze, hot, cold, icy, tF:o.tF, hum:o.hum, slant:Math.min(o.mph / 40, .6) * east,
+  Object.assign(SKY, { kind, night, wind, type, level, fog, storm, fine, blz, haze, hot, cold, icy, tF:o.tF, hum:o.hum,
+    // How hard rain and snow are driven (canvas): the real average and gust, not the three wind steps (owner's report 2027-01-01: 29 mph gusts stayed under
+    // "Windy" and the snow fell gently). cross = how much of it is seen from the side; never under .55, so a gale from due north doesn't look calm.
+    mph:m === 'blizzard' ? 28 : +o.mph || 0, gust:m === 'blizzard' ? 45 : Math.max(+o.gust || 0, +o.mph || 0), cross:.55 + .45 * Math.abs(east || 0),
     dir:SKY.dir > 0 ? (east < -.26 ? -1 : 1) : (east > .26 ? 1 : -1) });   // flips only once the wind is ~15° past due north/south, so a wind wavering around N or S doesn't swap the animations back and forth (2026-12-07)
 
   let skyN = fog ? (fog === 2 ? 'Dense fog' : 'Fog') : { sunny:night ? 'Clear' : 'Sunny', partly:night ? 'Partly cloudy' : 'Partly sunny', overcast:'Overcast' }[kind];
