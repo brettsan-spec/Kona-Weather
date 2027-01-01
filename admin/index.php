@@ -75,18 +75,32 @@ if (!$acc) {
     $sec = $_SESSION['pending']['totp'];
     require __DIR__ . '/lib/qr.php';
     $qr = qr_svg(totp_uri($sec), 'QR code for your authenticator app');   // made here on the server: the key never goes to an online QR service
-    $manual = '<dl class="akv"><dt>Account</dt><dd>Weather admin: ' . h(admin_site()) . '</dd>'
-      . '<dt>Key</dt><dd><code class="akey" id="otpkey">' . h(trim(chunk_split($sec, 4, ' '))) . '</code> <button type="button" class="abtn" data-copy="otpkey">Copy</button></dd><dt>Type</dt><dd>Time-based</dd></dl>';
-    page('Set up your authenticator', '<p class="wzintro">Your phone then shows a new 6-digit code every 30 seconds. Nobody can log in with the password alone.</p><section class="acard"><ol class="asteps"><li>Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).</li>'
-      . ($qr !== '' ? '<li>Add an account and choose <b>Scan a QR code</b>, then point the phone at this:<div class="aqrbox">' . $qr . '</div>'
+    $keyRow = fn(string $id) => '<dt>Key</dt><dd><code class="akey" id="' . $id . '">' . h(trim(chunk_split($sec, 4, ' '))) . '</code> <button type="button" class="abtn" data-copy="' . $id . '">Copy</button></dd>';
+    $manual = '<dl class="akv"><dt>Account</dt><dd>Weather admin: ' . h(admin_site()) . '</dd>' . $keyRow('otpkey') . '<dt>Type</dt><dd>Time-based</dd></dl>';
+    // direct links to the real apps: someone searching a store for "authenticator" got a harmful lookalike (forum, 2027-01-01)
+    $app = fn(string $n, string $by, string $ios, string $and) => '<li><span><b>' . $n . '</b> <span class="amuted">by ' . $by . '</span></span><span class="aappl">'
+      . '<a class="abtn" href="https://apps.apple.com/app/' . $ios . '" target="_blank" rel="noopener">iPhone<span class="asr">: ' . $n . '</span></a>'
+      . '<a class="abtn" href="https://play.google.com/store/apps/details?id=' . $and . '" target="_blank" rel="noopener">Android<span class="asr">: ' . $n . '</span></a></span></li>';
+    $apps = '<ul class="aapps">' . $app('Google Authenticator', 'Google LLC', 'google-authenticator/id388497605', 'com.google.android.apps.authenticator2')
+      . $app('Microsoft Authenticator', 'Microsoft Corporation', 'microsoft-authenticator/id983156458', 'com.azure.authenticator') . '</ul>';
+    $pc = '<details class="adet amethod"><summary>No phone? Use your computer</summary><p>A password manager that makes 6-digit codes does the same job. With KeePassXC, which is free:</p><ol class="asteps">'
+      . '<li>Install it from <a href="https://keepassxc.org/download/" target="_blank" rel="noopener">keepassxc.org</a>, open it and create a database (its own protected file).</li>'
+      . '<li>Add an entry, for example "Weather admin", and save it.</li>'
+      . '<li>Right-click the entry, choose <b>TOTP</b>, then <b>Set up TOTP</b>, and paste this key. Leave the other settings as they are.<dl class="akv">' . $keyRow('otpkey2') . '</dl></li>'
+      . '<li>Right-click it again and choose <b>TOTP</b>, then <b>Show TOTP</b>. Skip the QR code and type that code in step 3.</li></ol>'
+      . '<p class="ahint">You need this program each time you log in, so keep a copy of its database file.</p></details>';
+    page('Set up your authenticator', '<p class="wzintro">An app then shows you a new 6-digit code every 30 seconds. Nobody can log in with the password alone.</p><section class="acard">'
+      . '<ol class="asteps"><li>Open an authenticator app on your phone. Don\'t have one? These two are free:' . $apps
+      . '<span class="ahint">Use these links, or check the maker\'s name in the store: a search also finds lookalikes with ads or costly subscriptions. An authenticator you already use, such as 1Password or Authy, is fine too.</span>' . $pc . '</li>'
+      . ($qr !== '' ? '<li>In the app, add an account and choose <b>Scan a QR code</b>, then point the phone at this:<div class="aqrbox">' . $qr . '</div><span class="ahint">Scan it inside the app, not with the phone\'s camera. It only holds a name and a key: it opens no website and installs nothing.</span>'
           . '<details class="adet"><summary>Can&#39;t scan it? Type the key instead</summary><p class="amuted">Choose "Enter a setup key" (or "enter code manually") and use:</p>' . $manual . '</details></li>'
         : '<li>Add an account by <b>entering a setup key</b> (sometimes called "enter code manually"), using:' . $manual . '</li>')
-      . '<li>Type the 6-digit code the app now shows:</li></ol>'
+      . '<li>Type the 6-digit code it now shows:</li></ol>'
       . '<form method="post" action="./?p=setup2" class="aform">' . csrf_field()
       . '<label>Code <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus></label>'
       . '<button class="abtn aprimary" type="submit">Continue</button></form>'
       . '<form method="post" action="./?p=restart" class="aform">' . csrf_field() . '<button class="abtn" type="submit">Start again</button></form>'
-      . '<p class="amuted">Keep the key somewhere safe (a password manager; it is under "Can&#39;t scan it?" above). If you lose the phone, delete <code>admin_data/account.json</code> on the server and set up again.</p></section>');
+      . '<p class="amuted">Keep the key somewhere safe (a password manager; it is under "Can&#39;t scan it?" above). If you lose the phone or the program\'s file, delete <code>admin_data/account.json</code> on the server and set up again.</p></section>');
   }
   page('Set up your weather page', '<p class="wzintro">This takes about five minutes. First your admin account, so nobody else can change your page.</p>' . wiz_probe()
     . '<section class="acard"><h2>1. Find your setup code</h2><p>The site just saved a one-time code in a file on your server, to check that you are the owner.</p>'
@@ -96,10 +110,11 @@ if (!$acc) {
     . '<label>Setup code <input name="code" autocomplete="off" required placeholder="XXXX-XXXX-XXXX"></label>'
     . '<label>New password <span class="amuted">(at least ' . ADMIN_PW_MIN . ' characters; a few words in a row work well)</span><input name="pw" type="password" autocomplete="new-password" minlength="' . ADMIN_PW_MIN . '" required></label>'
     . '<label>Password again <input name="pw2" type="password" autocomplete="new-password" minlength="' . ADMIN_PW_MIN . '" required></label>'
-    . ($out && $pub === '' ? '<p class="ahint">The admin area will open from anywhere, with your password and a code from your phone, over https.</p>' : '') . ($out && $pub !== '' ? '<fieldset class="wzfrom"><legend>Where may the admin area be opened from?</legend>'
-        . '<label class="aopt"><input type="radio" name="from" value="anywhere" checked><span><b>Anywhere</b><span class="ahint">With your password and a code from your phone, over https.</span></span></label>'
+    . ($out && $pub === '' ? '<p class="ahint">The admin area will open from anywhere, with your password and a 6-digit code, over https.</p>' : '') . ($out && $pub !== '' ? '<fieldset class="wzfrom"><legend>Where may the admin area be opened from?</legend>'
+        . '<label class="aopt"><input type="radio" name="from" value="anywhere" checked><span><b>Anywhere</b><span class="ahint">With your password and a 6-digit code, over https.</span></span></label>'
         . '<label class="aopt"><input type="radio" name="from" value="here"><span><b>Only this internet address</b><span class="ahint">' . h($pub) . '. Safer, but many home addresses change now and then, and you would then be locked out.</span></span></label></fieldset>' : '')
-    . '<button class="abtn aprimary" type="submit">Next: authenticator app</button></form></section>'
+    . '<p class="ahint">Next you set up the 6-digit codes for logging in, with a free phone app or on your computer. Nothing is saved until that is done, so you can stop and start again with the same setup code.</p>'
+    . '<button class="abtn aprimary" type="submit">Next: 6-digit codes</button></form></section>'
     . ($wait ? '<p class="amsg">Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.</p>' : ''));
 }
 setup_code_clear();                                      // an account exists: no setup code may linger

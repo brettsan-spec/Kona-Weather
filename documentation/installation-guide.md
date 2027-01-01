@@ -41,7 +41,7 @@ See also the [README](../README.md) and the [licence](../LICENSE) (MIT).
 | Item | Details |
 |---|---|
 | **Web space or a home server with PHP** | PHP 8.0 or newer, on **Apache or LiteSpeed** (most rented web space with cPanel, or a Synology NAS with Web Station). Servers that only use Nginx ignore the site's protection rules, so your keys could be read by anyone; the setup guide warns you about this. |
-| **An authenticator app on your phone** | For logging in to your admin area: Google Authenticator, Microsoft Authenticator, 1Password, Authy or similar. |
+| **An authenticator app** | It makes the 6-digit codes for logging in to your admin area. On a phone: Google Authenticator ([iPhone](https://apps.apple.com/app/google-authenticator/id388497605), [Android](https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2)) or Microsoft Authenticator ([iPhone](https://apps.apple.com/app/microsoft-authenticator/id983156458), [Android](https://play.google.com/store/apps/details?id=com.azure.authenticator)), both free. Use these links: a search in the app store also finds lookalikes with ads or costly subscriptions. Without a phone: a password manager on your computer that makes such codes, for example [KeePassXC](https://keepassxc.org/download/) (free). |
 | **https://** (recommended) | Rented web space usually includes it, and the admin area needs it there. Browsers also only allow "Use my location" on https:// sites. |
 
 **Only with your own weather station:**
@@ -72,7 +72,7 @@ Open your site in a browser and press **Set up this page**. Do this soon after u
 - **On rented web space**, start the address with **https://**.
 - **On a server at home**, use its home-network address, for example `http://192.168.1.20/weather/`.
 
-**1. Account.** The site saves a one-time **setup code** in a file on your server, to check that you are the owner. Open the folder `admin_data` in the File Manager (Synology: File Station), open the file whose name starts with `setup-code`, and copy the code. Choose a password, then scan the QR code with your authenticator app. If you are not on the server's own network, it also asks where the admin area may be opened from; **Anywhere** is right for most people.
+**1. Account.** The site saves a one-time **setup code** in a file on your server, to check that you are the owner. Open the folder `admin_data` in the File Manager (Synology: File Station), open the file whose name starts with `setup-code`, and copy the code. Choose a password, then scan the QR code inside your authenticator app (not with the phone's camera), or open **No phone? Use your computer** and follow the steps there. Nothing is saved until you have typed the first 6-digit code, so you can stop before that and start again later with the same setup code. If you are not on the server's own network, it also asks where the admin area may be opened from; **Anywhere** is right for most people.
 
 <img src="images/admin-setup-account.webp" alt="The first page of the setup guide: six steps at the top, where to find the setup code, and boxes for the code and a new password" width="640">
 
@@ -564,7 +564,7 @@ The admin area's settings are saved as data in `admin_data/site.json` (layout, l
 
 - **Home network only**, when the site runs at home. It answers only to devices on your own network (addresses such as 192.168.x.x, 10.x.x.x, and Tailscale's 100.64–127.x.x). From the internet, and through Cloudflare or any other proxy, it says "Not available here" (with a button back to the weather page). This holds even if your site is public. On rented web space you choose during setup where it may be opened from ([On rented web space](#on-rented-web-space)); from outside it only opens over https://.
 - **The only exception:** until an admin account exists, the account page also answers from outside, because on rented web space the owner is always outside. Creating the account needs the setup code from a file on the server, so nobody else can do it.
-- **Password and authenticator code.** Every login needs your password **and** a 6-digit code from an authenticator app on your phone.
+- **Password and authenticator code.** Every login needs your password **and** a 6-digit code from an authenticator app on your phone or computer.
 - **Wrong tries are slowed down.** After 5 wrong logins from one device it waits 15 minutes, and after 20 in an hour from anywhere it waits too.
 - It logs you out after 30 minutes without use (12 hours at most), and keeps a list of logins and changes.
 
