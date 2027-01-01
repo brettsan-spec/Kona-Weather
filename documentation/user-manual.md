@@ -98,7 +98,7 @@ Press **Alerts**, choose what you want, press **Switch on** and allow notificati
 
 *The choices behind the Alerts button.*
 
-- **Official warnings:** when a new weather warning is issued for the station. **Advisories too** adds the less serious ones, which come more often. Warnings already in force when you switch on are on the page, so you aren't told about them again.
+- **Official warnings:** when a new weather warning is issued for the station. **Advisories too** adds the less serious ones, which come more often. If something is already in force when you switch this on, you get one alert about it within a minute or so, beginning with "Already in force", even during the quiet hours.
 - **Lightning nearby:** lightning within 25 km (16 mi) of the station, once for each storm.
 - **Frost tonight:** at 18:00 when the night is forecast to fall to 2 °C (36 °F) or lower. In midwinter, when most nights are that cold, it stays silent.
 - **Quiet at night:** nothing between the two times you set (22:00 to 07:00 to start with, in the station's time zone), except warnings of danger to life.

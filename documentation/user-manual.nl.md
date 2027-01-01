@@ -101,7 +101,7 @@ Druk op **Meldingen**, kies wat je wilt, druk op **Aanzetten** en sta meldingen 
 
 *De keuzes achter de knop Meldingen (in het Engels).*
 
-- **Officiële waarschuwingen:** als er een nieuwe weerwaarschuwing voor het station wordt uitgegeven. **Ook adviezen** voegt de minder ernstige toe, die vaker komen. Wat al geldt als je ze aanzet, staat op de pagina en wordt niet gemeld.
+- **Officiële waarschuwingen:** als er een nieuwe weerwaarschuwing voor het station wordt uitgegeven. **Ook adviezen** voegt de minder ernstige toe, die vaker komen. Geldt er al iets als je ze aanzet, dan krijg je daarover binnen ongeveer een minuut één melding, die begint met "Al van kracht", ook tijdens de stille uren.
 - **Bliksem in de buurt:** bliksem binnen 25 km (16 mi) van het station, één keer per onweersbui.
 - **Vorst vannacht:** om 18:00 als de nacht volgens de verwachting afkoelt tot 2 °C (36 °F) of lager. Midden in de winter, als de meeste nachten zo koud zijn, blijft het stil.
 - **’s Nachts stil:** niets tussen de twee ingestelde tijden (aan het begin 22:00 tot 07:00, tijd bij het station), behalve waarschuwingen voor levensgevaar.

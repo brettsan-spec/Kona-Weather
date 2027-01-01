@@ -101,7 +101,7 @@ Appuyez sur **Notifications**, choisissez ce que vous voulez, appuyez sur **Acti
 
 *Les choix du bouton Notifications (en anglais).*
 
-- **Alertes officielles :** quand une nouvelle alerte météo est émise pour la station. **Aussi les avis de moindre gravité** ajoute les moins graves, plus fréquents. Celles déjà en vigueur au moment de l’activation sont visibles sur la page et ne sont donc pas envoyées.
+- **Alertes officielles :** quand une nouvelle alerte météo est émise pour la station. **Aussi les avis de moindre gravité** ajoute les moins graves, plus fréquents. Si quelque chose est déjà en vigueur au moment de l’activation, vous recevez une seule notification en une minute environ, qui commence par « Déjà en vigueur », même pendant les heures de silence.
 - **Foudre à proximité :** foudre à moins de 25 km (16 mi) de la station, une fois par orage.
 - **Gel cette nuit :** à 18:00 quand la nuit doit descendre à 2 °C (36 °F) ou moins. En plein hiver, quand la plupart des nuits sont aussi froides, rien n’est envoyé.
 - **Silence la nuit :** rien entre les deux heures choisies (au départ de 22:00 à 07:00, heure de la station), sauf les alertes de danger de mort.

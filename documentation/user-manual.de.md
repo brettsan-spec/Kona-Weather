@@ -101,7 +101,7 @@ Drücken Sie **Meldungen**, wählen Sie aus, was Sie möchten, drücken Sie **Ei
 
 *Die Auswahl hinter dem Knopf Meldungen (auf Englisch).*
 
-- **Amtliche Warnungen:** wenn eine neue Wetterwarnung für die Station herausgegeben wird. **Auch Hinweise** ergänzt die weniger ernsten, die häufiger kommen. Was beim Einschalten schon gilt, steht auf der Seite und wird nicht gemeldet.
+- **Amtliche Warnungen:** wenn eine neue Wetterwarnung für die Station herausgegeben wird. **Auch Hinweise** ergänzt die weniger ernsten, die häufiger kommen. Gilt beim Einschalten schon etwas, bekommen Sie dazu innerhalb von etwa einer Minute eine einzige Meldung, die mit „Gilt bereits“ beginnt, auch während der Ruhezeit.
 - **Blitze in der Nähe:** Blitze im Umkreis von 25 km (16 mi) um die Station, einmal pro Gewitter.
 - **Frost heute Nacht:** um 18:00, wenn die Nacht laut Vorhersage auf 2 °C (36 °F) oder darunter abkühlt. Im Hochwinter, wenn die meisten Nächte so kalt sind, kommt nichts.
 - **Nachts ruhig:** nichts zwischen den beiden eingestellten Zeiten (anfangs 22:00 bis 07:00, Uhrzeit an der Station), außer Warnungen vor Lebensgefahr.

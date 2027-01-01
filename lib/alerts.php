@@ -11,7 +11,7 @@
    Files in admin_data/ (web-blocked, 0600; both made by the WEB server only, so the NAS task running as root never becomes their owner):
      alerts-keys.json   {pub, pem, at}: this site's signing key. Losing it ends every registration (the page then registers again by itself).
      alerts-subs.json   {subs: {id: {e address, p, a keys, w, adv, lt, fr choices, q, qf, qt quiet hours, l language, u units, at made, seen,
-                        ws warnings already told {key: [level, last seen]}, ls storm already told, fd frost day, sent times, f fails, fs since, nx}},
+                        ws warnings already told {key: [level, last seen]}, in = just signed up: tell once what is already in force, ls storm already told, fd frost day, sent times, f fails, fs since, nx}},
                         n: {day: {w, lt, fr, t}} counts for 31 days, ran}
    Privacy promises (page and manual say so, keep them): only after the visitor asked; never in backups, cloud copies or the change log; the admin
    sees numbers only; deleted when switched off, when the push service says the address is gone, after AL_KEEP days without opening the page,
@@ -127,13 +127,13 @@ function al_when(int $t): string { $x = (new DateTime("@$t"))->setTimezone(dc_tz
 function al_msg(string $title, string $body, string $tag, bool $urgent = false): array {
   return ['t' => al_cut($title, 120), 'b' => $body, 'g' => $tag, 'u' => './?lat=' . STATION_LAT . '&lon=' . STATION_LON, 'l' => seo_tag(dc_lang()), 'i' => seo_season()] + ($urgent ? ['x' => 1] : []);
 }
-function al_warn_msg(array $new, string $src, bool $urgent): array { // $new = the warnings to tell, strongest first
+function al_warn_msg(array $new, string $src, bool $urgent, bool $already = false): array { // $new = the warnings to tell, strongest first
   $w = reset($new); $nm = dc_wname($w); $more = array_values(array_unique(array_map('dc_wname', array_slice($new, 1)))); $by = '';
   if (isset($w['ma'])) { $m = ma_pick($w['ma'], dc_lang()); $txt = $m['own'] !== '' ? $m['own'] : $m['body']; $by = dc_tl('Source: {s} via MeteoAlarm', ['s' => $m['by'] ?: 'EUMETNET']); }   // the service's own words, unchanged
   else { $txt = dc_tl($w['note']); $by = dc_tl($src === 'jma' ? 'Japan Meteorological Agency' : ($src === 'nws' ? 'US National Weather Service' : 'Official alert via Xweather')); }
   $L = []; if ($more) $L[] = al_tl('Also: {names}', ['names' => implode(dc_tl(', '), $more)]);
   $L[] = al_cut($txt, 400); if (!empty($w['until'])) $L[] = dc_tl('Until {t}', ['t' => al_when((int)$w['until'])]); $L[] = $by;
-  return al_msg('⚠️ ' . $nm . ' · ' . al_place(), implode("\n", array_filter($L)), 'wx-warn', $urgent);
+  return al_msg('⚠️ ' . ($already ? al_tl('Already in force: {w}', ['w' => $nm]) : $nm) . ' · ' . al_place(), implode("\n", array_filter($L)), 'wx-warn', $urgent);
 }
 function al_lt_msg(?array $near, string $u): array {
   return al_msg('⚡ ' . al_tl('Lightning nearby') . ' · ' . al_place(), ($near ? al_tl('Closest strike so far: {d}.', ['d' => dc_dist((float)$near['km'], $u) . dc_dir8($near['bearing'])]) . "\n" : '') . al_tl('If you can hear thunder, go indoors.'), 'wx-lt');
@@ -175,8 +175,10 @@ function al_save(array $sub, array $opt, string $old = ''): string { // ok | bad
     if (!$was && $o === null) return 'bad';                          // a renewed address without choices: only for a device we know
     if ($oid !== '' && $oid !== $id) unset($d['subs'][$oid]);
     $n = ['e' => $e, 'p' => $p, 'a' => $a] + ($o ?? []) + ($was ?? ['at' => time()]); $n['seen'] = time(); unset($n['f'], $n['fs'], $n['nx']);
-    // warnings switched on (or advisories added) now: what is already in force is on the page, so only later ones are told
-    if (!$was || (!empty($n['w']) && empty($was['w'])) || (!empty($n['adv']) && empty($was['adv']))) unset($n['ws']);
+    // warnings switched on (or advisories added) now: the next run sends ONE "Already in force" message, so silence isn't taken for a fault (owner,
+    // 2027-01-01; before: only later ones were told). Adding advisories keeps the list of those already told, so they aren't repeated.
+    $on = !$was || (!empty($n['w']) && empty($was['w'])); if ($on) unset($n['ws']);
+    if (empty($n['w'])) unset($n['in']); elseif ($on || (!empty($n['adv']) && empty($was['adv']))) $n['in'] = time();
     $d['subs'][$id] = $n; return 'ok';
   }, true) ?? 'nofolder');
 }
@@ -201,8 +203,12 @@ function al_due(array $s, ?array $W, ?array $LT, ?array $F, int $now, int $min, 
     $ws = array_filter((array)$ws, fn($x, $k) => isset($cur[$k]) || $now - $x[1] < 1800, ARRAY_FILTER_USE_BOTH);   // forgotten half an hour after it ended, so a feed that flickers doesn't tell twice
     $new = array_filter($cur, fn($w, $k) => !isset($ws[$k]) || $w['lv'] > $ws[$k][0], ARRAY_FILTER_USE_BOTH);
     foreach ($cur as $k => $w) if (isset($ws[$k]) && ($now - $ws[$k][1] >= 600 || $w['lv'] < $ws[$k][0])) $ws[$k] = [$w['lv'], $now];   // still in force (noted every 10 min, not every minute)
-    if (!$had) { foreach ($cur as $k => $w) $ws[$k] = [$w['lv'], $now]; $keep['ws'] = $ws; }              // just registered: only later ones
-    else {
+    $in = !$had || !empty($s['in']);                                                                      // just signed up: one message with all that is in force, at any hour (the visitor is there), outside the hourly limit
+    if ($in && !$new) $keep = ['ws' => $ws, 'in' => null];
+    elseif ($in) {
+      uasort($new, fn($a, $b) => $b['lv'] <=> $a['lv']); foreach ($new as $k => $w) $ws[$k] = [$w['lv'], $now];
+      $M[] = ['w', $new, 3600, 'high', 'wx-warn', ['ws' => $ws, 'in' => null], (bool)array_filter($new, fn($w) => $w['lv'] >= 4 || !empty($w['now'])), true];
+    } else {
       if ($ws != $s['ws']) $keep['ws'] = $ws;
       $hot = (bool)array_filter($new, fn($w) => $w['lv'] >= 4 || !empty($w['now']));                      // danger to life: at any hour
       if ($new && ($hot || (!$quiet && $room))) {
@@ -236,9 +242,9 @@ function al_run(bool $v = false): void {
   foreach ($S as $id => $s) {
     [$M, $keep] = al_due($s, $W, $LT, $F, $now, $min, $today, $storm); if ($keep) $set[$id] = $keep;
     if ($now < (int)($s['nx'] ?? 0)) continue;                       // a push service that failed is tried again a little later
-    foreach ($M as [$k, $x, $ttl, $urg, $top, $then, $hot]) {
-      dc_lang($s['l']); $mk = $k . '|' . $s['l'] . '|' . $s['u'] . '|' . ($k === 'w' ? implode(',', array_keys($x)) : '');
-      $memo[$mk] ??= $k === 'w' ? al_warn_msg($x, $src, $hot) : ($k === 'lt' ? al_lt_msg($x, $s['u']) : al_frost_msg($x, $s['u'])); $Q[] = [$s, $memo[$mk], $ttl, $urg, $top, $id, $then, $k];
+    foreach ($M as $m) { [$k, $x, $ttl, $urg, $top, $then, $hot] = $m; $alr = !empty($m[7]);
+      dc_lang($s['l']); $mk = $k . '|' . $s['l'] . '|' . $s['u'] . '|' . ($k === 'w' ? implode(',', array_keys($x)) . ($alr ? '|in' : '') : '');
+      $memo[$mk] ??= $k === 'w' ? al_warn_msg($x, $src, $hot, $alr) : ($k === 'lt' ? al_lt_msg($x, $s['u']) : al_frost_msg($x, $s['u'])); $Q[] = [$s, $memo[$mk], $ttl, $urg, $top, $id, $then, $k];
     }
   }
   $R = $Q ? al_send($Q) : []; $ok = 0;
@@ -247,7 +253,7 @@ function al_run(bool $v = false): void {
     elseif ($c === 404 || $c === 410) $del[$id] = 1;                 // the visitor removed the app, or took the permission back
     else { $f = (int)($q[0]['f'] ?? 0) + 1; $set[$id] = ['f' => $f, 'fs' => $q[0]['fs'] ?? $now, 'nx' => $now + min(3600, 60 * 2 ** min($f, 6)) - 5] + ($set[$id] ?? []); } }
   if ($del || $set || $cnt || $stNew || $now - (int)($d['ran'] ?? 0) > 600) al_locked(function (array &$x) use ($del, $set, $cnt, $st, $now, $today, $S) {
-    foreach ($set as $id => $a) if (isset($x['subs'][$id])) { if (array_key_exists('ws', $a) && !isset($x['subs'][$id]['ws']) && isset($S[$id]['ws'])) unset($a['ws']);   // the visitor changed the choices meanwhile
+    foreach ($set as $id => $a) if (isset($x['subs'][$id])) { if (($x['subs'][$id]['in'] ?? 0) !== ($S[$id]['in'] ?? 0) || (!isset($x['subs'][$id]['ws']) && isset($S[$id]['ws']))) unset($a['ws'], $a['in']);   // the visitor changed the choices meanwhile
       foreach ($a as $k => $y) if ($y === null) unset($x['subs'][$id][$k]); else $x['subs'][$id][$k] = $y; }
     foreach ($del as $id => $_) unset($x['subs'][$id]);
     foreach ($cnt as $k => $n) $x['n'][$today][$k] = ($x['n'][$today][$k] ?? 0) + $n; ksort($x['n']); $x['n'] = array_slice($x['n'], -31, null, true);
