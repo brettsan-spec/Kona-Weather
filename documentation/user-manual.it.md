@@ -104,7 +104,7 @@ Premi **Notifiche**, scegli ciò che vuoi, premi **Attiva** e consenti le notifi
 - **Allerte ufficiali:** quando viene emessa una nuova allerta meteo per la stazione. **Anche gli avvisi minori** aggiunge quelli meno gravi, più frequenti. Se al momento dell’attivazione c’è già qualcosa in vigore, ricevi una sola notifica entro circa un minuto, che inizia con "Già in vigore", anche nelle ore di silenzio.
 - **Fulmini nelle vicinanze:** fulmini entro 25 km (16 mi) dalla stazione, una volta per temporale.
 - **Gelo stanotte:** alle 18:00 quando si prevede che la notte scenda a 2 °C (36 °F) o meno. In pieno inverno, quando quasi tutte le notti sono così fredde, non arriva nulla.
-- **Silenzio di notte:** nulla tra i due orari scelti (all’inizio dalle 22:00 alle 07:00, ora della stazione), tranne le allerte di pericolo per la vita.
+- **Silenzio di notte:** nulla tra i due orari scelti (all’inizio dalle 22:00 alle 07:00, ora della stazione), tranne le allerte di pericolo per la vita. La modalità Non disturbare del dispositivo può silenziare tutte le notifiche, anche le allerte di pericolo per la vita. Se la usi, fai finire le ore di silenzio poco dopo.
 
 Se non vedi una scelta, non è disponibile per questa stazione. Per cambiare qualcosa premi di nuovo **Notifiche**: le modifiche vengono salvate subito. **Disattiva** rimuove il tuo dispositivo dal sito.
 

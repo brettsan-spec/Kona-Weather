@@ -141,7 +141,7 @@ if (!admin_authed()) {
     . '<label>Password <input name="pw" type="password" autocomplete="current-password" required autofocus></label>'
     . ($tr ? '<p class="amuted">This browser is remembered until ' . h(st_time((int)$tr['until'], 'j M Y')) . ', so no code is needed.</p>'
       : '<label>6-digit code from your authenticator app <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>'
-        . '<label class="arem"><input type="checkbox" name="remember" value="1"><span>Remember this browser for ' . TRUST_DAYS . ' days<span class="ahint">Next time the password is enough. Only on your own device, never on a shared one.</span></span></label>')
+        . '<label class="arem"><input type="checkbox" name="remember" value="1"><span>Remember this browser for ' . TRUST_DAYS . ' days<span class="ahint">Next time the password is enough. Only on your own device, never on a shared one. If your browser deletes cookies when it closes, or in a private window, you will be asked for the code again.</span></span></label>')
     . '<button class="abtn aprimary" type="submit"' . ($wait ? ' disabled' : '') . '>Log in</button></form>'
     . ($tr ? '<form method="post" action="./?p=forget">' . csrf_field() . '<button class="abtn asmall" type="submit">Forget this browser</button></form>' : '')
     . ($wait ? '<p class="amsg">Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.</p>' : ''));

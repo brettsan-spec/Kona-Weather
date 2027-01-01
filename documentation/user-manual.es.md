@@ -104,7 +104,7 @@ Pulsa **Avisos**, elige lo que quieres, pulsa **Activar** y permite las notifica
 - **Avisos oficiales:** cuando se emite un nuevo aviso meteorológico para la estación. **También los avisos leves** añade los menos graves, que son más frecuentes. Si al activarlos ya hay alguno en vigor, recibes un único aviso en un minuto aproximadamente, que empieza por «Ya en vigor», también en las horas de silencio.
 - **Rayos cerca:** rayos a menos de 25 km (16 mi) de la estación, una vez por tormenta.
 - **Helada esta noche:** a las 18:00 cuando se prevé que la noche baje a 2 °C (36 °F) o menos. En pleno invierno, cuando casi todas las noches son así de frías, no se envía.
-- **Silencio por la noche:** nada entre las dos horas que elijas (al principio de 22:00 a 07:00, hora de la estación), salvo avisos de peligro para la vida.
+- **Silencio por la noche:** nada entre las dos horas que elijas (al principio de 22:00 a 07:00, hora de la estación), salvo avisos de peligro para la vida. El modo No molestar de tu dispositivo puede silenciar todos los avisos, incluso los de peligro para la vida. Si lo usas, haz que las horas de silencio terminen un poco después que él.
 
 Si no ves una opción, no está disponible para esta estación. Para cambiar algo, pulsa **Avisos** otra vez: los cambios se guardan al momento. **Desactivar** elimina tu dispositivo del sitio.
 

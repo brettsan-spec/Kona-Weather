@@ -101,7 +101,7 @@ Press **Alerts**, choose what you want, press **Switch on** and allow notificati
 - **Official warnings:** when a new weather warning is issued for the station. **Advisories too** adds the less serious ones, which come more often. If something is already in force when you switch this on, you get one alert about it within a minute or so, beginning with "Already in force", even during the quiet hours.
 - **Lightning nearby:** lightning within 25 km (16 mi) of the station, once for each storm.
 - **Frost tonight:** at 18:00 when the night is forecast to fall to 2 °C (36 °F) or lower. In midwinter, when most nights are that cold, it stays silent.
-- **Quiet at night:** nothing between the two times you set (22:00 to 07:00 to start with, in the station's time zone), except warnings of danger to life.
+- **Quiet at night:** nothing between the two times you set (22:00 to 07:00 to start with, in the station's time zone), except warnings of danger to life. Do Not Disturb on your device can silence every alert, even warnings of danger to life. If you use it, let the quiet hours end a little after it does.
 
 A choice you don't see isn't available for this station. To change something, press **Alerts** again: changes are saved at once. **Switch off** removes your device from the site.
 
