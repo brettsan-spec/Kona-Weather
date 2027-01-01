@@ -11,8 +11,12 @@
    Files in admin_data/ (web-blocked, 0600; both made by the WEB server only, so the NAS task running as root never becomes their owner):
      alerts-keys.json   {pub, pem, at}: this site's signing key. Losing it ends every registration (the page then registers again by itself).
      alerts-subs.json   {subs: {id: {e address, p, a keys, w, adv, lt, fr choices, q, qf, qt quiet hours, l language, u units, at made, seen,
-                        ws warnings already told {key: [level, last seen]}, in = just signed up: tell once what is already in force, ls storm already told, fd frost day, sent times, f fails, fs since, nx}},
-                        n: {day: {w, lt, fr, t}} counts for 31 days, ran}
+                        ws warnings already told {key: [level, last seen]}, in = just signed up: tell once what is already in force, ls storm already told, fd frost day, sent times, f fails, fs since, nx,
+                        rc last time the device confirmed an alert, gn the last 5 numbers confirmed, pd = an alert not confirmed yet {n, at, c times sent again, k, w, m message}}},
+                        n: {day: {w, lt, fr, g confirmed, ag sent again, lo never confirmed}} counts for 31 days, ran}
+   Confirmation (2027-01-02: an advisory Google had accepted never showed on the owner's phone, and nobody could know): sw.js reports the number n of each
+   alert it has shown (alerts.php a=got). A warning or frost alert not confirmed is sent again after 10 and 40 minutes (AL_AGAIN), only to devices that
+   have confirmed one before, never in the quiet hours, and not once the warning has ended. The same number is never shown with a sound twice.
    Privacy promises (page and manual say so, keep them): only after the visitor asked; never in backups, cloud copies or the change log; the admin
    sees numbers only; deleted when switched off, when the push service says the address is gone, after AL_KEEP days without opening the page,
    or after AL_FAIL days of failures.
@@ -26,6 +30,7 @@ const AL_MAX = 2000;        // registrations kept
 const AL_KEEP = 365;        // days without opening the page
 const AL_FAIL = 14;         // days of nothing but failures
 const AL_PER_HOUR = 4;      // warnings and lightning an hour per device (life-threatening ones don't count)
+const AL_AGAIN = [600, 2400, 4200]; // s after the first try: sent again, sent again, given up
 const AL_FROST = 2.0;       // °C at 2 m: the ground can freeze a little above zero
 const AL_FROST_AT = 18;     // the hour (station time) the frost alert goes out
 const AL_DEF = ['w' => true, 'adv' => false, 'lt' => true, 'fr' => true, 'q' => true, 'qf' => '22:00', 'qt' => '07:00', 'l' => 'en', 'u' => 'metric'];
@@ -188,8 +193,24 @@ function al_test(string $e): string {                                // ok | unk
   $r = al_locked(function (array &$d) use ($id, &$s, $day) { $s = $d['subs'][$id] ?? null; if (!$s) return 'unknown'; $t = (array)($s['tt'] ?? []); $n = ($t[0] ?? '') === $day ? (int)$t[1] : 0;
     if ($n >= 10 || time() - (int)($t[2] ?? 0) < 10) return 'wait'; $d['subs'][$id]['tt'] = [$day, $n + 1, time()]; return 'ok'; });
   if ($r !== 'ok') return $r ?? 'unknown'; dc_lang($s['l']);
-  $st = al_send([[$s, al_msg('✅ ' . al_tl('Test alert') . ' · ' . al_place(), al_tl('It works: alerts from {p} will look like this.', ['p' => al_place()]), 'wx-test'), 300, 'high', 'wx-test']])[0];
+  $st = al_send([[$s, al_msg('✅ ' . al_tl('Test alert') . ' · ' . al_place(), al_tl('It works: alerts from {p} will look like this.', ['p' => al_place()]), 'wx-test') + ['n' => 't' . bin2hex(random_bytes(4))], 300, 'high', 'wx-test']])[0];
   if ($st === 404 || $st === 410) { al_off($e); return 'gone'; } return $st >= 200 && $st < 300 ? 'ok' : 'fail';
+}
+
+// The device has shown alert $n (sw.js): note it, and stop sending it again. Test alerts (number t…) only show that the device can confirm.
+function al_got(string $e, string $n): bool {
+  if (!preg_match('/^[ta][0-9a-f]{8}$/', $n)) return false; $id = al_id($e); $day = (new DateTime('now', dc_tz()))->format('Y-m-d');
+  return (bool)al_locked(function (array &$d) use ($id, $n, $day) { if (!isset($d['subs'][$id])) return false; $s = &$d['subs'][$id]; if (in_array($n, (array)($s['gn'] ?? []), true)) return false;
+    $s['gn'] = array_slice(array_merge((array)($s['gn'] ?? []), [$n]), -5); $s['rc'] = time(); if (($s['pd']['n'] ?? '') === $n) unset($s['pd']);
+    if ($n[0] === 'a') $d['n'][$day]['g'] = ($d['n'][$day]['g'] ?? 0) + 1; return true; });
+}
+// An alert this device hasn't confirmed: '' = wait, 'again' = send it once more, 'drop' = give up. Pure.
+function al_again(array $s, ?array $W, int $now, int $min): string {
+  $p = $s['pd'] ?? null; if (!is_array($p)) return ''; $age = $now - (int)$p['at']; $c = (int)($p['c'] ?? 0);
+  if ($age >= 21600) return 'drop'; if ($age < (AL_AGAIN[$c] ?? 0)) return ''; if ($c >= count(AL_AGAIN) - 1) return 'drop';
+  if ($p['k'] === 'w') { if (!$s['w']) return 'drop'; if ($W === null) return ''; if (!array_intersect_key(array_flip((array)$p['w']), $W)) return 'drop'; }   // over in the meantime
+  elseif (!$s['fr']) return 'drop';
+  return empty($p['m']['x']) && dc_quiet(['quiet' => $s['q'], 'qf' => $s['qf'], 'qt' => $s['qt']], $min) ? '' : 'again';
 }
 
 // ---- the every-minute job ----
@@ -244,8 +265,13 @@ function al_run(bool $v = false): void {
     if ($now < (int)($s['nx'] ?? 0)) continue;                       // a push service that failed is tried again a little later
     foreach ($M as $m) { [$k, $x, $ttl, $urg, $top, $then, $hot] = $m; $alr = !empty($m[7]);
       dc_lang($s['l']); $mk = $k . '|' . $s['l'] . '|' . $s['u'] . '|' . ($k === 'w' ? implode(',', array_keys($x)) . ($alr ? '|in' : '') : '');
-      $memo[$mk] ??= $k === 'w' ? al_warn_msg($x, $src, $hot, $alr) : ($k === 'lt' ? al_lt_msg($x, $s['u']) : al_frost_msg($x, $s['u'])); $Q[] = [$s, $memo[$mk], $ttl, $urg, $top, $id, $then, $k];
+      $memo[$mk] ??= $k === 'w' ? al_warn_msg($x, $src, $hot, $alr) : ($k === 'lt' ? al_lt_msg($x, $s['u']) : al_frost_msg($x, $s['u'])); $num = 'a' . bin2hex(random_bytes(4)); $msg = $memo[$mk] + ['n' => $num];
+      if ($k !== 'lt') $then['pd'] = !empty($s['rc']) ? ['n' => $num, 'at' => $now, 'c' => 0, 'k' => $k, 'w' => $k === 'w' ? array_map('strval', array_keys($x)) : [], 'm' => $msg] : null;   // null also ends an older one it replaces on the screen
+      $Q[] = [$s, $msg, $ttl, $urg, $top, $id, $then, $k];
     }
+    if (!$M && ($ag = al_again($s, $W, $now, $min)) !== '') { $p = $s['pd'];
+      if ($ag === 'drop') { $set[$id] = ($set[$id] ?? []) + ['pd' => null]; $cnt['lo'] = ($cnt['lo'] ?? 0) + 1; }
+      else $Q[] = [$s, $p['m'], max(60, 21600 - ($now - $p['at'])), 'high', $p['k'] === 'w' ? 'wx-warn' : 'wx-frost', $id, ['pd' => ['c' => $p['c'] + 1] + $p], 'ag']; }
   }
   $R = $Q ? al_send($Q) : []; $ok = 0;
   foreach ($Q as $i => $q) { [$id, $then, $k] = [$q[5], $q[6], $q[7]]; $c = $R[$i];
@@ -254,6 +280,7 @@ function al_run(bool $v = false): void {
     else { $f = (int)($q[0]['f'] ?? 0) + 1; $set[$id] = ['f' => $f, 'fs' => $q[0]['fs'] ?? $now, 'nx' => $now + min(3600, 60 * 2 ** min($f, 6)) - 5] + ($set[$id] ?? []); } }
   if ($del || $set || $cnt || $stNew || $now - (int)($d['ran'] ?? 0) > 600) al_locked(function (array &$x) use ($del, $set, $cnt, $st, $now, $today, $S) {
     foreach ($set as $id => $a) if (isset($x['subs'][$id])) { if (($x['subs'][$id]['in'] ?? 0) !== ($S[$id]['in'] ?? 0) || (!isset($x['subs'][$id]['ws']) && isset($S[$id]['ws']))) unset($a['ws'], $a['in']);   // the visitor changed the choices meanwhile
+      if (is_array($a['pd'] ?? null) && in_array($a['pd']['n'], (array)($x['subs'][$id]['gn'] ?? []), true)) $a['pd'] = null;                          // confirmed while this was still running
       foreach ($a as $k => $y) if ($y === null) unset($x['subs'][$id][$k]); else $x['subs'][$id][$k] = $y; }
     foreach ($del as $id => $_) unset($x['subs'][$id]);
     foreach ($cnt as $k => $n) $x['n'][$today][$k] = ($x['n'][$today][$k] ?? 0) + $n; ksort($x['n']); $x['n'] = array_slice($x['n'], -31, null, true);

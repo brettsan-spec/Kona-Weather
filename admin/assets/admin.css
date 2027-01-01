@@ -43,6 +43,7 @@ code{font-size:.9em;background:var(--accsoft);padding:.05rem .3rem;border-radius
 .aform input{font:inherit;padding:.55rem .7rem;border:1px solid var(--line2);border-radius:var(--r1);background:var(--card);color:var(--fg);min-height:var(--hit)}
 html.light .aform input{border-color:rgba(15,23,42,.3)}
 .aform .abtn{align-self:flex-start}
+.aform label.arem{flex-direction:row;align-items:flex-start;gap:.6rem;cursor:pointer}.aform .arem input{width:1.15rem;height:1.15rem;min-height:0;margin:.15rem 0 0;flex:none;accent-color:var(--acc)}.arem .ahint{display:block;font-weight:400}
 .asteps{padding-left:1.2rem}.asteps li{margin:.4rem 0}
 .akv{display:grid;grid-template-columns:auto 1fr;gap:.3rem .8rem;margin:.6rem 0;align-items:center}
 .akv dt{color:var(--muted)}.akv dd{margin:0}

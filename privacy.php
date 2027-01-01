@@ -7,7 +7,7 @@
    Drawn in PHP, works without JavaScript; privacy.js only brings the language chosen on the weather page. Words: lib/privacy-lang.php.
    KEEP IT TRUE: whoever adds something that stores data about visitors changes this page, its words and PV_DATE. .htaccess says noindex.
    ============================================================================= */
-const PV_DATE = '2026-12-31';
+const PV_DATE = '2027-01-02';
 require __DIR__ . '/lib/seo.php'; require_once __DIR__ . '/lib/station.php'; require_once __DIR__ . '/lib/clientip.php';
 $site = seo_site(); [$l] = seo_lang($site['lang']); $st = seo_station(); $h = 'seo_h';
 $raw = json_decode((string)@file_get_contents(__DIR__ . '/admin_data/site.json'), true); $raw = is_array($raw) ? $raw : [];
@@ -26,7 +26,7 @@ $I = [['When you open the page', 'Your internet address reaches this site’s se
 if ($on('places')) $I[] = ['Places you look up', 'Weather services receive a rounded position (to about 1 to 10 km), and place-name services receive the name you type. This site asks them for you, so they don’t see your internet address. “Use my location” rounds your position in your browser before it is sent.', 'To show the weather there.', 'The answers are kept for the place, without any link to you.'];
 $I[] = ['Page counts', 'Daily totals of language, units, theme, kind of device, browser, country, the place looked at and the site that linked here. To tell visitors apart within one day, a scrambled form of your internet address and browser is used. If part of the page fails, the error message and your browser’s name are sent. If your browser asks not to be tracked, none of this happens.', 'So the owner sees how the site is used and can fix faults.', 'The scrambled form: about a day. The totals: about 13 months. Error messages: until the owner deletes them or newer ones replace them.'];
 if ($on('feedback')) $I[] = ['Feedback you send', 'Your message, your email address if you give one, and with it the language, units, theme, place shown, browser, kind of device and country.', 'To read your message and answer it.', 'At most 12 months.'];
-if ($al) $I[] = ['Alerts you switch on', 'The address your browser gives for notifications and its two keys, your choices with language and units, when you signed up and last opened the page, and which alerts were sent. No name, no email, not where you are.', 'To send you the alerts you asked for.', 'Until you switch alerts off. Also deleted after a year without opening the page, or when the address no longer works.'];
+if ($al) $I[] = ['Alerts you switch on', 'The address your browser gives for notifications and its two keys, your choices with language and units, when you signed up and last opened the page, which alerts were sent, and whether they arrived. No name, no email, not where you are.', 'To send you the alerts you asked for.', 'Until you switch alerts off. Also deleted after a year without opening the page, or when the address no longer works.'];
 $X = []; if (via_cloudflare()) $X[] = 'Cloudflare delivers the pages of this site and sees your internet address.';
 if ($al) $X[] = 'The push service of your browser’s maker (Apple, Google, Mozilla or Microsoft) delivers the alerts. It can’t read them.';
 if ($on('forecast')) $X[] = 'Windy.com, only if you press the button that shows its map. It then sees your internet address and may store data in your browser.';

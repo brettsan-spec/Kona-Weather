@@ -98,16 +98,16 @@ return [
   'At most 12 months.' => ['最長12か月。', '12 meses como máximo.', '12 mois au maximum.', 'Höchstens 12 Monate.', 'Al massimo 12 mesi.', 'Hoogstens 12 maanden.', '最長12個月。', '최대 12개월.', 'Το πολύ 12 μήνες.'],
   // alerts
   'Alerts you switch on' => ['オンにした通知', 'Avisos que activas', 'Les notifications que vous activez', 'Meldungen, die Sie einschalten', 'Le notifiche che attivi', 'Meldingen die je aanzet', '您開啟的通知', '켠 알림', 'Ειδοποιήσεις που ενεργοποιείτε'],
-  'The address your browser gives for notifications and its two keys, your choices with language and units, when you signed up and last opened the page, and which alerts were sent. No name, no email, not where you are.' => [
-    'ブラウザーが発行する通知用アドレスと2つの鍵、選んだ設定と言語・単位、登録した日時と最後にページを開いた日時、送った通知の記録。名前、メールアドレス、現在地は保存しません。',
-    'La dirección que da tu navegador para las notificaciones y sus dos claves, tus opciones con idioma y unidades, cuándo te apuntaste y abriste la página por última vez, y qué avisos se enviaron. Ni nombre, ni correo, ni dónde estás.',
-    'L’adresse que votre navigateur donne pour les notifications et ses deux clés, vos choix avec la langue et les unités, la date d’inscription et de dernière ouverture de la page, et les notifications envoyées. Ni nom, ni e-mail, ni votre position.',
-    'Die Adresse, die Ihr Browser für Benachrichtigungen vergibt, und ihre zwei Schlüssel, Ihre Auswahl mit Sprache und Einheiten, wann Sie sich angemeldet und die Seite zuletzt geöffnet haben und welche Meldungen gesendet wurden. Kein Name, keine E-Mail, nicht Ihr Standort.',
-    'L’indirizzo che il browser fornisce per le notifiche e le sue due chiavi, le tue scelte con lingua e unità, quando ti sei iscritto e hai aperto la pagina l’ultima volta, e quali notifiche sono state inviate. Nessun nome, nessuna email, non dove ti trovi.',
-    'Het adres dat je browser voor meldingen geeft en de twee sleutels ervan, je keuzes met taal en eenheden, wanneer je je aanmeldde en de pagina voor het laatst opende, en welke meldingen zijn verstuurd. Geen naam, geen e-mail, niet waar je bent.',
-    '瀏覽器提供的通知位址及其兩把金鑰、您的選項與語言和單位、登記時間與最後開啟頁面的時間，以及已傳送的通知。不含姓名、電子郵件或您的位置。',
-    '브라우저가 제공하는 알림 주소와 두 개의 키, 선택 사항과 언어·단위, 등록한 때와 마지막으로 페이지를 연 때, 보낸 알림 기록. 이름, 이메일, 현재 위치는 보관하지 않습니다.',
-    'Η διεύθυνση που δίνει ο περιηγητής σας για ειδοποιήσεις και τα δύο κλειδιά της, οι επιλογές σας με γλώσσα και μονάδες, πότε εγγραφήκατε και ανοίξατε τελευταία φορά τη σελίδα, και ποιες ειδοποιήσεις στάλθηκαν. Ούτε όνομα, ούτε email, ούτε πού βρίσκεστε.'],
+  'The address your browser gives for notifications and its two keys, your choices with language and units, when you signed up and last opened the page, which alerts were sent, and whether they arrived. No name, no email, not where you are.' => [
+    'ブラウザーが発行する通知用アドレスと2つの鍵、選んだ設定と言語・単位、登録した日時と最後にページを開いた日時、送った通知とその到着の記録。名前、メールアドレス、現在地は保存しません。',
+    'La dirección que da tu navegador para las notificaciones y sus dos claves, tus opciones con idioma y unidades, cuándo te apuntaste y abriste la página por última vez, qué avisos se enviaron y si llegaron. Ni nombre, ni correo, ni dónde estás.',
+    'L’adresse que votre navigateur donne pour les notifications et ses deux clés, vos choix avec la langue et les unités, la date d’inscription et de dernière ouverture de la page, les notifications envoyées et leur arrivée. Ni nom, ni e-mail, ni votre position.',
+    'Die Adresse, die Ihr Browser für Benachrichtigungen vergibt, und ihre zwei Schlüssel, Ihre Auswahl mit Sprache und Einheiten, wann Sie sich angemeldet und die Seite zuletzt geöffnet haben, welche Meldungen gesendet wurden und ob sie ankamen. Kein Name, keine E-Mail, nicht Ihr Standort.',
+    'L’indirizzo che il browser fornisce per le notifiche e le sue due chiavi, le tue scelte con lingua e unità, quando ti sei iscritto e hai aperto la pagina l’ultima volta, quali notifiche sono state inviate e se sono arrivate. Nessun nome, nessuna email, non dove ti trovi.',
+    'Het adres dat je browser voor meldingen geeft en de twee sleutels ervan, je keuzes met taal en eenheden, wanneer je je aanmeldde en de pagina voor het laatst opende, welke meldingen zijn verstuurd en of ze zijn aangekomen. Geen naam, geen e-mail, niet waar je bent.',
+    '瀏覽器提供的通知位址及其兩把金鑰、您的選項與語言和單位、登記時間與最後開啟頁面的時間，以及已傳送的通知和是否送達。不含姓名、電子郵件或您的位置。',
+    '브라우저가 제공하는 알림 주소와 두 개의 키, 선택 사항과 언어·단위, 등록한 때와 마지막으로 페이지를 연 때, 보낸 알림과 도착 여부 기록. 이름, 이메일, 현재 위치는 보관하지 않습니다.',
+    'Η διεύθυνση που δίνει ο περιηγητής σας για ειδοποιήσεις και τα δύο κλειδιά της, οι επιλογές σας με γλώσσα και μονάδες, πότε εγγραφήκατε και ανοίξατε τελευταία φορά τη σελίδα, ποιες ειδοποιήσεις στάλθηκαν και αν έφτασαν. Ούτε όνομα, ούτε email, ούτε πού βρίσκεστε.'],
   'To send you the alerts you asked for.' => ['希望した通知を送るため。', 'Para enviarte los avisos que pediste.', 'Pour vous envoyer les notifications demandées.', 'Um Ihnen die gewünschten Meldungen zu senden.', 'Per inviarti le notifiche che hai chiesto.', 'Om je de gevraagde meldingen te sturen.', '用於傳送您要求的通知。', '요청한 알림을 보내기 위해서입니다.', 'Για να σας στέλνονται οι ειδοποιήσεις που ζητήσατε.'],
   'Until you switch alerts off. Also deleted after a year without opening the page, or when the address no longer works.' => [
     '通知をオフにするまで。1年間ページを開かなかった場合や、アドレスが使えなくなった場合も削除されます。',

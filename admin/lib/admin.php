@@ -10,6 +10,8 @@
         can add addresses or allow anywhere (admin_allowed); then HTTPS is required from outside.
      2. Its own login, always on: password (password_hash) + 6-digit authenticator code (TOTP, RFC 6238), lockout after failed tries,
         session cookie HttpOnly + SameSite=Strict (+ Secure on HTTPS), idle 30 min / at most 12 h, a CSRF token on every form.
+        "Remember this browser for 30 days" (2027-01-02, asked for on the forum; not ticked by itself): that browser logs in with the password
+        alone. It holds a random cookie, admin_data/trusted.json only the cookie's SHA-256. Anything that asks for a code again still does.
      3. Limited damage: settings are stored as data in admin_data/ (JSON, never PHP or JS), the folder is web-blocked, files are 0600,
         and every admin action is written to a change log.
    First run: the site writes a one-time setup code to admin_data/setup-code-<random>.txt; only someone who can open that file on the server
@@ -19,7 +21,7 @@ require_once dirname(__DIR__, 2) . '/lib/station.php';
 require_once dirname(__DIR__, 2) . '/lib/clientip.php';
 require_once dirname(__DIR__, 2) . '/lib/release.php';      // the Updates page, and the version in the admin bar
 define('ADMIN_DATA', dirname(__DIR__, 2) . '/admin_data');
-define('ADMIN_V', '20270101c');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
+define('ADMIN_V', '20270102');                 // version tag on the admin CSS/JS (same idea as the ?v= tags in index.html)
 define('ADMIN_IDLE', 1800);                    // log out after 30 min without activity
 define('ADMIN_MAX', 12 * 3600);                // and after 12 h in any case
 define('ADMIN_FAILS_IP', 5);                   // wrong tries from one address within 15 min before it is locked out for 15 min
@@ -174,6 +176,21 @@ function lock_wait(): int {
 }
 function lock_fail(): void { $a = lock_read(); $a[lock_key()][] = time(); ad_write('attempts.json', $a); }
 function lock_clear(): void { $a = lock_read(); unset($a[lock_key()]); ad_write('attempts.json', $a); }
+
+// ---- remembered browsers (admin_data/trusted.json: {sha256 of the cookie: {at, until, acc = the account it belongs to, br browser}}) ----
+const TRUST_DAYS = 30; const TRUST_MAX = 10;
+function trust_list(): array { $c = admin_account()['created'] ?? 0; return array_filter(ad_read('trusted.json') ?? [], fn($x) => is_array($x) && ($x['until'] ?? 0) > time() && ($x['acc'] ?? null) === $c); }
+function trust_cookie(string $v, int $until): void {
+  setcookie('pws_trust', $v, ['expires' => $until, 'path' => rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/admin/index.php')), '/') . '/', 'secure' => admin_https(), 'httponly' => true, 'samesite' => 'Strict']);
+}
+function trust_id(): string { $v = $_COOKIE['pws_trust'] ?? ''; return is_string($v) && preg_match('/^[0-9a-f]{64}$/', $v) ? hash('sha256', $v) : ''; }
+function trust_now(): ?array { $i = trust_id(); return $i !== '' ? (trust_list()[$i] ?? null) : null; }        // this browser's entry, or null
+function trust_add(): bool {                                                 // only after a right password AND a right code; the 30 days are never extended by themselves
+  require_once dirname(__DIR__, 2) . '/lib/visits.php'; $v = bin2hex(random_bytes(32)); $L = trust_list(); unset($L[trust_id()]);
+  $L[hash('sha256', $v)] = ['at' => time(), 'until' => $u = time() + TRUST_DAYS * 86400, 'acc' => admin_account()['created'] ?? 0, 'br' => vis_browser((string)($_SERVER['HTTP_USER_AGENT'] ?? ''))];
+  if (!ad_write('trusted.json', array_slice($L, -TRUST_MAX, null, true))) return false; trust_cookie($v, $u); return true;
+}
+function trust_forget(bool $all = false): void { $L = trust_list(); unset($L[trust_id()]); ad_write('trusted.json', $all ? [] : $L); trust_cookie('', 1); }
 
 // ---- authenticator codes (TOTP, RFC 6238: HMAC-SHA1, 30-second steps, 6 digits; what Google Authenticator, 1Password etc. use) ----
 function b32_encode(string $bin): string {

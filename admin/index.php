@@ -122,22 +122,28 @@ setup_code_clear();                                      // an account exists: n
 // ---------------- login / logout ----------------
 if ($post && $p === 'logout') { if (admin_authed()) admin_log('Logged out'); $_SESSION = []; session_regenerate_id(true); flash('You are logged out.'); go('./'); }
 if (!admin_authed()) {
-  $wait = lock_wait();
+  $wait = lock_wait(); $tr = trust_now();                 // a remembered browser needs only the password
+  if ($post && $p === 'forget') { trust_forget(); admin_log('Login: a browser is no longer remembered'); flash('This browser is no longer remembered.'); go('./'); }
   if ($post && $p === 'login') {
     if ($wait) { flash('Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.'); go('./'); }
     $last = (int)($acc['last'] ?? 0);
     // both are always checked, and the message never says which one was wrong
-    $okPw = password_verify((string)($_POST['pw'] ?? ''), $acc['hash']); $okCode = totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last);
+    $okPw = password_verify((string)($_POST['pw'] ?? ''), $acc['hash']); $okCode = $tr ? true : totp_check($acc['totp'], (string)($_POST['otp'] ?? ''), $last);
     if ($okPw && $okCode) {
       $acc['last'] = $last; if (password_needs_rehash($acc['hash'], PASSWORD_DEFAULT)) $acc['hash'] = password_hash((string)$_POST['pw'], PASSWORD_DEFAULT);
-      ad_write('account.json', $acc); lock_clear(); admin_login_now(); admin_log('Logged in'); go('./');
+      ad_write('account.json', $acc); lock_clear(); admin_login_now(); $rem = !$tr && !empty($_POST['remember']);
+      if ($rem && !trust_add()) { $rem = false; flash('You are logged in, but this browser could not be remembered: is admin_data/ writable?'); }
+      admin_log('Logged in' . ($tr ? ' (remembered browser)' : ($rem ? ', browser remembered for ' . TRUST_DAYS . ' days' : ''))); go('./');
     }
-    lock_fail(); admin_log('Failed login'); flash('Wrong password or code.'); go('./');
+    lock_fail(); admin_log('Failed login'); flash($tr ? 'Wrong password.' : 'Wrong password or code.'); go('./');
   }
   page('Log in', '<form method="post" action="./?p=login" class="aform">' . csrf_field()
     . '<label>Password <input name="pw" type="password" autocomplete="current-password" required autofocus></label>'
-    . '<label>6-digit code from your authenticator app <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>'
+    . ($tr ? '<p class="amuted">This browser is remembered until ' . h(st_time((int)$tr['until'], 'j M Y')) . ', so no code is needed.</p>'
+      : '<label>6-digit code from your authenticator app <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>'
+        . '<label class="arem"><input type="checkbox" name="remember" value="1"><span>Remember this browser for ' . TRUST_DAYS . ' days<span class="ahint">Next time the password is enough. Only on your own device, never on a shared one.</span></span></label>')
     . '<button class="abtn aprimary" type="submit"' . ($wait ? ' disabled' : '') . '>Log in</button></form>'
+    . ($tr ? '<form method="post" action="./?p=forget">' . csrf_field() . '<button class="abtn asmall" type="submit">Forget this browser</button></form>' : '')
     . ($wait ? '<p class="amsg">Too many wrong tries. Please wait ' . ceil($wait / 60) . ' min.</p>' : ''));
 }
 
@@ -755,6 +761,7 @@ if ($p === 'keys') {
   require_once __DIR__ . '/lib/keys.php';                                // services, tests and saving; shared with the setup guide and the Database page
   $GLOBALS['ADMIN_CUR'] = 'keys'; $SV = key_services();
   $do = $post ? (string)($_POST['do'] ?? '') : ''; $id = (string)($_POST['svc'] ?? '');
+  if ($do === 'forgetall') { trust_forget(true); admin_log('Login: all remembered browsers forgotten'); flash('Done: every browser needs the 6-digit code again at its next login.'); go('./?p=keys'); }
   if ($do !== '' && !isset($SV[$id])) go('./?p=keys');
   if ($do === 'xwlim') {                                                     // Xweather limits (lib/xwplan.php): not a secret, so no authenticator code
     require_once __DIR__ . '/lib/site.php'; $s = site_read(); $was = $s['xw'];
@@ -814,6 +821,12 @@ if ($p === 'keys') {
       . '</div></form>' . ($sid === 'xweather' && $any ? $xwlim() : '') . '</section>';
   }
   $html .= '<p class="amuted">A key test makes one real request (Xweather counts it as one access). The logins of the databases are on the <a href="./?p=db">Database page</a>.</p>';
+  $tl = trust_list(); $ti = trust_id();                                        // browsers that log in without the code (2027-01-02)
+  $html .= '<section class="acard" id="trusted"><h2>Remembered browsers</h2><p class="amuted">They log in with the password alone for ' . TRUST_DAYS . ' days. Tick <b>Remember this browser</b> when you log in to add one. Saving keys and installing updates still ask for a code.</p>';
+  if (!$tl) $html .= '<p>None: every login asks for a code.</p>';
+  else { $html .= '<ul>'; foreach ($tl as $k => $x) $html .= '<li><b>' . h($x['br'] ?? '') . '</b>' . ($k === $ti ? ' (this browser)' : '') . ', until ' . h(st_time((int)$x['until'], 'j M Y')) . '</li>';
+    $html .= '</ul><form method="post" action="./?p=keys">' . csrf_field() . '<div class="akfoot"><button class="abtn" type="submit" name="do" value="forgetall" data-confirm="Forget all remembered browsers? Each one needs a code again at its next login.">Forget all</button></div></form>'; }
+  $html .= '</section>';
   page('Keys', $html);
 }
 
