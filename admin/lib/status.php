@@ -6,7 +6,7 @@
    Only reads: file times, the request counters and logs in the pws_cache database, and whether settings files exist. Never shows
    a key, password or other secret, only whether one is set.
    ============================================================================= */
-// state 'upd' = an update is available (red "Update" badge, but not counted as a problem); links = [[text, https url], …] opened in a new tab
+// state 'upd' = an update is available (red "Update" badge, but not counted as a problem); links = [[text, https url (opens in a new tab) or ./?p=page], …]; the badge opens the first one
 require_once dirname(__DIR__, 2) . '/lib/health.php';   // troubleshooting log + console details
 
 // Recent activity = the admin change log (log.jsonl + log.old.jsonl) and the troubleshooting log (health.jsonl), newest first.
@@ -240,7 +240,7 @@ function status_sections(): array {
   if (!$ri) $V[] = st_item('Website version', 'info', 'not installed from a release (no release.json), so it can\'t update itself', 'Fine for a copy kept up to date from Git. To use updates, install the newest release zip.');
   else { $rl = rel_latest();
     $V[] = !$rl ? st_item('Website version', 'info', $ri['v'] . ' · could not check GitHub for a newer version just now')
-      : (rel_newer($ri, $rl) ? st_item('Website version', 'upd', $ri['v'] . ' · newer: ' . $rl['v'], 'Install it on the Updates page.', [['Release notes on GitHub', $rl['page']]])
+      : (rel_newer($ri, $rl) ? st_item('Website version', 'upd', $ri['v'] . ' · newer: ' . $rl['v'], '', [['Install it on the Updates page', './?p=update'], ['Release notes on GitHub', $rl['page']]])
         : st_item('Website version', 'ok', $ri['v'] . ' · the newest version')); }
   $out[] = ['Server', $V];
   return $out;

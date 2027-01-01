@@ -1778,12 +1778,15 @@ require __DIR__ . '/lib/status.php'; $GLOBALS['ADMIN_CUR'] = 'status';
 $lab = ['ok' => 'OK', 'warn' => 'Check', 'bad' => 'Problem', 'info' => 'Info', 'upd' => 'Update'];
 $html = '<p class="amuted">A read-only overview of everything the site depends on. Checked just now, ' . h(st_time(time(), 'H:i')) . ' station time. Reload to check again.</p>';
 $counts = ['bad' => 0, 'warn' => 0];
-$ext = fn(array $l) => '<a href="' . h($l[1]) . '" target="_blank" rel="noopener noreferrer">' . h($l[0]) . '<span class="asr"> (opens in a new tab)</span> ↗</a>';
+$ext = fn(array $l) => str_starts_with($l[1], './') ? '<a href="' . h($l[1]) . '">' . h($l[0]) . '</a>'   // a page of this admin area
+  : '<a href="' . h($l[1]) . '" target="_blank" rel="noopener noreferrer">' . h($l[0]) . '<span class="asr"> (opens in a new tab)</span> ↗</a>';
+// the red "Update" badge looks like a button, so it is one: it opens the row's first link (a forum user pressed it and nothing happened, 2027-01-02)
+$upd = fn(array $it) => '<a class="ast ast-bad" href="' . h($it['links'][0][1]) . '"' . (str_starts_with($it['links'][0][1], './') ? '' : ' target="_blank" rel="noopener noreferrer"') . '>Update<span class="asr">: ' . h($it['name'] . ', ' . $it['links'][0][0]) . '</span></a>';
 foreach (status_sections() as [$title, $items]) {
   $html .= '<section class="acard"><h2>' . h($title) . '</h2><ul class="alist">';
   foreach ($items as $it) {
     if (isset($counts[$it['state']])) $counts[$it['state']]++;            // 'upd' (a newer CumulusMX) is shown red but is not a problem
-    $html .= '<li><span class="ast ast-' . ($it['state'] === 'upd' ? 'bad' : h($it['state'])) . '">' . $lab[$it['state']] . '</span><span class="aname2">' . h($it['name']) . '</span><span class="aval">' . h($it['text'])
+    $html .= '<li>' . ($it['state'] === 'upd' && $it['links'] ? $upd($it) : '<span class="ast ast-' . ($it['state'] === 'upd' ? 'bad' : h($it['state'])) . '">' . $lab[$it['state']] . '</span>') . '<span class="aname2">' . h($it['name']) . '</span><span class="aval">' . h($it['text'])
       . ($it['hint'] !== '' ? '<span class="ahint">' . h($it['hint']) . '</span>' : '')
       . ($it['links'] ? '<span class="alinks">' . implode('', array_map($ext, $it['links'])) . '</span>' : '') . '</span></li>';
   }
