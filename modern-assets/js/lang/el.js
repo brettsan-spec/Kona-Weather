@@ -44,6 +44,7 @@ Object.assign(I18N, {
   '{n} min ago': 'πριν από {n} λεπ.',
   '{n} h ago': 'πριν από {n} ώρ.',
   '{n} d ago': 'πριν από {n} ημ.',
+  'Near {p}': 'Κοντά: {p}', 'Now near {p}': 'Τώρα κοντά: {p}',   // a place on the water: the nearest town
   'Now in {p}': 'Τώρα: {p}',
   'Current conditions': 'Τρέχουσες συνθήκες',
   'Feels like': 'Αίσθηση',

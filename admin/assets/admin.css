@@ -300,13 +300,12 @@ html.dark .vline{stroke:#fbbf24}html.dark .vdot{fill:#fbbf24}
 .vall,.vfind{display:none}
 html.js .vall{display:inline-flex;margin-top:.6rem}
 html.js .vlist:not(.vopen) .vx,.vtbl tr.vno{display:none}
-.vopen .vbox{max-height:min(42rem,70vh);overflow-y:auto;scrollbar-gutter:stable}
+.vopen .vbox{max-height:min(42rem,70vh);overflow-y:auto}.vopen .vbox[tabindex]{scrollbar-gutter:stable}   /* room for the scroll bar only in a list that scrolls */
 .vbox:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:var(--r1)}
 .vopen .vfind{display:flex;flex-wrap:wrap;align-items:center;margin:.3rem 0 .6rem}
 .vfind input{flex:1 1 12rem;min-width:0;max-width:100%;font:inherit;font-size:1rem;color:var(--fg);background:var(--card);border:1px solid var(--muted);border-radius:var(--r1);padding:.3rem .7rem;min-height:var(--hit)}
 .vfind input::placeholder{color:var(--muted);opacity:1}
 .vfind [role=status]:not(:empty){margin-left:.7rem}
-.vlists:has(.vopen){align-items:start}   /* the card beside an open list keeps its own height */
 .vsub{font-size:.85rem;font-weight:400}
 .verr td{font-size:.9rem}.verrm{white-space:normal;overflow-wrap:anywhere}
 @media (max-width:640px){

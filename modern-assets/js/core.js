@@ -6,7 +6,7 @@
    STAGE A: the code below was MOVED VERBATIM out of the original inline <script>. No function, variable or statement was
    edited, renamed or reordered within this file's own content. See STAGE_A_REPORT.md / STAGE_B_REPORT.md and
    RELOCATION_LEDGER.md.
-   DECLARES (70): $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, unitsFor, U0, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, cbFt, cbU, cbV, cbDew, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, UREG, tl, tlc, lc, applyI18n, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, isHome, atHome, xwOn, placeKey, statsUrl, posQs, placeQs, locToday, UTCd, addD, addY, monthsBack, span
+   DECLARES (71): placeNm, $, FLASH, FL, FLASH_BOX, flash, set, num, str, store, unitsFor, U0, U, OPTS, toF, toMph, toIn, T, W, P, R, f, D, distU, cbFt, cbU, cbV, cbDew, placePop, ago, TW, reduced, tweenMs, tween, esc, val, rainU, UREG, tl, tlc, lc, applyI18n, TZC, tzOff, wall, TZ_ABBR, tzAb, locHM, mkTabs, CW, CH, CL, CR, CT, CB, yAxis, JC, fetchJ, isHome, atHome, xwOn, placeKey, statsUrl, posQs, placeQs, locToday, UTCd, addD, addY, monthsBack, span
    NEEDS AT LOAD TIME (must already be loaded): i18n-early.js: LANG (first-visit units)
    USES AT RUN TIME (from other files):
       config.js: CFG, K, LOC, LOC_HOME (K also at load time: the pressTL / pressTH fix below the station block)
@@ -93,6 +93,9 @@ function placePop(p, a, maxW) {
   p.scrollTop = st; return true;
 }
 /* "just now" / "12 min ago" / "3 h ago" / "2 d ago" for a past time in ms */
+// A place's name as shown: "Near Séné" when the point itself has no town (on the water; place.php "near"). Only for names standing alone;
+// sentences such as "Air quality around {p}" keep LOC.name.
+const placeNm = p => p.near ? tl('Near {p}', { p:p.name }) : tl(p.name);
 const ago = ms => { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? tl('just now') : m < 60 ? tl('{n} min ago', { n:m }) : m < 2880 ? tl('{n} h ago', { n:Math.round(m/60) }) : tl('{n} d ago', { n:Math.round(m/1440) }); };
 
 /* ================= SMOOTH VALUE ANIMATION =================

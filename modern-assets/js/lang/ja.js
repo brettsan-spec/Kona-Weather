@@ -32,6 +32,7 @@ Object.assign(I18N, {
   'just now': 'たった今', '{n} min ago': '{n}分前', '{n} h ago': '{n}時間前', '{n} d ago': '{n}日前',
 
   // ---- hero ----
+  'Near {p}': '{p}付近', 'Now near {p}': '{p}付近の現在',   // a place on the water: the nearest town
   'Now in {p}': '{p}の現在', 'Current conditions': '現在の天気',
   'Feels like': '体感温度', '• Dew point': '• 露点', '• Humidity': '• 湿度', 'High': '最高', 'Low': '最低',
   'Preview weather animations (click to choose)': '天気アニメーションのプレビュー（クリックで選択）',

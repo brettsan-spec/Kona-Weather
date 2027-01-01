@@ -9,7 +9,8 @@ require_once __DIR__ . '/lib/station.php';   // station position, time zone, Use
 //                                  "tz":null and the page gets the time zone with ?lat/lon when one is picked.
 //   ?lat=<n>&lon=<n>[&lang=xx]     the place at a point, for "Use my location" and shared links. The point is first rounded to
 //                                  0.05° (about 5 km), so a visitor's exact position is never sent on or saved.
-//                                  Name: OpenStreetMap Nominatim reverse lookup; time zone: Open-Meteo.
+//                                  Name: OpenStreetMap Nominatim reverse lookup; time zone: Open-Meteo. A point without a town of its
+//                                  own (rounded onto the sea or a lake) gets the nearest town's name and "near":true (2027-01-01).
 // Returns {"ok":true,"r":[{"name","region","country","cc","lat","lon","tz"}]} (one entry for ?lat/lon), or {"ok":false}.
 header('Content-Type: application/json');
 header('Cache-Control: public, max-age=3600');
@@ -76,13 +77,31 @@ $lat = filter_var($_GET['lat'] ?? null, FILTER_VALIDATE_FLOAT); $lon = filter_va
 if ($lat === false || $lon === false || $lat === null || $lon === null || abs($lat) > 90 || abs($lon) > 180) $out(['ok' => false, 'reason' => 'bad request'], 400);
 $lat = round($lat * 20) / 20; $lon = round($lon * 20) / 20;    // 0.05° grid
 $ls = sprintf('%.2f', $lat); $lo = sprintf('%.2f', $lon);
-$got = cache_remember('geo:r:' . ($lang === 'zh' ? 'zht' : $lang) . ":$ls,$lo", 'nominatim', function () use ($get, $osm, $ls, $lo, $lang, $nomL) {
+$got = cache_remember('geo:r2:' . ($lang === 'zh' ? 'zht' : $lang) . ":$ls,$lo", 'nominatim', function () use ($get, $osm, $ls, $lo, $lang, $nomL) {
   $tz = $get("https://api.open-meteo.com/v1/forecast?latitude=$ls&longitude=$lo&timezone=auto&forecast_days=1");
   $tz = is_array($tz) && !empty($tz['timezone']) && $tz['timezone'] !== 'GMT' ? (string)$tz['timezone'] : null;
   if (!$tz) return null;                                         // without a time zone the page can't use the place
   cache_count('openmeteo');
   $n = $get("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=" . rawurlencode($nomL($lang)) . "&lat=$ls&lon=$lo");
-  $p = $osm(is_array($n) ? ($n['address'] ?? []) : [], "$ls, $lo") + ['lat' => (float)$ls, 'lon' => (float)$lo, 'tz' => $tz];
+  $a = is_array($n) ? (array)($n['address'] ?? []) : []; $own = fn(array $a): bool => (bool)array_intersect_key($a, ['city' => 1, 'town' => 1, 'village' => 1, 'municipality' => 1, 'county' => 1]);
+  $p = $osm($a, "$ls, $lo");
+  if (is_array($n) && !$own($a)) {                               // on the water: only "France" or "Scotland" came back (owner's report 2027-01-01: "47.60, -2.70, France")
+    $b = [];
+    if (cache_budget_ok('nominatim', false)) {                   // the closer zoom finds the nearest hamlet on the shore, a few km away at most
+      cache_count('nominatim'); usleep(1100000);                 // Nominatim's rule: one request a second
+      $m = $get("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&accept-language=" . rawurlencode($nomL($lang)) . "&lat=$ls&lon=$lo"); $b = is_array($m) ? (array)($m['address'] ?? []) : [];
+    }
+    if ($own($b)) $p = $osm($b, '') + ['near' => true];
+    else {                                                       // further out: the nearest bigger town of our own list (lib/cities.json, no request) within 30 km
+      $c = json_decode((string)@file_get_contents(__DIR__ . '/lib/cities.json'), true); $i = (int)array_search($lang, $c['l'] ?? [], true); $best = 30.0;
+      foreach ($c['r'] ?? [] as [$y, $x, , $nm]) {
+        $d = 111.2 * hypot($y - (float)$ls, (fmod($x - (float)$lo + 540, 360) - 180) * cos(deg2rad((float)$ls)));
+        if ($d < $best) { $best = $d; $p = ['name' => $nm[$i] !== '' ? $nm[$i] : $nm[0], 'near' => true] + $p; }
+      }
+      if (!empty($p['near'])) $p['region'] = (string)($a['state'] ?? $a['province'] ?? '');
+    }
+  }
+  $p += ['lat' => (float)$ls, 'lon' => (float)$lo, 'tz' => $tz];
   return [json_encode(['ok' => true, 'r' => [$p]], JSON_UNESCAPED_UNICODE), is_array($n) ? 30 * 86400 : 3600];   // no name yet: try again in an hour
 }, ['ipLimit' => true]);
 if (!$got) $out(['ok' => false, 'reason' => 'unavailable']);

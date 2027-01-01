@@ -291,11 +291,11 @@ addEventListener('scroll', ttHide, { passive:true, capture:true }); addEventList
 function showPlace() {
   const nm = tl(LOC.name);                                  // the station's names are translated; visitor places come named in the page language
   document.title = tl('{p} Weather', { p:nm });
-  const full = [LOC.name, LOC.region, LOC.country].filter(Boolean).map(x => tl(x)).join(tl(', '));
+  const full = [placeNm(LOC), ...[LOC.region, LOC.country].filter(Boolean).map(x => tl(x))].join(tl(', '));
   $('station').textContent = full;
   if (isHome()) $('ftabout').textContent = tl(CFG.noStation ? 'Weather for {p}: temperature, wind, rain, forecast, radar, warnings, history and records.'
     : 'Live weather from a personal weather station in {p}: temperature, wind, rain, forecast, radar, warnings, history and records.', { p:full });   // = index.php's meta description (lib/seo.php SEO_DESC / SEO_DESC_NS); .hereonly
-  $('nowtitle').textContent = tl('Now in {p}', { p:nm });
+  $('nowtitle').textContent = tl(LOC.near ? 'Now near {p}' : 'Now in {p}', { p:nm });
   if (CFG.stationModel) { $('stmodel').textContent = CFG.viaLink ? CFG.stationModel : `${CFG.stationModel} • CumulusMX`; $('ftmodel').textContent = tl(CFG.viaLink ? '{m} station ·' : '{m} station (CumulusMX) ·', { m:CFG.stationModel }) + ' '; }   // config.js, not written into the page; no CumulusMX when the station sends directly (CFG.viaLink)
   $('clocktz').textContent = tzAb();
   $('clockchip').setAttribute('aria-label', tl('Current time in {p}. Hover or focus to switch between 12 and 24 hour display.', { p:nm }));

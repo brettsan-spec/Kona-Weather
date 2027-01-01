@@ -27,7 +27,7 @@ function rmStart(fall) {
   rmEnd(); RM.on = 1; RM.fall = fall; const n = RM.n;
   $('radar').className = 'rmbox';
   $('radar').innerHTML = `<div id="rmmap" class="rmmap" role="group" aria-label="${esc(tl('Radar map'))}"><img id="rmbase" class="rmi rmb" alt="" hidden><img id="rmrad" class="rmi" alt="" hidden><img id="rmlab" class="rmi" alt="" hidden><div id="rmtown" class="rmtown" aria-hidden="true"></div>
-    <div id="rmpin" class="rmpin"><i></i>${rmNamed() ? `<b>${esc(tl(LOC.name || ''))}</b>` : ''}</div>
+    <div id="rmpin" class="rmpin"><i></i>${rmNamed() ? `<b>${esc(LOC.name ? placeNm(LOC) : '')}</b>` : ''}</div>
     <div class="rmkey"><span><i class="rmr"></i>${esc(tl('Rain'))}</span><span><i class="rms"></i>${esc(tl('Snow'))}</span><span><i class="rmm"></i>${esc(tl('Mixed'))}</span></div>
     <div class="rmzm"><button type="button" id="rmin" aria-label="${esc(tl('Zoom in'))}">+</button><button type="button" id="rmout" aria-label="${esc(tl('Zoom out'))}">−</button></div>
     <div id="rmhint" class="rmhint"><span>${esc(tl('This map stays in place.'))}</span> <a id="rmwindy" target="_blank" rel="noopener">${esc(tl('Explore it in Windy'))} ↗</a></div></div>

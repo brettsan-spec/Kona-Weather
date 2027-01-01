@@ -1336,17 +1336,18 @@ if ($p === 'visits') {
     . ($tBy !== 'day' ? '<p class="ahint">Newest first. Open a ' . $tBy . ' to see its days. "Views a day" compares ' . $tBy . 's fairly when one is only partly in the period.</p>' : '') . $tbl . '</details>'
     . ($first !== '' ? '<p class="ahint">Counting started on ' . h($dl($first, 'j M Y')) . '. Days are station time (' . h(STATION_TZ) . '); totals are kept for ' . VIS_KEEP . ' days.</p>' : '<p class="ahint">Nothing counted yet: the first visit after this update starts it.</p>')
     . '</section>'
-    . '<h2 class="vh2">What visitors look at and use</h2><div class="vlists">'
+    . '<h2 class="vh2">What visitors look at and use</h2><div class="vlists"><div>'   // two columns of their own: an opened list only moves the cards below it
     . $list('The station or another place', array_filter(['At the station' => $S['home'], 'Another place' => $S['place']]), fn($k) => $k)
     . $list('Places looked at', $S['pl'], fn($k) => $k, 'No visitor has looked at another place yet.', 'Find a place')
     . $list('Countries', $S['cc'], $ccName, 'Shown when the site is behind Cloudflare, which tells the server each visitor\'s country.', 'Find a country')
+    . $list('Came from another site', $S['ref'], fn($k) => $k, 'Nobody has followed a link from another site yet (visits by typing the address or from a bookmark aren\'t listed).')
+    . '</div><div>'
     . $list('Languages', $S['lang'], $langName)
     . $list('Devices', $S['dev'], fn($k) => ucfirst($k))
     . $list('Browsers', $S['br'], fn($k) => $k)
     . $list('Units', $S['unit'], fn($k) => str_replace(['C ', 'F '], ['°C · ', '°F · '], $k))
     . $list('Theme', $S['theme'], fn($k) => ucfirst($k))
-    . $list('Came from another site', $S['ref'], fn($k) => $k, 'Nobody has followed a link from another site yet (visits by typing the address or from a bookmark aren\'t listed).')
-    . '</div>';
+    . '</div></div>';
 
   // ---- troubleshooting: the last messages that reached hit.php and what happened to each (lib/visits.php vis_note) ----
   $RC = vis_recent(); $rw = ['counted' => ['ok', 'Counted'], 'own' => ['info', 'From your home network: counted as your own'], 'robot' => ['info', 'A robot or test tool: not counted'],

@@ -45,6 +45,7 @@ Object.assign(I18N, {
   '{n} min ago': '{n}分鐘前',
   '{n} h ago': '{n}小時前',
   '{n} d ago': '{n}天前',
+  'Near {p}': '{p}附近', 'Now near {p}': '{p}附近現在',   // a place on the water: the nearest town
   'Now in {p}': '{p}現在',
   'Current conditions': '目前天氣',
   'Feels like': '體感溫度',

@@ -93,7 +93,7 @@ function siteSend(o) {
 // to another place (place-picker.js setPlace), sent only after the view, so a place opened from a link isn't counted twice.
 // Only these choices go: place name + country (never a position), language, units, theme, phone/tablet/computer, the site that linked here.
 function siteHit(kind) {
-  const pl = typeof isHome === 'function' && !isHome() ? [LOC.name, LOC.country].filter(Boolean).join(', ') : '';
+  const pl = typeof isHome === 'function' && !isHome() ? [(LOC.near ? 'Near ' : '') + LOC.name, LOC.country].filter(Boolean).join(', ') : '';
   if (kind === 'p') { if (siteHit.done && pl) siteSend({ t:'p', pl }); return; }
   if (siteHit.done) return; siteHit.done = true;
   const touch = window.matchMedia && matchMedia('(pointer:coarse)').matches, sw = Math.min(screen.width, screen.height);

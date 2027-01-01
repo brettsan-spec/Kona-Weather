@@ -13,7 +13,7 @@
             up / down buttons in the row (PL.mv = that row), or use the arrow keys on it. The station stays first.
             Switched off unless CFG.places is true or the address has ?places=1 (preview while the weather cards still only
             show the station; go-global plan steps 4-5 make them follow the place).
-   DECLARES (34): favMove, favDrag, startRead, startSet, plEarlyOff, plSwN, plNap, plSwap, PL, PL_MAX, plSame, favRead, favSave, favAt, favToggle, favRemove, favDraw, favView, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plWelcome, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop, plCommit
+   DECLARES (35): plRename, favMove, favDrag, startRead, startSet, plEarlyOff, plSwN, plNap, plSwap, PL, PL_MAX, plSame, favRead, favSave, favAt, favToggle, favRemove, favDraw, favView, plKm, plValid, plClean, setPlace, plUrl, plLabel, initPlace, plWelcome, plGet, plResolve, plSearch, plMsg, plOpen, plClose, placePlpop, plCommit
    NEEDS AT LOAD TIME (must already be loaded):
       core.js: $
       config.js: CFG
@@ -40,7 +40,7 @@ const plKm = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) *
 const plValid = p => !!p && typeof p === 'object' && isFinite(p.lat) && isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180
   && typeof p.name === 'string' && p.name !== '' && typeof p.tz === 'string' && (() => { try { new Intl.DateTimeFormat('en', { timeZone:p.tz }); return true; } catch (e) { return false; } })();
 const plClean = p => ({ mode:'place', lat:+(+p.lat).toFixed(4), lon:+(+p.lon).toFixed(4), tz:p.tz, name:String(p.name).slice(0, 80),
-  region:String(p.region || '').slice(0, 80), country:String(p.country || '').slice(0, 80), cc:String(p.cc || '').slice(0, 2).toUpperCase() });
+  region:String(p.region || '').slice(0, 80), country:String(p.country || '').slice(0, 80), cc:String(p.cc || '').slice(0, 2).toUpperCase(), ...(p.near === true ? { near:true } : {}) });   // near: the point has no town of its own, name = the nearest one
 
 /* ---- Saved places: PL.fav [{lat, lon, tz, name…}] in the visitor's own order (new ones last), kept in localStorage 'places' ----
    PL.fav is the working copy, so the star still works for this visit when the browser blocks storage. PL.gone = the place removed last
@@ -105,12 +105,12 @@ function favDraw() {
   s.hidden = !PL.on; s.setAttribute('aria-pressed', on); s.toggleAttribute('aria-disabled', home); s.classList.toggle('pllock', home);
   s.title = home ? tl('{p} is always in your saved places', { p:tl(LOC_HOME.name) }) : on ? tl('Remove {p} from saved places', { p:LOC.name }) : tl('Save this place');
   s.setAttribute('aria-label', home ? s.title : tl('Save this place'));
-  const nm = (p, i) => i < 0 ? tl(p.name) : p.name, pin = (p, i) => { const pd = i < 0 ? st === 'home' : st === p, t = tl('Open the page with {p}', { p:nm(p, i) });
+  const nm = (p, i) => i < 0 ? tl(p.name) : placeNm(p), pin = (p, i) => { const pd = i < 0 ? st === 'home' : st === p, t = tl('Open the page with {p}', { p:nm(p, i) });
     return `<button type="button" class="plsp" data-pin="${i}" aria-pressed="${pd}" aria-label="${esc(t)}" title="${esc(pd ? tl('The page opens with {p}.', { p:nm(p, i) }) : t)}"><i data-lucide="pin"></i></button>`; };
   const many = PL.fav.length > 1; if (!many || PL.mv >= PL.fav.length) PL.mv = -1;
   const grip = (p, i) => i < 0 || !many ? '' : `<button type="button" class="plgr" data-gr="${i}" aria-pressed="${PL.mv === i}" aria-label="${esc(tl('Move {p} in the list', { p:p.name }))}" title="${esc(tl('Drag to change the order, or press for arrow buttons'))}"><i data-lucide="grip-vertical"></i></button>`;
   const arrows = (p, i) => [[-1, 'chevron-up', 'Move {p} up', i === 0], [1, 'chevron-down', 'Move {p} down', i === PL.fav.length - 1]].map(([d, ic, t, off]) => `<button type="button" class="plsp plmv" data-mv="${d}"${off ? ' disabled' : ''} aria-label="${esc(tl(t, { p:p.name }))}" title="${esc(tl(t, { p:p.name }))}"><i data-lucide="${ic}"></i></button>`).join('');
-  const row = (p, i, cur) => `<li${i < 0 || !many ? '' : ' class="plhasgr"'}>${grip(p, i)}<button type="button" class="plgo" data-f="${i}"${cur ? ' aria-current="true"' : ''}>${i < 0 ? '<i data-lucide="house" class="plh"></i>' : ''}<span><b>${esc(i < 0 ? tl(p.name) : p.name)}</b><span class="m">${esc([p.region, p.country].filter(Boolean).map(x => i < 0 ? tl(x) : x).join(', '))}</span></span>${cur ? '<i data-lucide="check" class="plck"></i>' : ''}</button>${PL.mv === i && i >= 0 ? arrows(p, i) : pin(p, i)}${
+  const row = (p, i, cur) => `<li${i < 0 || !many ? '' : ' class="plhasgr"'}>${grip(p, i)}<button type="button" class="plgo" data-f="${i}"${cur ? ' aria-current="true"' : ''}>${i < 0 ? '<i data-lucide="house" class="plh"></i>' : ''}<span><b>${esc(nm(p, i))}</b><span class="m">${esc([p.region, p.country].filter(Boolean).map(x => i < 0 ? tl(x) : x).join(', '))}</span></span>${cur ? '<i data-lucide="check" class="plck"></i>' : ''}</button>${PL.mv === i && i >= 0 ? arrows(p, i) : pin(p, i)}${
     i < 0 || PL.mv === i ? '' : `<button type="button" class="plst" data-fx="${i}" aria-label="${esc(tl('Remove {p} from saved places', { p:p.name }))}" title="${esc(tl('Remove {p} from saved places', { p:p.name }))}"><i data-lucide="star"></i></button>`}</li>`;
   $('plfavl').innerHTML = PL.fav.length ? row(LOC_HOME, -1, home) + PL.fav.map((p, i) => row(p, i, !home && plSame(p, LOC))).join('') : '';
   $('plfavn').textContent = tl('{n} of {m}', { n:PL.fav.length, m:PL_MAX });
@@ -155,7 +155,7 @@ const plNap = ms => new Promise(r => setTimeout(r, ms));
 async function plSwap(to, commit) {
   const my = ++plSwN, root = document.documentElement, cards = [...document.querySelectorAll('main>section[data-card]')], nm = tl(to.name);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, vt = !!document.startViewTransition && !document.hidden;
-  root.classList.add('plgoing'); $('station').textContent = $('plsay').textContent = tl('Loading {d}…', { d:nm }); $('plstar').disabled = true;
+  root.classList.add('plgoing'); $('station').textContent = $('plsay').textContent = tl('Loading {d}…', { d:placeNm(to) }); $('plstar').disabled = true;
   await plNap(still ? 30 : 180); if (my !== plSwN) return;
   const was = root.classList.contains('light'), hs = cards.map(c => c.offsetHeight);
   const settle = () => { if (my !== plSwN) return; FL.hold = 0; cards.forEach(c => { c.style.minHeight = ''; }); };
@@ -173,7 +173,7 @@ async function plSwap(to, commit) {
       // no history for this place: the 24 h graph and records would still hold the old place's, so they stay hidden until loadStats succeeds
       return of(c).then(() => { if (my === plSwN && !(/^(day24|records)$/.test(c.dataset.card) && !S)) c.classList.remove('plwait'); });
     }));
-    all.then(() => { settle(); if (my === plSwN) { $('plsay').textContent = tl('Now in {p}', { p:nm }); setTimeout(() => { if (my === plSwN) root.classList.remove('plshow'); }, 700); } });
+    all.then(() => { settle(); if (my === plSwN) { $('plsay').textContent = tl(to.near ? 'Now near {p}' : 'Now in {p}', { p:nm }); setTimeout(() => { if (my === plSwN) root.classList.remove('plshow'); }, 700); } });
     if (vt) await Promise.race([Promise.all([L.now, L.forecast]).then(() => Promise.race([all, plNap(250)])), plNap(1500)]);
   };
   if (!vt) { await run(); if (!still) root.classList.add('plshow'); return; }
@@ -214,9 +214,19 @@ function initPlace() {
     if (near) LOC = plClean(near);
     else plResolve(la, lo);                               // someone else's link: look the place up (the page starts on the station meanwhile)
   } else if (saved) { LOC = plClean(saved); plUrl(); }    // show the remembered place's share link in the address bar too
-  plLabel();
+  plLabel(); plRename();
   // Welcome bar: only for someone who has never chosen a place, opened a shared link, or closed the bar
   if (isHome() && !saved && !st && !(isFinite(la) && isFinite(lo)) && store.get('plwelcome') !== 'done') plWelcome(true);
+}
+/* Places kept in this browser under a bare position ("47.60, -2.70", before 2027-01-01) get their name, now that place.php finds the nearest town */
+async function plRename() {
+  const bare = p => /^-?\d+\.\d\d, -?\d+\.\d\d$/.test(p.name), at = LOC, todo = [...new Set([isHome() ? null : LOC, ...PL.fav])].filter(p => p && bare(p));
+  for (const p of todo) try {
+    const [q] = await plGet(`lat=${p.lat}&lon=${p.lon}&lang=${PL.lang}`); if (!q || bare(q)) continue;
+    const st = startRead() === p; Object.assign(p, { name:q.name, region:q.region, near:q.near === true });
+    if (p === at && LOC === at) { store.set('loc', JSON.stringify(LOC)); showPlace(); }
+    if (PL.fav.includes(p)) { if (st) store.set('plstart', JSON.stringify(plClean(p))); favSave(); }
+  } catch (e) {}
 }
 /* First-visit welcome bar (#plwelcome). on=false hides it for good (remembered as localStorage plwelcome=done). */
 function plWelcome(on) {

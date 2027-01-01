@@ -44,6 +44,7 @@ Object.assign(I18N, {
   '{n} min ago': 'il y a {n} min',
   '{n} h ago': 'il y a {n} h',
   '{n} d ago': 'il y a {n} j',
+  'Near {p}': 'Près de {p}', 'Now near {p}': 'Actuellement près de {p}',   // a place on the water: the nearest town
   'Now in {p}': 'Actuellement à {p}',
   'Current conditions': 'Conditions actuelles',
   'Feels like': 'Ressenti',
