@@ -69,7 +69,7 @@ function alChange() {
 }
 function alShow() { const on = !!alLs().on; $('algo').hidden = on; $('altest').hidden = $('aloff').hidden = !on; }
 function alFill() {
-  const o = Object.assign({ w:true, adv:false, lt:true, fr:true, q:true, qf:'22:00', qt:'07:00' }, alLs().opt), i = AL.info, p = tl(LOC_HOME.name);
+  const o = Object.assign({ w:true, adv:false, lt:true, fr:true, q:false, qf:'22:00', qt:'07:00' }, alLs().opt), i = AL.info, p = tl(LOC_HOME.name);
   $('alh').textContent = tl('Alerts for {p}', { p }); $('alw').checked = o.w; $('aladv').checked = o.adv; $('allt').checked = o.lt; $('alfr').checked = o.fr; $('alq').checked = o.q; $('alqf').value = o.qf; $('alqt').value = o.qt;
   $('alltd').textContent = tl('Within {d}, once for each storm', { d:Math.round(D(25)) + ' ' + distU() });
   $('alwrow').hidden = $('aladvrow').hidden = !!i && !i.warn; $('alltrow').hidden = !!i && !i.lt; $('alslow').hidden = !(i && i.slow);

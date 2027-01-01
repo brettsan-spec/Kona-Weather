@@ -33,7 +33,8 @@ const AL_PER_HOUR = 4;      // warnings and lightning an hour per device (life-t
 const AL_AGAIN = [600, 2400, 4200]; // s after the first try: sent again, sent again, given up
 const AL_FROST = 2.0;       // °C at 2 m: the ground can freeze a little above zero
 const AL_FROST_AT = 18;     // the hour (station time) the frost alert goes out
-const AL_DEF = ['w' => true, 'adv' => false, 'lt' => true, 'fr' => true, 'q' => true, 'qf' => '22:00', 'qt' => '07:00', 'l' => 'en', 'u' => 'metric'];
+// quiet hours are off to start with (owner, 2027-01-02): people awake at night would miss warnings, and phones have their own Do Not Disturb
+const AL_DEF = ['w' => true, 'adv' => false, 'lt' => true, 'fr' => true, 'q' => false, 'qf' => '22:00', 'qt' => '07:00', 'l' => 'en', 'u' => 'metric'];
 
 // ---- files ----
 function al_file(string $n): string { return dc_dir() . "/alerts-$n.json"; }
