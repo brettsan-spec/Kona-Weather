@@ -14,6 +14,16 @@
 // source, station_live_file() = the file holding the live reading in realtimegauges.txt's shape (for every server-side reader).
 // PHP's own messages never go into an answer: one line of "Warning: …" in front of the JSON broke the warnings on the page (2027-01-01) and shows
 // server paths to everybody. They still go to the server's error log.
+// Functions many rented web spaces switch off (php.ini disable_functions). Since PHP 8 calling one stops the whole page with a 500 error, @ or not
+// (found 2027-01-02: disk_free_space on the Updates page). Each gets a harmless stand-in that says "didn't work", which every caller already copes with.
+if (!function_exists('ini_set')) { function ini_set(string $o, $v) { return false; } }
+if (!function_exists('set_time_limit')) { function set_time_limit(int $s): bool { return false; } }
+if (!function_exists('ignore_user_abort')) { function ignore_user_abort(?bool $on = null): int { return 0; } }
+if (!function_exists('disk_free_space')) { function disk_free_space(string $d) { return false; } }
+if (!function_exists('getmypid')) { function getmypid() { static $n = null; return $n ??= random_int(100000, 999999); } }   // only used to make temporary file names unique
+if (!function_exists('chmod')) { function chmod(string $f, int $m): bool { return false; } }
+if (!function_exists('fsockopen')) { function fsockopen(...$a) { return false; } }
+if (!function_exists('stream_socket_client')) { function stream_socket_client(...$a) { return false; } }
 if (PHP_SAPI !== 'cli') @ini_set('display_errors', '0');
 const STATION_FIELDS = ['source', 'name', 'region', 'country', 'cc', 'lat', 'lon', 'tz', 'model', 'horizon', 'airport', 'jma_feed', 'jma_area', 'jma_snow', 'jma_precip', 'live'];
 const JMA_FEED_RE = '#^https://www\.jma\.go\.jp/bosai/warning/data/r8/\d{6}\.json$#';

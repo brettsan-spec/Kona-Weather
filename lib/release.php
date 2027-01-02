@@ -29,6 +29,11 @@
    Tests may define REL_API / REL_DL_PREFIX / REL_PUBKEY / REL_ROOT before this file is loaded (a test router; never a web request).
    ============================================================================= */
 require_once __DIR__ . '/station.php';
+// The same stand-ins as in lib/station.php, repeated so this one file also works copied into a 1.5.1 or older site whose Updates page gives a 500 error
+if (!function_exists('disk_free_space')) { function disk_free_space(string $d) { return false; } }
+if (!function_exists('set_time_limit')) { function set_time_limit(int $s): bool { return false; } }
+if (!function_exists('ignore_user_abort')) { function ignore_user_abort(?bool $on = null): int { return 0; } }
+if (!function_exists('chmod')) { function chmod(string $f, int $m): bool { return false; } }
 if (!defined('REL_REPO')) define('REL_REPO', 'brettsan-spec/Kona-Weather');
 if (!defined('REL_API')) define('REL_API', 'https://api.github.com/repos/' . REL_REPO . '/releases/latest');
 if (!defined('REL_DL_PREFIX')) define('REL_DL_PREFIX', 'https://github.com/' . REL_REPO . '/releases/download/');
