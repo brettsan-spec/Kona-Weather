@@ -11,6 +11,8 @@
 # Windows PowerShell 5.1 compatible (no && / ternary), so it runs with the powershell.exe every Windows PC has.
 param([switch]$Preview)
 $ErrorActionPreference = 'Stop'
+# VS Code may hand over PowerShell 7's module folders; Windows PowerShell 5.1 can't load those and then lacks Get-FileHash (2027-01-02). Use its own folder only.
+if ($PSVersionTable.PSVersion.Major -le 5) { $env:PSModulePath = Join-Path $PSHOME 'Modules' }
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
