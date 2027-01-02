@@ -91,9 +91,9 @@ Pour l'enlever, supprimez-la comme n'importe quelle application (sur un téléph
 
 <a id="alerts"></a>
 
-### Notifications sur votre téléphone ou ordinateur
+### Notifications sur votre téléphone, tablette ou ordinateur
 
-La page peut envoyer une notification à votre téléphone ou ordinateur quand il se passe quelque chose dans la météo **de la station**, même quand la page est fermée. Le propriétaire du site décide de le proposer ou non ; s’il n’y a pas de bouton **Notifications** (une cloche) dans l’en-tête, la fonction est désactivée.
+La page peut envoyer une notification à votre téléphone, tablette ou ordinateur quand il se passe quelque chose dans la météo **de la station**, même quand la page est fermée. Le propriétaire du site décide de le proposer ou non ; s’il n’y a pas de bouton **Notifications** (une cloche) dans l’en-tête, la fonction est désactivée.
 
 Appuyez sur **Notifications**, choisissez ce que vous voulez, appuyez sur **Activer** et autorisez les notifications quand le navigateur le demande. **Envoyer un test** montre à quoi elles ressemblent.
 
@@ -107,6 +107,8 @@ Appuyez sur **Notifications**, choisissez ce que vous voulez, appuyez sur **Acti
 - **Silence la nuit :** désactivé au départ, les notifications arrivent jour et nuit. Si vous l’activez, une alerte officielle émise entre les deux heures choisies (22:00 à 07:00 au départ, heure de la station) vous parvient à la fin de ces heures si elle est encore en vigueur ; celles de foudre ne sont pas envoyées. Les alertes de danger de mort passent toujours aussitôt. Le mode Ne pas déranger de votre appareil peut rendre muette toute notification, mais elle reste en général dans vos notifications. Si vous utilisez les deux, faites finir les heures de silence en dernier.
 
 Un choix que vous ne voyez pas n’est pas disponible pour cette station. Pour modifier quelque chose, appuyez de nouveau sur **Notifications** : les changements sont enregistrés aussitôt. **Désactiver** supprime votre appareil du site.
+
+**Ce qu’il faut pour les notifications :** ouvrir la page à son adresse `https://`, un navigateur à jour et votre autorisation. Les choix affichés dépendent du site : la foudre nécessite une clé Xweather du propriétaire du site, et les alertes officielles un service météo qui couvre la station.
 
 **iPhone et iPad :** Apple n’autorise les notifications que si la page est sur l’écran d’accueil (iOS 16.4 ou plus récent). [Ajoutez-la](#add-to-home-screen), ouvrez-la depuis cet écran et appuyez sur **Notifications**.
 
@@ -587,7 +589,7 @@ Trois panneaux qui résument les relevés à long terme. Le titre indique « Tot
 - **Mis à jour :** l'heure d'arrivée de la dernière mesure et la version du logiciel de la station.
 - **Envoyer un avis :** ouvre un petit formulaire pour signaler au responsable du site quelque chose qui ne semble pas correct, une idée ou une traduction qui pourrait être meilleure. Choisissez de quoi il s'agit, écrivez votre message (jusqu'à 1 000 caractères) et, seulement si vous souhaitez une réponse, votre adresse e-mail, puis appuyez sur **Envoyer**. Le message ne parvient qu'au responsable du site, qui le lit dans l'espace d'administration ; il n'est envoyé à aucune autre entreprise. Il est accompagné de la langue de la page, du lieu affiché et du nom de votre navigateur, rien d'autre. Vous pouvez envoyer quelques messages par jour. Fermez le formulaire avec ✕, Échap ou un clic à l'extérieur : ce que vous avez tapé reste jusqu'à l'envoi. (Le responsable peut désactiver le formulaire ; le lien disparaît alors.)
 - **Sur l'écran d'accueil** (iPhone et iPad uniquement) : les étapes pour [mettre la page sur l'écran d'accueil](#add-to-home-screen).
-- **Notifications** (si le propriétaire du site les propose) : la même fenêtre que le bouton **Notifications** de l’en-tête ; voir [Notifications sur votre téléphone ou ordinateur](#alerts).
+- **Notifications** (si le propriétaire du site les propose) : la même fenêtre que le bouton **Notifications** de l’en-tête ; voir [Notifications sur votre téléphone, tablette ou ordinateur](#alerts).
 - **Crédits des données :** des liens vers toutes les sources de données utilisées par la page :
   - la station Davis et CumulusMX
   - Xweather et Open-Meteo (si le propriétaire du site a choisi un modèle précis pour les prévisions de la station, comme JMA ou ECMWF, le pied de page le nomme)

@@ -91,9 +91,9 @@ Para quitarla, bórrala como cualquier otra app (en el móvil: mantén pulsado e
 
 <a id="alerts"></a>
 
-### Avisos en tu teléfono u ordenador
+### Avisos en tu teléfono, tableta u ordenador
 
-La página puede enviar una notificación a tu teléfono u ordenador cuando ocurre algo en el tiempo **de la estación**, incluso con la página cerrada. El responsable del sitio decide si lo ofrece; si no hay un botón **Avisos** (una campana) en la cabecera, está desactivado.
+La página puede enviar una notificación a tu teléfono, tableta u ordenador cuando ocurre algo en el tiempo **de la estación**, incluso con la página cerrada. El responsable del sitio decide si lo ofrece; si no hay un botón **Avisos** (una campana) en la cabecera, está desactivado.
 
 Pulsa **Avisos**, elige lo que quieres, pulsa **Activar** y permite las notificaciones cuando el navegador lo pregunte. **Enviar una prueba** muestra cómo es un aviso.
 
@@ -107,6 +107,8 @@ Pulsa **Avisos**, elige lo que quieres, pulsa **Activar** y permite las notifica
 - **Silencio por la noche:** al principio está desactivado y los avisos llegan de día y de noche. Si lo activas, un aviso oficial emitido entre las dos horas que elijas (22:00 a 07:00 de entrada, hora de la estación) te llega cuando terminan, si sigue vigente; los de rayos no se envían. Los de peligro para la vida llegan siempre al momento. El modo No molestar de tu dispositivo puede silenciar cualquier aviso, pero normalmente queda en tus notificaciones. Si usas ambos, haz que las horas de silencio terminen las últimas.
 
 Si no ves una opción, no está disponible para esta estación. Para cambiar algo, pulsa **Avisos** otra vez: los cambios se guardan al momento. **Desactivar** elimina tu dispositivo del sitio.
+
+**Qué necesitan los avisos:** abrir la página en su dirección `https://`, un navegador actual y tu permiso para las notificaciones. Las opciones que ves dependen del sitio: los rayos necesitan una clave de Xweather del responsable del sitio, y los avisos oficiales, un servicio meteorológico que cubra la estación.
 
 **iPhone y iPad:** Apple solo permite avisos si la página está en la pantalla de inicio (iOS 16.4 o posterior). [Añádela](#add-to-home-screen), ábrela desde allí y pulsa **Avisos**.
 
@@ -587,7 +589,7 @@ Tres paneles que resumen el registro a largo plazo. El título dice «Totales y 
 - **Actualizado:** cuándo llegó la última lectura y la versión del programa de la estación.
 - **Enviar comentarios:** abre un pequeño formulario para avisar al responsable del sitio de algo que no parece correcto, una idea o una traducción que podría mejorar. Elige de qué se trata, escribe tu mensaje (hasta 1.000 caracteres) y, solo si quieres una respuesta, tu correo electrónico, y pulsa **Enviar**. El mensaje solo llega al responsable del sitio, que lo lee en el área de administración; no se envía a ninguna otra empresa. Con él van el idioma de la página, el lugar mostrado y el nombre de tu navegador, nada más. Puedes enviar unos pocos mensajes al día. Cierra el formulario con ✕, Esc o un clic fuera: lo que escribiste se conserva hasta que se envíe. (El responsable puede desactivar el formulario; entonces el enlace desaparece.)
 - **Añadir a pantalla de inicio** (solo iPhone y iPad): los pasos para [poner la página en la pantalla de inicio](#add-to-home-screen).
-- **Avisos** (si el responsable del sitio los ofrece): la misma ventana que el botón **Avisos** de la cabecera; véase [Avisos en tu teléfono u ordenador](#alerts).
+- **Avisos** (si el responsable del sitio los ofrece): la misma ventana que el botón **Avisos** de la cabecera; véase [Avisos en tu teléfono, tableta u ordenador](#alerts).
 - **Créditos de datos:** enlaces a todas las fuentes de datos que usa la página:
   - la estación Davis y CumulusMX
   - Xweather y Open-Meteo (si el dueño del sitio ha elegido un modelo concreto para el pronóstico de la estación, como JMA o ECMWF, el pie de página lo nombra)

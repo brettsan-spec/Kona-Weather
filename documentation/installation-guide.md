@@ -416,6 +416,33 @@ Which source the home station's warnings come from depends on your station's cou
   - In `config.js`, set `CFG.warnJma` to your prefecture's feed and `CFG.warnArea` to your municipality's JMA code.
   - Put the same feed address in `station_config.php` (`jma_feed`) and the same municipality code (`jma_area`; the lightning task uses it to see a thunderstorm advisory).
 
+### What phone alerts need
+
+Phone alerts are off until you switch them on (admin area → **Phone alerts**). That page checks the points below for your server.
+
+**For any alert:**
+
+| Needed | Why, and what to do |
+|---|---|
+| **An https:// address** | Browsers allow notifications only on secure pages. Opened by a plain `http://` address, for example by the server's name at home, the page shows no **Alerts** button. Enter your https address on the admin **Search** page. |
+| **The scheduled task** | It checks the weather and sends the alerts ([how to set it up](#the-scheduled-task)). Every minute is best: if your host runs it every 15 minutes, alerts can come that much later. |
+| **PHP's `openssl`** | It encrypts the alerts. Most servers have it on. |
+| **Your contact on the privacy page** (recommended) | Privacy rules expect visitors to see who runs the site. Enter it on the admin **Privacy** page. |
+
+**For each kind of alert:**
+
+| Alert | Also needs |
+|---|---|
+| **Official warnings and advisories** | Japan, the USA and its territories: nothing more. The 39 countries of MeteoAlarm in Europe: nothing more if the scheduled task runs at least every 7 minutes, otherwise an Xweather key. Elsewhere: an Xweather key, and a country whose warnings Xweather carries ([Warnings](#warnings)). |
+| **Lightning nearby** | A weather station, an Xweather key and the [cache database](#cache-database). |
+| **Frost tonight** | Nothing more: the forecast comes from Open-Meteo, free and without a key. |
+
+**On the visitor's device:**
+- **Android phones and tablets, and computers:** a current browser such as Chrome, Edge, Firefox or Safari, with notifications allowed for your page.
+- **iPhone and iPad:** iOS or iPadOS 16.4 or newer, and the page [added to the Home Screen](user-manual.md#add-to-home-screen) and opened from there.
+
+Visitors don't see a choice that your site can't offer.
+
 ### Snow from JMA (Japan only)
 
 In snowy places a rain gauge clogs with snow and reads nothing. In Japan the page can show the snow on the ground and the precipitation measured by a nearby **heated** JMA rain gauge (Now card, Rain & snow card, a Snow tab in Last 24 hours, and "Snowfall / Deepest this winter" in the records card). Everything appears only while there is snow.
@@ -538,8 +565,8 @@ The site has a private admin area at `/admin/` (for example `http://192.168.1.20
   - **Register again** sends the command to Discord once more (it happens by itself when the station's name or the available views change); **Remove** takes it out of Discord and deletes the app's details from the site. The Client Secret is kept in `admin_data/keys.json` and never shown again; the Public Key isn't secret.
 
   - Files: `admin_data/discord.json` (the channels' settings) and `admin_data/discord-state.json` (what was sent, and which warnings and lightning message are open), `admin_data/discord-app.json` (the /weather command: when Discord checked the address, how often it was used), and `discord-command.php` (the address Discord calls). The fonts and icons for the picture are in `lib/discord/` (Manrope, and Inter for Greek, SIL Open Font License; Lucide icons, ISC); the optional Noto Sans JP / TC / KR fonts (only the common characters, SIL Open Font License) are in `admin_data/discord-fonts/`, or in `lib/discord/` in a copy taken with Git. The card's own sentences in each language are in `lib/discord/lang.php`.
-- **Phone alerts:** visitors can get a notification on their phone or computer about the weather at your station, even when the page is closed: official warnings, advisories, lightning within 25 km and frost tonight, with quiet hours if they want them. **Off until you switch it on**; then an **Alerts** button (a bell) appears in the page's header and footer. In the page's numbers, "sent" means the browser maker's push service accepted the alert; **Confirmed by the device** means it was handed to the phone's or computer's notifications (Do Not Disturb can still keep it quiet). A warning or frost alert that isn't confirmed is sent again after 10 and 40 minutes, but not in the quiet hours and not once the warning has ended. A device starts to confirm once the weather page has been opened on it after updating and it has received one alert or test. Each device gets only what its owner ticked (advisories are a separate choice).
-  - **What it needs:** the page opened over **https://** (browsers allow notifications nowhere else, so the button is missing when you open the page by a plain http address at home), the [scheduled task](#the-scheduled-task), and PHP's `openssl`. No account, key or outside company: messages go straight from your server to the push services of the browser makers (Apple, Google, Mozilla, Microsoft), encrypted so that they can't read them. The page lists each point as **OK**, **Check** or **Problem**, and what your station can offer: warnings need an official source ([Warnings](#warnings)), lightning needs an Xweather key and the cache database. Visitors don't see a choice that isn't available.
+- **Phone alerts:** visitors can get a notification on their phone, tablet or computer about the weather at your station, even when the page is closed: official warnings, advisories, lightning within 25 km and frost tonight, with quiet hours if they want them. **Off until you switch it on**; then an **Alerts** button (a bell) appears in the page's header and footer. In the page's numbers, "sent" means the browser maker's push service accepted the alert; **Confirmed by the device** means it was handed to the device's notifications (Do Not Disturb can still keep it quiet). A warning or frost alert that isn't confirmed is sent again after 10 and 40 minutes, but not in the quiet hours and not once the warning has ended. A device starts to confirm once the weather page has been opened on it after updating and it has received one alert or test. Each device gets only what its owner ticked (advisories are a separate choice).
+  - **What it needs:** an **https://** address, the [scheduled task](#the-scheduled-task) and PHP's `openssl`; lightning alerts also need an Xweather key. The full list is under [What phone alerts need](#what-phone-alerts-need). No account, key or outside company: messages go straight from your server to the push services of the browser makers (Apple, Google, Mozilla, Microsoft), encrypted so that they can't read them. The page lists each point as **OK**, **Check** or **Problem**, and what your station can offer. Visitors don't see a choice that isn't available.
   - **Quiet hours** are each visitor's own choice on their device and off to start with, so alerts come day and night; you can't set them for others (the quiet hours on the Discord page are only for Discord). Do Not Disturb on a phone can silence alerts as well, though they usually wait in its list of notifications; a web page can neither see nor override it. The Alerts window tells visitors so.
   - **iPhones and iPads** get alerts only after the visitor has put the page on the Home Screen; the button explains it.
   - **What you see:** how many devices are signed up and how many alerts were sent, nothing about the visitors.

@@ -91,9 +91,9 @@ Verwijderen gaat zoals bij elke andere app (op een telefoon: houd het pictogram 
 
 <a id="alerts"></a>
 
-### Meldingen op je telefoon of computer
+### Meldingen op je telefoon, tablet of computer
 
-De pagina kan een melding naar je telefoon of computer sturen als er iets gebeurt met het weer **bij het station**, ook als de pagina gesloten is. De eigenaar van de site bepaalt of dit wordt aangeboden; staat er geen knop **Meldingen** (een bel) in de kop, dan is het uitgeschakeld.
+De pagina kan een melding naar je telefoon, tablet of computer sturen als er iets gebeurt met het weer **bij het station**, ook als de pagina gesloten is. De eigenaar van de site bepaalt of dit wordt aangeboden; staat er geen knop **Meldingen** (een bel) in de kop, dan is het uitgeschakeld.
 
 Druk op **Meldingen**, kies wat je wilt, druk op **Aanzetten** en sta meldingen toe als de browser erom vraagt. **Test sturen** laat zien hoe een melding eruitziet.
 
@@ -107,6 +107,8 @@ Druk op **Meldingen**, kies wat je wilt, druk op **Aanzetten** en sta meldingen 
 - **’s Nachts stil:** staat aan het begin uit, meldingen komen dag en nacht. Zet je het aan, dan komt een officiële waarschuwing tussen de twee ingestelde tijden (aan het begin 22:00 tot 07:00, tijd bij het station) pas aan het einde ervan, als ze dan nog geldt; bliksemmeldingen vervallen. Waarschuwingen voor levensgevaar komen altijd meteen. Niet storen op je apparaat kan elke melding stil houden, maar meestal wacht ze dan tussen je meldingen. Gebruik je beide, laat de stille uren dan het laatst eindigen.
 
 Een keuze die je niet ziet, is voor dit station niet beschikbaar. Druk opnieuw op **Meldingen** om iets te wijzigen: wijzigingen worden meteen opgeslagen. **Uitzetten** verwijdert je apparaat van de site.
+
+**Wat meldingen nodig hebben:** de pagina geopend op haar `https://`-adres, een actuele browser en je toestemming voor meldingen. Welke keuzes je ziet, hangt van de site af: bliksem vraagt een Xweather-sleutel van de eigenaar van de site, officiële waarschuwingen een weerdienst die het station dekt.
 
 **iPhone en iPad:** Apple staat meldingen alleen toe als de pagina op je beginscherm staat (iOS 16.4 of nieuwer). [Zet hem daar](#add-to-home-screen), open hem vanaf daar en druk op **Meldingen**.
 
@@ -587,7 +589,7 @@ Drie panelen die de langetermijngegevens samenvatten. De titel zegt "Totalen & r
 - **Bijgewerkt:** wanneer de laatste meting binnenkwam, en de versie van de stationssoftware.
 - **Feedback sturen:** opent een klein formulier om de eigenaar van de site iets te laten weten dat niet klopt, een idee, of een vertaling die beter kan. Kies waar het over gaat, schrijf je bericht (tot 1.000 tekens) en, alleen als je een antwoord wilt, je e-mailadres, en druk op **Versturen**. Het bericht gaat alleen naar de eigenaar van de site, die het in het beheergedeelte van de site leest; het wordt niet naar een ander bedrijf gestuurd. Meegestuurd worden de taal van de pagina, de getoonde plaats en de naam van je browser, verder niets. Je kunt een paar berichten per dag sturen. Sluit het formulier met ✕, Esc of een klik ernaast: wat je hebt getypt, blijft staan tot het verstuurd is. (De eigenaar kan het formulier uitzetten; de link is dan weg.)
 - **Zet op beginscherm** (alleen iPhone en iPad): de stappen om [de pagina op je beginscherm te zetten](#add-to-home-screen).
-- **Meldingen** (als de eigenaar van de site ze aanbiedt): hetzelfde venster als de knop **Meldingen** in de kop; zie [Meldingen op je telefoon of computer](#alerts).
+- **Meldingen** (als de eigenaar van de site ze aanbiedt): hetzelfde venster als de knop **Meldingen** in de kop; zie [Meldingen op je telefoon, tablet of computer](#alerts).
 - **Bronnen:** links naar elke gegevensbron die de pagina gebruikt:
   - het Davis-station en CumulusMX
   - Xweather en Open-Meteo (heeft de eigenaar voor de verwachting van het station één weermodel gekozen, zoals JMA of ECMWF, dan noemt de voettekst het)

@@ -91,9 +91,9 @@ Per toglierla, eliminala come qualsiasi altra app (sul telefono: tieni premuta l
 
 <a id="alerts"></a>
 
-### Notifiche sul telefono o sul computer
+### Notifiche su telefono, tablet o computer
 
-La pagina può inviare una notifica al tuo telefono o computer quando succede qualcosa nel meteo **della stazione**, anche quando la pagina è chiusa. È il proprietario del sito a decidere se offrirlo; se nell’intestazione non c’è il pulsante **Notifiche** (una campana), la funzione è disattivata.
+La pagina può inviare una notifica al tuo telefono, tablet o computer quando succede qualcosa nel meteo **della stazione**, anche quando la pagina è chiusa. È il proprietario del sito a decidere se offrirlo; se nell’intestazione non c’è il pulsante **Notifiche** (una campana), la funzione è disattivata.
 
 Premi **Notifiche**, scegli ciò che vuoi, premi **Attiva** e consenti le notifiche quando il browser lo chiede. **Invia una prova** mostra come appare una notifica.
 
@@ -107,6 +107,8 @@ Premi **Notifiche**, scegli ciò che vuoi, premi **Attiva** e consenti le notifi
 - **Silenzio di notte:** all’inizio è disattivato e le notifiche arrivano giorno e notte. Se lo attivi, un’allerta ufficiale emessa tra i due orari scelti (all’inizio dalle 22:00 alle 07:00, ora della stazione) arriva quando finiscono, se è ancora in vigore; quelle dei fulmini non vengono inviate. Le allerte di pericolo per la vita arrivano sempre subito. La modalità Non disturbare del dispositivo può silenziare qualsiasi notifica, che di solito resta tra le tue notifiche. Se usi entrambe, fai finire per ultime le ore di silenzio.
 
 Se non vedi una scelta, non è disponibile per questa stazione. Per cambiare qualcosa premi di nuovo **Notifiche**: le modifiche vengono salvate subito. **Disattiva** rimuove il tuo dispositivo dal sito.
+
+**Che cosa serve per le notifiche:** la pagina aperta al suo indirizzo `https://`, un browser aggiornato e il tuo permesso per le notifiche. Le scelte che vedi dipendono dal sito: per i fulmini serve una chiave Xweather del proprietario del sito, per le allerte ufficiali un servizio meteo che copra la stazione.
 
 **iPhone e iPad:** Apple consente le notifiche solo se la pagina è nella schermata Home (iOS 16.4 o successivo). [Aggiungila](#add-to-home-screen), aprila da lì e premi **Notifiche**.
 
@@ -587,7 +589,7 @@ Tre pannelli che riassumono i dati a lungo termine. Il titolo dice "Totali e rec
 - **Aggiornato:** quando è arrivata l'ultima lettura, e la versione del programma della stazione.
 - **Invia un commento:** apre un piccolo modulo per far sapere al proprietario del sito qualcosa che non va, un'idea, o una traduzione da migliorare. Scegli l'argomento, scrivi il messaggio (fino a 1.000 caratteri) e, solo se vuoi una risposta, il tuo indirizzo e-mail, e premi **Invia**. Il messaggio va solo al proprietario del sito, che lo legge nell'area di amministrazione del sito; non viene inviato a nessun'altra azienda. Insieme vengono inviati la lingua della pagina, il luogo mostrato e il nome del tuo browser, nient'altro. Puoi inviare alcuni messaggi al giorno. Chiudi il modulo con ✕, Esc o un clic fuori: quello che hai scritto resta finché non viene inviato. (Il proprietario può disattivare il modulo; il link allora sparisce.)
 - **Aggiungi alla schermata Home** (solo iPhone e iPad): i passaggi per [mettere la pagina nella schermata Home](#add-to-home-screen).
-- **Notifiche** (se il proprietario del sito le offre): la stessa finestra del pulsante **Notifiche** nell’intestazione; vedi [Notifiche sul telefono o sul computer](#alerts).
+- **Notifiche** (se il proprietario del sito le offre): la stessa finestra del pulsante **Notifiche** nell’intestazione; vedi [Notifiche su telefono, tablet o computer](#alerts).
 - **Fonti:** link a ogni fonte di dati che la pagina usa:
   - la stazione Davis e CumulusMX
   - Xweather e Open-Meteo (se il proprietario del sito ha scelto un modello preciso per le previsioni della stazione, come JMA o ECMWF, il piè di pagina lo indica)

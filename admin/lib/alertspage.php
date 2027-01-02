@@ -53,7 +53,7 @@ function ap_status(): ?array {
 
 function ap_page(): string {
   $on = al_site_on(); $d = al_read(); $n = count($d['subs']); $form = fn(string $do, string $btn, string $x = '', string $c = '') => '<form method="post" action="./?p=alerts">' . csrf_field() . '<button class="abtn' . $c . '" type="submit" name="do" value="' . $do . '"' . $x . '>' . $btn . '</button></form>';
-  $o = '<p class="amuted">Visitors can get a notification on their phone or computer about the weather at your station, even when the page is closed. They choose what they want; nobody is signed up by itself.</p>'
+  $o = '<p class="amuted">Visitors can get a notification on their phone, tablet or computer about the weather at your station, even when the page is closed. They choose what they want; nobody is signed up by itself.</p>'
     . '<section class="acard"><h2>Alerts on the weather page <span class="ast ast-' . ($on ? 'ok">On' : 'info">Off') . '</span></h2>';
   if ($on) $o .= '<p>The <b>Alerts</b> button is in the header of your weather page and in its footer.</p>'
     . '<div class="akfoot">' . $form('off', 'Switch off') . '</div><p class="ahint">Switching off stops everything at once. The devices stay on the list, so nobody has to sign up again if you switch it back on.</p>';

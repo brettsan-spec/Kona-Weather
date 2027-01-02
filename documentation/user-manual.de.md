@@ -91,9 +91,9 @@ Zum Entfernen löschen Sie sie wie jede andere App (auf dem Smartphone: Symbol g
 
 <a id="alerts"></a>
 
-### Meldungen auf Smartphone oder Computer
+### Meldungen auf Smartphone, Tablet oder Computer
 
-Die Seite kann eine Benachrichtigung an Ihr Smartphone oder Ihren Computer senden, wenn sich beim Wetter **an der Station** etwas tut, auch wenn die Seite geschlossen ist. Der Betreiber der Website entscheidet, ob er das anbietet; gibt es in der Kopfzeile keinen Knopf **Meldungen** (eine Glocke), ist es ausgeschaltet.
+Die Seite kann eine Benachrichtigung an Ihr Smartphone, Ihr Tablet oder Ihren Computer senden, wenn sich beim Wetter **an der Station** etwas tut, auch wenn die Seite geschlossen ist. Der Betreiber der Website entscheidet, ob er das anbietet; gibt es in der Kopfzeile keinen Knopf **Meldungen** (eine Glocke), ist es ausgeschaltet.
 
 Drücken Sie **Meldungen**, wählen Sie aus, was Sie möchten, drücken Sie **Einschalten** und erlauben Sie Benachrichtigungen, wenn der Browser fragt. **Test senden** zeigt, wie eine Meldung aussieht.
 
@@ -107,6 +107,8 @@ Drücken Sie **Meldungen**, wählen Sie aus, was Sie möchten, drücken Sie **Ei
 - **Nachts ruhig:** anfangs ausgeschaltet, Meldungen kommen Tag und Nacht. Eingeschaltet kommt eine amtliche Warnung aus der eingestellten Zeit (anfangs 22:00 bis 07:00, Uhrzeit an der Station) erst an deren Ende, falls sie dann noch gilt; Blitzmeldungen entfallen. Warnungen vor Lebensgefahr kommen immer sofort. „Nicht stören“ auf Ihrem Gerät kann jede Meldung stummschalten, meist wartet sie dann in Ihren Benachrichtigungen. Wenn Sie beides benutzen, lassen Sie die Ruhezeit zuletzt enden.
 
 Eine Auswahl, die Sie nicht sehen, gibt es für diese Station nicht. Zum Ändern drücken Sie erneut **Meldungen**: Änderungen werden sofort gespeichert. **Ausschalten** löscht Ihr Gerät von der Website.
+
+**Was Meldungen brauchen:** die Seite unter ihrer `https://`-Adresse, einen aktuellen Browser und Ihre Erlaubnis für Benachrichtigungen. Welche Auswahl Sie sehen, hängt von der Website ab: Blitze brauchen einen Xweather-Schlüssel des Betreibers, amtliche Warnungen einen Wetterdienst, der die Station abdeckt.
 
 **iPhone und iPad:** Apple erlaubt Meldungen nur, wenn die Seite auf dem Home-Bildschirm liegt (iOS 16.4 oder neuer). [Fügen Sie sie hinzu](#add-to-home-screen), öffnen Sie sie von dort und drücken Sie **Meldungen**.
 
@@ -587,7 +589,7 @@ Drei Felder, die die langjährigen Aufzeichnungen zusammenfassen. Der Titel laut
 - **Aktualisiert:** wann der neueste Messwert eintraf, und die Version der Stationssoftware.
 - **Feedback senden:** öffnet ein kleines Formular, um dem Betreiber der Seite etwas mitzuteilen, das nicht richtig aussieht, eine Idee oder eine Übersetzung, die besser sein könnte. Wählen Sie, worum es geht, schreiben Sie Ihre Nachricht (bis zu 1.000 Zeichen) und, nur wenn Sie eine Antwort möchten, Ihre E-Mail-Adresse, dann drücken Sie **Senden**. Die Nachricht geht nur an den Betreiber der Seite, der sie im Admin-Bereich liest; sie wird an kein anderes Unternehmen gesendet. Mitgesendet werden die Sprache der Seite, der angezeigte Ort und der Name Ihres Browsers, sonst nichts. Sie können einige Nachrichten pro Tag senden. Schließen Sie das Formular mit ✕, Esc oder einem Klick daneben: Was Sie getippt haben, bleibt erhalten, bis es gesendet ist. (Der Betreiber kann das Formular ausschalten; der Link verschwindet dann.)
 - **Zum Home-Bildschirm** (nur iPhone und iPad): die Schritte, um [die Seite auf den Startbildschirm zu legen](#add-to-home-screen).
-- **Meldungen** (wenn der Betreiber sie anbietet): dasselbe Fenster wie der Knopf **Meldungen** in der Kopfzeile; siehe [Meldungen auf Smartphone oder Computer](#alerts).
+- **Meldungen** (wenn der Betreiber sie anbietet): dasselbe Fenster wie der Knopf **Meldungen** in der Kopfzeile; siehe [Meldungen auf Smartphone, Tablet oder Computer](#alerts).
 - **Datenquellen:** Links zu allen Datenquellen, die die Seite verwendet:
   - die Davis-Station und CumulusMX
   - Xweather und Open-Meteo (hat der Betreiber für die Vorhersage der Station ein bestimmtes Wettermodell gewählt, etwa JMA oder ECMWF, nennt die Fußzeile es)

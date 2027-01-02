@@ -88,9 +88,9 @@ To remove it, delete it like any other app (on a phone: press and hold the icon)
 
 <a id="alerts"></a>
 
-### Alerts on your phone or computer
+### Alerts on your phone, tablet or computer
 
-The page can send a notification to your phone or computer when something happens in the weather **at the home station**, even when the page is closed. The site owner decides whether to offer this; if there is no **Alerts** button (a bell) in the header, it is switched off.
+The page can send a notification to your phone, tablet or computer when something happens in the weather **at the home station**, even when the page is closed. The site owner decides whether to offer this; if there is no **Alerts** button (a bell) in the header, it is switched off.
 
 Press **Alerts**, choose what you want, press **Switch on** and allow notifications when your browser asks. **Send a test** shows what an alert looks like.
 
@@ -104,6 +104,8 @@ Press **Alerts**, choose what you want, press **Switch on** and allow notificati
 - **Quiet at night:** off to start with, so alerts come day and night. Tick it, and an official warning issued between the two times you set (22:00 to 07:00 to start with, in the station's time zone) reaches you when they end, if it is still in force; lightning alerts are left out. Warnings of danger to life always come at once. Do Not Disturb on your device can silence any alert, but it usually waits in your list of notifications. If you use both, let the quiet hours end last.
 
 A choice you don't see isn't available for this station. To change something, press **Alerts** again: changes are saved at once. **Switch off** removes your device from the site.
+
+**What alerts need:** the page opened at its `https://` address, a current browser, and your permission for notifications. Which choices you see depends on the site: lightning needs an Xweather key from the site owner, and official warnings need a weather service that covers the station.
 
 **iPhone and iPad:** Apple allows alerts only when the page is on your Home Screen (iOS 16.4 or newer). [Add it](#add-to-home-screen), open it from there and press **Alerts**.
 
@@ -569,7 +571,7 @@ Three panels summarising the long-term record. The title says "Totals & records"
 - **Updated:** when the latest reading arrived, and the version of the station software.
 - **Send feedback:** opens a small form to tell the site owner about something that doesn't look right, an idea, or a translation that could be better. Choose what it is about, write your message (up to 1,000 characters) and, only if you would like a reply, your email address, then press **Send**. The message goes only to the site owner, who reads it in the site's admin area; it is not sent to any other company. With it go the page's language, the place shown and your browser's name, nothing else. You can send a few messages a day. Close the form with ✕, Esc or a click outside it: what you typed stays until it has been sent. (The owner can switch the form off; the link is then gone.)
 - **Add to Home Screen** (iPhone and iPad only): the steps for [putting the page on your home screen](#add-to-home-screen).
-- **Alerts** (when the site owner offers them): the same window as the **Alerts** button in the header; see [Alerts on your phone or computer](#alerts).
+- **Alerts** (when the site owner offers them): the same window as the **Alerts** button in the header; see [Alerts on your phone, tablet or computer](#alerts).
 - **Data credits:** links to every data source used by the page:
   - the Davis station and CumulusMX
   - Xweather and Open-Meteo (when the site owner has chosen one weather model for the home forecast, such as JMA or ECMWF, the footer names it)
