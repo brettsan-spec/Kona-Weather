@@ -665,7 +665,7 @@ Updates are published as **signed releases** on the project's GitHub Releases pa
 
 *The Updates page when a new version is out (example with test versions 1.0.0 and 1.0.1).*
 
-1. **Ready to update?** lists what the server needs: PHP's `zip` and `sodium` extensions (Synology: Web Station → Script Language Settings → your PHP profile → Extensions) and permission to change the site's files ([Step 1](#step-1-upload-the-files)).
+1. **Ready to update?** lists what the server needs: PHP's `zip` and `sodium` extensions (Synology: Web Station → Script Language Settings → your PHP profile → Extensions; rented web space: the PHP settings in your host's control panel) and permission to change the site's files ([Step 1](#step-1-upload-the-files)).
 2. **Download and check** fetches the new version and checks its **signature**: every release is signed by the project with a private key, and the site only accepts files signed with it. A damaged or altered download, an old release passed off as a new one, or a file outside the site is refused, and nothing changes. It then lists exactly what would change.
 3. **Install** asks for your authenticator code again. Every file it changes is first copied to `admin_data/backups/update-<old version>-<time>/`. If anything goes wrong half-way (or the server restarts), every file is put back automatically.
 4. **Roll back** (same page) puts the previous version back exactly, if the new one gives you trouble.
@@ -685,7 +685,12 @@ New tables in the cache database are made by the site itself. Should a release n
 
 **On a Windows server with version 1.5.1 or older**, the update stops with "The update stopped part-way (replace admin/index.php)" and puts every file back: Windows doesn't let a page be replaced while it is running. Help it once: download the new release zip from the releases page, copy only its `lib/release.php` over yours, then press **Install** again. From 1.6.0 on this isn't needed. Linux servers (Synology, Raspberry Pi, rented web space) are not affected.
 
-**If the Updates page itself gives a 500 error with version 1.5.1 or older**, your web space has probably switched off a PHP function that page used (`disk_free_space`; many rented web spaces do). Your server's error log then says "Call to undefined function disk_free_space()". Help it once: download the zip of version 1.6.0 or newer from the releases page, copy only its `lib/release.php` over yours, and open **Updates** again. From 1.6.0 on this isn't needed.
+**If the Updates page itself gives a 500 error with version 1.5.1 or older**, look in your server's error log (cPanel: **Errors**; or a file called `error_log` in the `admin` folder). Two causes are known, both on rented web space:
+
+- **Undefined constant "SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES"**: PHP's **sodium** extension is switched off. The site needs it to check that an update is genuine. Switch it on in your host's control panel (look for the PHP settings, then PHP extensions; cPanel: **Select PHP Version → Extensions**), then open **Updates** again. No file needs copying.
+- **Call to undefined function disk_free_space()**: your web space has switched off a PHP function that page used. Download the zip of version 1.6.0 or newer from the releases page, copy only its `lib/release.php` over yours, and open **Updates** again.
+
+From 1.6.0 on the page opens in both cases. It still needs sodium for the update itself, and says so under **Ready to update?**.
 
 **By hand** (a copy from Git, or a server that can't update itself): download the new release zip and copy its files over the old ones, except the settings files named above if you have changed them. Copying `release.json` as well lets the Updates page take over from then on.
 

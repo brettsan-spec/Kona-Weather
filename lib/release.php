@@ -82,7 +82,8 @@ function rel_fetch(string $url, int $max, string $accept = ''): array {
 
 // ---------------- what is installed, what is new ----------------
 function rel_installed(): ?array { $j = rel_jr(REL_ROOT . '/release.json'); return $j && rel_vok((string)($j['v'] ?? '')) && is_array($j['files'] ?? null) ? $j : null; }
-function rel_pubkey(): ?string { $k = base64_decode(REL_PUBKEY, true); return $k !== false && strlen($k) === SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES ? $k : null; }
+// 32 = SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES, written as a number: without PHP's sodium that constant doesn't exist, and the Updates page died (500) before it could say so
+function rel_pubkey(): ?string { $k = base64_decode(REL_PUBKEY, true); return $k !== false && strlen($k) === 32 ? $k : null; }
 // GitHub's newest release: ['v', 'date', 'notes', 'page', 'zip', 'sig'] or null. $force = "Check now" (still at most once a minute).
 function rel_latest(bool $force = false): ?array {
   $f = REL_DATA . '/rel-latest.json'; $c = rel_jr($f) ?: []; $tried = (int)($c['tried'] ?? 0);
@@ -107,8 +108,8 @@ function rel_newer(?array $inst, ?array $lat): bool { return $inst && $lat && ve
 // [[ok bool, what, how to fix], …]. With a plan: every file it would write is tested too.
 function rel_checks(?array $plan = null): array {
   $c = [];
-  $c[] = [class_exists('ZipArchive'), 'PHP can open zip files', 'Switch on PHP\'s "zip" extension (Synology: Web Station → Script Language Settings → your PHP profile → Extensions → zip).'];
-  $c[] = [function_exists('sodium_crypto_sign_verify_detached'), 'PHP can check signatures', 'Switch on PHP\'s "sodium" extension (Synology: Web Station → Script Language Settings → your PHP profile → Extensions → sodium).'];
+  $c[] = [class_exists('ZipArchive'), 'PHP can open zip files', 'Switch on PHP\'s "zip" extension (Synology: Web Station → Script Language Settings → your PHP profile → Extensions → zip; rented web space: the PHP settings in your host\'s control panel, under PHP extensions).'];
+  $c[] = [function_exists('sodium_crypto_sign_verify_detached'), 'PHP can check signatures', 'Switch on PHP\'s "sodium" extension (Synology: Web Station → Script Language Settings → your PHP profile → Extensions → sodium; rented web space: the PHP settings in your host\'s control panel, under PHP extensions).'];
   $c[] = [rel_pubkey() !== null, 'This copy knows the release signing key', 'lib/release.php has no signing key. Download the site again from the official releases page.'];
   $c[] = [is_dir(REL_DATA) && is_writable(REL_DATA), 'admin_data/ is writable', 'Give the web server (Synology: user http) Read & Write on admin_data/.'];
   $bad = [];
