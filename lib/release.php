@@ -21,7 +21,7 @@
                          delete   gone from the release, unchanged here      leave    gone from the release but changed here: left alone
      3. rel_apply()    backup of every file it changes into admin_data/backups/update-<old>-<time>/, a journal so an interrupted
                        update is put back (rel_recover, run on every admin page load), each file written to a temporary name then
-                       renamed into place, index.html and release.json last. The newest 3 update backups are kept.
+                       renamed into place (rel_put), index.html and release.json last. The newest 3 update backups are kept.
      4. rel_rollback() puts the last update's backup back and removes the files it added (once).
    Never touched: anything not in a release (admin_data/, data/, caches, the *_config.php settings files with keys and passwords,
    airport_data/, windy_data/, lightning_data/…); REL_NEVER refuses a release that would contain such a path, except the empty-folder
@@ -185,6 +185,15 @@ function rel_plan(array $inst, array $new): array {
 }
 
 // ---------------- 3. apply, with a journal and an automatic undo ----------------
+// Puts the finished temporary file $t in the place of $f. Windows refuses to replace a file while PHP is running it (admin/index.php is
+// running during an update: every update stopped there on a Windows server, found 2027-01-02), but lets it be moved aside first.
+function rel_put(string $t, string $f): bool {
+  if (@rename($t, $f)) return true;
+  if (!is_file($f)) return false;
+  $o = dirname($f) . '/.upd-' . bin2hex(random_bytes(4)); if (!@rename($f, $o)) return false;
+  if (!@rename($t, $f)) { @rename($o, $f); return false; }
+  @unlink($o); return true;
+}
 function rel_apply(): array {
   $plan = rel_jr(REL_WORK . '/plan.json'); $inst = rel_installed();
   if (!$plan || !$inst || $plan['from'] !== $inst['v'] || !is_file(REL_WORK . '/stage/release.json')) return ['ok' => false, 'err' => 'The prepared update is gone or out of date. Prepare it again.'];
@@ -210,7 +219,7 @@ function rel_apply(): array {
       $t = dirname($f) . '/.upd-' . bin2hex(random_bytes(4));
       if (!@copy(REL_WORK . '/stage/' . $p, $t)) throw new RuntimeException("write $p");
       @chmod($t, $had ? (fileperms($f) & 0777) : 0644);
-      if (!@rename($t, $f)) { @unlink($t); throw new RuntimeException("replace $p"); }
+      if (!rel_put($t, $f)) { @unlink($t); throw new RuntimeException("replace $p"); }
     }
   } catch (Throwable $e) {
     rel_undo($j); @unlink($jf);
@@ -228,7 +237,7 @@ function rel_apply(): array {
 function rel_undo(array $j): void {                                         // puts back everything the journal says was touched, newest first
   foreach (array_reverse($j['done']) as $d) {
     $f = REL_ROOT . '/' . $d['p'];
-    if ($d['had']) { $b = $j['bk'] . '/' . $d['p']; if (is_file($b)) { $t = dirname($f) . '/.upd-' . bin2hex(random_bytes(4)); if (!is_dir(dirname($f))) @mkdir(dirname($f), 0755, true); if (@copy($b, $t)) @rename($t, $f); } }
+    if ($d['had']) { $b = $j['bk'] . '/' . $d['p']; if (is_file($b)) { $t = dirname($f) . '/.upd-' . bin2hex(random_bytes(4)); if (!is_dir(dirname($f))) @mkdir(dirname($f), 0755, true); if (@copy($b, $t) && !rel_put($t, $f)) @unlink($t); } }
     else @unlink($f);
   }
   foreach (['', '*/', '*/*/', '*/*/*/'] as $g) foreach (glob(REL_ROOT . '/' . $g . '.upd-*') ?: [] as $t) @unlink($t);   // leftovers of a write cut short (no GLOB_BRACE: missing on some systems)
@@ -249,7 +258,7 @@ function rel_rollback(): array {
     $p = str_replace('\\', '/', substr($b->getPathname(), strlen($l['bk']) + 1)); if (!rel_path_ok($p)) continue;
     $f = REL_ROOT . '/' . $p; if (!is_dir(dirname($f))) @mkdir(dirname($f), 0755, true);
     $t = dirname($f) . '/.upd-' . bin2hex(random_bytes(4));
-    if (!@copy($b->getPathname(), $t) || !@rename($t, $f)) { @unlink($t); $bad[] = $p; }
+    if (!@copy($b->getPathname(), $t) || !rel_put($t, $f)) { @unlink($t); $bad[] = $p; }
   }
   foreach ((array)$l['added'] as $p) if (rel_path_ok($p) && $p !== 'release.json') @unlink(REL_ROOT . '/' . $p);
   foreach ((array)($l['new'] ?? []) as $p) if (rel_path_ok($p)) @unlink(REL_NEWDIR . '/' . $p);

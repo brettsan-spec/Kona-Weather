@@ -656,6 +656,8 @@ What an update never touches: your settings files with keys and passwords (`*_co
 
 New tables in the cache database are made by the site itself. Should a release need another change to it, the Updates page shows the SQL to run once in phpMyAdmin (as root).
 
+**On a Windows server with version 1.5.1 or older**, the update stops with "The update stopped part-way (replace admin/index.php)" and puts every file back: Windows doesn't let a page be replaced while it is running. Help it once: download the new release zip from the releases page, copy only its `lib/release.php` over yours, then press **Install** again. From 1.6.0 on this isn't needed. Linux servers (Synology, Raspberry Pi, rented web space) are not affected.
+
 **By hand** (a copy from Git, or a server that can't update itself): download the new release zip and copy its files over the old ones. Copying `release.json` as well lets the Updates page take over from then on.
 
 ## Keeping it running
